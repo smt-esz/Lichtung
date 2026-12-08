@@ -17,6 +17,7 @@
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
+import {stelleDinge,revier,tierBei} from './plaetze.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH} from '../growth/weltkarte.js';
 import {zeichneWeg} from '../sprites/weg.js';
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
@@ -75,7 +76,10 @@ export function erstelleKarte(canvas){
     for(const [a,b2] of verbindungen)if((a===g||b2===g)&&b2!==naechstes)zeichneWeg(gc,inPixel(wegZwischen(a,b2)),1,false,'schotter',wasserBei);
     const pfadBau=welt.baustellen.find(x=>x.art==='pfad'&&x.gebiet===g.nr);
     if(pfadBau&&naechstes&&lage[naechstes.von]===g){
-      const p=inPixel(wegZwischen(g,naechstes)),anteil=pfadBau.stufe==null?0:[.32,.5,.5][pfadBau.stufe];
+      const welt2=wegZwischen(g,naechstes),p=inPixel(welt2);
+      /* Bis zum Waldrand: der Teil des Wegs, der noch in diesem Gebiet liegt */
+      const raus=welt2.findIndex(([x,y])=>x<g.gx*KB||y<g.gy*KH||x>=(g.gx+1)*KB||y>=(g.gy+1)*KH),bisRand=raus<0?.5:raus/(welt2.length-1);
+      const anteil=pfadBau.stufe==null?0:[bisRand*.64,bisRand,bisRand][pfadBau.stufe];
       if(pfadBau.stufe!=null){zeichneWeg(gc,p,anteil,pfadBau.stufe===0,'schotter',wasserBei);gezeichnet.baustellen.push(pfadBau.id)}
       const ende=p[Math.max(4,Math.round((p.length-1)*anteil))];
       if(pfadBau.inArbeit)arbeit.push({x:ox+ende[0]+10,y:oy+ende[1]+4,figur:true,winter,versatz:g.nr*1.3});
@@ -85,17 +89,10 @@ export function erstelleKarte(canvas){
     const dinge=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art!=='pfad').map(f=>({...f,stufe:LETZTE[f.art],fertig:true})),
       ...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art!=='pfad')];
     /* Reihenfolge der kleinen Dinge: nach ihrer festen Nummer, die vier Plätze im Wechsel. So behält jedes Ding seinen Platz,
-       auch wenn später etwas dazukommt. Sind alle Plätze belegt, rückt Neues als Gruppe neben ein früheres Ding. */
-    const reihe=dinge.filter(d=>d.platz!=='bauwerk').sort((a,b)=>nummer(a.id)*4+GRUPPEN.indexOf(a.platz)-nummer(b.id)*4-GRUPPEN.indexOf(b.platz)).map(d=>d.id);
-    const p=b.plaetze;
-    for(const d of dinge){
-      let x,y;
-      if(d.platz==='bauwerk')[x,y]=b.bauplaetze[nummer(d.id)%4]??b.bauplaetze[0];
-      else{const i=reihe.indexOf(d.id);
-        if(!p.length)[x,y]=[GEBIET_B/2,GEBIET_H/2];
-        else{[x,y]=p[i%p.length];if(i>=p.length){const r=Math.floor(i/p.length);x+=(hash(i,r,1)<.5?-1:1)*(8+r*4);y+=Math.round((hash(i,r,2)-.5)*6)*2}}}
-      d.x=x;d.y=y;
-    }
+       auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
+    const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*4+GRUPPEN.indexOf(d.platz);
+    const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
+    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y}
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
@@ -104,8 +101,11 @@ export function erstelleKarte(canvas){
       /* Vorschau: Heute wird hier etwas begonnen. Die erste Stufe steht blass da, richtig sichtbar ist sie ab morgen früh. */
       if(d.stufe==null){if(d.inArbeit){bc.globalAlpha=.45;ZEICHNER[d.art]?.[0]?.(bc,d.x,d.y,info);bc.globalAlpha=1}continue}
       (d.fertig?gezeichnet.fertig:gezeichnet.baustellen).push(d.id);
-      {const sp=spriteVon(d.art,d.stufe,info);if(sp)werfer.push({s:sp,x:d.x,y:d.y})}
-      if(d.art==='tier'&&d.stufe>=2)tiere.push({x:ox+d.x,y:oy+d.y,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6});
+      /* Tiere, die bleiben, laufen in ihrem Revier umher. Ihr Schatten wird darum jedes Bild neu gezeichnet. */
+      const laeuft=d.art==='tier'&&d.stufe===3;
+      {const sp=spriteVon(d.art,d.stufe,info);if(sp&&!laeuft)werfer.push({s:sp,x:d.x,y:d.y})}
+      if(d.art==='tier'&&d.stufe>=2)tiere.push({x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
+        ziele:laeuft?revier(b.plan,d,d.name):null,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
       else ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info);
       for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
       const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
@@ -131,6 +131,7 @@ export function erstelleKarte(canvas){
      damit sich Schatten nicht doppelt abdunkeln, wo sie sich überlappen. */
   function schattenSchluessel(){const S=zustandVon(tod).schatten;
     return S&&S.alpha>.01?`${Math.round(Math.atan2(S.dy,S.dx)*40)}|${Math.round(S.laenge*12)}|${Math.round(S.alpha*50)}`:'0'}
+  function scherung(S){const L=Math.min(S.laenge,1.25),sc=-L*S.dx*.75;let sd=-L*S.dy*.5;if(Math.abs(sd)<.42)sd=sd<-.05?-.42:.42;return [sc,sd]}
   function zusammensetzen(x){
     const key=schattenSchluessel();if(x.bild&&x.schattenKey===key)return;
     x.schattenKey=key;
@@ -140,7 +141,7 @@ export function erstelleKarte(canvas){
     if(key!=='0'&&x.werfer.length){
       if(!schattenTemp){schattenTemp=document.createElement('canvas');schattenTemp.width=GEBIET_B;schattenTemp.height=GEBIET_H}
       const t=schattenTemp.getContext('2d');t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,GEBIET_B,GEBIET_H);t.imageSmoothingEnabled=false;
-      const L=Math.min(S.laenge,1.25),sc=-L*S.dx*.75;let sd=-L*S.dy*.5;if(Math.abs(sd)<.42)sd=sd<-.05?-.42:.42;
+      const [sc,sd]=scherung(S);
       for(const w of x.werfer){t.setTransform(1,0,sc,sd,Math.round(w.x),Math.round(w.y));t.drawImage(schattenform(w.s),-w.s.ax,-w.s.ay)}
       t.setTransform(1,0,0,1,0,0);
       bc.globalAlpha=S.alpha;bc.drawImage(schattenTemp,0,0);bc.globalAlpha=1;
@@ -230,7 +231,17 @@ export function erstelleKarte(canvas){
     const T=zustandVon(tod),J=T.jahreszeit,still=ruhig.matches;
     const z=still?2:zeit;
     /* Tiere */
-    for(const x of sichtbar)for(const a of x.tiere){const regung=!still&&Math.sin(z*.9+a.phase)>.55?1:0;zeichneTier(c,a.x,a.y,a.info,a.stufe,regung)}
+    const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null;
+    for(const x of sichtbar)for(const a of x.tiere){
+      /* Wo das Tier gerade ist (fest aus der Uhr gerechnet, siehe plaetze.js). Bei reduzierter Bewegung bleibt es an seinem Platz. */
+      const p=a.ziele&&!still?tierBei(a.ziele,a.saat,jetzt):null;
+      const tx=p?a.ox+Math.round(p.x):a.x,ty=p?a.oy+Math.round(p.y):a.y,dreh=p?.schaut===1;
+      const regung=p?.laeuft?(Math.floor(jetzt*4)%2):(!still&&Math.sin(z*.9+a.phase)>.55?1:0);
+      if(a.sprite&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
+        c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
+      if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
+      zeichneTier(c,tx,ty,a.info,a.stufe,regung);
+      if(dreh)c.restore()}
     /* Feinheiten */
     if(!still){
       for(const x of sichtbar){

@@ -1,0 +1,263 @@
+/* Platzierung (Paket 10c). Reine Rechnung ohne Zeichnen, in Node testbar.
+
+   Hier steht, wo in einem Gebiet etwas liegt: der Weg zwischen zwei Gebieten, die Bauplätze, die kleinen Plätze
+   für Pflanzen, Tiere und Überraschungen, und wie ein Tier in seinem Revier umherläuft.
+   Die Wachstumslogik (growth/welt.js) sagt nur, WAS in welchem Gebiet entsteht. WO es steht, rechnet diese Datei.
+   Deshalb braucht eine Änderung hier keine neue Regelversion: Die Welt bleibt dieselbe, Dinge stehen nur woanders.
+
+   PLATZIERUNG ist die Nummer dieser Rechnung. Ab jetzt eingefroren: Wer daran rechnet, lässt Dinge sichtbar
+   an andere Stellen rutschen. Dann die Nummer erhöhen und in PLAN.md notieren.
+
+   Regeln:
+   - Wege suchen sich ihren Weg über die Kacheln. Wiese, Sand, Schnee und Hügel sind leicht, Wald und Fels schwer,
+     Wasser geht nur als Brücke und kostet viel, Felder sind gesperrt (nur wenn es gar nicht anders geht, sehr teuer).
+   - Kleine Dinge halten Abstand zum Weg (Mitte der Linie, in Kacheln): Pflanzen und Überraschungen ABSTAND_KLEIN,
+     Tiere ABSTAND_TIER. Bauwerke dürfen näher an den Weg, ein Haus am Weg sieht richtig aus.
+   - Jedes Ding hat eine Vorliebe (VORLIEBE): am Wasser, am Waldrand, am Feld, am Fels, sonst offen. Gibt es keinen
+     passenden Platz, steht es an einem freien.
+   - Tiere (ab Stufe "bleibt") laufen in ihrem Revier: Sie rasten an ihrem Platz und an passenden Stellen in der Nähe,
+     nie am Weg. Auf dem Weg zwischen zwei Rastplätzen dürfen sie einen Weg überqueren. Enten und Schwäne schwimmen. */
+import {hash,vn} from './rauschen.js';
+import {mulberry32,fnv1a} from '../growth/zufall.js';
+import {gelaende,KB,KH} from '../growth/weltkarte.js';
+
+export const PLATZIERUNG=1;
+export const ABSTAND_KLEIN=1.25, ABSTAND_TIER=1.9;
+const KACHEL=32;
+
+/* ---------- Vorlieben ---------- */
+const V={
+  wasser:['Seerosen','Schilf','Rohrkolben','Schwertlilien','Sumpfdotterblumen','Trauerweide','Strandhafer','Strandflieder','Seegras',
+    'Ente','Schwan','Biber','Fischotter','Eisvogel','Frosch','Libellen','Reiher','Robbe','Möwen','Krabbe','Schildkröte','Pinguine',
+    'Trittsteine','Floß','Flaschenpost','Ruderboot','Laterne am Steg','Nebelinsel','Angel','Sandburg','Strandkorb','Schatztruhe'],
+  waldrand:['Farn','Fingerhut','Holunder','Birke','Latschenkiefer','Reh','Fuchs','Igel','Eule','Hase','Dachs','Schneehase','Schneeeule','Yeti',
+    'Pilzring','Glühwürmchen','Vogelhaus','Hünengrab'],
+  feld:['Kornblumen','Weizen','Kürbisse','Mohn','Kuh','Hühner','Feldhase','Storch','Vogelscheuche','Heuballen','Kornkreis','Brotkorb','Bienenstock'],
+  fels:['Steinbock','Murmeltier','Ziege','Edelweiß','Enzian','Eishöhle','Steinkreis']
+};
+export const VORLIEBE=Object.fromEntries(Object.entries(V).flatMap(([k,l])=>l.map(n=>[n,k])));
+/* Diese Tiere schwimmen: Sie bringen ihr Wasser mit und laufen nur auf dem Wasser umher */
+export const SCHWIMMT=new Set(['Ente','Schwan']);
+
+/* ---------- Gelände pro Kachel ---------- */
+const FREI_ART=new Set(['wiese','strand','schnee','huegel']);
+/* Probe in einer Kachel: 5 x 5 Punkte bis an den Rand. Ergebnis: Menge der Arten darin */
+const artenMerk=new Map();
+function artenIn(X,Y){
+  const k=`${X},${Y}`;let s=artenMerk.get(k);if(s)return s;
+  s=new Set();for(const a of [.02,.26,.5,.74,.98])for(const b of [.02,.26,.5,.74,.98])s.add(gelaende(X+a,Y+b).art);
+  if(artenMerk.size>200000)artenMerk.clear();
+  artenMerk.set(k,s);return s;
+}
+
+/* Kosten einer Kachel für den Weg. Infinity: nie (Meer). */
+function kosten(X,Y){
+  const s=artenIn(X,Y);
+  if(s.has('meer'))return Infinity;
+  if(s.has('feld'))return 400;
+  let k=1;
+  if(s.has('wasser'))k=9;else if(s.has('wald'))k=5;else if(s.has('fels'))k=3;else if(s.has('ufer'))k=2;
+  return k+hash(X,Y,41)*.7;   // ein wenig Zufall, damit der Weg natürlich schlängelt
+}
+
+/* Abstand eines Punkts zu einer Linie (alles in Kacheln der Welt) */
+export function abstandZuLinie(x,y,pts){let m=Infinity;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),ex=ax+dx*t-x,ey=ay+dy*t-y;m=Math.min(m,ex*ex+ey*ey)}return Math.sqrt(m)}
+
+/* Wo ein Weg durch Äcker muss (in Feldgebieten gibt es manchmal keinen Weg außen herum), weicht das Feld zurück:
+   Unter dem Weg und FELDRAIN Kacheln links und rechts davon ist Gras. So läuft der Weg als Feldweg zwischen den Äckern. */
+export const FELDRAIN=1.05;
+export function bodenArt(X,Y,wege){
+  const G=gelaende(X,Y);
+  if(G.art==='feld')for(const p of wege)if(abstandZuLinie(X,Y,p)<FELDRAIN)return {...G,art:'wiese',rain:true};
+  return G;
+}
+
+/* ---------- Wege ---------- */
+/* Startkachel eines Gebiets: die Kachel nahe der Mitte, die am leichtesten zu begehen ist */
+function mitte(g){
+  let best=null,bk=Infinity;
+  for(let ty=3;ty<KH-3;ty++)for(let tx=3;tx<KB-3;tx++){const X=g.gx*KB+tx,Y=g.gy*KH+ty,k=kosten(X,Y);
+    const w=(k>=2?k*3:0)+Math.hypot(tx+.5-KB/2,ty+.5-KH/2);if(w<bk){bk=w;best=[X,Y]}}
+  return best;
+}
+
+/* Kürzester Weg über die Kacheln zweier benachbarter Gebiete (Dijkstra, feste Reihenfolge bei Gleichstand) */
+function sucheWeg(a,b){
+  const x0=Math.min(a.gx,b.gx)*KB,y0=Math.min(a.gy,b.gy)*KH,W=(Math.abs(a.gx-b.gx)+1)*KB,H=(Math.abs(a.gy-b.gy)+1)*KH;
+  const K=new Float64Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)K[y*W+x]=kosten(x0+x,y0+y);
+  const [sx,sy]=mitte(a),[zx,zy]=mitte(b),s=(sy-y0)*W+(sx-x0),z=(zy-y0)*W+(zx-x0);
+  const dist=new Float64Array(W*H).fill(Infinity),vor=new Int32Array(W*H).fill(-1);
+  const heap=[];const push=(d,i)=>{heap.push([d,i]);let j=heap.length-1;while(j>0){const p=(j-1)>>1;if(kl(heap[p],heap[j]))break;[heap[p],heap[j]]=[heap[j],heap[p]];j=p}};
+  const kl=(u,v)=>u[0]<v[0]||(u[0]===v[0]&&u[1]<v[1]);
+  const pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let j=0;for(;;){const a=2*j+1,b=a+1;let m=j;
+    if(a<heap.length&&kl(heap[a],heap[m]))m=a;if(b<heap.length&&kl(heap[b],heap[m]))m=b;if(m===j)break;[heap[m],heap[j]]=[heap[j],heap[m]];j=m}}return t};
+  dist[s]=0;push(0,s);
+  const N=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  while(heap.length){const [d,i]=pop();if(d>dist[i])continue;if(i===z)break;
+    const x=i%W,y=(i/W)|0;
+    for(const [dx,dy] of N){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
+      if(!isFinite(K[j]))continue;
+      /* Schräg nur, wenn beide Nachbarn leicht sind: so schneidet der Weg keine Ecke eines Felds oder Ufers */
+      if(dx&&dy&&(K[y*W+nx]>=2||K[ny*W+x]>=2||K[j]>=2))continue;
+      const nd=d+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1);
+      if(nd<dist[j]){dist[j]=nd;vor[j]=i;push(nd,j)}}}
+  const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%W+.5,y0+((i/W)|0)+.5]);
+  pfad.reverse();
+  if(pfad.length<2||pfad[0][0]!==sx+.5||pfad[0][1]!==sy+.5)return [[sx+.5,sy+.5],[zx+.5,zy+.5]];   // kein Weg gefunden (sollte nie sein)
+  return glaette(pfad);
+}
+/* Ecken weich machen (Chaikin, einmal). Bleibt in den Kacheln des Pfads. */
+function glaette(p){
+  const q=[p[0]];
+  for(let i=0;i<p.length-1;i++){const [ax,ay]=p[i],[bx,by]=p[i+1];q.push([ax*.75+bx*.25,ay*.75+by*.25],[ax*.25+bx*.75,ay*.25+by*.75])}
+  q.push(p[p.length-1]);return q;
+}
+
+/* Weg zwischen zwei Gebieten, in Kacheln der Welt. a ist das ältere Gebiet (von), b das neue. Gleiche Rechnung für beide Seiten. */
+const wegMerk=new Map();
+export function wegZwischen(a,b){
+  const k=`${a.gx},${a.gy}>${b.gx},${b.gy}`;let w=wegMerk.get(k);
+  if(!w){w=sucheWeg(a,b);wegMerk.set(k,w)}
+  return w.map(p=>[...p]);
+}
+
+/* ---------- Plätze ---------- */
+/* Abstand (in Kacheln) zum nächsten nicht entdeckten Nachbarn, wie in boden.js */
+export function randAbstand(g,sichtbar){
+  const zu=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&!sichtbar(g.gx+dx,g.gy+dy))zu.push([dx,dy]);
+  return (tx,ty)=>{let m=Infinity;for(const [dx,dy] of zu){
+    const ax=dx<0?tx:dx>0?KB-tx:Infinity,ay=dy<0?ty:dy>0?KH-ty:Infinity;
+    m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
+}
+export const schwelleBei=(X,Y)=>.8+1.6*vn(X*.35,Y*.35);
+
+/* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen ist. wege: Linien in Kacheln der Welt.
+   Ergebnis (Kacheln im Gebiet): {kacheln, bauplaetze, plaetze, wege, g}.
+   kacheln[ty*KB+tx]: {frei, weg (Abstand zur Wegmitte), wasser, wald, feld, fels} */
+export function planeGebiet(g,{sichtbar,wege=[]}){
+  const abstandZu=randAbstand(g,sichtbar),x0=g.gx*KB,y0=g.gy*KH;
+  const kacheln=[];
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
+    let frei=0,n=0;
+    for(const a of [.125,.375,.625,.875])for(const b of [.125,.375,.625,.875]){n++;
+      const X=x0+tx+a,Y=y0+ty+b,art=gelaende(X,Y).art;
+      if(!FREI_ART.has(art))continue;
+      if(abstandZu(tx+a,ty+b)<=schwelleBei(X,Y)+1.2)continue;
+      let aufWeg=false;for(const p of wege)if(abstandZuLinie(X,Y,p)<.95){aufWeg=true;break}
+      if(!aufWeg)frei++}
+    let weg=Infinity;for(const p of wege)weg=Math.min(weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p));
+    const s=artenIn(x0+tx,y0+ty);
+    kacheln.push({frei:frei>=n*.8,weg,art:gelaende(x0+tx+.5,y0+ty+.5).art,arten:s,rand:abstandZu(tx+.5,ty+.5)-schwelleBei(x0+tx+.5,y0+ty+.5)});
+  }
+  /* Nachbarschaft: was liegt in der Nähe (für die Vorlieben) */
+  const nah=(tx,ty,r,pruef)=>{for(let y=ty-r;y<=ty+r;y++)for(let x=tx-r;x<=tx+r;x++){const X=x0+x,Y=y0+y;if(pruef(artenIn(X,Y),x,y))return true}return false};
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];if(!k.frei)continue;
+    k.wasser=nah(tx,ty,1,s=>s.has('wasser')||s.has('meer'));
+    k.wald=k.rand<2.2||nah(tx,ty,2,s=>s.has('wald'));
+    k.feld=nah(tx,ty,1,s=>s.has('feld'));
+    k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
+  const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
+  const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
+  /* Bauplätze: 3 Kacheln breit und 2 hoch frei (das Dach darf in die Reihe darüber ragen), mit Abstand zueinander */
+  const kand=[];for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=true;
+    for(let y=-1;y<=0&&ok;y++)for(let x=-1;x<=1&&ok;x++)ok=frei(tx+x,ty+y);if(ok)kand.push([tx,ty,r()])}
+  kand.sort((a,b)=>a[2]-b[2]);
+  let bauplaetze=[];
+  for(const abstand of [5,4,3.2,0]){bauplaetze=[];
+    for(const [tx,ty] of kand){if(bauplaetze.every(([x,y])=>Math.hypot(x-tx,y-ty)>=abstand))bauplaetze.push([tx,ty]);if(bauplaetze.length===3)break}
+    if(bauplaetze.length===3)break}
+  while(bauplaetze.length<3)bauplaetze.push([[5,6],[8,10],[12,5]][bauplaetze.length]);
+  /* Kleine Plätze: einzelne freie Kacheln mit Abstand zum Weg, nicht zu nah an Bauplätzen */
+  const unterHaus=(tx,ty)=>bauplaetze.some(([x,y])=>Math.abs(x-tx)<=1.5&&ty>=y-2&&ty<=y);
+  const einzel=[];
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&FREI_ART.has(kacheln[ty*KB+tx].art)&&kacheln[ty*KB+tx].weg>=ABSTAND_KLEIN&&!unterHaus(tx,ty))einzel.push([tx,ty,r()]);
+  einzel.sort((a,b)=>a[2]-b[2]);
+  const plaetze=einzel.map(([tx,ty])=>({tx,ty,...kacheln[ty*KB+tx]}));
+  return {g,kacheln,bauplaetze,plaetze,wege,unterHaus,frei};
+}
+
+/* ---------- Dinge auf die Plätze stellen ---------- */
+const passt=(p,vorliebe)=>!vorliebe||vorliebe==='offen'||!!p[vorliebe];
+/* dinge: [{id, art, name, platz}] in fester Reihenfolge (die früheren zuerst). Ergebnis: Map id -> {x, y} in Pixeln im Gebiet.
+   Bauwerke: auf ihren Bauplatz. Kleine Dinge: der erste freie Platz, der zur Vorliebe passt und den nötigen Abstand hat.
+   Sind alle Plätze belegt, rückt das Ding als kleine Gruppe neben ein früheres, aber nie näher an den Weg. */
+export function stelleDinge(plan,dinge,nummer){
+  const lage=new Map(),belegt=new Set(),bauplatz=plan.bauplaetze;
+  const px=p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL];
+  const klein=[];
+  for(const d of dinge){
+    if(d.platz==='bauwerk'){const [tx,ty]=bauplatz[nummer(d.id)%4]??bauplatz[0];lage.set(d.id,{x:(tx+.5)*KACHEL,y:(ty+1)*KACHEL-4});continue}
+    const tier=d.art==='tier',v=VORLIEBE[d.name],min=tier?ABSTAND_TIER:ABSTAND_KLEIN;
+    const offen=plan.plaetze.filter((p,i)=>!belegt.has(i)&&p.weg>=min);
+    let wahl=offen.find(p=>passt(p,v))??offen[0];
+    if(wahl){belegt.add(plan.plaetze.indexOf(wahl));const [x,y]=px(wahl);lage.set(d.id,{x,y,platz:wahl});klein.push(d.id);continue}
+    /* Alle Plätze belegt: als kleine Gruppe neben ein früheres Ding, nie näher an den Weg als erlaubt */
+    const i=klein.length,r=Math.floor(i/Math.max(1,plan.plaetze.length));
+    let gesetzt=null;
+    for(let b=0;b<klein.length&&!gesetzt;b++){const basis=lage.get(klein[(i+b)%klein.length]);
+      if(wegAbstandPx(plan,basis.x,basis.y)<min)continue;
+      for(let k=0;k<8&&!gesetzt;k++){const sx=(hash(i,r+k,1)<.5?-1:1)*(8+r*4+k*2),sy=Math.round((hash(i,r+k,2)-.5)*6)*2;
+        const x=basis.x+sx,y=basis.y+sy,X=plan.g.gx*KB+x/KACHEL,Y=plan.g.gy*KH+y/KACHEL;
+        if(wegAbstandPx(plan,x,y)>=min&&FREI_ART.has(gelaende(X,Y).art))gesetzt={x,y}}}
+    /* Notfalls ein Platz mit kleinerem Abstand (nur in sehr vollen, engen Gebieten) */
+    if(!gesetzt){const p=plan.plaetze.filter((p,j)=>!belegt.has(j)).sort((a,b)=>b.weg-a.weg)[0];
+      if(p){belegt.add(plan.plaetze.indexOf(p));const [x,y]=px(p);gesetzt={x,y,platz:p}}}
+    if(!gesetzt){const basis=klein.length?lage.get(klein[i%klein.length]):{x:KB*KACHEL/2,y:KH*KACHEL/2};gesetzt={x:basis.x,y:basis.y}}
+    lage.set(d.id,gesetzt);klein.push(d.id);
+  }
+  return lage;
+}
+/* Abstand eines Pixels im Gebiet zur nächsten Wegmitte, in Kacheln */
+export function wegAbstandPx(plan,x,y){
+  const X=plan.g.gx*KB+x/KACHEL,Y=plan.g.gy*KH+y/KACHEL;let m=Infinity;
+  for(const p of plan.wege)m=Math.min(m,abstandZuLinie(X,Y,p));return m;
+}
+
+/* ---------- Revier und Bewegung der Tiere ---------- */
+/* Wohin ein Tier von seinem Platz aus geht: Rastplätze in bis zu 4 Kacheln Entfernung, die gerade Linie dorthin muss
+   begehbar sein (an Land: kein Wasser, kein Feld, kein Wald, kein Haus; beim Schwimmen: nur Wasser).
+   Ergebnis: [[x, y], ...] in Pixeln im Gebiet, der Platz selbst zuerst. */
+export function revier(plan,heim,name){
+  const schwimmt=SCHWIMMT.has(name),x0=plan.g.gx*KB,y0=plan.g.gy*KH,v=VORLIEBE[name];
+  const ziele=[];
+  const begehbar=(X,Y)=>{const a=gelaende(X,Y).art;return schwimmt?a==='wasser':FREI_ART.has(a)||a==='ufer'};
+  const inHaus=(x,y)=>plan.unterHaus(Math.floor(x),Math.floor(y));
+  const linieFrei=(ax,ay,bx,by)=>{const n=Math.ceil(Math.hypot(bx-ax,by-ay)*5);
+    for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;
+      if(x<.3||y<.3||x>KB-.3||y>KH-.3)return false;
+      if(!(schwimmt&&i<4)&&!begehbar(x0+x,y0+y))return false;   // die Ente startet an Land und gleitet ins Wasser
+      if(inHaus(x,y))return false}return true};
+  const hx=heim.x/KACHEL,hy=heim.y/KACHEL;
+  const kand=[];
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
+    const cx=tx+.5,cy=ty+.5,d=Math.hypot(cx-hx,cy-hy);if(d<1.5||d>4.2)continue;
+    const k=plan.kacheln[ty*KB+tx];if(k.weg<ABSTAND_TIER)continue;
+    if(schwimmt){if(!(k.art==='wasser'&&[...artenIn(x0+tx,y0+ty)].every(a=>a==='wasser')))continue}
+    else{if(!k.frei||inHaus(cx,cy))continue}
+    if(!linieFrei(hx,hy,cx,cy))continue;
+    const gut=schwimmt||passt(k,v);
+    kand.push([cx,cy,(gut?0:1)+hash(tx+x0,ty+y0,61)]);
+  }
+  kand.sort((a,b)=>a[2]-b[2]);
+  return [[heim.x,heim.y],...kand.slice(0,6).map(([x,y])=>[x*KACHEL,y*KACHEL])];
+}
+
+/* Wo ein Tier zur Zeit t (Sekunden, Uhr des Geräts) ist. Fest aus der Zeit gerechnet, darum steht es nach dem Neuladen
+   an derselben Stelle. Ein Abschnitt dauert ABSCHNITT Sekunden: Rast am Platz, Gang zu einem Rastplatz im Revier,
+   Rast dort, Gang zurück. Manche Abschnitte bleibt es ganz zu Hause.
+   Ergebnis: {x, y, schaut (-1 links, 1 rechts), laeuft} */
+export const ABSCHNITT=96, TEMPO=7;   // Sekunden, Pixel pro Sekunde
+export function tierBei(ziele,saat,t){
+  const [hx,hy]=ziele[0],k=Math.floor(t/ABSCHNITT),f=t-k*ABSCHNITT;
+  const ruhe={x:hx,y:hy,schaut:hash(saat,k,71)<.5?-1:1,laeuft:false};
+  if(ziele.length<2||hash(saat,k,72)<.35)return ruhe;
+  const [zx,zy]=ziele[1+Math.floor(hash(saat,k,73)*(ziele.length-1))],l=Math.hypot(zx-hx,zy-hy),dauer=l/TEMPO;
+  const los=4+hash(saat,k,74)*(ABSCHNITT-2*dauer-8),zurueck=ABSCHNITT-dauer-2;
+  const richtung=zx>hx?1:-1;
+  if(f<los)return ruhe;
+  if(f<los+dauer){const a=(f-los)/dauer;return {x:hx+(zx-hx)*a,y:hy+(zy-hy)*a,schaut:richtung,laeuft:true}}
+  if(f<zurueck)return {x:zx,y:zy,schaut:hash(saat,k,75)<.5?-1:1,laeuft:false};
+  if(f<zurueck+dauer){const a=(f-zurueck)/dauer;return {x:zx+(hx-zx)*a,y:zy+(hy-zy)*a,schaut:-richtung,laeuft:true}}
+  return ruhe;
+}

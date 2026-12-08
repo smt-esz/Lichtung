@@ -9,6 +9,7 @@ import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
 import {gelaende,KB,KH} from '../growth/weltkarte.js';
+import {wegZwischen,planeGebiet,bodenArt} from './plaetze.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;
 const BLUETEN=[[156,116,200],[244,241,230],[240,201,58],[200,162,224]];   // 288 x 240 Einheiten
@@ -29,18 +30,11 @@ const PAL=Object.fromEntries(Object.entries({
   nebel:['#c8c4d8']
 }).map(([k,v])=>[k,v.map(hx)]));
 
-/* Weg zwischen den Mitten zweier Gebiete, in Kacheln der Welt. Gleiche Rechnung für beide Seiten. */
-export function wegZwischen(a,b){
-  const ax=a.gx*KB+KB/2,ay=a.gy*KH+KH/2,bx=b.gx*KB+KB/2,by=b.gy*KH+KH/2,nx=-(by-ay),ny=bx-ax,l=Math.hypot(nx,ny);
-  const s=hash(Math.min(a.gx,b.gx)*7+Math.max(a.gx,b.gx),Math.min(a.gy,b.gy)*7+Math.max(a.gy,b.gy),31)<.5?1:-1,p=[];
-  for(let i=0;i<=30;i++){const t=i/30,w=Math.sin(t*Math.PI*2)*1.1*s;p.push([ax+(bx-ax)*t+nx/l*w,ay+(by-ay)*t+ny/l*w])}
-  return p;
-}
-const abstandZuLinie=(x,y,pts)=>{let m=Infinity;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
-  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),ex=ax+dx*t-x,ey=ay+dy*t-y;m=Math.min(m,ex*ex+ey*ey)}return Math.sqrt(m)};
+/* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
+export {wegZwischen};
 
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen (oder sichtbares Meer) ist. wege: Linien in Kacheln der Welt, die hier freizuhalten sind.
-   Ergebnis: {bild, bauplaetze, plaetze, wasser, gras, fluege} (Pixel im Gebiet) */
+   Ergebnis: {bild, plan, wasser, gras, fluege} (Pixel im Gebiet). plan: Bauplätze und kleine Plätze aus plaetze.js */
 export function erzeugeBoden(g,{sichtbar,wege=[]}){
   const RANDU=10,W=UB+RANDU*2,H=UH+RANDU*2;   // mit Rand, damit Baumkronen über die Grenze hinweg gleich aussehen
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
@@ -51,7 +45,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[]}){
   const abstandZu=(tx,ty)=>{let m=Infinity;for(const [dx,dy] of zu){
     const ax=dx<0?tx:dx>0?KB-tx:Infinity,ay=dy<0?ty:dy>0?KH-ty:Infinity;
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
-  const nebel=new Float32Array(UB*UH),kronenPunkte=[],klasse=Array.from({length:KB*KH},()=>({frei:0,n:0})),wasser=[],gras=[];
+  const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
@@ -59,7 +53,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[]}){
     const n=hash(UX,UY,1),n2=hash(UX,UY,2);
     if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
       if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}continue}
-    const G=gelaende(X,Y),a=G.art;
+    const G=bodenArt(X,Y,wege),a=G.art;
     let col,frei=false;
     if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
       col=e<.12?P[2]:e>.55?P[1]:P[0];if(n<.012||(Math.sin(UX*.21+UY*.9+vn(X,Y)*6)>.985&&e>.3))col=P[2];
@@ -88,9 +82,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[]}){
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
     const ueber=Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
-    let aufWeg=false;for(const p of wege)if(abstandZuLinie(X,Y,p)<.95){aufWeg=true;break}
     const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:Math.round(255*ueber*ueber*(3-2*ueber));nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
-    const k=klasse[Math.floor(ty)*KB+Math.floor(tx)];k.n++;if(frei&&!aufWeg&&rand>schwelle+1.2)k.frei++;
   }
   c.putImageData(img,0,0);
   kronen(c,kronenPunkte.filter(p=>!p[2]),false,false);
@@ -98,24 +90,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[]}){
   vernebeln(c,nebel);
   const bild=alsBild(cv);
 
-  const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&klasse[ty*KB+tx].frei>=klasse[ty*KB+tx].n*.8;
-  const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
-  /* Bauplätze: 3 Kacheln breit und 2 hoch frei (das Dach darf in die Reihe darüber ragen), mit Abstand zueinander */
-  const kand=[];for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=true;
-    for(let y=-1;y<=0&&ok;y++)for(let x=-1;x<=1&&ok;x++)ok=frei(tx+x,ty+y);if(ok)kand.push([tx,ty,r()])}
-  kand.sort((a,b)=>a[2]-b[2]);
-  let bauplaetze=[];
-  for(const abstand of [5,4,3.2,0]){bauplaetze=[];
-    for(const [tx,ty] of kand){if(bauplaetze.every(([x,y])=>Math.hypot(x-tx,y-ty)>=abstand))bauplaetze.push([tx,ty]);if(bauplaetze.length===3)break}
-    if(bauplaetze.length===3)break}
-  while(bauplaetze.length<3)bauplaetze.push([[5,6],[8,10],[12,5]][bauplaetze.length]);
-  /* Kleine Plätze: einzelne freie Kacheln, nicht zu nah an Bauplätzen und aneinander */
-  const plaetze=[],einzel=[];
-  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&bauplaetze.every(([x,y])=>Math.abs(x-tx)>1.5||ty<y-2||ty>y))einzel.push([tx,ty,r()]);
-  einzel.sort((a,b)=>a[2]-b[2]);
-  for(const [tx,ty] of einzel)if(plaetze.every(([x,y])=>Math.hypot(x-tx,y-ty)>=1))plaetze.push([tx,ty]);
-  const px=([tx,ty])=>[(tx+.5)*KACHEL,(ty+.5)*KACHEL];
-  return {bild,bauplaetze:bauplaetze.map(([tx,ty])=>[(tx+.5)*KACHEL,(ty+1)*KACHEL-4]),plaetze:plaetze.map(px),wasser,gras,fluege:einzel.slice(0,24).map(px)};
+  const plan=planeGebiet(g,{sichtbar,wege});
+  const fluege=plan.plaetze.slice(0,24).map(p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL]);
+  return {bild,plan,wasser,gras,fluege};
 }
 
 /* Baumkronen von oben: dunkler Rand, Fläche, Licht oben links. Punkte in Einheiten, von oben nach unten gezeichnet.
