@@ -236,7 +236,7 @@ export function erstelleKarte(canvas){
       /* Wo das Tier gerade ist (fest aus der Uhr gerechnet, siehe plaetze.js). Bei reduzierter Bewegung bleibt es an seinem Platz. */
       const p=a.ziele&&!still?tierBei(a.ziele,a.saat,jetzt):null;
       const tx=p?a.ox+Math.round(p.x):a.x,ty=p?a.oy+Math.round(p.y):a.y,dreh=p?.schaut===1;
-      const regung=p?.laeuft?(Math.floor(jetzt*4)%2):(!still&&Math.sin(z*.9+a.phase)>.55?1:0);
+      const regung=p?.laeuft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
       if(a.sprite&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}

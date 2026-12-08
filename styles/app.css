@@ -330,10 +330,14 @@ div.zelle{cursor:default}
 /* Tagesvorschlag: "Ja" und die hervorgehobene Aktivität in Eintragen (Paket 10b) */
 .vorschlag .ja{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);color:var(--accInk);background:var(--acc);font:600 15px var(--body);box-shadow:0 0 14px rgba(190,165,240,.35);-webkit-tap-highlight-color:transparent}
 .vorschlag .leise{padding:0 10px;font-size:13px}
-.chip.vor{background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(240,232,255,.3) 50%,rgba(255,255,255,0) 62%) 120% 0/260% 100% no-repeat,linear-gradient(145deg,rgba(205,187,240,.36),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 18px rgba(190,165,240,.36);animation:vorAtmen 3.2s ease-in-out infinite,vorSchimmer 4.8s ease-in-out infinite}
-/* Außen atmet nur der Schein, innen läuft langsam ein Lichtstreif durch. Die Tönung selbst bleibt ruhig (10c). */
+.chip.vor{background:linear-gradient(145deg,rgba(205,187,240,.36),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 18px rgba(190,165,240,.36);animation:vorAtmen 3.2s ease-in-out infinite}
+/* Außen atmet nur der Schein. Innen glimmen ein paar kleine Funken an festen Stellen leise auf, in zwei Gruppen versetzt (10c). */
 @keyframes vorAtmen{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 8px rgba(190,165,240,.14)}}
-@keyframes vorSchimmer{0%{background-position:120% 0,0 0}60%,100%{background-position:-20% 0,0 0}}
+.chip.vor::before,.chip.vor::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;animation:vorFunkeln 2.8s ease-in-out infinite}
+.chip.vor::before{background:radial-gradient(circle at 62% 30%,rgba(250,244,255,.95) 0 1px,rgba(225,210,255,.35) 1.5px,transparent 3px),radial-gradient(circle at 84% 68%,rgba(250,244,255,.9) 0 1px,rgba(225,210,255,.3) 1.5px,transparent 3px),radial-gradient(circle at 38% 74%,rgba(250,244,255,.8) 0 .8px,transparent 2.4px)}
+.chip.vor::after{animation-delay:1.4s;background:radial-gradient(circle at 74% 44%,rgba(250,244,255,.9) 0 1px,rgba(225,210,255,.3) 1.5px,transparent 3px),radial-gradient(circle at 50% 22%,rgba(250,244,255,.8) 0 .8px,transparent 2.4px),radial-gradient(circle at 92% 30%,rgba(250,244,255,.85) 0 1px,transparent 2.6px)}
+@keyframes vorFunkeln{0%,100%{opacity:0}45%{opacity:.95}60%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.chip.vor::before,.chip.vor::after{animation:none;opacity:.5}}
 @media (prefers-reduced-motion:reduce){.chip.vor{animation:none}}
 
 /* Kürzen langer Zielnamen (Paket 10b) */
