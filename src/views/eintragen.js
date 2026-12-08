@@ -183,9 +183,9 @@ export function erstelleEintragen(){
       if(ruhig){lauf.remove();return}
       lauf.classList.add('geht');
       lauf.addEventListener('animationend',e=>{if(e.target===lauf)lauf.remove()});
-      setTimeout(()=>lauf.remove(),2600);
+      setTimeout(()=>lauf.remove(),1900);
     };
-    setTimeout(los,ruhig?250:1300);
+    setTimeout(los,ruhig?250:800);
   }
 
   async function lade(){

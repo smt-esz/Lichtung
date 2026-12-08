@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v9';
+const VERSION='v10';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',

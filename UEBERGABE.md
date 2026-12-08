@@ -1,7 +1,7 @@
 # Übergabe: Lichtung, nächste Sitzung
 
 Diesen ganzen Text als erste Nachricht in eine neue Claude-Code-Sitzung im Repository `smt-esz/Lichtung` kopieren.
-Empfohlenes Modell für dieses Paket: **Sonnet 5.5**
+Empfohlenes Modell für dieses Paket: **Opus 5.5**
 
 ---
 
@@ -33,31 +33,33 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 6: Eintragen**
+**Paket 4: Zeichenfläche**
 
-Ziel: Ansicht 2 mit Datum. Stimmung, Aktivitäten, Nicht vergessen, Gedanke. Ruhig und schnell, mit dem Daumen bedienbar.
+Ziel: Die Karte zeigt, was gewachsen ist und wo gerade gebaut wird. Canvas mit Ebenen (auch eine Lichtebene für später), Sprite-Animationen, scharfe Skalierung, Verschieben und Zoomen über mehrere Gebiete.
 
-Fertig, wenn: ein Eintrag unter 1 Minute dauert (auf dem iPhone ausprobiert).
+Fertig, wenn: die Szene auf dem iPhone flüssig läuft.
 
 Vorab:
-- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände von Paket 6 kommen dort hinein (siehe Regeln in Teil C). Die Werkstatt im Rückblick zeigt seit Paket 3 das Wachstum als Text, daran sieht man, ob ein Eintrag ankommt.
+- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände von Paket 4 kommen dort hinein (siehe Regeln in Teil C). Dort sieht man Eintragen schon fertig (Paket 6). Die Werkstatt im Rückblick zeigt das Wachstum bisher nur als Text.
 - Arbeitsbranch für dieses Paket anlegen, mit der Paketnummer im Namen. Er startet von `main`. Am Ende in `main` übernehmen, der Arbeitsbranch bleibt stehen.
+- Die Karte ist bisher eine Skizze aus Paket 1 (`src/canvas/skizze.js`, 120 x 150 Pixel, mit einer Baustelle als Platzhalter und grober Tageszeit nach Stunde). Sie ist nicht mit dem Wachstum verbunden. Die Welt liefert `berechneWelt(stand)` aus `src/growth/welt.js`, das Format steht in `src/growth/README.md`: Gebiete, fünf Baustellen mit Stufe, Fertiges und `inArbeit`.
 
 Was dazugehört:
-- Die Ansicht `src/views/eintragen.js` ist bisher leer. Daten laufen über `src/data/speicher.js` (`ladeStand`, `speichereEintrag`), das Format steht in `src/data/modell.js`.
-- Datum: Vorgewählt ist der logische Tag mit Tagesgrenze 4 Uhr, also `logischerTag()` aus `src/growth/tag.js`, nicht `tagesSchluessel()`. Um 0:30 steht dort noch der Vortag. Schlag vor, wie man auf gestern oder einen früheren Tag wechselt. Nachträge zählen fürs Wachstum (entschieden in Paket 3).
-- Stimmung als fünf Mondphasen (entschieden in Paket 1), optional, wieder abwählbar. Werte 0 bis 4.
-- Aktivitäten aus der Liste in der gespeicherten Reihenfolge, nur aktive. "Nicht vergessen" als eigener Bereich. Antippen hakt an, nochmal antippen hakt ab.
-- Gedanke: ein kurzes Textfeld, optional.
-- Speichern: Vorschlag machen, ob jede Änderung sofort gespeichert wird oder erst mit einem Knopf. Ich tendiere zu sofort, damit nichts verloren geht, wenn ich die App wegwische.
-- Nach dem Eintragen ein ruhiges Zeichen, dass heute dort gearbeitet wird, ohne Zahlen. Die Logik liefert das schon (`berechneWelt(stand).inArbeit`). Das Bild dazu kommt in Paket 4 und 5, hier reicht ein Satz oder ein kleines Zeichen.
-- Oberfläche wie in Teil C unter Stil: Waldgrün, Nachtlila, ein Akzent in Perlflieder, Cormorant Garamond und Figtree, weiche runde Formen, große Tippflächen.
-- Tests: Browser-Test für einen ganzen Eintrag (Stimmung, zwei Aktivitäten, Gedanke, Nachtrag für gestern), danach stimmt der gespeicherte Stand und das Wachstum zählt die Schritte. Alle bisherigen Tests müssen weiter laufen.
-- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen.
+- Zeichenfläche: Canvas mit Ebenen (Boden, Dinge, Tiere, Licht und Nebel, Gebietsrand), scharfe Pixel bei jeder Skalierung, Animationen für kleine Feinheiten wie in Teil C unter Stil (Glühwürmchen, Nebel, Glitzern, Gras im Wind). Die Lichtebene bleibt als Hook für Paket 9.
+- Verbindung zur Welt: Für jede Baustelle (Art, Stufe) und jedes fertige Ding wird etwas Sichtbares gezeichnet. Die Baustellen mit `inArbeit` zeigen, dass heute dort gearbeitet wird (Ergebnis erst am nächsten Tag, so entschieden in Paket 3). Die schönen Sprites kommen in Paket 5 in Schüben. Schlag vor, was hier Platzhalter sind (einfache Formen pro Art und Stufe), damit man schon sieht, was wächst, und wie sich Platzhalter später sauber austauschen lassen.
+- Gebiete: Größe wie die Stiltest-Szene. Schlag vor, wie neue Gebiete angeordnet sind und wie Pfad, Nebel und Wald am Rand aussehen, wenn ein Gebiet voll ist. Alte Gebiete bleiben sichtbar. Die Ansicht startet dort, wo gerade gebaut wird.
+- Zoomen und Verschieben: Alle erschlossenen Gebiete liegen im Zoomfeld. Kein Endlos-Zoom: Zoomen und Verschieben sind auf die Fläche aller erschlossenen Gebiete plus 25 Prozent Rand begrenzt (entschieden in Paket 6). Öffnet sich ein neues Gebiet, wächst die Grenze mit. Schlag die Bedienung mit dem Daumen vor (Wischen, Pinch, Doppeltippen). Kläre iPhone-Eigenheiten bei Touch und Seitenzoom in der Doku von WebKit und sag es, wenn du nicht sicher bist.
+- Glas-Optik: Kopfzeile mit Datum und Knopf "Eintragen" auf der Karte bekommen die Glas-Optik aus Teil C (heller Verlauf, `backdrop-filter`, Lichtrand), der Tab-Streifen unten ist schon Glas. Der Knopf "Fertig" in Eintragen bleibt vorerst voll lila. Der lila Schleier aus Eintragen löst sich auf der Karte auf, das muss weiter sauber aussehen.
+- Leistung: Unscharfe Glasflächen über einer animierten Karte sind auf dem iPhone ein Risiko. Miss oder prüfe es und nenne mir ehrlich, wie flüssig es läuft. Sonst die Unschärfe verringern oder die Animation drosseln. Bei reduzierter Bewegung bleibt die Karte ruhig.
+- Offene Frage aus dem Plan: Rund 20 kleine Dinge pro Gebiet, passt das auf eine Fläche wie im Stiltest, oder werden Pflanzen zu Gruppen zusammengefasst? Zeig mir das mit Beispieldaten (z. B. 90 Tage aus der Werkstatt) und schlag vor, ob Gewichte oder Schritte in einer neuen Regelversion angepasst werden. Der Katalog ist eingefroren, Änderungen nur als neue Regelversion (siehe Teil C).
+- Tageszeit bleibt grob nach Stunde. Sonnenstand und Schatten kommen in Paket 9.
+- Tests: Browser-Test mit Beispieldaten, danach zeigt die Karte die erwarteten Gebiete und Baustellen, die Zoomgrenze (Gebiete plus 25 Prozent) hält, es gibt keine Fehler in der Konsole. Alle bisherigen Tests müssen weiter laufen (`node --test tests/daten.test.mjs tests/wachstum.test.mjs`, `NODE_PATH=$(npm root -g) node tests/browser.mjs`, `NODE_PATH=$(npm root -g) node tests/eintragen.mjs`).
+- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Neue Dateien gehören in die Liste `DATEIEN`.
 
 Wichtig:
-- Kein Druck: keine Zähler, keine Serien, kein "Du hast heute noch nicht". Leere Tage sind in Ordnung.
-- Bei Dingen, die zu einem späteren Paket gehören, sag mir, in welches, und beantworte es trotzdem kurz.
+- Kein Druck: keine Zahlen, Schilder oder Schrift in der Landschaft. Nichts stirbt oder verfällt.
+- Bei Dingen, die zu einem späteren Paket gehören, sag mir, in welches, und beantworte es trotzdem kurz. Das Logbuch mit Symbolen gehört zum Beispiel in Paket 7, die eigentlichen Sprites in Paket 5.
+- Zweitmeinung: Für Pixel-Skalierung und Touch auf dem iPhone kann eine andere KI sinnvoll sein. Wenn du das so siehst, schreib mir eine fertige Frage zum Kopieren.
 - Für den Test auf dem iPhone reicht das Artefakt. Nur wenn es um den Home-Bildschirm geht, über GitHub Pages.
 
 ---
@@ -104,6 +106,16 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
   - Erste Liste: Bauwerke Hütte mit Kamin, Steg am Fluss, Brunnen, Holzbrücke, Laube, Laternenturm (Stufen Grund, Wände, Dach, fertig). Pflanzen Sonnenblumen, Lavendel, Farn, Seerosen, Fingerhut, Holunder (Keim, jung, blüht). Tiere Reh, Fuchs, Igel, Ente, Eule, Hase (Spuren, Unterschlupf, scheu, bleibt). Überraschungen Pilzring, Glühwürmchen, Steinkreis, Laterne am Weg, Vogelhaus, Bienenstock (Hinweis, da).
   - Der Katalog ist eingefroren, sobald er benutzt wird. Neue Dinge (z. B. in Paket 5) kommen in eine neue Regelversion, sonst ordnet sich eine bestehende Welt still um.
 
+## Eintragen (entschieden in Paket 6)
+- Code in `src/views/eintragen.js`, Test in `tests/eintragen.mjs`.
+- Vorgewählt ist der logische Tag (Tagesgrenze 4 Uhr). Wechsel mit ‹ und › (nie in die Zukunft) und "Zu heute". Nach mehr als 10 Minuten Pause oder nach "Fertig" steht wieder heute da. Die Karte zeigt ebenfalls den logischen Tag (`logischesDatumText` in `src/ui/datum.js`).
+- Jede Änderung wird sofort gespeichert, in fester Reihenfolge. Der Gedanke nach etwa 0,9 Sekunden Tippruhe, beim Verlassen des Feldes und beim Tageswechsel. Ein leerer Tag wird nicht angelegt. Es gibt keinen Speichern-Knopf.
+- Stimmung: fünf Mondphasen als kleine SVGs im Code (keine Emojis), mit den Wörtern aus dem ersten Stimmungsbild: schwer (0), zäh (1), still (2), leicht (3), hell (4). Optional, nochmal antippen wählt ab.
+- Aktivitäten und "Nicht vergessen" als Tippflächen in zwei Spalten. Eine ausgeblendete Aktivität bleibt sichtbar, wenn sie an dem Tag schon angehakt war.
+- Rückmeldung beim Antippen: lila Schimmer und Halo über dem Feld, drei bis vier sanfte Lichtpunkte, die aufsteigen. Bewusst leise gehalten.
+- "Fertig" ist nur der Weg zur Karte: ein durchscheinender lila Schleier steigt auf, bleibt beim Wechsel stehen und löst sich auf der Karte auf (insgesamt etwa 2 Sekunden). Kein Text. Bei reduzierter Bewegung nur der Sprung.
+- Ein fester Satz ("Heute wird gebaut ...") wurde ausprobiert und wieder entfernt. Das Wachstum ist bis Paket 4 und 5 nur in der Werkstatt als Text zu sehen.
+
 ## Tageszeit
 - Keine Uhrzeit sichtbar. Das Licht folgt der Gerätezeit.
 - Sonnenaufgang, Tag mit wandernden Schatten, Sonnenuntergang, Dämmerung, Nacht (Fenster leuchten, Sterne oder Mond, Glühwürmchen im Sommer).
@@ -116,6 +128,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Grafiken selbst als Pixel im Code gezeichnet, keine fremden Dateien.
 - Die Bedienoberfläche ist eher mystisch und passt zur Landschaft: dunkel, warm, etwas märchenhaft, nichts Technisches.
 - **Oberfläche (entschieden in Paket 1):** Mischung aus Variante A (Dämmerwald) und B (Mondlaterne). Waldgrün als Grund, dezentes Nachtlila in Flächen, Linien und Nebel, ein einziger Akzent in Perlflieder (Knöpfe, gewählte Zustände, aktiver Tab). Das Warme steckt in der Schriftfarbe und im Licht der Landschaft, nicht in Bernstein-Knöpfen (das wirkte neben dem Lila uneinheitlich). Schriften: Cormorant Garamond (Überschriften, Datum) und Figtree (Text), selbst eingebunden, kein Abruf von Google. Weiche runde Formen, kein Pixelrahmen. Stimmung später als fünf Mondphasen.
+- **Glas-Optik (entschieden in Paket 6):** Flächen sind durchscheinendes "Liquid Glass": heller Verlauf mit wenig Deckkraft, `backdrop-filter: blur(16px) saturate(1.5)`, feiner heller Lichtrand oben, weicher Schatten. Dahinter treibt langsam eine Aura aus Lila und Grün (`.aura` in `index.html`), damit etwas durchscheint. Der Tab-Streifen unten ist Glas und liegt über dem Inhalt (die Karte scheint durch), die Ansichten haben dafür unten Abstand (`--tabsH`). Gewählte Zustände sind lila getönt mit Schein. Auf der Karte (Paket 4) bekommen auch der Knopf "Eintragen" und die Kopfzeile diese Optik. Ob das Glas auf älteren iPhones flüssig läuft, ist offen. Wenn es ruckelt: Unschärfe zurücknehmen.
 - Kleine Feinheiten in der Landschaft sind ausdrücklich gewollt und dürfen mitwachsen: Glühwürmchen, Nebelbänke, wandernde Lichtflecken, Tau am Morgen, Glitzern auf dem Wasser, Seerosen, Schilf, Pilze, Blumengruppen, Gras im Wind, Vogelschatten am Tag, flackernde Laterne.
 - Stimmungsbild der Oberfläche: https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Version 2, noch mit dem ersten Bernstein-Akzent)
 - Stiltest zum Nachsehen: https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn (Code in `stiltest/index.html`)
@@ -129,7 +142,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Zieldatei: JSON mit `art: ziele`. Ich spreche bei Claude ein, was ich will, Claude gibt den Textblock aus, ich füge ihn in der App unter "Ziele einspielen" ein (oder wähle eine Datei). Beispiel:
   `{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Gitarre"},{"name":"Yoga","proWoche":3},{"name":"Frühstück vorbereiten","bereich":"nicht-vergessen"}]}`
   Die Reihenfolge der Liste ist die Reihenfolge in der App. `proWoche` wird gespeichert, aber noch nicht benutzt.
-- Bereich "Sichern" sitzt vorerst unten im Rückblick, mit ruhigem Hinweis "Zuletzt gesichert vor 5 Tagen". Zieht in Paket 6 oder 7 um.
+- Bereich "Sichern" sitzt vorerst unten im Rückblick, mit ruhigem Hinweis "Zuletzt gesichert vor 5 Tagen". Zieht in Paket 7 um.
 - Werkstatt: Mit `?werkstatt` in der Adresse (nur in Safari, nicht in der Home-App) oder im Arbeitsstand-Artefakt erscheinen Testknöpfe (Beispieldaten für 90 Tage, Heute eintragen, Alles löschen) und seit Paket 3 eine schlichte Textansicht des Wachstums. Safari und Home-App haben getrennte Speicher, Testdaten landen also nicht in der echten App.
 
 ## iOS und PWA (Stand 2026-12-08, aus Sekundärquellen, vor Entscheidungen in der Doku von WebKit prüfen)
@@ -143,7 +156,12 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Ansichten
 1. Ort: Landschaft (füllt den Bildschirm, Nebel läuft in den Text), Datum mit kleinem Zeichen für Morgen, Tag, Abend oder Nacht, ein Knopf zum Eintragen, ein Tagesvorschlag.
 2. Eintragen: Stimmung, Aktivitäten, Nicht vergessen, Gedanke.
-3. Rückblick: Woche, umschaltbar nach Tagen oder nach Aktivität mit Anzahl. Nachtragen möglich.
+3. Rückblick: Woche, umschaltbar nach Tagen oder nach Aktivität mit Anzahl. Nachtragen möglich. Dazu (Wunsch aus Paket 6) ein Logbuch: alle Einträge, neueste zuerst, mit Datum, Mondphase, Aktivitäten als kleine Symbole und dem Gedanken in Kurzform. Die Symbole (Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen, Frühstück) werden im Code gezeichnet, für neue Aktivitäten gibt es ein neutrales Ersatzsymbol, etwa den Anfangsbuchstaben.
+
+## Karte: Zoomen und Verschieben (entschieden in Paket 6, gebaut in Paket 4)
+- Alle bisher erschlossenen Gebiete bleiben sichtbar und liegen im Zoomfeld.
+- Kein Endlos-Zoom: Zoomen und Verschieben sind begrenzt auf die Fläche aller erschlossenen Gebiete plus 25 Prozent Rand. Öffnet sich ein neues Gebiet, wächst die Grenze mit.
+- Die Ansicht startet dort, wo gerade gebaut wird.
 
 ## Tagesvorschlag
 Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist und heute noch nicht eingetragen wurde. "Heute nicht" blendet ihn bis morgen aus. Freundlich formuliert, kein Vorwurf.
@@ -160,7 +178,7 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
 - Branches: `main` enthält nur fertigen Code, GitHub Pages veröffentlicht von `main`. Jedes Paket arbeitet auf einem eigenen Branch mit der Paketnummer im Namen und wird am Ende in `main` übernommen. Der Arbeitsbranch bleibt als Sicherung des Arbeitsstands stehen.
 - Ein Artefakt für alle Sitzungen: "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Jede Sitzung veröffentlicht ihren Zwischenstand dort hinein (Slug `343530b3-5b36-4c50-a56a-aee37f824751`, aus Dateien, `index.html` mit `data-werkstatt` am `<html>`), damit ich immer am selben Link den aktuellen Stand sehe. Eigene Artefakte nur für Dinge, die nicht in die App gehören (z. B. Übergabe, Stilvergleiche).
-- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs` und `node tests/browser.mjs` (Chromium über Playwright). Neue Pakete ergänzen eigene Tests in `tests/`.
+- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs`, `node tests/browser.mjs` und `node tests/eintragen.mjs` (Chromium über Playwright). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
 - Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
@@ -172,10 +190,10 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 1 | Grundgerüst | Dateistruktur, Manifest, Service Worker, 3 leere Ansichten | Sonnet 5.5 | die App vom Home-Bildschirm offline startet |
 | 2 | Daten | Datenmodell, lokaler Speicher, Export und Import als JSON, Import einer Zieldatei (Aktivitäten) | Opus 5.5 | Export, Löschen, Import denselben Stand ergibt |
 | 3 | Wachstumslogik | Baustellen, Stufen, Tagesgrenze, Zufall, Nachtragen (Vorschlag machen), neue Gebiete öffnen | Opus 5.5 | Tests über 60 simulierte Tage laufen |
-| 4 | Zeichenfläche | Canvas, Ebenen (auch eine Lichtebene für später), Sprite-Animationen, scharfe Skalierung, Verschieben und Zoomen über mehrere Gebiete | Opus 5.5 | die Szene auf dem iPhone flüssig läuft |
+| 4 | Zeichenfläche | Canvas, Ebenen (auch eine Lichtebene für später), Sprite-Animationen, scharfe Skalierung, Verschieben und Zoomen über mehrere Gebiete (begrenzt auf erschlossene Fläche plus 25 Prozent), Glas-Optik für Kopfzeile und Knopf auf der Karte, Anbindung an `berechneWelt` | Opus 5.5 | die Szene auf dem iPhone flüssig läuft |
 | 5 | Grafiken | Sprites in kleinen Schüben: Pflanzen, Tiere, Bauwerke in Stufen, Arbeitsanimationen | Opus 5.5 | jeder Schub von mir abgenickt ist |
 | 6 | Eintragen | Ansicht 2 mit Datum | Sonnet 5.5 | ein Eintrag unter 1 Minute dauert |
-| 7 | Rückblick | Beide Wochenansichten, Nachtragen | Sonnet 5.5 | Zahlen mit Testdaten stimmen |
+| 7 | Rückblick | Beide Wochenansichten, Logbuch mit Symbolen, Nachtragen, Bereich Sichern umziehen | Sonnet 5.5 | Zahlen mit Testdaten stimmen |
 | 8 | Tagesvorschlag | Regel und Formulierungen | Sonnet 5.5, Texte Haiku 5.5 | Regel mit Tests abgedeckt ist |
 | 9 | Jahreszeiten und Tageszeit | Farbwechsel, fallende Blätter, Schnee, Sonnenstand, Schatten, Dämmerung, Nacht | Opus 5.5 | alle 4 Jahreszeiten und alle Tageszeiten testbar sind |
 | 10 | Veröffentlichen | GitHub Pages, Test auf dem iPhone, Kurzanleitung | Sonnet 5.5 | ich sie eine Woche benutzt habe |
@@ -189,6 +207,10 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 - Soll `proWoche` (z. B. Yoga 3x pro Woche) etwas bewirken? Am ehesten im Tagesvorschlag (Paket 8), nie als Druck.
 - Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
 - Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
+- Läuft das Glas (Unschärfe) auf dem iPhone auch auf längeren Seiten und mit der animierten Karte flüssig? Zu prüfen in Paket 4. Sonst Unschärfe verringern.
+- Sollen die Aktivitäten-Symbole auch auf den Tippflächen beim Eintragen stehen oder nur im Logbuch? Vorschlag: erst nur im Logbuch (Paket 7).
+- Soll der Knopf "Fertig" auch Glas werden? Er ist bewusst voll lila.
+- Paket 6 ist noch nicht auf dem iPhone gegen die Uhr geprüft ("ein Eintrag unter 1 Minute"). Das ist deine Prüfung in der echten Nutzung.
 
 ## Status
 | Nr. | Stand | Notiz |
@@ -197,12 +219,13 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 | 1 | fertig (2026-12-08) | Auf dem iPhone vom Home-Bildschirm im Flugmodus getestet. Landschaft ist eine Skizze statt des Stiltests, Tageszeit nur grob nach Stunde (Platzhalter bis Paket 9). Baustelle sieht noch komisch aus (Paket 5). |
 | 2 | fertig (2026-12-08) | 12 Logik-Tests und 13 Browser-Prüfungen grün, Export, Löschen, Import ergibt denselben Stand. Auf dem iPhone: Teilen-Menü und Einspielen klappen. Eingefügter Zieltext verträgt typografische Anführungszeichen und Codeblock-Zeichen. |
 | 3 | fertig (2026-12-08) | 13 neue Logik-Tests, darunter 60 simulierte Tage mit Lücke, leeren und vollen Tagen, Nachträgen und Gebietswechsel. Gleiche Eingabe ergibt gleiche Welt, auch nach Sicherung und aus einer alten Sicherung (Version 1). Insgesamt 26 Logik-Tests und 14 Browser-Prüfungen grün. Werkstatt zeigt das Wachstum als Text. |
-| 6 | als Nächstes | |
+| 6 | fertig (2026-12-09) | Ansicht 2 mit Tageswechsel, Mondphasen mit Wörtern, sofortigem Speichern, Glas-Optik, Schleier-Übergang. 26 Logik-Tests, Browser-Prüfungen und 30 Prüfungen in `tests/eintragen.mjs` grün. Optik und Ablauf auf dem iPhone angesehen und gut befunden, die Minutenprobe steht in der Nutzung aus. |
+| 4 | als Nächstes | |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
-`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (Skizze, Rauschen, Tageszeit), `sprites/`, `ui/`, `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Zufall, Tagesgrenze, Katalog, Welt). `tests/` mit Node- und Browser-Tests. Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (Skizze, Rauschen, Tageszeit), `sprites/`, `ui/` (datum, sichern), `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Zufall, Tagesgrenze, Katalog, Welt). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
 
 
 ## Startprompt für die erste Sitzung (erledigt)
