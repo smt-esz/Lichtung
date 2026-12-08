@@ -136,11 +136,13 @@ export function erstelleKarte(canvas){
     const offen=(tx,ty)=>{const gx=Math.floor(tx/KB),gy=Math.floor(ty/KH),k=`${gx},${gy}`;return zelle.has(k)||meerZellen.has(k)};
     let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
     for(const k of [...zelle.keys(),...meerZellen.keys()]){const [x,y]=k.split(',').map(Number);gx0=Math.min(gx0,x);gy0=Math.min(gy0,y);gx1=Math.max(gx1,x);gy1=Math.max(gy1,y)}
-    const tx0=gx0*KB,ty0=gy0*KH,w=(gx1-gx0+1)*KB,h=(gy1-gy0+1)*KH,R=6;
+    /* Vorzeichenbehafteter Abstand zur Grenze des Erforschten, in Kacheln: innen positiv, außen negativ.
+       Der Nebel läuft über beide Seiten weich aus, so entsteht keine Linie an der Grenze. */
+    const M=3,R=7,tx0=gx0*KB-M,ty0=gy0*KH-M,w=(gx1-gx0+1)*KB+2*M,h=(gy1-gy0+1)*KH+2*M;
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const lc=cv.getContext('2d'),img=lc.createImageData(w,h);
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y;if(!offen(tx,ty))continue;
-      let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&!offen(tx+dx,ty+dy))d=e}
-      const t=Math.max(0,Math.min(1,(d-.4)/5.2)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y,auf=offen(tx,ty);
+      let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&offen(tx+dx,ty+dy)!==auf)d=e}
+      const t=Math.max(0,Math.min(1,((auf?d-.5:.5-d)+2.5)/9)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
     lc.putImageData(img,0,0);
     return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL};
   }
