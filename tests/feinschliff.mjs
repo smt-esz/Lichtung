@@ -59,7 +59,8 @@ pruefe(true,'Offline: '+await seite.locator('#rueckblick .fach-sichern .meldung'
 
 /* Vorschau-Weg: data-werkstatt am <html> zeigt die Werkstatt, auch ohne Merker */
 const k2=await browser.newContext({viewport:{width:390,height:844}});
-await k2.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');document.documentElement.dataset.werkstatt=''});
+await k2.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+await k2.route(basis,async r=>{const t=await (await r.fetch()).text();await r.fulfill({contentType:'text/html',body:t.replace('<html lang="de">','<html lang="de" data-werkstatt>')})});
 const w=await k2.newPage();
 await w.goto(basis+'#rueckblick');await w.waitForSelector('#rueckblick .raster');
 await w.click('#rueckblick .fach-sichern summary');
