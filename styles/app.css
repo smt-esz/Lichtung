@@ -8,7 +8,7 @@
   --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(190,165,240,.36);
   --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
-  --r:18px;--rp:999px;--tabsH:calc(52px + env(safe-area-inset-bottom) * .35);
+  --r:18px;--rp:999px;--tabsH:calc(60px + env(safe-area-inset-bottom) * .6);
   --edge:0 0 0 1px var(--line);
   --edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow);
 }
@@ -61,8 +61,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .leer p{margin:0}
 
 /* Tabs */
-.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:calc(env(safe-area-inset-bottom) * .35);background:linear-gradient(to top,rgba(20,28,26,.62),rgba(26,36,32,.34));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
-.tabs a{display:flex;align-items:center;justify-content:center;min-height:52px;color:var(--mute);font:600 15px var(--body);text-decoration:none}
+/* Nachtrag 10d: Die Leiste hängt nicht mehr an der App (die schneidet ab), sondern fest am Bildschirm, und reicht mit
+   ::after noch ein gutes Stück über den unteren Rand hinaus. Wenn die App am iPhone kürzer ist als der Bildschirm,
+   liegt in der Lücke also die Leiste selbst und kein Seitenhintergrund. */
+.tabs{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:calc(env(safe-area-inset-bottom) * .6);background:linear-gradient(to top,rgba(20,28,26,.62),rgba(26,36,32,.34));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
+.tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:var(--shell);pointer-events:none}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:60px;color:var(--mute);font:600 15px var(--body);text-decoration:none}
 .tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -335,15 +339,15 @@ div.zelle{cursor:default}
 /* Tagesvorschlag: "Ja" und die hervorgehobene Aktivität in Eintragen (Paket 10b) */
 .vorschlag .ja{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);color:var(--accInk);background:var(--acc);font:600 15px var(--body);box-shadow:0 0 14px rgba(190,165,240,.35);-webkit-tap-highlight-color:transparent}
 .vorschlag .leise{padding:0 10px;font-size:13px}
-.chip.vor{background:linear-gradient(145deg,rgba(205,187,240,.36),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 18px rgba(190,165,240,.36);animation:vorAtmen 3.2s ease-in-out infinite}
-/* Außen atmet nur der Schein. Innen glimmen ein paar kleine Funken an festen Stellen leise auf, in zwei Gruppen versetzt (10c). */
-@keyframes vorAtmen{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 8px rgba(190,165,240,.14)}}
-.chip.vor::before,.chip.vor::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;animation:vorFunkeln 2.8s ease-in-out infinite}
-.chip.vor::before{background:radial-gradient(circle at 62% 30%,rgba(250,244,255,.95) 0 1px,rgba(225,210,255,.35) 1.5px,transparent 3px),radial-gradient(circle at 84% 68%,rgba(250,244,255,.9) 0 1px,rgba(225,210,255,.3) 1.5px,transparent 3px),radial-gradient(circle at 38% 74%,rgba(250,244,255,.8) 0 .8px,transparent 2.4px)}
-.chip.vor::after{animation-delay:1.4s;background:radial-gradient(circle at 74% 44%,rgba(250,244,255,.9) 0 1px,rgba(225,210,255,.3) 1.5px,transparent 3px),radial-gradient(circle at 50% 22%,rgba(250,244,255,.8) 0 .8px,transparent 2.4px),radial-gradient(circle at 92% 30%,rgba(250,244,255,.85) 0 1px,transparent 2.6px)}
-@keyframes vorFunkeln{0%,100%{opacity:0}45%{opacity:.95}60%{opacity:.6}}
-@media (prefers-reduced-motion:reduce){.chip.vor::before,.chip.vor::after{animation:none;opacity:.5}}
-@media (prefers-reduced-motion:reduce){.chip.vor{animation:none}}
+/* Nachtrag 10d: keine Funken und kein Pulsieren mehr. Zwei Farbtöne, die helle Eintönung und ein dunkleres Violett,
+   liegen als weiche Flecken übereinander und wandern sehr langsam auf verschiedenen Bahnen. Die Laufzeiten passen nicht
+   zueinander, deshalb wiederholt sich das Bild kaum. Die Bewegung kommt nur aus dem Ineinanderlaufen der Farben. */
+.chip.vor{isolation:isolate;background-color:rgba(150,118,222,.3);background-image:radial-gradient(closest-side,rgba(96,66,176,.62),rgba(96,66,176,0)),radial-gradient(closest-side,rgba(110,78,190,.5),rgba(110,78,190,0)),radial-gradient(closest-side,rgba(205,187,240,.42),rgba(205,187,240,0));background-repeat:no-repeat;background-size:70% 190%,60% 170%,80% 200%;background-position:8% 30%,88% 70%,50% 50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px rgba(205,187,240,.7),0 0 16px rgba(190,165,240,.3);animation:vorFliessen 19s ease-in-out infinite alternate}
+.chip.vor::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background-image:radial-gradient(closest-side,rgba(218,203,248,.55),rgba(218,203,248,0)),radial-gradient(closest-side,rgba(88,60,168,.55),rgba(88,60,168,0));background-repeat:no-repeat;background-size:65% 180%,75% 200%;background-position:70% 20%,20% 80%;opacity:.7;animation:vorFliessen2 27s ease-in-out infinite alternate,vorMischen 13s ease-in-out infinite alternate}
+@keyframes vorFliessen{0%{background-position:8% 30%,88% 70%,50% 50%}33%{background-position:40% 80%,60% 10%,15% 40%}66%{background-position:85% 40%,20% 60%,70% 90%}100%{background-position:55% 10%,5% 35%,95% 45%}}
+@keyframes vorFliessen2{0%{background-position:70% 20%,20% 80%}50%{background-position:15% 60%,90% 30%}100%{background-position:60% 95%,45% 5%}}
+@keyframes vorMischen{from{opacity:.35}to{opacity:.85}}
+@media (prefers-reduced-motion:reduce){.chip.vor,.chip.vor::before{animation:none}}
 
 /* Kürzen langer Zielnamen (Paket 10b) */
 .kuerzhilfe{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0;color:var(--mute);font-size:13.5px}

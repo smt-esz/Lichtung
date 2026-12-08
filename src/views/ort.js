@@ -22,7 +22,7 @@ import {passeSpaeter} from '../ui/passeein.js';
 export function erstelleOrt(){
   const werkstatt=istWerkstatt();
   const el=document.createElement('section');
-  el.id='ort';el.className='view';el.setAttribute('aria-label','Ort');
+  el.id='ort';el.className='view';el.setAttribute('aria-label','Karte');
   el.innerHTML=`
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick."></canvas></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
