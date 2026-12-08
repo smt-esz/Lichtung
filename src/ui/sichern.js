@@ -20,7 +20,7 @@ export function hinweisText(zuletzt,anzahlNeu,jetzt=new Date()){
 
 const datumKurz=iso=>new Date(iso).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
 
-export function erstelleSichern({werkstatt=false,beiHinweis=null}={}){
+export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=null}={}){
   const el=document.createElement('section');
   el.className='sichern';el.setAttribute('aria-label','Sichern');
   el.innerHTML=`<h3>Sichern</h3>
@@ -125,7 +125,7 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null}={}){
     const tun=e.target.closest('[data-tun]')?.dataset.tun;if(!tun)return;
     el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=true);
     try{await aktionen[tun]()}catch(f){melde(f?.message||'Das hat nicht geklappt.',true)}
-    finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen()}
+    finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen();beiAenderung?.()}
   });
   return {el,auffrischen};
 }

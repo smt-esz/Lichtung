@@ -3,7 +3,7 @@
 
    stand = {
      formatVersion: 2,
-     aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl} ],
+     aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', geaendert: ISO-Zeit} },
      wachstum:     {regelVersion: 1}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
    }
@@ -71,6 +71,11 @@ export function pruefeAktivitaet(a){
   if(a.proWoche!=null){
     if(!(Number.isInteger(a.proWoche)&&a.proWoche>=1&&a.proWoche<=7))throw new Error(`Bei "${a.name}" ist "proWoche" keine Zahl von 1 bis 7.`);
     r.proWoche=a.proWoche;
+  }
+  /* Freiwillig: Schlüssel des Symbols (Paket 7b bringt die Auswahl). Ohne Schlüssel gilt die id, sonst der Anfangsbuchstabe. */
+  if(a.symbol!=null){
+    if(!(typeof a.symbol==='string'&&/^[a-z0-9-]{1,40}$/.test(a.symbol)))throw new Error(`Bei "${a.name}" ist "symbol" kein gültiger Schlüssel.`);
+    r.symbol=a.symbol;
   }
   return r;
 }

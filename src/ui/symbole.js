@@ -12,13 +12,14 @@ const ZEICHNUNGEN={
   'fruehstueck-vorbereiten':'<path d="M4.5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M15.5 11h1.5a2.5 2.5 0 0 1 0 5h-1.8"/><path d="M8 3.5v3M11.5 3.5v3"/>'
 };
 
-/* id der Standard-Aktivitäten, auch wenn der Name später geändert wurde */
-export function symbol(id,name=''){
+/* Gezeichnet wird nach Schlüssel (Feld `symbol` der Aktivität), sonst nach id. So bleibt das Symbol, auch wenn der Name sich ändert. */
+export function symbol(id,name='',schluessel=null){
   const s=document.createElementNS(NS,'svg');
   s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.classList.add('symbol');
   s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.6');
   s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');
-  if(ZEICHNUNGEN[id]){s.innerHTML=ZEICHNUNGEN[id];return s}
+  const z=ZEICHNUNGEN[schluessel||id]||ZEICHNUNGEN[id];
+  if(z){s.innerHTML=z;return s}
   const buchstabe=([...String(name||id).trim()][0]||'?').toLocaleUpperCase('de-DE');
   s.classList.add('ersatz');
   s.innerHTML='<circle cx="12" cy="12" r="9"/>';

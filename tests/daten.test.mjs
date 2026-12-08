@@ -119,3 +119,18 @@ test('Zieldatei: eingefügter Text mit iPhone-Anführungszeichen und Codeblock g
   const t='Hier deine Ziele:\n```json\n{\u201Capp\u201D:\u201Clichtung\u201D,\u201Cart\u201D:\u201Cziele\u201D,\u201CformatVersion\u201D:1,\u201Caktivitaeten\u201D:[{\u201Cname\u201D:\u201CGitarre\u201D}]}\n```';
   assert.deepEqual(leseZiele(t),[{name:'Gitarre',bereich:'aktivitaet'}]);
 });
+
+test('Symbol-Schlüssel (Paket 7): bleibt in Sicherung und Zieldatei erhalten, ungültige werden abgelehnt',()=>{
+  const s=leererStand();
+  s.aktivitaeten.push({id:'tanzen',name:'Tanzen',bereich:'aktivitaet',aktiv:true,symbol:'musik-note'});
+  const {stand}=leseSicherung(sicherungAlsText(s));
+  assert.equal(stand.aktivitaeten.find(a=>a.id==='tanzen').symbol,'musik-note');
+  assert.equal(stand.aktivitaeten.find(a=>a.id==='yoga').symbol,undefined);          // ohne Feld bleibt alles wie vorher
+  /* Zieldatei erneut einspielen: ein vorhandenes Symbol geht nicht verloren, ein neues darf mitkommen */
+  const ziele=leseZiele(JSON.stringify({app:'lichtung',art:'ziele',formatVersion:1,aktivitaeten:[{name:'Tanzen'},{name:'Malen',symbol:'pinsel'}]}));
+  const {aktivitaeten}=wendeZieleAn(stand.aktivitaeten,ziele);
+  assert.equal(aktivitaeten.find(a=>a.id==='tanzen').symbol,'musik-note');
+  assert.equal(aktivitaeten.find(a=>a.name==='Malen').symbol,'pinsel');
+  assert.equal(aktivitaeten.find(a=>a.id==='yoga').aktiv,false);
+  assert.throws(()=>pruefeStand({...s,aktivitaeten:[{id:'x',name:'X',bereich:'aktivitaet',aktiv:true,symbol:'Böse Zeichen!'}]}),/symbol/);
+});

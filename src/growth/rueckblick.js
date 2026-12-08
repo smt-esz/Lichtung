@@ -20,7 +20,7 @@ function aktivitaetenVon(stand,eintrag){
   ids.sort((a,b)=>(pos.has(a)?pos.get(a):1e9)-(pos.has(b)?pos.get(b):1e9));
   return ids.map(id=>{
     const a=stand.aktivitaeten.find(x=>x.id===id);
-    return a?{id,name:a.name,bereich:a.bereich,aktiv:a.aktiv}:{id,name:id,bereich:'aktivitaet',aktiv:false};
+    return a?{id,name:a.name,bereich:a.bereich,aktiv:a.aktiv,symbol:a.symbol}:{id,name:id,bereich:'aktivitaet',aktiv:false};
   });
 }
 
@@ -35,7 +35,12 @@ export function woche(stand,start,heute){
   }
   /* Anzahl je Aktivität in Reihenfolge der Liste, nur was in der Woche vorkam */
   const summen=aktivitaetenVon(stand,{erledigt:[...zaehler.keys()]}).map(a=>({...a,anzahl:zaehler.get(a.id)}));
-  return {start,ende:tagPlus(start,6),tage,summen};
+  /* Raster: eine Zeile je aktive Aktivität (auch ohne Eintrag in der Woche, damit die Plätze gleich bleiben)
+     und je ausgeblendete, die in der Woche vorkam. Pro Zeile sieben Wahrheitswerte, einer je Tag. */
+  const bekannt=new Set(stand.aktivitaeten.map(a=>a.id));
+  const ids=[...stand.aktivitaeten.filter(a=>a.aktiv||zaehler.has(a.id)).map(a=>a.id),...[...zaehler.keys()].filter(id=>!bekannt.has(id))];
+  const zeilen=ids.map(id=>({...aktivitaetenVon(stand,{erledigt:[id]})[0],anzahl:zaehler.get(id)||0,tage:tage.map(t=>t.aktivitaeten.some(a=>a.id===id))}));
+  return {start,ende:tagPlus(start,6),tage,summen,zeilen};
 }
 
 /* Früheste Woche, in die man zurückblättern kann: die mit dem ältesten Eintrag, sonst die gerade laufende */

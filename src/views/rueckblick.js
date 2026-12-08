@@ -1,10 +1,12 @@
 /* Ansicht 3: Rückblick.
-   Eine Woche (Montag bis Sonntag), umschaltbar nach Tagen oder nach Aktivität mit Anzahl, darunter das Logbuch.
-   Ein Tag antippen führt zu Eintragen auf genau diesen Tag (so wird nachgetragen, es gibt keine zweite Eingabe).
-   Kein Balken, keine Serie, kein Ziel: eine leere Woche ist einfach eine leere Woche.
-   "Sichern" liegt als eingeklapptes Fach ganz unten. */
+   Die Woche (Montag bis Sonntag) als Raster: Spalten sind die Tage, Zeilen die Aktivitäten, ein leuchtender Punkt heißt
+   "an dem Tag getan". Ganz oben die Mondphase des Tages. Ein Tag antippen klappt darunter sein Fenster auf:
+   Stimmung, Aktivitäten, und der Gedanke, den man dort ergänzen oder ändern kann (wird sofort gespeichert).
+   Aktivitäten ändern geht über Eintragen. Darunter das Logbuch. Kein Balken, keine Serie, kein Ziel:
+   eine leere Woche ist einfach eine Woche mit blassen Punkten. "Sichern" liegt als eingeklapptes Fach ganz unten. */
 import {erstelleSichern} from '../ui/sichern.js';
-import {ladeStand} from '../data/speicher.js';
+import {ladeStand,speichereEintrag} from '../data/speicher.js';
+import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {wochenStart,woche,fruehesterWochenStart,logbuch,kurz} from '../growth/rueckblick.js';
 import {MONDE,mondSvg} from '../ui/mond.js';
@@ -21,16 +23,18 @@ function mondOderLeer(stimmung){
   m.setAttribute('aria-label',`Stimmung ${MONDE[stimmung].name}`);
   return m;
 }
+function symbolMitName(a){
+  const s=symbol(a.id,a.name,a.symbol);s.removeAttribute('aria-hidden');s.setAttribute('role','img');s.setAttribute('aria-label',a.name);
+  const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=a.name;s.prepend(t);
+  return s;
+}
 function symbole(liste){
   const box=document.createElement('span');box.className='symbole';
-  for(const a of liste){
-    const s=symbol(a.id,a.name);s.removeAttribute('aria-hidden');s.setAttribute('role','img');s.setAttribute('aria-label',a.name);
-    const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=a.name;s.prepend(t);
-    box.append(s);
-  }
+  for(const a of liste)box.append(symbolMitName(a));
   return box;
 }
 const namen=liste=>liste.map(a=>a.name).join(', ');
+const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
 export function erstelleRueckblick(){
   const el=document.createElement('section');
@@ -38,58 +42,112 @@ export function erstelleRueckblick(){
   el.innerHTML=`<header class="top"><h2></h2><p class="sub"></p></header>
     <div class="tagwahl">
       <button type="button" class="rund" data-w="-1" aria-label="Eine Woche zurück">‹</button>
-      <div class="mitte"><div class="umschalter" role="group" aria-label="Darstellung">
-        <button type="button" data-modus="tage" aria-pressed="true">Tage</button>
-        <button type="button" data-modus="aktivitaet" aria-pressed="false">Aktivität</button></div>
-        <button type="button" class="leise klein" data-diese>Zu dieser Woche</button></div>
+      <div class="mitte"><button type="button" class="leise klein" data-diese>Zu dieser Woche</button></div>
       <button type="button" class="rund" data-w="1" aria-label="Eine Woche vor">›</button>
     </div>
-    <div class="woche glas" aria-live="polite"></div>
+    <div class="raster glas" role="group" aria-label="Woche im Überblick"></div>
+    <p class="rasterhinweis">Tipp auf einen Tag, um ihn zu öffnen.</p>
+    <div class="tagfenster glas" hidden></div>
     <section class="logbuch" aria-label="Logbuch"><h3>Logbuch</h3><div class="eintraege"></div><button type="button" class="leise mehr" hidden>Ältere zeigen</button></section>
     <details class="fach"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
   const q=s=>el.querySelector(s);
 
+  let stand=null, start=null, gewaehlt=null, anzahl=SEITE, verborgenSeit=0, ladeNr=0, kette=Promise.resolve(), timer=null, feld=null;
+  const heute=()=>logischerTag();
+
   /* Werkstatt (Testknöpfe): mit ?werkstatt in der Adresse oder data-werkstatt am <html> (so in der Vorschau) */
   const werkstatt=new URLSearchParams(location.search).has('werkstatt')||'werkstatt' in document.documentElement.dataset;
-  const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fachhinweis').textContent=t}});
+  /* Nach Beispieldaten, Einspielen oder Löschen muss die Woche neu gelesen werden, sonst bleibt sie veraltet stehen */
+  const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade()}});
   q('.fach').append(sichern.el);
-
-  let stand=null, modus='tage', start=null, anzahl=SEITE, verborgenSeit=0, ladeNr=0;
-  const heute=()=>logischerTag();
 
   function wochenTitel(h){
     const n=Math.round((alsDatum(wochenStart(h))-alsDatum(start))/(7*864e5));
     return n===0?'Diese Woche':n===1?'Letzte Woche':`Woche vom ${tagText(start,h)}`;
   }
 
-  function zeichneWoche(w,h){
-    const box=q('.woche');box.replaceChildren();
-    if(modus==='tage'){
-      for(const t of w.tage){
-        const zeile=document.createElement(t.zukunft?'div':'button');
-        zeile.className='tagzeile'+(t.zukunft?' zukunft':'');
-        if(!t.zukunft){zeile.type='button';zeile.dataset.tag=t.datum;
-          zeile.setAttribute('aria-label',`${wochentagLang(t.datum)}, ${tagText(t.datum,h)}${t.stimmung!=null?`, Stimmung ${MONDE[t.stimmung].name}`:''}${t.aktivitaeten.length?`, ${namen(t.aktivitaeten)}`:', nichts eingetragen'}. Antippen zum Eintragen.`)}
-        const wt=document.createElement('span');wt.className='wt';
-        wt.innerHTML='<b></b><i></i>';wt.firstChild.textContent=wochentagKurz(t.datum);wt.lastChild.textContent=tagZahl(t.datum);
-        zeile.append(wt,mondOderLeer(t.stimmung),symbole(t.aktivitaeten));
-        box.append(zeile);
-      }
-    }else{
-      if(!w.summen.length){
-        const p=document.createElement('p');p.className='ruhig';p.textContent='In dieser Woche ist nichts eingetragen.';box.append(p);
-      }
-      for(const s of w.summen){
-        const zeile=document.createElement('div');zeile.className='aktzeile';
-        const name=document.createElement('span');name.className='name';name.textContent=s.name;
-        const zahl=document.createElement('span');zahl.className='zahl';zahl.textContent=`${s.anzahl}×`;
-        zahl.setAttribute('aria-label',`${s.anzahl} mal`);
-        zeile.append(symbole([s]),name,zahl);
-        box.append(zeile);
-      }
+  /* ---------- Raster ---------- */
+  function zeichneRaster(w,h){
+    const box=q('.raster');box.replaceChildren();
+    const zelle=(t,inhalt,klasse,beschriftung)=>{
+      const b=document.createElement(t.zukunft?'div':'button');
+      b.className='zelle'+(klasse?' '+klasse:'')+(t.zukunft?' zukunft':'')+(t.datum===gewaehlt?' gewaehlt':'');
+      if(!t.zukunft){b.type='button';b.dataset.tag=t.datum;if(beschriftung)b.setAttribute('aria-label',beschriftung)}
+      else b.setAttribute('aria-hidden','true');
+      b.append(inhalt);return b;
+    };
+    /* Kopfzeile: Wochentag und Zahl, der heutige Tag mit Ring */
+    box.append(el_('span','platz'));
+    for(const t of w.tage){
+      const k=el_('span','kopf');k.append(el_('b',null,wochentagKurz(t.datum)),el_('i',null,tagZahl(t.datum)));
+      box.append(zelle(t,k,'kopfzelle'+(t.datum===h?' heute':''),`${wochentagLang(t.datum)}, ${tagText(t.datum,h)}`));
+    }
+    box.append(el_('span','platz'));
+    /* Mondzeile */
+    box.append(el_('span','name stimmungsname','Stimmung'));
+    for(const t of w.tage)box.append(zelle(t,mondOderLeer(t.stimmung),'mondzelle'));
+    box.append(el_('span','summe'));
+    /* eine Zeile je Aktivität */
+    for(const z of w.zeilen){
+      const n=el_('span','name');n.append(symbolMitName(z),el_('span','text',z.name));
+      box.append(n);
+      w.tage.forEach((t,i)=>{
+        const p=el_('i','punkt'+(z.tage[i]?' an':''));
+        box.append(zelle(t,p,'punktzelle',`${z.name}, ${wochentagLang(t.datum)}: ${z.tage[i]?'ja':'nicht eingetragen'}`));
+      });
+      const sm=el_('span','summe',z.anzahl?`${z.anzahl}×`:'');
+      if(z.anzahl)sm.setAttribute('aria-label',`${z.anzahl} mal`);
+      box.append(sm);
     }
   }
 
+  /* ---------- Tagesfenster ---------- */
+  function sichereGedanke(){
+    if(timer==null||!feld)return;
+    clearTimeout(timer);timer=null;
+    const tag=feld.dataset.tag, text=feld.value;
+    const alt=stand.eintraege[tag];
+    if(!alt&&!text.trim())return;                         // nichts anlegen, solange nichts drinsteht
+    if(alt&&alt.gedanke===text)return;
+    const e=alt?{...alt,erledigt:[...alt.erledigt]}:neuerEintrag(tag);
+    e.gedanke=text;
+    stand.eintraege[tag]=e;
+    const zeichen=q('.tagfenster .zeichen');
+    kette=kette.then(()=>speichereEintrag({...e,erledigt:[...e.erledigt]}))
+      .then(()=>{if(zeichen){zeichen.textContent='';zeichen.classList.remove('fehler')}})
+      .catch(()=>{if(zeichen){zeichen.textContent='Das Speichern hat nicht geklappt. Versuch es gleich nochmal.';zeichen.classList.add('fehler')}});
+    zeichneLogbuch();                                      // der Gedanke steht auch im Logbuch
+    return kette;
+  }
+
+  function zeichneTagesfenster(h){
+    sichereGedanke();
+    const box=q('.tagfenster');
+    if(!gewaehlt||gewaehlt>h){box.hidden=true;box.replaceChildren();feld=null;return}
+    const w=woche(stand,wochenStart(gewaehlt),h), t=w.tage.find(x=>x.datum===gewaehlt);
+    const e=stand.eintraege[gewaehlt];
+    box.replaceChildren();box.hidden=false;
+    const kopf=el_('div','tfkopf');
+    kopf.append(el_('span','tfdatum',`${wochentagLang(gewaehlt)}, ${tagText(gewaehlt,h)}`),mondOderLeer(t.stimmung));
+    box.append(kopf);
+    if(t.stimmung!=null)box.append(el_('p','tfstimmung',MONDE[t.stimmung].name));
+    if(t.aktivitaeten.length){
+      const liste=el_('ul','tfliste');
+      for(const a of t.aktivitaeten){const li=document.createElement('li');li.append(symbolMitName(a),el_('span',null,a.name));liste.append(li)}
+      box.append(liste);
+    }
+    feld=document.createElement('textarea');feld.rows=3;feld.maxLength=2000;feld.dataset.tag=gewaehlt;
+    feld.placeholder='Wenn dir noch etwas dazu einfällt';feld.setAttribute('aria-label','Gedanke zu diesem Tag');
+    feld.value=e?e.gedanke:'';
+    feld.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(sichereGedanke,900)});
+    feld.addEventListener('blur',sichereGedanke);
+    box.append(feld,el_('p','zeichen'));
+    const fuss=el_('div','tffuss');
+    const b=el_('button','leise','In Eintragen öffnen');b.type='button';b.dataset.oeffne=gewaehlt;
+    fuss.append(b);box.append(fuss);
+  }
+
+  /* ---------- Logbuch ---------- */
   function zeichneLogbuch(){
     const alle=logbuch(stand), h=heute(), box=q('.eintraege');
     box.replaceChildren();
@@ -97,7 +155,7 @@ export function erstelleRueckblick(){
       const p=document.createElement('p');p.className='leer ruhig';p.textContent='Hier erscheinen deine Einträge, sobald es welche gibt.';box.append(p);
     }
     for(const e of alle.slice(0,anzahl)){
-      const z=document.createElement('button');z.type='button';z.className='logzeile glas';z.dataset.tag=e.datum;
+      const z=document.createElement('button');z.type='button';z.className='logzeile glas';z.dataset.log=e.datum;
       const kopf=document.createElement('span');kopf.className='logkopf';
       const dat=document.createElement('span');dat.className='logdatum';dat.textContent=`${wochentagLang(e.datum)}, ${tagText(e.datum,h)}`;
       kopf.append(dat,mondOderLeer(e.stimmung));
@@ -105,7 +163,7 @@ export function erstelleRueckblick(){
       if(e.aktivitaeten.length)z.append(symbole(e.aktivitaeten));
       const g=kurz(e.gedanke);
       if(g){const p=document.createElement('span');p.className='loggedanke';p.textContent=g;z.append(p)}
-      z.setAttribute('aria-label',`${wochentagLang(e.datum)}, ${tagText(e.datum,h)}${e.stimmung!=null?`, Stimmung ${MONDE[e.stimmung].name}`:''}${e.aktivitaeten.length?`, ${namen(e.aktivitaeten)}`:''}${g?`. ${g}`:''}. Antippen zum Ansehen und Nachtragen.`);
+      z.setAttribute('aria-label',`${wochentagLang(e.datum)}, ${tagText(e.datum,h)}${e.stimmung!=null?`, Stimmung ${MONDE[e.stimmung].name}`:''}${e.aktivitaeten.length?`, ${namen(e.aktivitaeten)}`:''}${g?`. ${g}`:''}. Antippen zum Öffnen.`);
       box.append(z);
     }
     q('.mehr').hidden=alle.length<=anzahl;
@@ -121,35 +179,40 @@ export function erstelleRueckblick(){
     q('[data-w="-1"]').disabled=start<=frueh;
     q('[data-w="1"]').disabled=start>=aktuell;
     q('[data-diese]').hidden=start===aktuell;
-    el.querySelectorAll('[data-modus]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modus===modus)));
-    q('.woche').dataset.modus=modus;
-    zeichneWoche(w,h);
+    zeichneRaster(w,h);
+    q('.rasterhinweis').hidden=!!gewaehlt;
+    zeichneTagesfenster(h);
     zeichneLogbuch();
   }
 
   async function lade(){
     const nr=++ladeNr;
+    sichereGedanke();
+    try{await kette}catch{}
     const s=await ladeStand();
     if(nr!==ladeNr)return;
     stand=s;
     const h=heute();
     /* Nach längerer Pause wieder die laufende Woche zeigen */
-    if(start==null||start>h||Date.now()-verborgenSeit>10*60*1000){start=wochenStart(h);anzahl=SEITE}
+    if(start==null||start>h||Date.now()-verborgenSeit>10*60*1000){start=wochenStart(h);anzahl=SEITE;gewaehlt=null}
     zeichne();
   }
 
   el.addEventListener('click',e=>{
-    const t=e.target.closest('button');if(!t||t.closest('.fach'))return;
-    if(t.dataset.w&&stand){start=tagPlus(start,7*+t.dataset.w);zeichne();return}
-    if('diese' in t.dataset&&stand){start=wochenStart(heute());zeichne();return}
-    if(t.dataset.modus){modus=t.dataset.modus;zeichne();return}
+    const t=e.target.closest('button');if(!t||t.closest('.fach')||!stand)return;
+    if(t.dataset.w){sichereGedanke();start=tagPlus(start,7*+t.dataset.w);gewaehlt=null;zeichne();return}
+    if('diese' in t.dataset){sichereGedanke();start=wochenStart(heute());gewaehlt=null;zeichne();return}
     if(t.classList.contains('mehr')){anzahl+=SEITE;zeichneLogbuch();return}
-    if(t.dataset.tag){wuensche(t.dataset.tag);location.hash='#eintragen'}
+    if(t.dataset.oeffne){sichereGedanke();wuensche(t.dataset.oeffne);location.hash='#eintragen';return}
+    if(t.dataset.log){                                     // Logbuch: zur Woche dieses Tages springen und ihn öffnen
+      sichereGedanke();gewaehlt=t.dataset.log;start=wochenStart(gewaehlt);zeichne();el.scrollTo({top:0,behavior:'smooth'});return;
+    }
+    if(t.dataset.tag){gewaehlt=gewaehlt===t.dataset.tag?null:t.dataset.tag;zeichne()}
   });
 
   return {
     el,
     zeigen(){if(!stand)q('h2').textContent='Diese Woche';sichern.auffrischen();lade()},
-    verbergen(){verborgenSeit=Date.now()}
+    verbergen(){sichereGedanke();verborgenSeit=Date.now()}
   };
 }

@@ -137,30 +137,53 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 
 /* Rückblick (Paket 7): Woche, Logbuch, Fach "Sichern". Glas wie bei Eintragen. */
 #rueckblick .top{padding-bottom:8px}
-.umschalter{display:flex;padding:3px;border-radius:var(--rp);background:rgba(10,16,14,.35);box-shadow:inset 0 0 0 1px rgba(222,210,244,.16)}
-.umschalter button{min-height:36px;padding:0 16px;border:0;border-radius:var(--rp);background:transparent;color:var(--mute);font:600 15px var(--body)}
-.umschalter button[aria-pressed=true]{color:var(--ink);background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.6),0 0 14px rgba(190,165,240,.2)}
-.woche{margin:10px 20px 0;padding:4px 6px;border-radius:var(--r);overflow:hidden}
-.tagzeile{display:grid;grid-template-columns:44px 30px 1fr;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 10px;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-button.tagzeile:active,button.logzeile:active{background:rgba(205,187,240,.14)}
-.tagzeile+.tagzeile{box-shadow:0 -1px 0 rgba(222,210,244,.1)}
-.tagzeile .wt{display:flex;flex-direction:column;line-height:1.15}
-.tagzeile .wt b{font:600 16px/1.15 var(--body)}
-.tagzeile .wt i{font:normal 500 14px/1.15 var(--body);color:var(--mute)}
-.tagzeile.zukunft{opacity:.38}
-.tagzeile .mond,.logkopf .mond{width:26px;height:26px}
-.mondleer{display:block;width:26px;height:26px}
-.mondleer::after{content:"";display:block;width:6px;height:6px;margin:10px;border-radius:50%;background:rgba(222,210,244,.22)}
+/* Wochenraster: Spalten sind Tage, Zeilen Aktivitäten, ein leuchtender Punkt heißt "getan" */
+.raster{margin:6px 20px 0;padding:10px 8px 8px;border-radius:var(--r);display:grid;grid-template-columns:108px repeat(7,minmax(0,1fr)) 30px;align-items:stretch;row-gap:2px}
+.raster .name{display:flex;align-items:center;gap:7px;padding-left:4px;min-height:40px;min-width:0;color:var(--ink);font:500 13px/1.15 var(--body)}
+.raster .name .symbol{width:20px;height:20px;flex:none}
+.raster .name .text{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.raster .stimmungsname{color:var(--mute);font-size:12.5px}
+.raster .summe{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;color:var(--acc);font:600 13px/1 var(--body)}
+.zelle{display:flex;align-items:center;justify-content:center;min-height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;padding:0;-webkit-tap-highlight-color:transparent}
+.zelle.gewaehlt{background:rgba(205,187,240,.16);box-shadow:inset 0 0 0 1px rgba(205,187,240,.38)}
+.zelle.zukunft{opacity:.32}
+div.zelle{cursor:default}
+.kopfzelle{min-height:46px}
+.kopf{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.kopf b{font:600 13px/1.1 var(--body);color:var(--ink)}
+.kopf i{font:normal 500 12px/1.2 var(--body);color:var(--mute)}
+.kopfzelle.heute .kopf i{color:var(--accInk);background:var(--acc);border-radius:var(--rp);padding:1px 6px;margin-top:1px;font-weight:600}
+.mondzelle .mond{width:22px;height:22px}
+.logkopf .mond,.tfkopf .mond{width:26px;height:26px}
+.logkopf .mondleer,.tfkopf .mondleer{width:26px;height:26px}
+.logkopf .mondleer::after,.tfkopf .mondleer::after{margin:10.5px}
+.mondleer{display:block;width:22px;height:22px}
+.mondleer::after{content:"";display:block;width:5px;height:5px;margin:8.5px;border-radius:50%;background:rgba(222,210,244,.22)}
+.punkt{display:block;width:13px;height:13px;border-radius:50%;background:rgba(222,210,244,.14);transition:background .4s,box-shadow .4s}
+.punkt.an{background:var(--acc);box-shadow:0 0 10px var(--glow),0 0 2px rgba(255,255,255,.5)}
+.rasterhinweis{margin:8px 24px 0;color:var(--mute);font-size:14px;text-align:center}
+.rasterhinweis[hidden]{display:none}
+/* Tagesfenster: klappt unter dem Raster auf */
+.tagfenster{margin:12px 20px 0;padding:14px 16px 12px;border-radius:var(--r)}
+.tagfenster[hidden]{display:none}
+.tfkopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tfdatum{font:600 22px/1.2 var(--display);font-variant-numeric:lining-nums}
+.tfstimmung{margin:2px 0 0;color:var(--mute);font-size:14px}
+.tfliste{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.tfliste li{display:flex;align-items:center;gap:7px;font-size:15px}
+.tfliste .symbol{width:20px;height:20px}
+.tagfenster textarea{width:100%;margin:12px 0 0;padding:11px 13px;border:0;border-radius:14px;background:rgba(10,16,14,.35);box-shadow:inset 0 0 0 1px rgba(222,210,244,.16);color:var(--ink);font:16px/1.4 var(--body);resize:none}
+.tagfenster textarea::placeholder{color:var(--mute);opacity:.75}
+.tagfenster textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tagfenster .zeichen{margin:6px 0 0;min-height:0;font-size:14px;color:var(--acc)}
+.tagfenster .zeichen:empty{display:none}
+.tagfenster .zeichen.fehler{color:var(--ink)}
+.tffuss{display:flex;justify-content:flex-end;margin-top:8px}
+.tffuss .leise{min-height:40px;font-size:14px}
+button.logzeile:active{background:rgba(205,187,240,.14)}
 .symbole{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink)}
 .symbol{width:24px;height:24px;flex:none}
 .symbol.ersatz{color:var(--mute)}
-.aktzeile{display:flex;align-items:center;gap:14px;min-height:54px;padding:6px 10px}
-.aktzeile+.aktzeile{box-shadow:0 -1px 0 rgba(222,210,244,.1)}
-.aktzeile .symbole{flex:none}
-.aktzeile .symbol{width:28px;height:28px}
-.aktzeile .name{flex:1;font:600 16px/1.2 var(--body)}
-.aktzeile .zahl{font:600 20px/1 var(--body);color:var(--acc)}
-.woche .ruhig{margin:0;padding:16px 10px;color:var(--mute)}
 .logbuch{margin:22px 20px 0}
 .logbuch h3{margin:0 0 10px;font:600 22px/1.2 var(--display)}
 .logbuch .eintraege{display:flex;flex-direction:column;gap:10px}

@@ -48,6 +48,24 @@ test('Woche nach Aktivität: Anzahl je Aktivität, ausgeblendete zählen, Reihen
   assert.ok(!w.summen.some(s=>s.id==='radfahren'));
 });
 
+test('Raster: eine Zeile je Aktivität, sieben Werte je Zeile, leere Zeilen bleiben',()=>{
+  const w=woche(stand,'2026-11-30','2026-12-08');
+  const f=id=>w.zeilen.find(z=>z.id===id);
+  assert.deepEqual(w.zeilen.map(z=>z.id),['gitarre','yoga','radfahren','lesen','putzen','bad-putzen','fruehstueck-vorbereiten','schwimmen']);
+  assert.deepEqual(f('gitarre').tage,[true,false,false,true,false,false,false]);
+  assert.deepEqual(f('yoga').tage,[true,false,false,true,false,false,false]);
+  assert.deepEqual(f('lesen').tage,[false,true,false,false,false,false,false]);
+  assert.deepEqual(f('fruehstueck-vorbereiten').tage,[false,false,false,true,false,false,false]);
+  assert.deepEqual(f('radfahren').tage,[false,false,false,false,false,false,false]);   // aktiv, aber diese Woche nicht: Zeile bleibt
+  assert.equal(f('radfahren').anzahl,0);
+  assert.deepEqual(f('schwimmen').tage,[false,true,false,false,false,false,false]);   // ausgeblendet, aber in der Woche vorgekommen
+  assert.equal(f('schwimmen').aktiv,false);
+  /* In einer Woche ohne Schwimmen fehlt die ausgeblendete Zeile */
+  assert.ok(!woche(stand,'2026-12-07','2026-12-08').zeilen.some(z=>z.id==='schwimmen'));
+  /* Summe je Zeile stimmt mit der Zahl der Punkte überein */
+  assert.ok(w.zeilen.every(z=>z.anzahl===z.tage.filter(Boolean).length));
+});
+
 test('Die laufende Woche: spätere Tage sind noch nicht dran',()=>{
   const w=woche(stand,'2026-12-07','2026-12-08');
   assert.deepEqual(w.tage.map(t=>t.zukunft),[false,false,true,true,true,true,true]);

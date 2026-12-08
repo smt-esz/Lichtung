@@ -50,7 +50,8 @@ export function leseZiele(text){
     namen.add(k);
     const proWoche=typeof z==='object'?z.proWoche:undefined;
     if(proWoche!=null&&!(Number.isInteger(proWoche)&&proWoche>=1&&proWoche<=7))throw new Error(`Bei "${name}" ist "proWoche" keine Zahl von 1 bis 7.`);
-    return {name:name.trim(),bereich,...(proWoche!=null?{proWoche}:{})};
+    const symbol=typeof z==='object'?z.symbol:undefined;
+    return {name:name.trim(),bereich,...(proWoche!=null?{proWoche}:{}),...(symbol!=null?{symbol}:{})};
   });
 }
 
@@ -70,7 +71,7 @@ export function wendeZieleAn(aktivitaeten,ziele){
       vergeben.add(id);uebersicht.neu.push(z.name);
     }
     benutzt.add(id);
-    neu.push(pruefeAktivitaet({id,name:z.name,bereich:z.bereich,aktiv:true,proWoche:z.proWoche}));
+    neu.push(pruefeAktivitaet({id,name:z.name,bereich:z.bereich,aktiv:true,proWoche:z.proWoche,symbol:z.symbol??alt?.symbol}));
   }
   for(const a of aktivitaeten)if(!benutzt.has(a.id)){
     if(a.aktiv)uebersicht.ausgeblendet.push(a.name);
@@ -83,5 +84,5 @@ export function wendeZieleAn(aktivitaeten,ziele){
 export function zieleAlsText(aktivitaeten){
   return JSON.stringify({app:'lichtung',art:'ziele',formatVersion:ZIELE_VERSION,
     aktivitaeten:aktivitaeten.filter(a=>a.aktiv).map(a=>({name:a.name,
-      ...(a.bereich!=='aktivitaet'?{bereich:a.bereich}:{}),...(a.proWoche!=null?{proWoche:a.proWoche}:{})}))},null,2);
+      ...(a.bereich!=='aktivitaet'?{bereich:a.bereich}:{}),...(a.proWoche!=null?{proWoche:a.proWoche}:{}),...(a.symbol!=null?{symbol:a.symbol}:{})}))},null,2);
 }
