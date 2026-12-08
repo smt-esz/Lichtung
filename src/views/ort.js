@@ -1,6 +1,7 @@
 import {logischesDatumText} from '../ui/datum.js';
 import {erstelleKarte} from '../canvas/karte.js';
-import {tageszeitJetzt} from '../canvas/tageszeit.js';
+import {lichtZustand} from '../canvas/tageszeit.js';
+import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiAenderung} from '../canvas/uhr.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
 import {ladeStand,ladeMeta,setzeMeta,speichereWachstum} from '../data/speicher.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
@@ -18,7 +19,7 @@ export function erstelleOrt(){
   el.innerHTML=`
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick."></canvas></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
-    ${werkstatt?'<p class="messung" aria-hidden="true"></p>':''}
+    ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
     <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz"></p><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const vorschlagEl=el.querySelector('.vorschlag');
@@ -34,6 +35,7 @@ export function erstelleOrt(){
     el.querySelector('.vsatz').textContent=vorschlagSatz(tag,a.name);
   }
   const karte=erstelleKarte(el.querySelector('canvas'));
+  if(werkstatt)verbindeZeitFach(el,()=>aktualisieren());
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null;
   async function welt(){
@@ -47,14 +49,61 @@ export function erstelleOrt(){
       el.dataset.bereit='1';
     }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
   }
+  /* Licht und Jahreszeit aus der Uhr (Gerätezeit, in der Werkstatt einstellbar). Das Datum oben bleibt der logische Tag
+     der Gerätezeit, denn es gehört zu den Einträgen, nicht zum Licht. */
+  let letztesZeichen='';
   function aktualisieren(){
-    const t=tageszeitJetzt();
+    const z=lichtZustand(jetzt(),breitengrad());
     el.querySelector('.txt').textContent=logischesDatumText();
-    el.querySelector('.slot').replaceChildren(himmelsZeichen(t));
-    karte.setTod(t);
+    const zeichen=z.zeichen+(z.zeichen==='nacht'?Math.round(z.mond.phase*16)%16:'');
+    if(zeichen!==letztesZeichen){letztesZeichen=zeichen;el.querySelector('.slot').replaceChildren(himmelsZeichen(z.zeichen,z.mond.phase))}
+    el.dataset.tageszeit=z.zeichen;
+    karte.setTod(z);
+    if(werkstatt)zeigeZeitFach(el,z);
   }
+  /* Ohne Zeitraffer reicht alle 20 Sekunden, die Sonne wandert langsam */
+  let lichtUhr=null;
+  const takt=()=>{clearInterval(lichtUhr);lichtUhr=setInterval(aktualisieren,zeitraffer()?120:20000)};
+  beiAenderung(()=>{aktualisieren();takt()});
   return {el,karte,
-    zeigen(){aktualisieren();karte.start();welt();
+    zeigen(){letztesZeichen='';aktualisieren();takt();karte.start();welt();
       if(werkstatt){clearInterval(messUhr);messUhr=setInterval(()=>{const i=karte.info();el.querySelector('.messung').textContent=`${Math.round(i.fps)} Bilder/s · ${i.ms.toFixed(1)} ms · Zoom ${+i.kamera.z.toFixed(2)}`},1000)}},
-    verbergen(){karte.stop();clearInterval(messUhr)}};
+    verbergen(){karte.stop();clearInterval(messUhr);clearInterval(lichtUhr)}};
+}
+
+/* ---------- Werkstatt: Datum, Uhrzeit, Zeitraffer und Breitengrad zum Ausprobieren (Paket 9) ---------- */
+const ZEIT_FACH=`<details class="zeitfach glas"><summary>Zeit und Jahreszeit</summary>
+  <p class="zeitstand"></p>
+  <label>Datum <input type="date" data-zeit-datum></label>
+  <label>Uhrzeit <input type="range" min="0" max="1435" step="5" data-zeit-minute></label>
+  <div class="zeitknoepfe">
+    <button type="button" class="leise" data-jahreszeit="1-15">Winter</button><button type="button" class="leise" data-jahreszeit="4-15">Frühling</button>
+    <button type="button" class="leise" data-jahreszeit="7-15">Sommer</button><button type="button" class="leise" data-jahreszeit="10-15">Herbst</button>
+    <button type="button" class="leise" data-zeitraffer>Zeitraffer</button><button type="button" class="leise" data-geraetezeit>Gerätezeit</button>
+  </div>
+  <label>Breitengrad <input type="number" min="-66" max="66" step="1" data-breite></label>
+</details>`;
+const zwei=n=>String(n).padStart(2,'0');
+function verbindeZeitFach(el,neu){
+  const f=el.querySelector('.zeitfach'),datum=f.querySelector('[data-zeit-datum]'),minute=f.querySelector('[data-zeit-minute]'),breite=f.querySelector('[data-breite]');
+  const stelle=()=>{const [j,m,t]=datum.value.split('-').map(Number);if(!j)return;const v=+minute.value;stelleUhr(new Date(j,m-1,t,Math.floor(v/60),v%60),0)};
+  datum.addEventListener('change',stelle);minute.addEventListener('input',stelle);
+  f.querySelectorAll('[data-jahreszeit]').forEach(b=>b.addEventListener('click',()=>{const [m,t]=b.dataset.jahreszeit.split('-').map(Number),d=jetzt();
+    stelleUhr(new Date(d.getFullYear(),m-1,t,d.getHours(),d.getMinutes()),zeitraffer())}));
+  /* Zeitraffer: ein Tag in einer Minute */
+  f.querySelector('[data-zeitraffer]').addEventListener('click',()=>stelleUhr(jetzt(),zeitraffer()?0:1440));
+  f.querySelector('[data-geraetezeit]').addEventListener('click',()=>stelleUhr(null));
+  breite.value=breitengrad();
+  breite.addEventListener('change',()=>{const b=Number(breite.value);if(Number.isFinite(b))setzeBreitengrad(Math.max(-66,Math.min(66,b)))});
+  f.addEventListener('toggle',neu);
+}
+const NAMEN={winter:'Winter',fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst'};
+function zeigeZeitFach(el,z){
+  const f=el.querySelector('.zeitfach');if(!f)return;
+  const d=jetzt(),datum=f.querySelector('[data-zeit-datum]'),minute=f.querySelector('[data-zeit-minute]');
+  if(document.activeElement!==datum)datum.value=`${d.getFullYear()}-${zwei(d.getMonth()+1)}-${zwei(d.getDate())}`;
+  if(document.activeElement!==minute)minute.value=d.getHours()*60+Math.floor(d.getMinutes()/5)*5;
+  const jz=z.jahreszeit,haupt=Object.keys(NAMEN).sort((a,b)=>jz[b]-jz[a])[0];
+  f.querySelector('.zeitstand').textContent=`${zwei(d.getHours())}:${zwei(d.getMinutes())} · ${uhrGestellt()?(zeitraffer()?'Zeitraffer':'gestellt'):'Gerätezeit'} · Sonne ${z.sonne.hoehe.toFixed(1)}° · ${NAMEN[haupt]}${jz[haupt]<.99?' (Übergang)':''} · Mond ${Math.round(z.mond.phase*100)} %`;
+  f.querySelector('[data-zeitraffer]').classList.toggle('an',!!zeitraffer());
 }

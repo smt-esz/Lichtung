@@ -26,6 +26,9 @@ export const ZEICHNER=Object.fromEntries(Object.entries(PH.ZEICHNER).map(([art,l
 
 export const TIER_FIGUR=PH.TIER_FIGUR;
 
+/* Vorgezeichnetes Bild zu Art, Stufe und Ding, oder null (Platzhalter). Für die Schatten (Paket 9). */
+export const spriteVon=(art,stufe,info)=>bild(art,stufe,info);
+
 /* Tier in der bewegten Ebene: Stufe 2 (scheu) oder 3 (bleibt), bild 0 oder 1 für eine leise Bewegung.
    Mit Grafik als vorgezeichnetes Bild, sonst der Platzhalter aus Paket 4. */
 export function zeichneTier(c,x,y,info,stufe,regung=0){

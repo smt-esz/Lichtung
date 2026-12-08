@@ -34,7 +34,7 @@ export function spriteBild(schluessel,zeichne,{b=64,h=64,fuss=8}={}){
   zeichne(pinsel(oben.getContext('2d'),ax,ay),pinsel(unten.getContext('2d'),ax,ay));
   umreissen(oben);
   unten.getContext('2d').drawImage(oben,0,0);
-  s={bild:unten,ax,ay};merk.set(schluessel,s);return s;
+  s={bild:unten,ax,ay,oben};merk.set(schluessel,s);return s;
 }
 export function stempel(c,s,x,y){c.drawImage(s.bild,Math.round(x)-s.ax,Math.round(y)-s.ay)}
 
@@ -45,4 +45,13 @@ function umreissen(cv){
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(d[i*4+3])continue;
     if((x>0&&deckt[i-1])||(x<W-1&&deckt[i+1])||(y>0&&deckt[i-W])||(y<H-1&&deckt[i+W])){d.set(UMRISS,i*4)}}
   c.putImageData(img,0,0);
+}
+
+/* Schattenbild (Paket 9): die Form des oberen Teils (ohne Schatten und Wasser) in einer Farbe, einmal pro Grafik */
+const umrisse=new WeakMap();
+export function schattenform(s){
+  let cv=umrisse.get(s);if(cv)return cv;
+  cv=document.createElement('canvas');cv.width=s.oben.width;cv.height=s.oben.height;
+  const c=cv.getContext('2d');c.drawImage(s.oben,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#16202c';c.fillRect(0,0,cv.width,cv.height);
+  umrisse.set(s,cv);return cv;
 }

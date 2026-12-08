@@ -308,3 +308,12 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .obmeldung:empty{display:none}
 .obmeldung.fehler{color:#e9b8a8}
 .promptweg textarea{width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;box-shadow:var(--edge)}
+/* Werkstatt: Zeit und Jahreszeit (Paket 9) */
+#ort .zeitfach{position:absolute;z-index:3;left:12px;right:12px;top:calc(112px + env(safe-area-inset-top));margin:0;padding:8px 12px;border-radius:14px;font-size:13px;color:var(--mute)}
+#ort .zeitfach summary{cursor:pointer;color:var(--ink)}
+#ort .zeitfach label{display:flex;align-items:center;gap:8px;margin:6px 0}
+#ort .zeitfach input[type=range]{flex:1}
+#ort .zeitfach .zeitstand{margin:6px 0;font:12px/1.4 ui-monospace,Menlo,monospace}
+#ort .zeitfach .zeitknoepfe{display:flex;flex-wrap:wrap;gap:6px}
+#ort .zeitfach .zeitknoepfe button{min-height:34px;padding:4px 10px}
+#ort .zeitfach .zeitknoepfe button.an{box-shadow:0 0 0 1px var(--acc) inset}

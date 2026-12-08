@@ -1,6 +1,6 @@
-/* Lichtebene (Paket 4, Hook für Paket 9).
-   Bis Paket 9 nur grob nach Stunde: Tönung der ganzen Karte und warme Lichter in der Dämmerung und Nacht.
-   Paket 9 ersetzt TOENUNG und lichtStaerke durch Sonnenstand, Schatten und fließende Übergänge.
+/* Lichtebene (Paket 4, seit Paket 9 fließend).
+   tod ist entweder einer der vier alten Namen (TAGESZEIT, für Musterbogen und Tests) oder ein Zustand aus
+   lichtZustand() in tageszeit.js mit denselben Feldern, berechnet aus dem Sonnenstand.
    Schnittstelle bleibt: zeichneLicht(c, sicht, tod, lichter, zeit). */
 
 /* Je Tageszeit: Tönung [r,g,b,deckkraft], Stärke der Lichter, Feinheiten (Glühwürmchen, Glitzern, Tau, Vogel, Nebel) */
@@ -10,6 +10,9 @@ export const TAGESZEIT={
   abend:{toenung:[255,130,60,.2],lichter:.8,fly:.7,glitzern:.6,tau:0,vogel:0,nebel:[205,165,175],nebelK:1},
   nacht:{toenung:[40,55,140,.42],lichter:1,fly:1,glitzern:.4,tau:0,vogel:0,nebel:[125,120,195],nebelK:1.1}
 };
+
+/* Zustand zu tod: Objekt bleibt, Name wird nachgeschlagen */
+export const zustandVon=tod=>tod&&typeof tod==='object'?tod:TAGESZEIT[tod]??TAGESZEIT.tag;
 
 const kreis=new Map();
 /* Weicher Lichtkreis als fertiges Bild, damit pro Bild nur drawImage nötig ist */
@@ -22,10 +25,10 @@ function lichtBild(farbe){
 
 /* c: Kontext mit Kartenkoordinaten. sicht: sichtbarer Ausschnitt {x0,y0,x1,y1}. lichter: [{x,y,r,farbe,flackern}] in Kartenpixeln. */
 export function zeichneLicht(c,sicht,tod,lichter,zeit){
-  const T=TAGESZEIT[tod]??TAGESZEIT.tag,[r,g,b,a]=T.toenung;
+  const T=zustandVon(tod),[r,g,b,a]=T.toenung;
   c.fillStyle=`rgba(${r},${g},${b},${a})`;
   c.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
-  if(!T.lichter)return;
+  if(T.lichter<.01)return;
   const alt=c.globalCompositeOperation;c.globalCompositeOperation='lighter';
   for(const l of lichter){
     if(l.x+l.r<sicht.x0||l.x-l.r>sicht.x1||l.y+l.r<sicht.y0||l.y-l.r>sicht.y1)continue;
