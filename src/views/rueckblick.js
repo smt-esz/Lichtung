@@ -4,6 +4,7 @@
    Stimmung, Aktivitäten, und der Gedanke, den man dort ergänzen oder ändern kann (wird sofort gespeichert).
    Aktivitäten ändern geht über Eintragen. Darunter das Logbuch. Kein Balken, keine Serie, kein Ziel:
    eine leere Woche ist einfach eine Woche mit blassen Punkten. "Sichern" liegt als eingeklapptes Fach ganz unten. */
+import {istWerkstatt} from '../data/testhaken.js';
 import {erstelleSichern} from '../ui/sichern.js';
 import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
@@ -56,8 +57,8 @@ export function erstelleRueckblick(){
   let stand=null, start=null, gewaehlt=null, anzahl=SEITE, verborgenSeit=0, ladeNr=0, kette=Promise.resolve(), timer=null, feld=null;
   const heute=()=>logischerTag();
 
-  /* Werkstatt (Testknöpfe): mit ?werkstatt in der Adresse oder data-werkstatt am <html> (so in der Vorschau) */
-  const werkstatt=new URLSearchParams(location.search).has('werkstatt')||'werkstatt' in document.documentElement.dataset;
+  /* Testknöpfe nur für automatische Tests, in der App nicht erreichbar */
+  const werkstatt=istWerkstatt();
   /* Nach Beispieldaten, Einspielen oder Löschen muss die Woche neu gelesen werden, sonst bleibt sie veraltet stehen */
   const aktListe=erstelleAktivitaetenListe({beiAenderung:()=>{gewaehlt=null;lade()}});
   const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();aktListe.auffrischen()}});

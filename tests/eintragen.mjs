@@ -19,7 +19,7 @@ const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++}
 
 const browser=await chromium.launch();
 const kontext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
-await kontext.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+await kontext.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
 const seite=await kontext.newPage();
 seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
 /* Uhr: 9.12.2026, 0:30. Der logische Tag ist noch der 8.12. (Tagesgrenze 4 Uhr). */

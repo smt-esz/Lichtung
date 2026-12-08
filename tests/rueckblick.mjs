@@ -19,7 +19,7 @@ const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++}
 
 const browser=await chromium.launch();
 const kontext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
-await kontext.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+await kontext.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
 const seite=await kontext.newPage();
 seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
 seite.on('console',m=>{if(m.type()==='error'){console.log('Konsole:',m.text());fehler++}});
@@ -126,7 +126,7 @@ pruefe((await raster()).includes('Lesen .#.#... 2×'),'Lesen leuchtet jetzt auch
 
 /* Fehler aus der Praxis: Beispieldaten laden, während die Rückblick-Ansicht offen ist, muss die Woche gleich füllen */
 const k2=await browser.newContext({viewport:{width:390,height:844}});
-await k2.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+await k2.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
 const w2=await k2.newPage();
 w2.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
 await w2.clock.install({time:new Date(2026,11,13,10,0)});   // Sonntag: die Woche hat Beispieldaten

@@ -158,7 +158,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 /* ---------- 4. Stand mit Daten: nie das Onboarding ---------- */
 {
   const {k,s}=await neu();
-  await s.addInitScript(()=>{if(!sessionStorage.getItem('vorbereitet'))localStorage.setItem('lichtung-ohne-onboarding','1')});
+  await s.addInitScript(()=>{if(!sessionStorage.getItem('vorbereitet')){localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')}});
   await s.goto(basis+'?werkstatt#rueckblick');
   await s.waitForSelector('#rueckblick .raster');
   await s.evaluate(async()=>{
@@ -196,7 +196,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 /* ---------- 5. Sicherung einspielen setzt den Merker ---------- */
 {
   const {k,s}=await neu();
-  await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await s.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
   await s.goto(basis+'?werkstatt#rueckblick');await s.waitForSelector('#rueckblick .raster');
   const text=await s.evaluate(async()=>{const {sicherungAlsText}=await import('./src/data/format.js');const {leererStand}=await import('./src/data/modell.js');return sicherungAlsText(leererStand())});
   await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
@@ -211,7 +211,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 /* ---------- 6. proWoche im Rückblick und in der Liste ---------- */
 {
   const {k,s}=await neu();
-  await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await s.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
   await s.clock.install({time:new Date(2026,11,9,12,0)});          // Mittwoch, 9.12.2026
   await s.goto(basis+'?werkstatt#rueckblick');await s.waitForSelector('#rueckblick .raster');
   await s.evaluate(async()=>{
