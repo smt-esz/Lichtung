@@ -1,11 +1,13 @@
 /* Grundstimmung: Waldgrün mit dezentem Nachtlila. Ein Akzent (Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
 :root{
+  /* Paket 11a: Töne der Welt als Zahlentripel, benutzt als rgba(var(--perl),.3). Eine Welt überschreibt sie unten ([data-welt]). */
+  --perl:205,187,240;--nebel:222,210,244;--schein:190,165,240;--perl2:218,203,248;--perl3:215,195,250;--vio1:140,110,215;--vio2:150,120,220;--vio3:150,118,222;--vio4:150,130,200;--vio5:120,100,200;--tief1:110,78,190;--tief2:96,66,176;--tief3:88,60,168;--dunkel1:78,66,112;--dunkel2:60,52,86;--dunkel3:60,50,95;--dunkel4:34,30,56;--gruen:70,140,110;--perlHell:#e4d8fb;
   color-scheme:dark;
   --shell:#1c252b;   /* wie der untere Rand der Reiterleiste: wo unter ihr doch Seitenhintergrund durchkommt, sieht es aus wie die Leiste selbst */
   --bg:#111a17;--bg2:#1a2420;--bg3:#211f2c;
-  --line:rgba(222,210,244,.22);
+  --line:rgba(var(--nebel),.22);
   --ink:#efe6d2;--mute:#b0b8ae;
-  --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(190,165,240,.36);
+  --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(var(--schein),.36);
   --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
   --r:18px;--rp:999px;--tabsH:calc(60px + env(safe-area-inset-bottom) * .6);
@@ -22,7 +24,7 @@ html{background:var(--shell)}
 body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);position:fixed;inset:0;height:auto;overflow:hidden;-webkit-text-size-adjust:100%}
 #app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
-.aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(150,120,220,.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(70,140,110,.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(120,100,200,.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
+.aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(var(--vio2),.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(var(--gruen),.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(var(--vio5),.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
 @keyframes treiben{from{transform:translate3d(-4%,-3%,0) scale(1)}to{transform:translate3d(5%,4%,0) scale(1.12)}}
 .view{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;position:relative;padding-bottom:var(--tabsH)}
 .view[hidden]{display:none}
@@ -47,14 +49,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #ort .ortbody a{pointer-events:auto}
 /* Glas auf der Karte (10c): ohne Unschärfe, nur leicht lila getönt. Safari zog die Unschärfe über der Karte nicht mit,
    wenn sie sich bewegte (das Bild dahinter blieb stehen). So scheint die Karte immer live durch. */
-#ort .top .date.glas,#ort .primary.glasknopf,#ort .ortbody .glas{background:linear-gradient(145deg,rgba(150,130,200,.30),rgba(60,50,95,.24));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.38),0 4px 14px rgba(0,0,0,.18)}
+#ort .top .date.glas,#ort .primary.glasknopf,#ort .ortbody .glas{background:linear-gradient(145deg,rgba(var(--vio4),.30),rgba(var(--dunkel3),.24));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(var(--perl),.38),0 4px 14px rgba(0,0,0,.18)}
 #ort .top .date.glas .txt,#ort .primary.glasknopf,#ort .ortbody .glas p{text-shadow:0 1px 3px rgba(10,14,20,.8)}
 /* Tagesvorschlag und Knopf Eintragen etwas deckender und gleich getönt (10c) */
-#ort .ortbody .glas,#ort .primary.glasknopf{background:linear-gradient(145deg,rgba(78,66,112,.62),rgba(34,30,56,.56))}
+#ort .ortbody .glas,#ort .primary.glasknopf{background:linear-gradient(145deg,rgba(var(--dunkel1),.62),rgba(var(--dunkel4),.56))}
 #ort .messung{position:absolute;z-index:3;right:12px;top:calc(84px + env(safe-area-inset-top));margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.45);color:var(--mute);font:12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none}
 .primary{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:0;border-radius:var(--rp);background:var(--acc);color:var(--accInk);font:600 18px var(--body);text-decoration:none;box-shadow:var(--edgeAcc)}
 /* Glas-Knopf auf der Karte: lila getönt, heller Lichtrand, die Karte scheint durch */
-.primary.glasknopf{color:var(--ink);background:linear-gradient(145deg,rgba(205,187,240,.16),rgba(140,110,215,.05));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(205,187,240,.45),0 0 16px rgba(190,165,240,.16),0 6px 18px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+.primary.glasknopf{color:var(--ink);background:linear-gradient(145deg,rgba(var(--perl),.16),rgba(var(--vio1),.05));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(var(--perl),.45),0 0 16px rgba(var(--schein),.16),0 6px 18px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
 
 /* leere Seiten */
 .leer{margin:6px 20px 0;padding:18px 16px;background:linear-gradient(150deg,var(--bg2),var(--bg3));border-radius:var(--r);box-shadow:var(--edge);color:var(--mute)}
@@ -92,7 +94,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 
 /* Eintragen (Paket 6): Liquid-Glass-Flächen, die den Hintergrund durchscheinen lassen */
 #eintragen .top{padding-bottom:8px}
-.glas,.tagwahl .rund,.mondknopf,.chip,#eintragen textarea{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(222,210,244,.14),0 6px 18px rgba(0,0,0,.22)}
+.glas,.tagwahl .rund,.mondknopf,.chip,#eintragen textarea{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(var(--nebel),.14),0 6px 18px rgba(0,0,0,.22)}
 .tagwahl{display:flex;align-items:center;gap:8px;margin:0 20px 4px}
 .tagwahl .mitte{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;justify-content:center}
 .tagwahl .tagname{font:600 20px/1.1 var(--display);color:var(--ink)}
@@ -107,15 +109,15 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .mondknopf{position:relative;flex:1;min-height:70px;border:0;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 0 5px;color:var(--mute);-webkit-tap-highlight-color:transparent;transition:box-shadow .5s,background .5s,color .5s}
 .mond{width:30px;height:30px;display:block;overflow:visible}
 .mondknopf .wort{font:600 12.5px/1 var(--body);letter-spacing:.02em}
-.mond .scheibe{fill:rgba(10,16,14,.5);stroke:rgba(222,210,244,.55);stroke-width:1.4}
+.mond .scheibe{fill:rgba(10,16,14,.5);stroke:rgba(var(--nebel),.55);stroke-width:1.4}
 .mond .hell{fill:var(--ink)}
-.mondknopf[aria-pressed=true],.chip[aria-pressed=true]{background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(205,187,240,.7),0 0 16px rgba(190,165,240,.24),0 6px 18px rgba(0,0,0,.2)}
+.mondknopf[aria-pressed=true],.chip[aria-pressed=true]{background:linear-gradient(145deg,rgba(var(--perl),.34),rgba(var(--vio1),.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(var(--perl),.7),0 0 16px rgba(var(--schein),.24),0 6px 18px rgba(0,0,0,.2)}
 .mondknopf[aria-pressed=true]{color:var(--ink)}
 .mondknopf[aria-pressed=true] .scheibe{stroke:var(--acc)}
 .mondknopf[aria-pressed=true] .hell{fill:var(--acc)}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chip{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 14px;border:0;border-radius:var(--r);color:var(--ink);font:600 16px/1.2 var(--body);text-align:left;-webkit-tap-highlight-color:transparent;transition:box-shadow .5s,background .5s}
-.chip .haken{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(222,210,244,.45);transition:background .5s,box-shadow .5s}
+.chip .haken{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(var(--nebel),.45);transition:background .5s,box-shadow .5s}
 .chip[aria-pressed=true] .haken{background:var(--acc);box-shadow:0 0 12px var(--glow)}
 .chip[aria-pressed=true] .haken::after{content:"";display:block;width:6px;height:11px;margin:3px 0 0 7px;border:solid var(--accInk);border-width:0 2px 2px 0;transform:rotate(40deg)}
 #eintragen textarea{width:100%;padding:12px 14px;border:0;border-radius:var(--r);color:var(--ink);font:17px/1.4 var(--body);resize:none}
@@ -130,14 +132,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 
 /* Rückmeldung beim Antippen: lila Schimmer über dem Feld, dazu wenige sanfte Lichtpunkte */
 .leuchtet{animation:halo 2s ease-out}
-.leuchtet::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 25%,rgba(215,195,250,.2) 50%,transparent 75%);background-size:260% 100%;animation:schimmer 1.8s ease-out both}
-@keyframes halo{0%{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.9),0 0 6px rgba(190,165,240,.25)}35%{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(205,187,240,.85),0 0 26px 2px rgba(190,165,240,.3)}100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.65),0 0 16px rgba(190,165,240,.24)}}
+.leuchtet::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 25%,rgba(var(--perl3),.2) 50%,transparent 75%);background-size:260% 100%;animation:schimmer 1.8s ease-out both}
+@keyframes halo{0%{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(var(--perl),.9),0 0 6px rgba(var(--schein),.25)}35%{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(var(--perl),.85),0 0 26px 2px rgba(var(--schein),.3)}100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(var(--perl),.65),0 0 16px rgba(var(--schein),.24)}}
 @keyframes schimmer{0%{background-position:130% 0;opacity:0}20%{opacity:1}100%{background-position:-30% 0;opacity:0}}
-.funke{position:absolute;left:var(--x);bottom:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#e4d8fb;box-shadow:0 0 7px 1px var(--glow);opacity:0;pointer-events:none;animation:aufsteigen 1.7s ease-out forwards}
+.funke{position:absolute;left:var(--x);bottom:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--perlHell);box-shadow:0 0 7px 1px var(--glow);opacity:0;pointer-events:none;animation:aufsteigen 1.7s ease-out forwards}
 @keyframes aufsteigen{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:.8}100%{opacity:0;transform:translate(var(--dx),calc(var(--h) * -1)) scale(1)}}
 
 /* Fertig: ein lila Schleier steigt langsam auf, geht mit auf die Karte und löst sich dort auf. Kein Text, kein Weiß. */
-.lichtschleier{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:linear-gradient(to top,rgba(150,120,220,.38),rgba(120,100,200,.12) 60%,rgba(17,26,23,0));animation:schleierEin .8s ease-in-out both}
+.lichtschleier{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:linear-gradient(to top,rgba(var(--vio2),.38),rgba(var(--vio5),.12) 60%,rgba(17,26,23,0));animation:schleierEin .8s ease-in-out both}
 .lichtschleier.geht{animation:schleierAus 1.4s ease-in-out both}
 .lichtschleier .funke{bottom:6%;animation-duration:1.8s}
 @keyframes schleierEin{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:none}}
@@ -162,7 +164,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .raster .stimmungsname{color:var(--mute);font-size:12.5px}
 .raster .summe{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;color:var(--acc);font:600 13px/1 var(--body)}
 .zelle{display:flex;align-items:center;justify-content:center;min-height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;padding:0;-webkit-tap-highlight-color:transparent}
-.zelle.gewaehlt{background:rgba(205,187,240,.16);box-shadow:inset 0 0 0 1px rgba(205,187,240,.38)}
+.zelle.gewaehlt{background:rgba(var(--perl),.16);box-shadow:inset 0 0 0 1px rgba(var(--perl),.38)}
 .zelle.zukunft{opacity:.32}
 div.zelle{cursor:default}
 .kopfzelle{min-height:46px}
@@ -172,8 +174,8 @@ div.zelle{cursor:default}
 .kopfzelle.heute .kopf i{color:var(--accInk);background:var(--acc);border-radius:var(--rp);padding:1px 6px;margin-top:1px;font-weight:600}
 .mondzelle .mond{width:22px;height:22px}
 .mondleer{display:block;width:22px;height:22px}
-.mondleer::after{content:"";display:block;width:5px;height:5px;margin:8.5px;border-radius:50%;background:rgba(222,210,244,.22)}
-.punkt{display:block;width:13px;height:13px;border-radius:50%;background:rgba(222,210,244,.14);transition:background .4s,box-shadow .4s}
+.mondleer::after{content:"";display:block;width:5px;height:5px;margin:8.5px;border-radius:50%;background:rgba(var(--nebel),.22)}
+.punkt{display:block;width:13px;height:13px;border-radius:50%;background:rgba(var(--nebel),.14);transition:background .4s,box-shadow .4s}
 .punkt.an{background:var(--acc);box-shadow:0 0 10px var(--glow),0 0 2px rgba(255,255,255,.5)}
 .rasterhinweis{margin:8px 24px 0;color:var(--mute);font-size:14px;text-align:center}
 .rasterhinweis[hidden]{display:none}
@@ -186,7 +188,7 @@ div.zelle{cursor:default}
 .tfliste{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
 .tfliste li{display:flex;align-items:center;gap:7px;font-size:15px}
 .tfliste .symbol{width:20px;height:20px}
-.tagfenster textarea{width:100%;margin:12px 0 0;padding:11px 13px;border:0;border-radius:14px;background:rgba(10,16,14,.35);box-shadow:inset 0 0 0 1px rgba(222,210,244,.16);color:var(--ink);font:16px/1.4 var(--body);resize:none}
+.tagfenster textarea{width:100%;margin:12px 0 0;padding:11px 13px;border:0;border-radius:14px;background:rgba(10,16,14,.35);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.16);color:var(--ink);font:16px/1.4 var(--body);resize:none}
 .tagfenster textarea::placeholder{color:var(--mute);opacity:.75}
 .tagfenster textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tagfenster .zeichen{margin:6px 0 0;min-height:0;font-size:14px;color:var(--acc)}
@@ -213,7 +215,7 @@ div.zelle{cursor:default}
 .symbolwahl{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,10,.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
 .symbolwahl.zu{opacity:0;transition:opacity .16s}
 @keyframes swEin{from{opacity:0}to{opacity:1}}
-.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(60,52,86,.78),rgba(22,32,28,.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(222,210,244,.16),0 -10px 40px rgba(0,0,0,.4)}
+.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(var(--dunkel2),.78),rgba(22,32,28,.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
 .swkopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .swtitel{display:flex;flex-direction:column;min-width:0}
 .swklein{color:var(--mute);font-size:13px}
@@ -221,12 +223,12 @@ div.zelle{cursor:default}
 .swzu{flex:none}
 .swgruppe h4{margin:0 0 6px;color:var(--mute);font:600 13px/1.3 var(--body);letter-spacing:.02em}
 .swraster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.swzelle{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:72px;padding:10px 4px 6px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(222,210,244,.12);-webkit-tap-highlight-color:transparent;font:13px/1.2 var(--body)}
+.swzelle{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:72px;padding:10px 4px 6px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(var(--nebel),.12);-webkit-tap-highlight-color:transparent;font:13px/1.2 var(--body)}
 .swzelle .symbol{width:30px;height:30px}
 .swbeschr{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:11.5px}
-.swzelle.gewaehlt,.swzelle:active{background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--acc),0 0 14px var(--glow)}
+.swzelle.gewaehlt,.swzelle:active{background:linear-gradient(145deg,rgba(var(--perl),.34),rgba(var(--vio1),.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--acc),0 0 14px var(--glow)}
 .swvorschlag .swzelle{min-height:80px}
-.swsuche{width:100%;min-height:44px;padding:0 14px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.swsuche{width:100%;min-height:44px;padding:0 14px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.2)}
 .swsuche::placeholder{color:var(--mute)}
 .swinhalt{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 .swleer{margin:8px 0;color:var(--mute);font-size:15px}
@@ -238,7 +240,7 @@ div.zelle{cursor:default}
 .aktliste h3{margin:0 0 4px;font:600 20px/1.2 var(--display)}
 .aktliste .akthinweis{margin:0 0 8px;color:var(--mute);font-size:14px}
 .aktzeilen{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
-.aktzeile{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--ink);text-align:left;font:16px var(--body);background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(222,210,244,.14);-webkit-tap-highlight-color:transparent}
+.aktzeile{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--ink);text-align:left;font:16px var(--body);background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(var(--nebel),.14);-webkit-tap-highlight-color:transparent}
 .aktzeile .symbol{width:26px;height:26px}
 .aktzeile .text{flex:1;min-width:0;line-height:1.2}
 .aktzeilen li{display:flex;align-items:stretch;gap:6px}
@@ -276,11 +278,11 @@ div.zelle{cursor:default}
 .raster{grid-template-columns:96px repeat(7,minmax(0,1fr)) 42px}
 .raster .summe.ziel{font-weight:500;font-size:11.5px;line-height:1.1;text-align:right;color:var(--mute)}
 .wochenziel{display:flex;align-items:center;flex:none;margin:0}
-.wochenziel select{min-height:48px;width:118px;padding:0 8px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mute);font:13px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.wochenziel select{min-height:48px;width:118px;padding:0 8px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mute);font:13px var(--body);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.2)}
 
 /* Onboarding (Paket 7c): eine Schicht über der App, Glas wie Eintragen */
 .onboarding{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);
-  background-image:radial-gradient(60% 40% at 20% 10%,rgba(150,120,220,.34),transparent 70%),radial-gradient(60% 40% at 85% 60%,rgba(70,140,110,.3),transparent 70%)}
+  background-image:radial-gradient(60% 40% at 20% 10%,rgba(var(--vio2),.34),transparent 70%),radial-gradient(60% 40% at 85% 60%,rgba(var(--gruen),.3),transparent 70%)}
 .obinhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(34px + env(safe-area-inset-top)) 20px 16px}
 .obinhalt h2{outline:none;margin:0 0 12px;font-size:36px}
 .obtext{margin:0 0 14px;color:var(--ink);font-size:17px;line-height:1.5}
@@ -289,22 +291,22 @@ div.zelle{cursor:default}
 .obfuss .primary{margin-left:auto}
 .obfuss [hidden]{display:none}
 .zielzeilen{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
-.zielzeile,.zielzeilen .leer{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px 4px 8px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(222,210,244,.16)}
+.zielzeile,.zielzeilen .leer{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px 4px 8px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(var(--nebel),.16)}
 .zielzeilen .leer{padding-left:14px;color:var(--mute);font-size:15px}
 .zielzeile .mitte{flex:1;display:flex;flex-direction:column;min-width:0}
 .zielzeile .text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
 .zielzeile .zusatz{color:var(--mute);font-size:12.5px}
 .zielsymbol{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink)}
 .zielsymbol .symbol{width:26px;height:26px}
-.zielsymbol.gross{box-shadow:inset 0 0 0 1px rgba(222,210,244,.3);background:rgba(255,255,255,.06)}
+.zielsymbol.gross{box-shadow:inset 0 0 0 1px rgba(var(--nebel),.3);background:rgba(255,255,255,.06)}
 .entfernen{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--mute);font:400 26px/1 var(--body)}
 .wege{display:flex;gap:6px;margin:0 0 10px}
 .weg{flex:1;min-height:44px;padding:0 8px;border:0;border-radius:var(--rp);background:transparent;color:var(--mute);font:600 14px/1.15 var(--body);box-shadow:var(--edge)}
-.weg[aria-pressed=true]{color:var(--ink);background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.12));box-shadow:inset 0 0 0 1px rgba(205,187,240,.7),0 0 14px rgba(190,165,240,.2)}
+.weg[aria-pressed=true]{color:var(--ink);background:linear-gradient(145deg,rgba(var(--perl),.34),rgba(var(--vio1),.12));box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.2)}
 .handweg,.textweg,.promptweg{padding:14px;border-radius:var(--r)}
 .feldname{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:13px}
 .feldname.klein{flex:1}
-.handweg input,.handweg select,.zielfeld textarea{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(10,16,14,.4);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.18)}
+.handweg input,.handweg select,.zielfeld textarea{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(10,16,14,.4);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.18)}
 .zielfeld textarea{padding:10px 12px;margin:0 0 8px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .zielfeld .leise{margin-bottom:12px}
 .handzeile{display:flex;align-items:flex-end;gap:8px;margin:12px 0}
@@ -312,6 +314,19 @@ div.zelle{cursor:default}
 .obmeldung{margin:10px 0 0;font-size:14px;color:var(--acc)}
 .obmeldung:empty{display:none}
 .obmeldung.fehler{color:#e9b8a8}
+/* Weltwahl (Paket 11a): jede Karte in den Farben ihrer Welt */
+.weltliste{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.weltkarte{display:flex;flex-direction:column;align-items:flex-start;gap:9px;width:100%;text-align:left;border:0;border-radius:22px;padding:18px 18px 16px;color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(150deg,rgba(var(--perl),.16),rgba(var(--tief2),.10) 60%,rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.18),0 8px 22px rgba(0,0,0,.25);transition:box-shadow .4s,background .4s}
+.weltkarte[aria-pressed=true]{background:linear-gradient(150deg,rgba(var(--perl),.32),rgba(var(--vio1),.16) 60%,rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--acc),0 0 22px var(--glow),0 8px 22px rgba(0,0,0,.25)}
+.weltname{font:700 28px/1.1 var(--display);color:var(--acc)}
+.welterzaehlung{font-size:16px;line-height:1.5}
+.weltbesonders{font-size:14.5px;line-height:1.45;color:var(--mute)}
+.weltgebiete{display:flex;flex-wrap:wrap;gap:6px}
+.weltgebiet{font-size:12.5px;padding:4px 10px;border-radius:var(--rp);background:rgba(var(--perl),.14);box-shadow:inset 0 0 0 1px rgba(var(--perl),.32)}
+.weltmonde{display:flex;justify-content:space-between;width:100%;padding-top:4px}
+.weltmond{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mute);flex:1}
+.weltmond .mond{width:20px;height:20px}
 .promptweg textarea{width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;box-shadow:var(--edge)}
 /* Werkstatt: Zeit und Jahreszeit (Paket 9) */
 #ort .zeitfach{position:absolute;z-index:3;left:12px;right:12px;top:calc(112px + env(safe-area-inset-top));margin:0;padding:8px 12px;border-radius:14px;font-size:13px;color:var(--mute)}
@@ -330,7 +345,7 @@ div.zelle{cursor:default}
 /* Ziele-Fach: Plus-Knopf und Fenster "Ziele hinzufügen" (Paket 10b) */
 .akttitel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
 .akttitel h3{margin:0}
-.plus{flex:none;width:44px;height:44px;border:0;border-radius:50%;color:var(--ink);font:300 30px/1 var(--body);background:linear-gradient(145deg,rgba(205,187,240,.22),rgba(140,110,215,.08));box-shadow:inset 0 0 0 1px rgba(205,187,240,.5),0 0 12px rgba(190,165,240,.15);-webkit-tap-highlight-color:transparent}
+.plus{flex:none;width:44px;height:44px;border:0;border-radius:50%;color:var(--ink);font:300 30px/1 var(--body);background:linear-gradient(145deg,rgba(var(--perl),.22),rgba(var(--vio1),.08));box-shadow:inset 0 0 0 1px rgba(var(--perl),.5),0 0 12px rgba(var(--schein),.15);-webkit-tap-highlight-color:transparent}
 .plus span{display:block;margin-top:-3px}
 .zielfenster .swblatt{overflow:hidden}
 .zielfenster .swinhalt{gap:12px;padding-bottom:4px}
@@ -343,8 +358,8 @@ div.zelle{cursor:default}
 /* Nachtrag 10d: keine Funken und kein Pulsieren mehr. Zwei Farbtöne, die helle Eintönung und ein dunkleres Violett,
    liegen als weiche Flecken übereinander und wandern sehr langsam auf verschiedenen Bahnen. Die Laufzeiten passen nicht
    zueinander, deshalb wiederholt sich das Bild kaum. Die Bewegung kommt nur aus dem Ineinanderlaufen der Farben. */
-.chip.vor{isolation:isolate;background-color:rgba(150,118,222,.3);background-image:radial-gradient(closest-side,rgba(96,66,176,.62),rgba(96,66,176,0)),radial-gradient(closest-side,rgba(110,78,190,.5),rgba(110,78,190,0)),radial-gradient(closest-side,rgba(205,187,240,.42),rgba(205,187,240,0));background-repeat:no-repeat;background-size:70% 190%,60% 170%,80% 200%;background-position:8% 30%,88% 70%,50% 50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px rgba(205,187,240,.7),0 0 16px rgba(190,165,240,.3);animation:vorFliessen 19s ease-in-out infinite alternate}
-.chip.vor::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background-image:radial-gradient(closest-side,rgba(218,203,248,.55),rgba(218,203,248,0)),radial-gradient(closest-side,rgba(88,60,168,.55),rgba(88,60,168,0));background-repeat:no-repeat;background-size:65% 180%,75% 200%;background-position:70% 20%,20% 80%;opacity:.7;animation:vorFliessen2 27s ease-in-out infinite alternate,vorMischen 13s ease-in-out infinite alternate}
+.chip.vor{isolation:isolate;background-color:rgba(var(--vio3),.3);background-image:radial-gradient(closest-side,rgba(var(--tief2),.62),rgba(var(--tief2),0)),radial-gradient(closest-side,rgba(var(--tief1),.5),rgba(var(--tief1),0)),radial-gradient(closest-side,rgba(var(--perl),.42),rgba(var(--perl),0));background-repeat:no-repeat;background-size:70% 190%,60% 170%,80% 200%;background-position:8% 30%,88% 70%,50% 50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px rgba(var(--perl),.7),0 0 16px rgba(var(--schein),.3);animation:vorFliessen 19s ease-in-out infinite alternate}
+.chip.vor::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background-image:radial-gradient(closest-side,rgba(var(--perl2),.55),rgba(var(--perl2),0)),radial-gradient(closest-side,rgba(var(--tief3),.55),rgba(var(--tief3),0));background-repeat:no-repeat;background-size:65% 180%,75% 200%;background-position:70% 20%,20% 80%;opacity:.7;animation:vorFliessen2 27s ease-in-out infinite alternate,vorMischen 13s ease-in-out infinite alternate}
 @keyframes vorFliessen{0%{background-position:8% 30%,88% 70%,50% 50%}33%{background-position:40% 80%,60% 10%,15% 40%}66%{background-position:85% 40%,20% 60%,70% 90%}100%{background-position:55% 10%,5% 35%,95% 45%}}
 @keyframes vorFliessen2{0%{background-position:70% 20%,20% 80%}50%{background-position:15% 60%,90% 30%}100%{background-position:60% 95%,45% 5%}}
 @keyframes vorMischen{from{opacity:.35}to{opacity:.85}}
@@ -386,17 +401,17 @@ div.zelle{cursor:default}
 .mwt{padding:2px 0 4px;text-align:center;color:var(--mute);font-size:11.5px}
 .mleer{min-height:44px}
 .mzelle{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:2px 0;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit}
-button.mzelle:active{background:rgba(205,187,240,.16)}
+button.mzelle:active{background:rgba(var(--perl),.16)}
 .mzelle.zukunft{opacity:.3}
 .mzelle .mmond{width:20px;height:20px}
-.mzelle .mpunkt{width:6px;height:6px;margin:7px 0;border-radius:50%;background:rgba(222,210,244,.18)}
-.mzelle .mpunkt.an{width:8px;height:8px;margin:6px 0;background:rgba(205,187,240,.6)}
+.mzelle .mpunkt{width:6px;height:6px;margin:7px 0;border-radius:50%;background:rgba(var(--nebel),.18)}
+.mzelle .mpunkt.an{width:8px;height:8px;margin:6px 0;background:rgba(var(--perl),.6)}
 .mzelle .mzahl{color:var(--mute);font-size:10.5px;line-height:1;font-variant-numeric:lining-nums}
-.mzelle.heute{box-shadow:inset 0 0 0 1.5px rgba(205,187,240,.7)}
+.mzelle.heute{box-shadow:inset 0 0 0 1.5px rgba(var(--perl),.7)}
 .mzelle.heute .mzahl{color:var(--ink)}
 .mzelle .mgedanke{position:absolute;top:4px;right:9px;width:5px;height:5px;border-radius:50%;background:var(--acc);box-shadow:0 0 6px var(--glow)}
 .suchfeld{display:block}
-.suche{width:100%;min-height:46px;padding:0 16px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.suche{width:100%;min-height:46px;padding:0 16px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.2)}
 .suche::placeholder{color:var(--mute)}
 .suchtreffer{display:flex;flex-direction:column;gap:8px}
 .suchtreffer:empty{display:none}
@@ -404,3 +419,14 @@ button.mzelle:active{background:rgba(205,187,240,.16)}
 .tfkopf .mond{width:26px;height:26px}
 .tfkopf .mondleer{width:26px;height:26px}
 .tfkopf .mondleer::after{margin:10.5px}
+
+/* ---------- Welten (Paket 11a) ----------
+   Eine Welt tauscht nur die Töne für Knöpfe, Pillen, Glas und Schein. Grund, Schrift und Landschaft bleiben.
+   Das Attribut steht am <html> (src/welten.js, merkeWelt) oder an einer Karte der Weltwahl, die sich selbst in ihren Farben zeigt.
+   Darum stehen --acc, --line, --glow und die Ränder hier noch einmal: Sie werden dort ausgerechnet, wo sie stehen.
+   Fantasy: Entwurf A Mondsilber und Türkis (gilt), B Rosengold, C Sternengold auf Tiefblau. B und C nur zum Vergleich in der Werkstatt (data-farben). */
+[data-welt]{--line:rgba(var(--nebel),.22);--glow:rgba(var(--schein),.36);--edge:0 0 0 1px var(--line);--edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow)}
+[data-welt="standard"]{--perl:205,187,240;--nebel:222,210,244;--schein:190,165,240;--perl2:218,203,248;--perl3:215,195,250;--vio1:140,110,215;--vio2:150,120,220;--vio3:150,118,222;--vio4:150,130,200;--vio5:120,100,200;--tief1:110,78,190;--tief2:96,66,176;--tief3:88,60,168;--dunkel1:78,66,112;--dunkel2:60,52,86;--dunkel3:60,50,95;--dunkel4:34,30,56;--gruen:70,140,110;--perlHell:#e4d8fb;--acc:#cdbbf0;--accInk:#1b1530}
+[data-welt="fantasy"]{--perl:164,228,222;--nebel:212,238,240;--schein:120,214,212;--perl2:190,240,234;--perl3:176,236,232;--vio1:64,168,176;--vio2:78,176,184;--vio3:72,170,186;--vio4:96,168,176;--vio5:54,140,160;--tief1:34,112,130;--tief2:28,96,118;--tief3:24,86,108;--dunkel1:52,86,96;--dunkel2:38,66,76;--dunkel3:36,62,78;--dunkel4:18,36,44;--gruen:96,110,170;--perlHell:#d6f6f2;--acc:#a4e4de;--accInk:#0c2226}
+[data-welt="fantasy"][data-farben="b"]{--perl:242,200,184;--nebel:246,224,216;--schein:234,172,152;--perl2:248,214,200;--perl3:246,206,190;--vio1:206,120,112;--vio2:214,132,120;--vio3:210,124,118;--vio4:196,140,132;--vio5:180,100,104;--tief1:150,70,84;--tief2:132,58,76;--tief3:118,50,70;--dunkel1:104,66,74;--dunkel2:82,52,60;--dunkel3:84,50,64;--dunkel4:44,26,32;--gruen:120,150,100;--perlHell:#fae6dc;--acc:#f2c8b8;--accInk:#2a1418}
+[data-welt="fantasy"][data-farben="c"]{--perl:244,216,138;--nebel:220,226,248;--schein:240,204,112;--perl2:248,226,160;--perl3:246,222,150;--vio1:96,116,214;--vio2:106,126,222;--vio3:100,120,224;--vio4:118,134,204;--vio5:76,96,200;--tief1:56,68,170;--tief2:46,56,152;--tief3:40,50,140;--dunkel1:62,70,116;--dunkel2:46,52,92;--dunkel3:44,50,100;--dunkel4:22,26,58;--gruen:80,70,150;--perlHell:#fbefc6;--acc:#f4d88a;--accInk:#1e1806}

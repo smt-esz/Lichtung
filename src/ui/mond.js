@@ -1,7 +1,10 @@
 /* Mondphasen für die Stimmung (0 schwer bis 4 hell), als kleine SVGs im Code. Gemeinsam für Eintragen und Rückblick. */
+import {stimmungsWoerter} from '../welten.js';
 export const MONDE=[
   {name:'schwer',f:0},{name:'zäh',f:.25},{name:'still',f:.5},{name:'leicht',f:.75},{name:'hell',f:1}
 ];
+/* Seit Paket 11a: die Wörter kommen von der Welt, die gerade gilt (src/welten.js). Die Phasen bleiben. */
+export const stimmungen=()=>{const w=stimmungsWoerter();return MONDE.map((m,i)=>({...m,name:w[i]??m.name}))};
 const NS='http://www.w3.org/2000/svg';
 
 /* Mondphase als kleines SVG: dunkle Scheibe mit Rand, der helle Teil liegt rechts.

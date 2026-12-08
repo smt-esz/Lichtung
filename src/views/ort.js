@@ -61,7 +61,8 @@ export function erstelleOrt(){
     /* Werkstatt, Regel 3: das Lichten nochmal ansehen, oder dieselben Einträge an einem anderen Ort wachsen lassen */
     el.querySelector('[data-lichten]').addEventListener('click',()=>{karte.ueberblick();karte.lichte(3200)});
     el.querySelector('[data-neuer-start]').addEventListener('click',async()=>{const stand=await ladeStand();
-      await speichereWachstum({regelVersion:Math.max(3,stand.wachstum.regelVersion),start:waehleStart(zufallDesGeraets)});welt()})}
+      const w=stand.wachstum,neu=w.welt?{...w}:{regelVersion:Math.max(3,w.regelVersion)};
+      await speichereWachstum({...neu,start:waehleStart(zufallDesGeraets)});welt()})}
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null;
   async function welt(){
@@ -77,7 +78,7 @@ export function erstelleOrt(){
       /* Regel 3: Beim ersten Öffnen nach dem Onboarding wird der Wald über dem ersten Gebiet gelichtet. Nur einmal (Merker in der Meta),
          nur in einer leeren Welt.
          Bei reduzierter Bewegung liegt die Wiese einfach da. */
-      if(w.regelVersion>=3&&meta.onboardingFertig&&!meta.waldGelichtet){
+      if(w.startFrei&&meta.onboardingFertig&&!meta.waldGelichtet){
         await setzeMeta({waldGelichtet:true});
         /* Nur eine Welt, in der noch nichts gewachsen ist, beginnt mit dem Lichten. Wer schon Einträge hat, sieht seine Welt wie gewohnt. */
         const leer=w.schritteGesamt===0&&!w.inArbeit.length;

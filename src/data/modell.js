@@ -5,7 +5,7 @@
      formatVersion: 2,
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', geaendert: ISO-Zeit} },
-     wachstum:     {regelVersion: 1}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
+     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy'}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
    }
 
    Die Welt selbst wird nicht gespeichert, sondern bei jedem Start aus den Einträgen berechnet (src/growth/welt.js).
@@ -102,12 +102,20 @@ export function pruefeStand(s){
 export function pruefeWachstum(w,hatEintraege=false){
   if(w==null)return {regelVersion:hatEintraege?1:AKTUELLE_REGEL_VERSION};
   if(typeof w!=='object'||!Number.isInteger(w.regelVersion)||w.regelVersion<1)throw new Error('Die Angaben zum Wachstum sind nicht lesbar.');
+  /* Freiwillig seit Paket 11a: welche Welt. Fehlt es, gilt die Standardwelt. Gespeichert wird es nur für andere Welten,
+     so bleibt eine Standardwelt Zeichen für Zeichen wie vorher. Eine Welt, die diese App nicht kennt, meldet regel() beim Rechnen. */
+  let welt=null;
+  if(w.welt!=null&&w.welt!=='standard'){
+    if(typeof w.welt!=='string'||!/^[a-z0-9-]{1,40}$/.test(w.welt))throw new Error('Die Welt ist nicht lesbar.');
+    welt=w.welt;
+  }
+  const mitWelt=r=>welt?{welt,...r}:r;
   /* Freiwillig seit Paket 10d (Regel 3): wo die eigene Welt beginnt, ganze Kacheln. Fehlt es, zieht die App den Start beim nächsten Öffnen.
      Das Sicherungsformat bleibt 2: Ältere Sicherungen haben das Feld nicht und gelten unverändert. */
   if(w.start!=null){
     const {x,y}=w.start;
     if(!(Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(x)<=100000&&Math.abs(y)<=100000))throw new Error('Der Startpunkt der Welt ist nicht lesbar.');
-    return {regelVersion:w.regelVersion,start:{x,y}};
+    return mitWelt({regelVersion:w.regelVersion,start:{x,y}});
   }
-  return {regelVersion:w.regelVersion};
+  return mitWelt({regelVersion:w.regelVersion});
 }

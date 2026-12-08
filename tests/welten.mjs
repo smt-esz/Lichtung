@@ -1,0 +1,108 @@
+/* Browser-Test für Paket 11a: Weltwahl im Onboarding, Farben und Stimmungswörter pro Welt.
+   Aufruf: NODE_PATH=$(npm root -g) node tests/welten.mjs */
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {join,extname} from 'node:path';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+const wurzel=new URL('..',import.meta.url).pathname;
+const typen={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const server=createServer(async(q,a)=>{
+  const p=decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/^\/Lichtung\//,'/');
+  try{const d=await readFile(join(wurzel,p.endsWith('/')?p+'index.html':p));a.writeHead(200,{'content-type':typen[extname(p)]||'text/html'});a.end(d)}
+  catch{a.writeHead(404);a.end()}
+}).listen(0);
+const basis=`http://localhost:${server.address().port}/Lichtung/`;
+let fehler=0;
+const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
+
+const browser=await chromium.launch();
+const neu=async(optionen={})=>{
+  const k=await browser.newContext({viewport:{width:390,height:844},...optionen});
+  const s=await k.newPage();
+  s.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+  return {k,s};
+};
+const meta=s=>s.evaluate(async()=>(await import('./src/data/speicher.js')).ladeMeta());
+const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand())));
+const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
+const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--acc').trim());
+
+/* ---------- 1. Ohne Werkstatt: nur eine Welt wählbar, kein Schritt "Deine Welt" ---------- */
+{
+  const {k,s}=await neu();
+  await s.goto(basis);
+  await s.waitForSelector('.onboarding[data-schritt]');
+  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Ohne Werkstatt beginnt das Onboarding mit der Begrüßung');
+  pruefe(await s.locator('.weltkarte').count()===0,'Keine Weltkarten, solange es nur eine wählbare Welt gibt');
+  pruefe(await acc(s)==='#cdbbf0','Standardfarbe unverändert');
+  await k.close();
+}
+
+/* ---------- 2. Werkstatt: Weltwahl als erster Schritt ---------- */
+{
+  const {k,s}=await neu();
+  await k.addInitScript(()=>localStorage.setItem('lichtung-werkstatt','1'));
+  await s.goto(basis+'?werkstatt');
+  await s.waitForSelector('.onboarding[data-schritt]');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Erster Schritt: Deine Welt');
+  pruefe(await s.isHidden('[data-zurueck]'),'Kein Zurück im ersten Schritt');
+  pruefe(await s.locator('.weltkarte').count()===2,'Zwei Welten zur Wahl');
+  pruefe(await s.getAttribute('.weltkarte[data-weltwahl=standard]','aria-pressed')==='true','Die Standardwelt ist vorgewählt');
+  const kartenFarbe=await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkarte[data-weltwahl=fantasy] .weltname')).color);
+  pruefe(kartenFarbe==='rgb(164, 228, 222)','Die Fantasy-Karte zeigt sich in ihren eigenen Farben');
+  pruefe(/Elfenhain/.test(await s.textContent('.weltkarte[data-weltwahl=fantasy]'))&&/funkelnd/.test(await s.textContent('.weltkarte[data-weltwahl=fantasy]')),'Karte nennt Gebiete und Stimmungswörter');
+  await s.click('.weltkarte[data-weltwahl=fantasy]');
+  pruefe(await s.getAttribute('.weltkarte[data-weltwahl=fantasy]','aria-pressed')==='true','Antippen wählt die Fantasy-Welt');
+  pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#a4e4de','Die ganze Einrichtung färbt sich gleich um');
+  pruefe((await stand(s)).wachstum.welt===undefined,'Gespeichert wird erst beim Weiter');
+  await s.click('[data-weiter]');
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
+  const w=(await stand(s)).wachstum;
+  pruefe(w.welt==='fantasy'&&w.regelVersion===1,'Nach Weiter: Welt fantasy, Regel 1 gespeichert');
+  await s.click('[data-zurueck]');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt'&&await s.getAttribute('.weltkarte[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
+  await s.click('[data-weiter]');
+  await s.fill('.obname','Lesen');await s.click('[data-hinzu]');
+  await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await s.waitForSelector('.onboarding',{state:'detached'});
+  pruefe(true,'Onboarding abgeschlossen');
+  await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
+  const w2=(await stand(s)).wachstum;
+  pruefe(w2.welt==='fantasy'&&Number.isInteger(w2.start?.x),'Die Fantasy-Welt hat einen eigenen Start bekommen und ist Fantasy geblieben');
+  await s.goto(basis+'?werkstatt#eintragen');
+  await s.waitForFunction(()=>document.querySelector('.mondknopf .wort')?.textContent==='trüb');
+  const woerter=await s.$$eval('.mondknopf .wort',l=>l.map(x=>x.textContent));
+  pruefe(woerter.join(',')==='trüb,neblig,still,funkelnd,strahlend','Eintragen zeigt die Stimmungswörter der Welt');
+  pruefe(await s.getAttribute('html','data-welt')==='fantasy','Nach dem Neuladen gilt die Welt weiter');
+  await s.click('.mondknopf[data-stimmung="3"]');
+  await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return Object.values(st.eintraege).some(e=>e.stimmung===3)});
+  pruefe(true,'Die Stimmung bleibt eine Zahl (3)');
+  await s.goto(basis+'?werkstatt#ort');
+  await s.waitForSelector('#ort[data-bereit="1"],[data-bereit="1"]');
+  pruefe(true,'Die Karte der Fantasy-Welt lädt ohne Fehler');
+  /* Sicherung: Welt bleibt erhalten */
+  const roh=await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),f=await import('./src/data/format.js');
+    const text=f.sicherungAlsText(await sp.ladeStand());await sp.loescheAlles();const vorher=(await sp.ladeStand()).wachstum.welt??'standard';
+    await sp.ersetzeStand(f.leseSicherung(text).stand);return {vorher,nachher:(await sp.ladeStand()).wachstum.welt,attr:document.documentElement.dataset.welt}});
+  pruefe(roh.vorher==='standard'&&roh.nachher==='fantasy'&&roh.attr==='fantasy','Löschen ergibt Standard, Einspielen der Sicherung bringt die Fantasy-Welt zurück');
+  await k.close();
+}
+
+/* ---------- 3. Werkstatt mit Einträgen: Onboarding erneut, keine Weltwahl ---------- */
+{
+  const {k,s}=await neu();
+  await k.addInitScript(()=>{localStorage.setItem('lichtung-werkstatt','1');localStorage.setItem('lichtung-ohne-onboarding','1')});
+  await s.goto(basis+'?werkstatt#rueckblick');
+  await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),b=await import('./src/data/beispiel.js');await sp.ersetzeStand(b.beispielStand({tage:20}))});
+  await s.evaluate(async()=>(await import('./src/views/onboarding.js')).oeffneOnboarding());
+  await s.waitForSelector('.onboarding[data-schritt]');
+  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Mit Einträgen gibt es keine Weltwahl, eine gewachsene Welt wechselt nicht');
+  await k.close();
+}
+
+await browser.close();server.close();
+console.log(fehler?`${fehler} Fehler`:'Alles gut');
+process.exit(fehler?1:0);

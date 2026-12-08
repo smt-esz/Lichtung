@@ -13,7 +13,7 @@ import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {wochenStart,woche,fruehesterWochenStart} from '../growth/rueckblick.js';
 import {gedankenBlasen,monatsRaster,fruehesterMonat,monatPlus,monatVon,sucheText,erinnerungsKarte} from '../growth/rueckschau.js';
-import {MONDE,mondSvg} from '../ui/mond.js';
+import {stimmungen,mondSvg} from '../ui/mond.js';
 import {wuensche} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {zahlAus} from '../growth/zufall.js';
@@ -24,8 +24,8 @@ const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,
 
 function mondOderLeer(stimmung){
   if(stimmung==null){const s=document.createElement('span');s.className='mondleer';s.setAttribute('aria-hidden','true');return s}
-  const m=mondSvg(MONDE[stimmung].f);m.setAttribute('role','img');m.removeAttribute('aria-hidden');
-  m.setAttribute('aria-label',`Stimmung ${MONDE[stimmung].name}`);
+  const m=mondSvg(stimmungen()[stimmung].f);m.setAttribute('role','img');m.removeAttribute('aria-hidden');
+  m.setAttribute('aria-label',`Stimmung ${stimmungen()[stimmung].name}`);
   return m;
 }
 function symbolMitName(a){
@@ -153,7 +153,7 @@ export function erstelleRueckblick(){
     const kopf=el_('div','tfkopf');
     kopf.append(el_('span','tfdatum',`${wochentagLang(gewaehlt)}, ${tagText(gewaehlt,h)}`),mondOderLeer(t.stimmung));
     box.append(kopf);
-    if(t.stimmung!=null)box.append(el_('p','tfstimmung',MONDE[t.stimmung].name));
+    if(t.stimmung!=null)box.append(el_('p','tfstimmung',stimmungen()[t.stimmung].name));
     if(t.aktivitaeten.length){
       const liste=el_('ul','tfliste');
       for(const a of t.aktivitaeten){const li=document.createElement('li');li.append(symbolMitName(a),el_('span',null,a.name));liste.append(li)}
@@ -212,11 +212,11 @@ export function erstelleRueckblick(){
       const c=z.zukunft?el_('span','mzelle zukunft'):el_('button','mzelle');
       if(!z.zukunft){c.type='button';c.dataset.log=z.datum}
       if(z.heute)c.classList.add('heute');
-      if(z.stimmung!=null){const m=mondSvg(MONDE[z.stimmung].f);m.classList.add('mmond');c.append(m)}
+      if(z.stimmung!=null){const m=mondSvg(stimmungen()[z.stimmung].f);m.classList.add('mmond');c.append(m)}
       else c.append(el_('span','mpunkt'+(z.eintrag?' an':'')));
       c.append(el_('span','mzahl',String(z.tag)));
       if(z.gedanke)c.append(el_('span','mgedanke'));
-      if(!z.zukunft)c.setAttribute('aria-label',`${datumKurz(z.datum,h)}${z.stimmung!=null?`, Stimmung ${MONDE[z.stimmung].name}`:''}${z.gedanke?', mit Gedanke':''}`);
+      if(!z.zukunft)c.setAttribute('aria-label',`${datumKurz(z.datum,h)}${z.stimmung!=null?`, Stimmung ${stimmungen()[z.stimmung].name}`:''}${z.gedanke?', mit Gedanke':''}`);
       else c.setAttribute('aria-hidden','true');
       gitter.append(c);
     }

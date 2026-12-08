@@ -3,7 +3,8 @@
    Ein Eintrag wird einzeln geschrieben, das geht schnell, auch wenn sich über Jahre viel ansammelt.
    Gibt es kein IndexedDB (z. B. in manchen Vorschauen), läuft alles im Arbeitsspeicher und ist nach dem Schließen weg.
    Das meldet speicherArt() als 'fluechtig'. */
-import {leererStand,pruefeEintrag,pruefeStand,pruefeAktivitaet} from './modell.js';
+import {merkeWelt} from '../welten.js';
+import {leererStand,pruefeEintrag,pruefeStand,pruefeAktivitaet,pruefeWachstum} from './modell.js';
 
 const DB_NAME='lichtung',DB_VERSION=1;
 let dbVersprechen=null,art=null,fluechtig=null;
@@ -45,7 +46,9 @@ export async function bitteUmDauerhaft(){
   }catch{return null}
 }
 
-export async function ladeStand(){
+/* Jedes Laden merkt sich die Welt des Stands (Paket 11a): Farben am <html> und Stimmungswörter folgen ihr. */
+export async function ladeStand(){const s=await ladeStandRoh();merkeWelt(s.wachstum.welt);return s}
+async function ladeStandRoh(){
   const db=await oeffne();
   if(!db){const f=speicherFluechtig();return pruefeStand({aktivitaeten:f.werte.aktivitaeten,eintraege:structuredClone(f.eintraege),wachstum:f.werte.wachstum})}
   const tx=db.transaction(['eintraege','werte'],'readonly');
@@ -80,9 +83,9 @@ export async function speichereAktivitaeten(liste){
    vorher (freiwillig, seit Paket 10d): nur schreiben, wenn im Speicher noch dieser Wert steht (oder gar keiner).
    Prüfen und Schreiben in einem Schritt. So überschreibt der beim ersten Öffnen gezogene Start keine Sicherung,
    die währenddessen eingespielt wurde. Gibt zurück, ob geschrieben wurde. */
-const gleichesWachstum=(a,b)=>a==null||(a.regelVersion===b.regelVersion&&JSON.stringify(a.start??null)===JSON.stringify(b.start??null));
+const gleichesWachstum=(a,b)=>a==null||(a.regelVersion===b.regelVersion&&(a.welt??null)===(b.welt??null)&&JSON.stringify(a.start??null)===JSON.stringify(b.start??null));
 export async function speichereWachstum(w,vorher=null){
-  const neu=w.start?{regelVersion:w.regelVersion,start:{...w.start}}:{regelVersion:w.regelVersion};
+  const neu=pruefeWachstum(w);
   const db=await oeffne();
   if(!db){const f=speicherFluechtig();if(vorher&&!gleichesWachstum(f.werte.wachstum,vorher))return false;f.werte.wachstum=neu;return true}
   const tx=db.transaction('werte','readwrite'),ablage=tx.objectStore('werte');

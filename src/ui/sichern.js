@@ -1,11 +1,11 @@
 /* Bereich "Sichern": Sicherung erstellen und einspielen, Ziele einspielen, ruhiger Hinweis zur letzten Sicherung.
    Sitzt seit Paket 7 als eingeklapptes Fach ganz unten im Rückblick, der Hinweis steht schon in der Kopfzeile des Fachs (`beiHinweis`). */
-import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicherArt,loescheAlles,speichereEintrag} from '../data/speicher.js';
+import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicherArt,loescheAlles,speichereEintrag,speichereWachstum} from '../data/speicher.js';
 import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
 import {leseZiele,wendeZieleAn} from '../data/ziele.js';
 import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
 import {beispielStand} from '../data/beispiel.js';
-import {berechneWelt,weltAlsText} from '../growth/welt.js';
+import {berechneWelt,weltAlsText,weltVon,wachstumFuerWelt} from '../growth/welt.js';
 import {symbol,HAT_SYMBOL,loeseSchluessel,KEIN_SYMBOL} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
 import {pruefeAufNeueVersion,zeigeVersion} from './aktualisieren.js';
@@ -47,6 +47,13 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       <button type="button" class="leise" data-tun="loeschen">Alles löschen</button>
       <button type="button" class="leise" data-tun="grafiken">Grafiken ansehen</button>
       <button type="button" class="leise" data-tun="onboarding">Onboarding erneut zeigen</button>
+      <p>Welt (Paket 11a): wechselt auch eine gewachsene Welt, nur zum Testen</p>
+      <button type="button" class="leise" data-tun="weltStandard">Standardwelt</button>
+      <button type="button" class="leise" data-tun="weltFantasy">Fantasy-Welt</button>
+      <p>Farben der Fantasy-Welt zum Vergleich (bleiben nur bis zum Neuladen)</p>
+      <button type="button" class="leise" data-tun="farbenA">A Mondsilber</button>
+      <button type="button" class="leise" data-tun="farbenB">B Rosengold</button>
+      <button type="button" class="leise" data-tun="farbenC">C Sternengold</button>
       <pre class="stand"></pre>
       <p>Wachstum, wie es die Logik sieht (Paket 3, noch ohne Bild)</p>
       <pre class="welt"></pre></div>`:''}`;
@@ -156,7 +163,16 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       await speichereAktivitaeten(fertig);
       melde(unbekannt.length?'Ziele übernommen. Unbekannte Symbole werden durch den Anfangsbuchstaben ersetzt.':'Ziele übernommen.');
     },
-    async beispiel(){await ersetzeStand(beispielStand({tage:90,bis:new Date()}));melde('Beispieldaten für 90 Tage angelegt.')},
+    async beispiel(){
+      const welt=weltVon(await ladeStand()),s=beispielStand({tage:90,bis:new Date()});
+      s.wachstum=wachstumFuerWelt(s.wachstum,welt);                  // die Beispieldaten wachsen in der Welt, die gerade gilt
+      await ersetzeStand(s);melde('Beispieldaten für 90 Tage angelegt.');
+    },
+    async weltStandard(){await wechsleWelt('standard')},
+    async weltFantasy(){await wechsleWelt('fantasy')},
+    async farbenA(){delete document.documentElement.dataset.farben;melde('Farben A.')},
+    async farbenB(){document.documentElement.dataset.farben='b';melde('Farben B, gilt nur in der Fantasy-Welt.')},
+    async farbenC(){document.documentElement.dataset.farben='c';melde('Farben C, gilt nur in der Fantasy-Welt.')},
     async heute(){
       const {tagesSchluessel}=await import('../data/modell.js');
       const t0=performance.now();
@@ -167,6 +183,13 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},
     async loeschen(){if(await frage('Alles löschen? Nur zum Testen.','Löschen')){await loescheAlles();melde('Alles gelöscht.')}}
   };
+
+  /* Werkstatt: Welt wechseln, auch mit Einträgen (eine echte Welt wechselt nie, siehe Onboarding) */
+  async function wechsleWelt(welt){
+    const stand=await ladeStand();
+    await speichereWachstum(wachstumFuerWelt(stand.wachstum,welt));
+    await ladeStand();melde(welt==='standard'?'Standardwelt.':'Fantasy-Welt. Die Dinge sind noch Platzhalter (Paket 11b).');
+  }
 
   el.addEventListener('click',async e=>{
     const tun=e.target.closest('[data-tun]')?.dataset.tun;if(!tun)return;

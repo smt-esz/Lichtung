@@ -8,7 +8,7 @@ import {passeSpaeter} from '../ui/passeein.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
-import {MONDE,mondSvg} from '../ui/mond.js';
+import {stimmungen,mondSvg} from '../ui/mond.js';
 import {nimmWunsch,nimmAktivitaet} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
@@ -54,13 +54,15 @@ export function erstelleEintragen(){
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
   let vorId=null, stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
-  MONDE.forEach((m,i)=>{
+  stimmungen().forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.className='mondknopf';b.dataset.stimmung=i;
     b.setAttribute('aria-pressed','false');
     const wort=document.createElement('span');wort.className='wort';wort.textContent=m.name;
     b.append(mondSvg(m.f),wort);monde.append(b);
   });
 
+  /* Die Wörter gehören zur Welt (Paket 11a). Nach jedem Laden des Stands neu setzen, die Welt kann sich im Onboarding ändern. */
+  const beschrifteMonde=()=>{const s=stimmungen();monde.querySelectorAll('.mondknopf .wort').forEach((w,i)=>{if(w.textContent!==s[i].name)w.textContent=s[i].name})};
   const heute=()=>logischerTag();
 
   /* ---------- Speichern: sofort, in fester Reihenfolge ---------- */
@@ -180,7 +182,7 @@ export function erstelleEintragen(){
     try{await kette}catch{}
     const s=await ladeStand();
     if(nr!==ladeNr)return;
-    stand=s;
+    stand=s;beschrifteMonde();
     /* Nach längerer Pause wieder auf heute stellen, sonst bleibt der gewählte Tag stehen */
     if(wunschTag&&wunschTag<=heute()){tag=wunschTag}
     else if(tag==null||tag>heute()||Date.now()-verborgenSeit>10*60*1000)tag=heute();

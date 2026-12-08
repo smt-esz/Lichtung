@@ -13,7 +13,7 @@
    - Nach 3 fertigen Bauwerken in einem Gebiet wird auf dem Bauwerk-Platz ein Pfad in den Wald gebaut.
      Am Morgen nach seinem letzten Schritt ist das nächste Gebiet offen. Halb Fertiges im alten Gebiet bleibt dort.
    - Pausen ändern nichts. Es gibt keinen Verfall. */
-import {regel,stufeAus,AKTUELLE_REGEL_VERSION} from './katalog.js';
+import {regel,regelVon,stufeAus,aktuelleRegelVon,STANDARDWELT} from './katalog.js';
 import {zahlAus,mische,nachGewicht} from './zufall.js';
 import {logischerTag,naechsterTag} from './tag.js';
 import {lageDerWelt,setzeKarte,waehleStart} from './weltkarte.js';
@@ -65,8 +65,8 @@ function bauwerkThema(R,nr,rest,merk){
 
 /* Die drei Bauwerke eines Gebiets in ihrer Reihenfolge (Bauplatz 0, 1, 2). Steht fest, bevor sie begonnen werden.
    Gebraucht in Regel 3, damit nur die Bauplätze Platz für ein Feld bekommen, auf die ein Bauwerk mit Feld kommt. */
-export function bauwerkeImGebiet(version,nr){
-  const R=regel(version),merk=new Map();
+export function bauwerkeImGebiet(version,nr,welt=STANDARDWELT){
+  const R=regel(version,welt),merk=new Map();
   if(!R.themen)return [0,1,2].map(rest=>dingAufPlatz(R,R.plaetze[0],nr*(R.bauwerkeProGebiet+1)+rest).name);
   return Array.from({length:R.bauwerkeProGebiet},(_,rest)=>bauwerkThema(R,nr,rest,merk).name);
 }
@@ -103,12 +103,13 @@ const anzahlSchritte=e=>new Set(e?.erledigt??[]).size;
    bevor ort.js ihn zieht) nimmt einen festen Ersatzstart. */
 export const ERSATZSTART=Object.freeze({x:219,y:3848});
 export function karteVon(stand){
-  const version=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION;
-  return version>=3?{start:stand?.wachstum?.start??ERSATZSTART,felder:false}:{start:null,felder:true};
+  return regelVon(stand?.wachstum).startFrei?{start:stand?.wachstum?.start??ERSATZSTART,felder:false}:{start:null,felder:true};
 }
+/* Welche Welt ein Stand hat. Fehlt das Feld, gilt die Standardwelt (Paket 11a). */
+export const weltVon=stand=>stand?.wachstum?.welt??STANDARDWELT;
 
 export function berechneWelt(stand,heute=logischerTag()){
-  const version=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION, R=regel(version);
+  const welt=weltVon(stand), version=stand?.wachstum?.regelVersion??aktuelleRegelVon(welt), R=regel(version,welt);
   setzeKarte(karteVon(stand));
   const eintraege=stand?.eintraege??{};
   const tage=Object.keys(eintraege).filter(k=>k<heute).sort();
@@ -147,7 +148,7 @@ export function berechneWelt(stand,heute=logischerTag()){
       gebiet:s.gebiet??d.gebiet??aktuellesGebiet,schritte:s.schritte,noetig:d.schritte,
       stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz)};
   });
-  return {heute,regelVersion:version,start:version>=3?karteVon(stand).start:null,
+  return {heute,welt,regelVersion:version,startFrei:!!R.startFrei,start:R.startFrei?karteVon(stand).start:null,
     gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt};
 }
 
@@ -155,15 +156,20 @@ export function berechneWelt(stand,heute=logischerTag()){
    Sie wechselt deshalb auf Regel 2, damit ihre späteren Gebiete eigene Landschaften bekommen.
    Gibt den neuen Wachstums-Wert zurück oder null, wenn sich nichts ändert. Der Aufrufer speichert ihn. */
 export function hebeRegelAn(stand,heute=logischerTag(),zufall=null){
-  const v=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION;
+  const welt=weltVon(stand), AKTUELL=aktuelleRegelVon(welt), v=stand?.wachstum?.regelVersion??AKTUELL;
+  /* Andere Welten (Paket 11a) beginnen schon mit eigenem Start. Es fehlt höchstens der Start. Die Welt bleibt im Ergebnis stehen. */
+  if(welt!==STANDARDWELT){
+    if(stand?.wachstum?.start||!zufall||!regel(v,welt).startFrei)return null;
+    return {welt,regelVersion:v,start:waehleStart(zufall)};
+  }
   /* Regel 3 (Paket 10d): Eine Welt ganz ohne Einträge ist noch leer und darf neu beginnen, an einer eigenen Stelle.
      Eine Welt nach Regel 3 ohne Start bekommt ihren Start. zufall fehlt: kein Start ziehen (nur prüfen). */
   const leer=!Object.values(stand?.eintraege??{}).some(e=>(e.erledigt??[]).length);
-  if(AKTUELLE_REGEL_VERSION>=3&&(v>=3?!stand?.wachstum?.start:leer)){
+  if(AKTUELL>=3&&(v>=3?!stand?.wachstum?.start:leer)){
     if(!zufall)return null;
     return {regelVersion:Math.max(3,v),start:waehleStart(zufall)};
   }
-  if(v!==1||AKTUELLE_REGEL_VERSION<2)return null;
+  if(v!==1||AKTUELL<2)return null;
   const w=berechneWelt(stand,heute);
   if(w.gebiete.length>1)return null;
   return {regelVersion:2};
@@ -178,4 +184,13 @@ export function weltAlsText(w){
   for(const f of [...w.fertig].reverse())z.push(`  ${f.name} (${f.fertigAm}), ${w.gebiete[f.gebiet]?.name}`);
   z.push('',w.inArbeit.length?'* heute wird dort gearbeitet, das Ergebnis ist morgen zu sehen':'Heute noch nichts eingetragen.');
   return z.join('\n');
+}
+
+/* Paket 11a: Das Wachstum für eine gewählte Welt. Nur für eine Welt, in der noch nichts gewachsen ist (Weltwahl beim ersten Start).
+   Ein schon gezogener Start bleibt: Er ist nur eine Stelle auf derselben Weltkarte. Die Standardwelt bekommt kein Feld welt. */
+export function wachstumFuerWelt(wachstum,welt=STANDARDWELT){
+  const start=wachstum?.start?{start:{...wachstum.start}}:{};
+  const regelVersion=aktuelleRegelVon(welt);
+  regel(regelVersion,welt);   // unbekannte Welt: Fehler, statt still etwas Falsches zu speichern
+  return welt===STANDARDWELT?{regelVersion,...start}:{welt,regelVersion,...start};
 }

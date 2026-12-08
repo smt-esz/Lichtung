@@ -114,11 +114,64 @@ const REGEL_3=Object.freeze({
 
 export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3});
 
-export function regel(version=AKTUELLE_REGEL_VERSION){
-  const r=REGELN[version];
+/* Fantasy, Regel 1 (Paket 11a): wächst wie die Standardwelt nach Regel 3 (eigener Start, keine Felder im Gelände,
+   erstes Gebiet aus dem Gelände), nur mit eigenen Namen und Dingen. Die Gebietsarten sind dieselben Schlüssel wie in der
+   Standardwelt, weil sie aus derselben Weltkarte kommen (weltkarte.js). Nur ihre Namen und Themen sind anders.
+   ENTWURF: Solange die Fantasy-Welt nur in der Werkstatt wählbar ist, darf sich diese Liste noch ändern.
+   Sobald sie für alle wählbar ist (Paket 11b), ist sie eingefroren wie jeder Katalog. */
+const FANTASY_ELFENHAIN=thema([['Baumhaus der Elfen',12],['Pilzhaus',11],['Mondbrunnen',11],['Feenturm',13],['Rosenlaube',10],['Zauberwerkstatt',12]],
+  ['Leuchtpilze','Mondblumen','Feenglocken','Silberfarn','Sternmoos','Traumrose'],['Einhorn','Fee','Kobold','Elfenhirsch','Mondhase','Weise Eule'],
+  ['Feenring','Irrlichter','Wunschstein','Elfenlaterne','Zauberstab im Moos','Schatztruhe']);
+const FANTASY_1=Object.freeze({
+  maxSchritteProTag:3,
+  bauwerkeProGebiet:3,
+  plaetze:REGEL_1.plaetze,
+  pfad:{name:'Pfad in den Zauberwald',schritte:4,stufen:['Spur','Pfad','Lichtung dahinter']},
+  ...FANTASY_ELFENHAIN,
+  erstesGebiet:{art:'lichtung',name:'Elfenhain'},
+  karte:true,
+  startFrei:true,
+  gebiete:[
+    {art:'lichtung',name:'Elfenhain'},
+    {art:'flusslauf',name:'Feenbach'},
+    {art:'seeufer',name:'Mondsee'},
+    {art:'huegel',name:'Drachenhügel'},
+    {art:'feld',name:'Wichtelwiese'},
+    {art:'kueste',name:'Sirenenküste'},
+    {art:'berge',name:'Kristallberge'}
+  ],
+  themen:{
+    lichtung:FANTASY_ELFENHAIN,
+    flusslauf:thema([['Trollbrücke',14],['Nixenhaus',12],['Mühle mit Runenrad',13],['Steg der Wassergeister',10]],
+      ['Silberschilf','Nixenlilien','Weinende Weide','Wasserkristalle'],['Nixe','Wasserpferd','Glühlibellen','Froschkönig'],['Goldene Kugel','Zauberboot','Flaschenpost','Sprechender Stein']),
+    seeufer:thema([['Elfenpavillon',11],['Mondsteg',10],['Seeschlösschen',14],['Sternwarte am Wasser',13]],
+      ['Mondlilien','Kristallschilf','Sternrosen','Silberbirke'],['Seeschlange','Schwanenprinz','Leuchtfische','Feenmotten'],['Nebelinsel','Schwert im Stein','Zauberspiegel','Lichtboot']),
+    huegel:thema([['Burg',14],['Zauberturm',13],['Drachenhort',12],['Zwergenstollen',11]],
+      ['Feuerblumen','Drachenwurz','Goldklee','Runenbaum'],['Drache','Greif','Zwerg','Goldschaf'],['Runenstein','Drachenei','Goldmünzen','Riesenhelm']),
+    feld:FANTASY_ELFENHAIN,
+    kueste:thema([['Leuchtturm der Magier',14],['Muschelpalast',13],['Piratenwrack',11],['Felsen der Meerjungfrau',10]],
+      ['Perlengras','Korallenbaum','Meeresleuchten','Sternpalme'],['Meerjungfrau','Krake','Riesenschildkröte','Seepferdchen'],['Schatzkarte','Perlenmuschel','Muschelhorn','Flaschenpost']),
+    berge:thema([['Eispalast',14],['Zwergenhalle',13],['Kristallhöhle',12],['Sternwarte der Magier',14]],
+      ['Eisrosen','Kristallblumen','Frostfarn','Schneelilie'],['Eisdrache','Yeti','Schneegreif','Frostwolf'],['Nordlicht','Eiskrone','Gefrorener Wasserfall','Schneekristall'])
+  }
+});
+
+/* Kataloge pro Welt (Paket 11a). Jede Welt zählt ihre Regeln selbst ab 1. Die Standardwelt behält 1, 2 und 3 unverändert.
+   Ein Stand merkt sich die Welt in wachstum.welt (fehlt es, gilt 'standard') und die Regel in wachstum.regelVersion. */
+export const STANDARDWELT='standard';
+export const KATALOGE=Object.freeze({standard:REGELN,fantasy:Object.freeze({1:FANTASY_1})});
+export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:1});
+export const aktuelleRegelVon=(welt=STANDARDWELT)=>AKTUELLE_REGEL[welt]??AKTUELLE_REGEL_VERSION;
+
+export function regel(version=AKTUELLE_REGEL_VERSION,welt=STANDARDWELT){
+  const k=KATALOGE[welt??STANDARDWELT];
+  if(!k)throw new Error(`Die Welt "${welt}" kennt diese Version der App nicht. Bitte die App neu laden.`);
+  const r=k[version];
   if(!r)throw new Error(`Die Wachstumsregel ${version} kennt diese Version der App nicht. Bitte die App neu laden.`);
   return r;
 }
+/* Die Regel eines Stands (wachstum: {welt?, regelVersion}) */
+export const regelVon=w=>regel(w?.regelVersion??aktuelleRegelVon(w?.welt),w?.welt??STANDARDWELT);
 
 /* Stufe aus den bisherigen Schritten. null heißt: Platz ist da, aber noch nichts begonnen.
    Der erste Schritt zeigt die erste Stufe, der letzte immer die letzte ("fertig"). */

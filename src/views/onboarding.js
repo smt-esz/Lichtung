@@ -1,7 +1,11 @@
 /* Onboarding, Teil Ziele (Paket 7c). Eine Schicht über der App, Schritt für Schritt, ohne Fortschrittsbalken.
-   Die Schritte stehen in der Liste SCHRITTE, damit "Welt wählen" (Paket 11) später vorne eingefügt werden kann.
+   Die Schritte stehen in der Liste SCHRITTE. Seit Paket 11a steht "Welt wählen" vorne (nur wenn es mehr als eine Welt zur Wahl gibt).
    Ziele einrichten auf drei Wegen: von Hand, Text einfügen, Prompt für die eigene KI. */
-import {ladeStand,ladeMeta,setzeMeta,speichereAktivitaeten} from '../data/speicher.js';
+import {ladeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speichereWachstum} from '../data/speicher.js';
+import {wachstumFuerWelt,weltVon} from '../growth/welt.js';
+import {waehlbareWelten,merkeWelt} from '../welten.js';
+import {mondSvg,MONDE} from '../ui/mond.js';
+import {istWerkstatt} from '../data/testhaken.js';
 import {wendeZieleAn} from '../data/ziele.js';
 import {idAusName} from '../data/modell.js';
 import {brauchtOnboarding,brauchtMerker,hatEintraege} from '../data/erststart.js';
@@ -25,7 +29,7 @@ export async function pruefeErststart(){
 
 export function oeffneOnboarding({wurzel=document.getElementById('app')||document.body}={}){
   if(wurzel.querySelector(':scope>.onboarding'))return;
-  const z={ziele:[],weg:'hand',schritt:0};
+  const z={ziele:[],weg:'hand',schritt:0,welt:null,gespeicherteWelt:null};
   const el=el_('section','onboarding');
   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Einrichtung');
   el.innerHTML=`<div class="obinhalt"></div>
@@ -41,8 +45,38 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     if(i>=0)z.ziele[i]=ziel;else z.ziele.push(ziel);
   }
 
+  /* ---------- Weltwahl (Paket 11a) ----------
+     Jede Welt als Karte in ihren eigenen Farben (data-welt an der Karte). Antippen färbt gleich die ganze Einrichtung um.
+     Gespeichert wird beim Weiter. Den Schritt gibt es nur, wenn mehr als eine Welt wählbar ist (bis Paket 11b nur in der Werkstatt)
+     und in der Welt noch nichts gewachsen ist. */
+  const welten=waehlbareWelten(istWerkstatt());
+  function weltKarte(w,neuZeichnen){
+    const b=el_('button','weltkarte');b.type='button';b.dataset.welt=w.id;b.dataset.weltwahl=w.id;
+    b.setAttribute('aria-pressed',String(z.welt===w.id));
+    const gebiete=el_('span','weltgebiete');for(const g of w.gebiete)gebiete.append(el_('span','weltgebiet',g));
+    const monde=el_('span','weltmonde');monde.setAttribute('aria-hidden','true');
+    w.stimmung.forEach((wort,i)=>{const m=el_('span','weltmond');m.append(mondSvg(MONDE[i].f),el_('span',null,wort));monde.append(m)});
+    b.append(el_('span','weltname',w.name),el_('span','welterzaehlung',w.erzaehlung),gebiete,el_('span','weltbesonders',w.besonderes),monde);
+    b.addEventListener('click',()=>{z.welt=w.id;merkeWelt(w.id);neuZeichnen(true)});
+    return b;
+  }
+  async function speichereWelt(){
+    if(z.welt==null||z.welt===z.gespeicherteWelt)return;
+    const stand=await ladeStand();
+    if(hatEintraege(stand))return;                                   // eine gewachsene Welt wechselt nicht
+    await speichereWachstum(wachstumFuerWelt(stand.wachstum,z.welt),stand.wachstum);
+    z.gespeicherteWelt=z.welt;
+  }
+
   /* ---------- Schritte ---------- */
   const SCHRITTE=[
+    {id:'welt',weiter:'Diese Welt',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(neuZeichnen){
+      inhalt.append(el_('h2',null,'Deine Welt'),
+        el_('p','obtext','Wo soll deine Landschaft wachsen? Such dir die Welt aus, die zu dir passt. Sie bleibt deine, später wechselt sie nicht mehr.'));
+      const liste=el_('div','weltliste');liste.setAttribute('role','group');liste.setAttribute('aria-label','Welten');
+      const zeichne=()=>liste.replaceChildren(...welten.map(w=>weltKarte(w,zeichne)));
+      zeichne();inhalt.append(liste);
+    }},
     {id:'willkommen',weiter:'Weiter',zeige(){
       inhalt.append(el_('h2',null,'Lichtung'),
         el_('p','obtext','Hier wächst eine Landschaft mit dem, was du tust. Ohne Druck. Nichts geht verloren, nichts stirbt, auch nach einer langen Pause nicht.'),
@@ -89,7 +123,9 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   ];
 
   /* ---------- Ablauf ---------- */
+  const sichtbar=()=>SCHRITTE.filter(s=>!s.nurWenn||s.nurWenn());
   function zeige(){
+    const SCHRITTE=sichtbar();
     const s=SCHRITTE[z.schritt];
     inhalt.replaceChildren();
     s.zeige(aktualisiereKnoepfe);
@@ -102,7 +138,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     const h=inhalt.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
   }
   function aktualisiereKnoepfe(){
-    const s=SCHRITTE[z.schritt];
+    const s=sichtbar()[z.schritt];
     knopf.weiter.disabled=!!s.erlaubt&&!s.erlaubt();
   }
   function schliesse(){
@@ -121,18 +157,23 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   }
   async function spaeter(){
     const stand=await ladeStand();
+    merkeWelt(weltVon(stand));                                       // eine nur angetippte, nicht gespeicherte Welt gilt nicht
     if(!hatEintraege(stand))await speichereAktivitaeten([]);         // Später: leere Liste, die Karte und Eintragen zeigen einen ruhigen Hinweis
     await setzeMeta({onboardingFertig:true});
     schliesse();
   }
-  knopf.weiter.addEventListener('click',()=>{
-    if(z.schritt<SCHRITTE.length-1){z.schritt++;zeige()}else abschliessen().catch(()=>{knopf.weiter.disabled=false});
+  knopf.weiter.addEventListener('click',async()=>{
+    const liste=sichtbar(),s=liste[z.schritt];
+    if(s.vorWeiter){knopf.weiter.disabled=true;try{await s.vorWeiter()}catch(f){console.warn('Welt:',f.message)}knopf.weiter.disabled=false}
+    if(z.schritt<liste.length-1){z.schritt++;zeige()}else abschliessen().catch(()=>{knopf.weiter.disabled=false});
   });
   knopf.zurueck.addEventListener('click',()=>{if(z.schritt>0){z.schritt--;zeige()}});
   knopf.spaeter.addEventListener('click',()=>{spaeter().catch(()=>{})});
 
   for(const c of hintergrund)c.inert=true;
   wurzel.append(el);
-  zeige();
+  /* Die Welt des Stands ist vorgewählt. Wählbar ist sie nur, solange noch nichts gewachsen ist. */
+  ladeStand().then(stand=>{z.welt=z.gespeicherteWelt=weltVon(stand);z.weltWaehlbar=!hatEintraege(stand)},()=>{z.welt=z.gespeicherteWelt='standard';z.weltWaehlbar=false})
+    .then(zeige);
   return el;
 }
