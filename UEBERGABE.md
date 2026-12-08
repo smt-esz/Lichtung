@@ -1,7 +1,7 @@
 # Übergabe: Lichtung, nächste Sitzung
 
 Diesen ganzen Text als erste Nachricht in eine neue Claude-Code-Sitzung im Repository `smt-esz/Lichtung` kopieren.
-Empfohlenes Modell für dieses Paket: **Opus 5.5**
+Empfohlenes Modell für dieses Paket: **Sonnet 5.5**
 
 ---
 
@@ -34,33 +34,46 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 9: Jahreszeiten und Tageszeit**
+**Paket 10: Veröffentlichen**
 
-Ziel: Die Landschaft bekommt Jahreszeit und Tageszeit. Die Jahreszeit folgt dem Kalender (Farbwechsel, fallende Blätter, Schnee im Winter), die Tageszeit der Gerätezeit (Sonnenaufgang, Tag mit wandernden Schatten, Sonnenuntergang, Dämmerung, Nacht mit leuchtenden Fenstern, Sternen oder Mond, im Sommer Glühwürmchen). Keine Uhrzeit sichtbar. Ruhig, nichts, was Druck macht.
+Ziel: Die App läuft als Home-Bildschirm-App vom eigenen GitHub Pages auf dem iPhone, offline, mit allen Paketen bis 9. Dazu eine kurze Anleitung (Installieren, Ziele einrichten, Sichern, Erinnerung). Danach eine Woche echte Benutzung.
 
-Fertig, wenn: alle 4 Jahreszeiten und alle Tageszeiten testbar sind (z. B. über Werkstatt oder Test mit fester Uhr), die Sonnenformel geprüft und die Quelle genannt ist, und das Ganze auf dem iPhone flüssig bleibt (bisher 25 bis 30 Bilder pro Sekunde).
+Fertig, wenn: ich sie eine Woche benutzt habe, und die offenen Prüfungen am iPhone (Liste unten) erledigt oder als Aufgabe notiert sind.
 
 Vorab:
 - Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände kommen dort hinein (Regeln in Teil C). Im Artefakt erscheint beim ersten Öffnen das Onboarding. Mit "Später" oder über die Werkstatt (Rückblick, ganz unten im Fach "Sichern", Beispieldaten für 90 Tage laden) kommst du daran vorbei.
 - Der lokale Checkout kann hinter `main` zurückliegen. Zuerst `git fetch origin main` und den Arbeitsbranch auf `main` vorziehen (`git merge --ff-only origin/main`), bevor du etwas liest oder baust.
-- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer im Namen anlegen (z. B. `claude/paket-9-jahreszeiten`), Start von `main`. Die Übernahme in `main` gebe ich am Ende ausdrücklich frei, GitHub Pages veröffentlicht von `main`. Der Arbeitsbranch bleibt stehen.
-- Paket 8 ist fertig, Beschreibung steht in Teil C unter "Tagesvorschlag (entschieden in Paket 8)".
+- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer im Namen anlegen (z. B. `claude/paket-10-veroeffentlichen`), Start von `main`. Die Übernahme in `main` gebe ich am Ende ausdrücklich frei, GitHub Pages veröffentlicht von `main`. Der Arbeitsbranch bleibt stehen.
+- Paket 9 ist fertig, Beschreibung steht in Teil C unter "Jahreszeiten und Tageszeit (entschieden in Paket 9)". Falls Paket 9 noch nicht in `main` ist, zuerst nachfragen.
 
 Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen):
-- **Haken, die schon da sind:** `src/canvas/tageszeit.js` ist ein Platzhalter (vier Stufen nach Stunde), `src/canvas/licht.js` hat die Lichtebene mit `TAGESZEIT` (Tönung, Stärke der Lichter, Feinheiten wie Glühwürmchen, Glitzern, Tau, Vogelschatten, Nebel). Die Schnittstelle `zeichneLicht(c, sicht, tod, lichter, zeit)` soll bleiben. `src/sprites/himmel.js` zeichnet das kleine Zeichen im Datum.
-- **Sonnenstand:** aus Datum und Uhrzeit berechnet, mit einem festen Breitengrad als Einstellung. Kein GPS. Die Formel vor dem Einbau prüfen und die Quelle nennen, keine erfundene Formel. Übergänge fließend statt in vier Stufen.
-- **Schatten:** wandernde Schatten am Tag, Länge und Richtung aus dem Sonnenstand. Wenn es hilft, erst nur eine Richtung und Länge pro Tageszeit, dann fein.
-- **Jahreszeit:** folgt dem Kalender. Sie ändert die Farben des Bodens und der Pflanzen, dazu fallende Blätter im Herbst und Schnee im Winter. Die Weltkarte und die Regelversion bleiben unberührt (Jahreszeit ist Anzeige, nicht Teil der Welt). Gebiete mit Schnee (Schneeberge) bleiben als Gebietsart bestehen.
-- **Nacht:** Fenster leuchten, Sterne oder Mond, Glühwürmchen im Sommer. Die Lichter (`lichterVon`) gibt es schon.
-- **Testbarkeit:** Ein Werkstatt-Schalter oder ein Test-Parameter für Datum und Uhrzeit, damit alle 4 Jahreszeiten und alle Tageszeiten ohne Warten zu sehen sind. Test mit fester Uhr (wie in `tests/eintragen.mjs` mit `seite.clock.install`).
-- **Bildrate:** Auf dem iPhone messen (Werkstatt zeigt die Bildrate). Wenn es ruckelt, zuerst Unschärfe und Feinheiten zurücknehmen.
+- **Werkstatt-Knöpfe:** Entscheiden, ob sie vor dem Veröffentlichen entfernt oder versteckt bleiben (offene Frage in Teil C). Sie erscheinen nur mit `?werkstatt` oder im Artefakt. Vorschlag: behalten, weil sie in der Home-App nicht zu sehen sind.
+- **GitHub Pages prüfen:** Läuft `https://smt-esz.github.io/Lichtung/` mit dem Stand aus `main`? `VERSION` in `sw.js` passt, alle Dateien in `DATEIEN` (`node tools/pruefe-cache.mjs`). Auf dem iPhone: vom Home-Bildschirm öffnen, Flugmodus, Neustart der App. Das braucht GitHub Pages, nicht das Artefakt, vorher Bescheid sagen.
+- **Update-Weg:** Wie kommt eine neue Version aufs iPhone (Service Worker, `skipWaiting`)? Prüfen, ob nach einem Update der neue Stand ohne Löschen der Daten erscheint. Daten bleiben in IndexedDB.
+- **Kurzanleitung:** Eine kurze Seite (in der App oder als `ANLEITUNG.md`): Zum Home-Bildschirm hinzufügen, Ziele einrichten, Eintragen, Sichern (Teilen-Menü), Erinnerung in der Apple-Erinnerungen-App. Ruhig, ohne Ausrufezeichen und ohne Gedankenstriche. Vorschlag: als `ANLEITUNG.md` im Repository und als Artefakt zum Lesen am Handy.
+- **Standardbranch:** Den Standardbranch des Repositorys auf `main` stellen (offene Frage in Teil C). Das mache ich in den GitHub-Einstellungen selbst, Claude sagt mir, wo.
+- **Prüfliste am iPhone** (meine Prüfung, Ergebnisse in `PLAN.md` eintragen):
+  - Bildrate mit Jahreszeiten, Schatten, Schnee und Blättern (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
+  - Tagesspalten im Wochenraster (28 x 40 px) gut antippbar? "Frühstück vorbereiten" in der Namensspalte (96 px) lesbar? Symbole bei 20 px klar genug?
+  - Wirkt das Onboarding ruhig? Ist der Tagesvorschlag (Fläche 56 px, "Heute nicht" 44 px) gut zu treffen, klingen die Fragen bei meinen Zielen gut?
+  - Ein Eintrag unter einer Minute (Paket 6)?
 - Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Neue Dateien gehören in die Liste `DATEIEN`.
-- Alle bisherigen Tests müssen weiter laufen (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs`, `rueckblick.mjs`, `symbole.mjs`, `onboarding.mjs`, `vorschlag.mjs`). Neue Browser-Tests setzen wie die anderen `localStorage['lichtung-ohne-onboarding']='1'` per `addInitScript`.
+- Alle bisherigen Tests müssen weiter laufen (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs`, `rueckblick.mjs`, `symbole.mjs`, `onboarding.mjs`, `vorschlag.mjs`, `jahreszeiten.mjs`).
 
 Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
-1. Welcher Breitengrad als Standard, und wo ändere ich ihn (Werkstatt, später Einstellung)? Vorschlag: ein fester Wert für Mitteleuropa im Code, änderbar in einer Konstante.
-2. Wie stark darf der Winter die Landschaft verändern (nur Farbe und Schnee auf dem Boden, oder auch kahle Bäume)? Vorschlag: erst Farbe und leichter Schnee, dann sehen wir weiter.
-3. Soll die Tageszeit der Gerätezeit folgen oder lässt sie sich in der Werkstatt überschreiben? Vorschlag: nur in der Werkstatt.
+1. Werkstatt-Knöpfe behalten oder entfernen? Vorschlag: behalten, sie stören in der Home-App nicht.
+2. Anleitung in der App oder nur als Datei und Artefakt? Vorschlag: Datei und Artefakt, die App bleibt schlicht.
+3. Name der App (offen in Teil C): jetzt festlegen oder erst nach der Woche? Vorschlag: nach der Woche.
+
+Zweitmeinung zur Sonnenformel (aus Paket 9, noch offen). Frage zum Kopieren für eine andere KI:
+```
+Bitte prüfe diese Sonnenstandsrechnung (NOAA Solar Calculator nach Meeus) und nenne die Quelle, mit der du prüfst.
+Ort 51° N, 10° O. Meine Ergebnisse:
+- Deklination 2026-03-20 14:46 UTC: 0,002°; 2026-06-21 08:24 UTC: 23,438°; 2026-09-23 00:05 UTC: 0,001°; 2026-12-21 20:50 UTC: -23,438°
+- Sonnenhöhe am wahren Mittag: 21.6.2026 etwa 62,4°, 21.12.2026 etwa 15,6°
+- 15.7.2026 08:00 MESZ: Azimut etwa 82° (Ost-Nordost)
+Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026? Stimmt der Azimut? Und: Wie groß ist die bekannte Abweichung der Spencer-Näherung (1971) bei der Deklination, sind 0,4° plausibel?
+```
 
 Wichtig:
 - Antippen von Tieren und Bauwerken in der Landschaft gehört nicht zu diesem Paket (noch keinem zugeordnet). Beantworte Fragen dazu trotzdem kurz.
@@ -68,7 +81,6 @@ Wichtig:
 - Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat bleibt unverändert (`formatVersion` 2).
 - Die App ist für das eigene iPhone gebaut, andere nutzen sie mit einer eigenen Installation und eigenen Daten. Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien. Testdaten nur aus `beispielStand` oder fest im Test.
 - Kein Druck und keine Werbesprache. Texte in der Oberfläche ruhig, ohne Ausrufezeichen und ohne Gedankenstriche.
-- Noch offen für die Nutzung auf dem iPhone (meine Prüfung): Tagesspalten im Wochenraster (28 x 40 px) gut antippbar? "Frühstück vorbereiten" in der schmaleren Namensspalte (96 px) lesbar? Symbole bei 20 px klar genug? Wirkt das Onboarding ruhig? Ist der Tagesvorschlag (Fläche 56 px, "Heute nicht" 44 px) gut zu treffen, und klingen die Fragen bei meinen Zielen gut?
 - Offen und nicht aus diesem Paket: Der Prompt für die KI (7c) ist nur im Test geprüft. Zweitmeinung und Probelauf mit einer echten KI stehen aus.
 
 ---
@@ -177,6 +189,21 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Sonnenaufgang, Tag mit wandernden Schatten, Sonnenuntergang, Dämmerung, Nacht (Fenster leuchten, Sterne oder Mond, Glühwürmchen im Sommer).
 - Sonnenstand aus Datum und Uhrzeit berechnet, mit einem festen Breitengrad als Einstellung. Kein GPS. Die Formel vor dem Einbau prüfen und die Quelle nennen.
 
+## Jahreszeiten und Tageszeit (entschieden in Paket 9)
+- Code: `src/canvas/sonne.js` (Sonnenstand, Mondphase, reine Funktionen), `src/canvas/tageszeit.js` (`jahreszeit`, `naturVon`, `schneemenge`, `lichtZustand`, reine Funktionen), `src/canvas/uhr.js` (Uhr für das Licht, Werkstatt kann sie stellen), `src/canvas/jahreszeitfarben.js` (Anstrich für Boden, Laub und Wald), Schatten und Feinheiten in `src/canvas/karte.js`, Mond in `src/sprites/himmel.js` (`himmelsZeichen(t, phase)`, `mondBild`), Werkstatt-Fach in `src/views/ort.js`. Tests: `tests/sonne.test.mjs`, `tests/jahreszeit.test.mjs`, `tests/jahreszeiten.mjs`.
+- **Sonnenformel:** Rechnung des NOAA Solar Calculator nach Meeus ("Astronomical Algorithms"), übernommen aus dem Quellcode der Bibliothek astral 3.2 (Apache-2.0, `astral/sun.py`), weil die NOAA-Seite aus der Sitzung nicht erreichbar war. Mit Lichtbrechung am Horizont. Geprüft: Deklination an Tagundnachtgleichen und Sonnenwenden 2026 auf 0,02 Grad (Zeitpunkte aus dem Gedächtnis, nicht gegen eine Ephemeride geprüft), Mittagshöhe bei 51 Grad (62,4 und 15,6 Grad), Richtung am Mittag Süd, Tageslänge gegen die Formel für den Stundenwinkel. Die Gegenprobe mit Spencer (1971) weicht bis etwa 0,45 Grad ab (Grund nicht geklärt, Zweitmeinung offen).
+- **Mondphase:** Elongation des Mondes mit den größten Störgliedern wie in astral 3.2 (`astral/moon.py`). Geprüft an vier Finsternissen (Neumond bei Sonnenfinsternis, Vollmond bei Mondfinsternis).
+- **Ort:** Breitengrad fest 51 Grad Nord (`BREITENGRAD` in `sonne.js`), in der Werkstatt zum Ausprobieren änderbar. Länge: in der mitteleuropäischen Zeitzone 10 Grad Ost, sonst der Mittelmeridian der Zeitzone des Geräts. Kein GPS.
+- **Tageszeit fließend:** Tönung, Lichter, Nebel und Feinheiten werden nach der Sonnenhöhe zwischen Stützstellen gemischt (-18, -9, -3, 2, 8, 20 Grad), Vormittag und Abend mit eigenen Farben. Das Zeichen im Datum zeigt Morgen, Tag, Abend oder Nacht (nachts den Mond in seiner echten Phase). Keine Uhrzeit sichtbar. Die Karte bekommt alle 20 Sekunden einen neuen Zustand. `zeichneLicht(c, sicht, tod, lichter, zeit)` ist gleich geblieben, `tod` ist jetzt ein Zustand (die vier alten Namen gehen weiter).
+- **Schatten:** Jedes Ding und Tier wirft die Form seiner Grafik, am Fußpunkt geschert, weg von der Sonne. Länge aus der Sonnenhöhe (begrenzt), blass kurz nach Aufgang, nachts keine. Die Schatten werden mit Boden und Dingen nur neu zusammengesetzt, wenn sich die Sonne merklich bewegt, nicht in jedem Bild. Am Mittag liegen sie meist hinter den Dingen. Gefällt so.
+- **Nacht:** Fenster und Laternen leuchten wie bisher. Sterne und Mond spiegeln sich im Wasser (die Karte ist Draufsicht, es gibt keinen Himmel). Bei Vollmond ist die Nacht etwas heller und silbriger. Glühwürmchen nur im Sommer und nur bei Dunkelheit. Tau als kleine Funken im Gras am Morgen.
+- **Jahreszeit:** Folgt dem Kalender, meteorologische Grenzen (1. März, 1. Juni, 1. September, 1. Dezember) mit je zwei Wochen Übergang. Sie ist nur Anzeige: Weltkarte, Regelversion und Datenformat bleiben unberührt. Die Schneeberge bleiben eine Gebietsart.
+- **Natur nach und nach (Wunsch aus der Sitzung):** Die Farben hängen nicht an den vier Jahreszeiten, sondern an langsamen Kurven nach dem Datum (`naturVon`). Jeder Fleck wechselt zu seiner eigenen Zeit, so färbt sich nichts auf einmal. Frühling: Austrieb von Mitte März bis Mitte Mai, Blüten ab Mitte März, am meisten Ende April, bis Anfang Juni vorbei. Spätsommer: Wiese ab Ende Juli etwas trockener. Herbst: Laub färbt sich ab Anfang September, am buntesten um den 20. Oktober, wird von Ende Oktober bis Anfang Dezember kahl (mehr und mehr Zweige). Fallende Blätter vor allem Ende Oktober bis Ende November. Winter: Wiese ruht (blass), Bäume kahl und heller.
+- **Schnee wächst (Wunsch aus der Sitzung):** `schneemenge` ab dem 25. November von ersten Flecken bis fast alles weiß Ende Januar, am meisten bis Mitte Februar, getaut bis etwa 10. März. Mehr Schnee auf Dächern und Kronen, je mehr liegt. Wege bleiben frei. An manchen Wintertagen schneit es (fester Zufall nach Datum, nicht durchgehend).
+- **Anstrich statt neuer Grafiken:** Nur grüne Pixel (Wiese, Laub) und Acker werden verändert, Wasser, Holz, Dächer und Wege bleiben. Er läuft einmal, wenn sich die Natur merklich ändert (etwa alle paar Tage), nicht in jedem Bild. Der Musterbogen bleibt ohne Jahreszeit.
+- **Werkstatt:** Fach "Zeit und Jahreszeit" auf der Karte: Datum, Uhrzeit, Knöpfe Winter, Frühling, Sommer, Herbst (jeweils der 15.), Zeitraffer (ein Tag in einer Minute), Gerätezeit, Breitengrad. Die Uhr gilt nur für das Licht, das Datum oben und die Einträge bleiben bei der Gerätezeit.
+- **Bildrate:** Im Test bei 4-fach gedrosselter CPU 26 bis 27 Bilder pro Sekunde, auch bei Schneefall, Herbstnacht und Sommernacht. Auf dem iPhone noch nicht gemessen.
+
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
@@ -265,7 +292,7 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
 - Branches: `main` enthält nur fertigen Code, GitHub Pages veröffentlicht von `main`. Jedes Paket arbeitet auf einem eigenen Branch mit der Paketnummer im Namen und wird am Ende in `main` übernommen. Der Arbeitsbranch bleibt als Sicherung des Arbeitsstands stehen.
 - Ein Artefakt für alle Sitzungen: "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Jede Sitzung veröffentlicht ihren Zwischenstand dort hinein (Slug `343530b3-5b36-4c50-a56a-aee37f824751`, aus Dateien, `index.html` mit `data-werkstatt` am `<html>`), damit ich immer am selben Link den aktuellen Stand sehe. Eigene Artefakte nur für Dinge, die nicht in die App gehören (z. B. Übergabe, Stilvergleiche).
-- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs tests/symbole.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, seit Paket 5 `node tests/grafiken.mjs`, seit Paket 7 `node tests/rueckblick.mjs` und seit Paket 7b `node tests/symbole.mjs` (Chromium über Playwright), dazu `tests/symbole.test.mjs` bei den Logik-Tests, seit Paket 7c `node tests/onboarding.mjs` und `tests/onboarding.test.mjs`, seit Paket 8 `node tests/vorschlag.mjs` und `tests/vorschlag.test.mjs`. Alle Browser-Tests setzen mit `addInitScript` den Merker `localStorage['lichtung-ohne-onboarding']='1'`, sonst läge das Onboarding über der leeren App (nur `tests/onboarding.mjs` lässt es weg). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
+- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs tests/symbole.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, seit Paket 5 `node tests/grafiken.mjs`, seit Paket 7 `node tests/rueckblick.mjs` und seit Paket 7b `node tests/symbole.mjs` (Chromium über Playwright), dazu `tests/symbole.test.mjs` bei den Logik-Tests, seit Paket 7c `node tests/onboarding.mjs` und `tests/onboarding.test.mjs`, seit Paket 8 `node tests/vorschlag.mjs` und `tests/vorschlag.test.mjs`, seit Paket 9 `node tests/jahreszeiten.mjs` (feste Uhr, Zeitzone Berlin) und `tests/sonne.test.mjs`, `tests/jahreszeit.test.mjs`. Am einfachsten alle Logik-Tests mit `node --test tests/*.test.mjs`. Alle Browser-Tests setzen mit `addInitScript` den Merker `localStorage['lichtung-ohne-onboarding']='1'`, sonst läge das Onboarding über der leeren App (nur `tests/onboarding.mjs` lässt es weg). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
 - Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
@@ -292,7 +319,8 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 
 ## Offene Fragen
 - Name der App.
-- Breitengrad für den Sonnenstand.
+- Sonnenformel (Paket 9): Zweitmeinung offen. Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026, die im Test stehen? Warum weicht Spencer bis 0,45 Grad ab? Die Frage zum Kopieren steht in der Übergabe von Paket 10.
+- Paket 9 auf dem iPhone: Bildrate mit Schatten, Schnee und Blättern messen (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
 - Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
 - Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
 - Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
@@ -323,11 +351,12 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 | 7b | fertig (2026-12-08) | Phosphor Icons (MIT) als Bibliothek, 148 Symbole in 10 Kategorien mit deutschen und englischen Stichwörtern, `schlageVor`, Auswahlfenster `waehleSymbol`, Liste "Aktivitäten und Symbole", Vorschlag beim Einspielen einer Zieldatei, Knopf "Symbolschlüssel kopieren", reservierter Schlüssel `keins`. 51 Logik-Tests (11 neu), Browser-Tests `browser`, `eintragen`, `karte`, `grafiken`, `rueckblick` und neu `symbole` (31 Prüfungen) grün, `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen, auf dem iPhone noch nicht. `bibliothek.js` hat etwa 75 KB (Richtwert 60 KB überschritten). Seit dem Abschluss in `main` übernommen. Symbole auf den Tippflächen in Eintragen sind entschieden, kommen in 7c. |
 | 7c | fertig (2026-12-08) | Onboarding als Schicht über der App mit Schrittliste (Begrüßung, Ziele, Fertig), drei Wege für Ziele (von Hand mit Symbolvorschlag und Wochenzahl, Text einfügen, Prompt kopieren), "Später" lässt die Liste leer mit ruhigem Hinweis auf Karte und Eintragen. Erkennung über Merker `onboardingFertig` in der Meta und fehlende Einträge. Symbole klein in Eintragen, "2 von 3" im Rückblick, Wochenzahl in der Liste änderbar. 62 Logik-Tests (11 neu) und alle Browser-Tests grün, neu `tests/onboarding.mjs` (52 Prüfungen), `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
 | 8 | fertig (2026-12-08) | Regel als reine Funktion, "Heute nicht" per Merker in der Meta, acht kurze Fragen nach festem Zufall, Glas-Fläche auf der Karte über dem Knopf. 15 neue Logik-Tests (insgesamt 77) und neu `tests/vorschlag.mjs` (19 Prüfungen), alle Browser-Tests grün, `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
+| 9 | fertig (2026-12-08) | Sonnenstand nach NOAA/Meeus für 51 Grad Nord, fließende Tageszeit, wandernde Schatten, Nacht mit Mond und Sternen im Wasser, Jahreszeiten nach Kalender mit Übergängen, Natur und Schnee nach und nach, fallende Blätter, Schneefall, Werkstatt-Fach mit Datum, Uhrzeit und Zeitraffer. 90 Logik-Tests (13 neu) und alle Browser-Tests grün, neu `tests/jahreszeiten.mjs`, `pruefe-cache` ok. Bei 4-fach gedrosselter CPU 26 bis 27 Bilder pro Sekunde. Im Arbeitsstand-Artefakt angesehen und gut befunden, Bildrate auf dem iPhone noch nicht gemessen. Ein Wettlauf in `tests/vorschlag.mjs` (Neuladen vor dem Speichern) behoben. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
-`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick, seit Paket 5 musterbogen), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel, seit Paket 5: Pinsel, Farben, Bauwerke, Bauwerke2, Pflanzen, Tiere, Überraschungen, Arbeit, Zeichner), `ui/` (datum, sichern, seit Paket 7 mond, symbole, wunsch, seit Paket 7b bibliothek, symbolliste, vorschlag, symbolwahl, aktivitaetenliste, seit Paket 7c zielprompt, zielfeld, kopieren), `views/` zusätzlich seit Paket 7c `onboarding`, `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten, seit Paket 7c Erststart), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte, seit Paket 7 Rückblick, seit Paket 8 Vorschlag). `tools/` (`pruefe-cache.mjs`, seit Paket 7b `baue-bibliothek.mjs`). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`, `grafiken`, seit Paket 7 `rueckblick` mit `testdaten-rueckblick`, seit Paket 7b `symbole`, seit Paket 7c `onboarding`, seit Paket 8 `vorschlag`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften, Symbole und Lizenzen.
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick, seit Paket 5 musterbogen), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit, seit Paket 9 Sonne, Uhr, Jahreszeitfarben), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel, seit Paket 5: Pinsel, Farben, Bauwerke, Bauwerke2, Pflanzen, Tiere, Überraschungen, Arbeit, Zeichner), `ui/` (datum, sichern, seit Paket 7 mond, symbole, wunsch, seit Paket 7b bibliothek, symbolliste, vorschlag, symbolwahl, aktivitaetenliste, seit Paket 7c zielprompt, zielfeld, kopieren), `views/` zusätzlich seit Paket 7c `onboarding`, `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten, seit Paket 7c Erststart), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte, seit Paket 7 Rückblick, seit Paket 8 Vorschlag). `tools/` (`pruefe-cache.mjs`, seit Paket 7b `baue-bibliothek.mjs`). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`, `grafiken`, seit Paket 7 `rueckblick` mit `testdaten-rueckblick`, seit Paket 7b `symbole`, seit Paket 7c `onboarding`, seit Paket 8 `vorschlag`, seit Paket 9 `sonne`, `jahreszeit`, `jahreszeiten`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften, Symbole und Lizenzen.
 
 
 ## Startprompt für die erste Sitzung (erledigt)
