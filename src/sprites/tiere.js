@@ -6,13 +6,14 @@ import {HOLZ as H,STEIN as S,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from '
 
 /* ---------- Spuren ---------- */
 function spuren(u,typ,info){
-  const f=info.gebietArt==='berge'?'rgba(70,100,130,.55)':info.gebietArt==='kueste'?'rgba(120,95,55,.6)':'rgba(40,32,18,.5)';
-  for(let i=0;i<6;i++){const x=-9+i*3.4,y=-1-i*1.1+(i%2?1.2:-.2);
-    if(typ==='huf'){u.R(x,y,.5,1,f);u.R(x+.75,y,.5,1,f)}
-    else if(typ==='vogel'){u.P(x,y,f);u.P(x-.5,y-.5,f);u.P(x+.5,y-.5,f);u.P(x,y-1,f)}
-    else if(typ==='schleif'){u.R(x,y-.25,3.4,.5,f);if(i%2)u.R(x+1,y+.5,1,.5,f)}
-    else if(typ==='gross'){u.E(x,y,1.2,.8,f);u.P(x-1,y-1,f);u.P(x,y-1.2,f);u.P(x+1,y-1,f)}
-    else{u.R(x,y,1,1,f);u.P(x-.5,y-.5,f);u.P(x+.5,y-.75,f);u.P(x+1,y-.5,f)}}
+  const f=info.gebietArt==='berge'?'#6f8ea8':info.gebietArt==='kueste'?'#8a6a3a':'#3a2a16';
+  const k=info.gebietArt==='berge'?'#a8bfd0':info.gebietArt==='kueste'?'#b09060':'#5a4424';
+  for(let i=0;i<8;i++){const x=-11+i*3,y=-.5-i*1.1+(i%2?1.6:-.6);
+    if(typ==='huf'){u.R(x,y-1.5,1,2,f);u.R(x+1.5,y-1.5,1,2,f);u.P(x,y-1.5,k);u.P(x+1.5,y-1.5,k)}
+    else if(typ==='vogel'){u.L(x,y,x,y-2,f,.5);u.L(x,y-.5,x-1.2,y-2,f,.5);u.L(x,y-.5,x+1.2,y-2,f,.5)}
+    else if(typ==='schleif'){u.R(x,y-.5,3,1,f);u.R(x,y-1,3,.5,k);if(i%2){u.R(x+.5,y+1,1,1,f);u.R(x+2,y-2.5,1,1,f)}}
+    else if(typ==='gross'){u.E(x,y-.5,1.6,1.1,f);u.R(x-1.5,y-2.5,1,1,f);u.R(x-.3,y-3,1,1,f);u.R(x+.9,y-2.5,1,1,f)}
+    else{u.E(x,y-.5,1,.8,f);u.P(x-1,y-1.8,f);u.P(x,y-2.2,f);u.P(x+1,y-1.8,f);u.P(x,y-.8,k)}}
 }
 
 /* ---------- Unterschlupf ---------- */

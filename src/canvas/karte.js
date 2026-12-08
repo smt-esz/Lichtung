@@ -34,6 +34,7 @@ export function erstelleKarte(canvas){
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
+  let loch=null,nebelFlaeche=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
   let gezeichnet={fertig:[],baustellen:[],arbeit:[]};
   const mess={bilder:[],fps:0,ms:0};
@@ -124,8 +125,24 @@ export function erstelleKarte(canvas){
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
     wald??=erzeugeWald();nebelBild??=erzeugeNebel();
+    loch=nebelLoch();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();
+  }
+
+  /* Wo der Nebel weicht: über offenen Gebieten und sichtbarem Meer ist er weg, zum Unerforschten hin kommt er weich zurück.
+     Ein kleines Bild mit einem Pixel pro Kachel, deckend wo kein Nebel sein soll. Es wird weich hochskaliert. */
+  function nebelLoch(){
+    const offen=(tx,ty)=>{const gx=Math.floor(tx/KB),gy=Math.floor(ty/KH),k=`${gx},${gy}`;return zelle.has(k)||meerZellen.has(k)};
+    let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
+    for(const k of [...zelle.keys(),...meerZellen.keys()]){const [x,y]=k.split(',').map(Number);gx0=Math.min(gx0,x);gy0=Math.min(gy0,y);gx1=Math.max(gx1,x);gy1=Math.max(gy1,y)}
+    const tx0=gx0*KB,ty0=gy0*KH,w=(gx1-gx0+1)*KB,h=(gy1-gy0+1)*KH,R=3;
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const lc=cv.getContext('2d'),img=lc.createImageData(w,h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y;if(!offen(tx,ty))continue;
+      let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&!offen(tx+dx,ty+dy))d=e}
+      const a=Math.max(0,Math.min(1,(d-.6)/2.2));img.data[(y*w+x)*4+3]=Math.round(a*255)}
+    lc.putImageData(img,0,0);
+    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL};
   }
 
   function neuVermessen(){const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=begrenze({...k,z:rasten(k.z,st)},vw,vh,grenze,st)}
@@ -186,10 +203,18 @@ export function erstelleKarte(canvas){
       }
     }
     /* Nebel über der ganzen Karte: eine weiche, nahtlose Schicht, die langsam zieht (bei reduzierter Bewegung steht sie) */
+    /* Seit Paket 5 nur über dem Unerforschten: dort liegt ein heller Schleier mit ziehenden Schwaden, die offenen Gebiete bleiben klar. */
     {const NB=GEBIET_B*2.5,NH=GEBIET_H*2.5,dx=(z*6)%NB,dy=(z*2.5)%NH;
-      c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(1,.55*T.nebelK);
-      for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)c.drawImage(nebelBild,x,y,NB+1,NH+1);
-      c.globalAlpha=1;c.imageSmoothingEnabled=s<1}
+      if(!nebelFlaeche)nebelFlaeche=document.createElement('canvas');
+      const NF=4,nw=Math.ceil(W/NF),nh=Math.ceil(H/NF);   // Nebel ist weich, ein Viertel der Auflösung reicht
+      if(nebelFlaeche.width!==nw||nebelFlaeche.height!==nh){nebelFlaeche.width=nw;nebelFlaeche.height=nh}
+      const n=nebelFlaeche.getContext('2d');
+      n.setTransform(1,0,0,1,0,0);n.clearRect(0,0,nw,nh);n.setTransform(s/NF,0,0,s/NF,ox/NF,oy/NF);n.imageSmoothingEnabled=true;
+      const [nr,ng,nb]=T.nebel;n.fillStyle=`rgba(${nr},${ng},${nb},.5)`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
+      for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)n.drawImage(nebelBild,x,y,NB+1,NH+1);
+      if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
+      c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.9,.55+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
+      c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1}
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){
       if(a.figur){zeichneArbeit(c,a,z,still,a.winter);continue}
