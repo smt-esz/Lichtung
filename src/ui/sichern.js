@@ -36,6 +36,7 @@ export function erstelleSichern({werkstatt=false}={}){
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
       <button type="button" class="leise" data-tun="loeschen">Alles löschen</button>
+      <button type="button" class="leise" data-tun="grafiken">Grafiken ansehen</button>
       <pre class="stand"></pre>
       <p>Wachstum, wie es die Logik sieht (Paket 3, noch ohne Bild)</p>
       <pre class="welt"></pre></div>`:''}`;
@@ -115,6 +116,7 @@ export function erstelleSichern({werkstatt=false}={}){
       await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen'],gedanke:''});
       melde(`Heute gespeichert in ${Math.round(performance.now()-t0)} ms.`);
     },
+    async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},
     async loeschen(){if(await frage('Alles löschen? Nur zum Testen.','Löschen')){await loescheAlles();melde('Alles gelöscht.')}}
   };
 

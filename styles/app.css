@@ -125,3 +125,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .lichtschleier .funke{bottom:6%;animation-duration:1.8s}
 @keyframes schleierEin{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:none}}
 @keyframes schleierAus{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6%)}}
+
+/* Musterbogen (Werkstatt, Paket 5) */
+.musterbogen{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--bg)}
+.mb-kopf{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.mb-kopf strong{flex:1;font:700 22px var(--display)}
+.mb-inhalt{flex:1;overflow:auto;padding:8px 12px 40px;-webkit-overflow-scrolling:touch}
+.mb-inhalt h3{margin:18px 0 4px;font:700 24px var(--display)}
+.mb-inhalt p{margin:10px 0 4px;color:var(--mute);font-size:13px}
+.mb-inhalt canvas{display:block;image-rendering:pixelated;border-radius:6px}

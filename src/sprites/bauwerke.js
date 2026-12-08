@@ -1,0 +1,160 @@
+/* Bauwerke (Paket 5), in vier Stufen: Grund, Wände, Dach, fertig.
+   Jeder Eintrag: stufen[0..3](oben, unten, info) zeichnet mit dem Pinsel (pinsel.js) in Einheiten zu 2 Pixeln, Fußpunkt (0,0).
+   breite: halbe Breite in Einheiten (dort steht die Arbeitsfigur). lichter: [x, y, r] in Einheiten, nur fertig.
+   rauch: [x, y] in Einheiten, wo fertig Rauch aufsteigt.
+   Ein Bauplatz ist 3 Kacheln breit (48 Einheiten). Das Dach darf eine Kachelreihe höher ragen. */
+import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB} from './farben.js';
+
+/* ---------- Bausteine ---------- */
+function sockel(o,x,y,w,h=2){o.R(x,y,w,h,S.m);o.R(x,y,w,.5,S.l);o.R(x,y+h-.5,w,.5,S.d);
+  for(let r=0;r<h/2;r++)for(let i=1+(r%2)*2;i<w-1;i+=4)o.R(x+i,y+.5+r*2,.5,1.5,S.d);if(h>2)for(let yy=y+2;yy<y+h-.5;yy+=2)o.R(x,yy,w,.5,S.d)}
+function dielen(o,x,y,w,h){o.R(x,y,w,h,H.floor);for(let i=3;i<w;i+=3)o.R(x+i,y,.5,h,H.floorD);o.R(x,y,w,.5,H.plankL)}
+function dach(o,x,y,w,h,f=K){
+  o.R(x,y,w,h,f.roof);
+  for(let k=0,yy=y+3;yy<y+h-1.5;yy+=3.5,k++){o.R(x,yy,w,.5,f.roofD);for(let j=1+(k%2)*2;j<w-1;j+=4)o.P(x+j,yy-1.5,f.roofD)}
+  o.R(x,y-1.5,w,1.5,f.roofD);o.R(x,y,w,.5,f.roofL);o.R(x,y+h-1.5,w,.5,f.roofL);o.R(x,y+h-1,w,1,f.roofD);
+  o.R(x,y,.5,h,f.roofD);o.R(x+w-.5,y,.5,h,f.roofD);
+}
+function dachGeruest(o,x,y,w,h){
+  for(let yy=y+2;yy<y+h-1;yy+=3)o.R(x+1,yy,w-2,.7,H.plankL);
+  for(let i=1;i<w;i+=5.5)o.R(x+i,y,1,h,H.post);o.R(x+w-2,y,1,h,H.post);
+  o.R(x,y-1,w,1.5,H.postD);o.R(x,y+h-1.5,w,1.5,H.postD);
+}
+function stapel(o,x,y){[[0,0,10,H.plank],[1,-2,9,H.plank2],[2,-4,7,H.plank]].forEach(([dx,dy,l,f])=>{o.R(x+dx,y+dy,l,2,f);o.R(x+dx,y+dy,l,.5,H.plankL);o.R(x+dx+l-.5,y+dy,.5,2,H.plankD)})}
+function steinhaufen(o,x,y){o.E(x,y-1,3,1.8,S.d);o.E(x-.5,y-1.5,2.4,1.3,S.m);o.E(x+2.5,y-.5,1.8,1.2,S.m);o.P(x-1.5,y-2.5,S.ll);o.P(x+2,y-1,S.l)}
+function bretter(o,x,y,w,f=H.plank){o.R(x,y,w,3,f);o.R(x,y,w,.5,H.plankL);o.R(x,y+2.5,w,.5,H.plankD)}
+/* Kleiner fester Zufall für Blätter und Blüten */
+const zufall=s=>()=>(s=(s*1103515245+12345)>>>0,(s>>>8)/16777216);
+
+/* ---------- Hütte mit Kamin (wie die Hütte im Stiltest, etwas steiler) ---------- */
+function huetteWand(o,licht){
+  sockel(o,-21,-2,42,2);
+  o.R(-20,-15,40,13,K.wall);o.R(-20,-15,40,1.5,K.wallD);
+  for(let i=0;i<14;i++)o.P(-17+((i*13)%34),-12.5+((i*7)%9),K.wallD);
+  o.R(-20,-15,2.5,13,K.beam);o.R(17.5,-15,2.5,13,K.beam);o.R(-1,-15,2,13,K.beam);o.R(-20,-15,.5,13,'#86603a');
+  o.R(-14.5,-13,8,1,K.beam);o.R(-14,-12,7,10,K.door);o.R(-11.75,-12,.5,10,K.frame);o.R(-9.25,-12,.5,10,K.frame);o.P(-8,-7,'#d8a840');
+  o.R(5,-12,10,7,K.frame);o.R(6,-11,8,5,licht?K.glow:K.dunkel);o.R(9.75,-11,.5,5,K.frame);o.R(6,-8.75,8,.5,K.frame);
+  if(licht){o.P(6.5,-10.5,K.glowL);o.P(10.5,-10.5,K.glowL)}
+  o.R(4,-5,12,1.5,K.beam);
+}
+const HUETTE={breite:21,lichter:[[10,-8.5,8]],rauch:[13.5,-46],stufen:[
+  (o,u)=>{u.E(1,0,24,3,SCHATTEN);sockel(o,-21,-2,42,2);dielen(o,-20,-14,40,12);
+    for(const x of [-20,17.5]){o.R(x,-16,2.5,3,H.post);o.R(x,-5,2.5,3,H.post)}stapel(o,3,-6);o.R(-15,-10,6,1,H.postD)},
+  (o,u)=>{u.E(1,0,24,3.5,SCHATTEN);sockel(o,-21,-2,42,2);dielen(o,-20,-14,40,12);
+    o.R(-18,-27,36,13,H.back);for(let yy=-24;yy<-14;yy+=3)o.R(-18,yy,36,.5,H.backD);
+    o.R(-20,-29,40,1.5,H.post);o.R(-20,-29,2.5,27,H.post);o.R(17.5,-29,2.5,27,H.post);o.R(-20,-29,.5,27,H.postL);o.R(17.5,-29,.5,27,H.postL);
+    o.R(-20,-16,40,1.5,H.post);o.R(-1,-16,2,14,H.post);
+    for(const yy of [-5,-8])for(const [x,w] of [[-17.5,3.5],[-6,5],[1,16.5]])bretter(o,x,yy,w,yy===-5?H.plank:H.plank2)},
+  (o,u)=>{u.E(1,0,24,3.5,SCHATTEN);huetteWand(o,false);dachGeruest(o,-23,-35,46,20);
+    o.R(-23,-20,46,4.5,K.roof);o.R(-23,-17,46,.5,K.roofD);o.R(-23,-16,46,1,K.roofD);o.R(10,-38,7,6,S.m);o.R(10,-38,7,.5,S.l)},
+  (o,u)=>{u.E(1,0,24,3.5,SCHATTEN);huetteWand(o,true);
+    for(let i=0;i<5;i++)o.R(4.5+i*2.3,-6.5,1.5,1.5,['#9c74c8','#c8a04a','#e2707a'][i%3]);
+    dach(o,-23,-35,46,20);
+    o.R(10,-43,7,11,S.m);o.R(10,-43,.5,11,S.l);for(let k=0;k<3;k++)o.R(10,-40.5+3*k,7,.5,S.d);o.R(9,-45,9,2.5,S.d);o.R(9,-45,9,.5,S.l)}
+]};
+
+/* ---------- Laternenturm ---------- */
+function turmSchaft(o,oben){
+  o.R(-7,oben,14,-4-oben,S.l);
+  for(let yy=oben+2,r=0;yy<-4;yy+=2.5,r++){o.R(-7,yy,14,.5,S.m);for(let x=-5+(r%2)*2;x<6;x+=4)o.R(x,yy-2,.5,2,S.m)}
+  o.R(-7,oben,1,-4-oben,S.ll);o.R(6,oben,1,-4-oben,S.m);
+}
+const TURM={breite:10,lichter:[[0,-32,15]],stufen:[
+  (o,u)=>{u.E(1,0,12,2.5,SCHATTEN);o.R(-8,-9,16,5,S.ll);for(let x=-6;x<8;x+=4)o.R(x,-9,.5,5,S.l);sockel(o,-9,-4,18,4);steinhaufen(o,13,0);steinhaufen(o,-13,-1)},
+  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-16);o.R(-2.5,-11,5,7,K.door);
+    o.R(-10.5,-25,1,25,H.postD);o.R(9.5,-25,1,25,H.postD);o.R(-11,-17,22,1,H.plank);o.R(-11,-25,22,1,H.plank);o.L(-10,-17,9.5,-25,H.post,.5);steinhaufen(o,14,0)},
+  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-26);o.R(-2.5,-11,5,7,K.door);o.R(-1.5,-12,3,1,K.door);
+    o.R(-9,-28,18,2,H.post);o.R(-9,-28,18,.5,H.postL);
+    for(const x of [-6,-.5,5])o.R(x,-36,1,8,H.postD);o.R(-6.5,-37,13,1,H.postD);
+    o.L(-7,-37,0,-47,H.post,1);o.L(7,-37,0,-47,H.post,1);o.R(-.5,-47,1,10,H.post)},
+  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-26);
+    o.R(-2.5,-11,5,7,K.door);o.R(-1.5,-12,3,1,K.door);o.P(1,-7.5,'#d8a840');o.R(-.75,-21,1.5,4,K.glow);
+    o.R(-9,-28,18,2,H.post);o.R(-9,-28,18,.5,H.postL);
+    o.R(-6,-36,12,8,K.frame);o.R(-5,-35,4.5,6,K.glow);o.R(.5,-35,4.5,6,K.glow);o.P(-4.5,-34.5,K.glowL);o.P(1,-34.5,K.glowL);
+    for(let r=0;r<10;r++){const w=16-r*1.5;o.R(-w/2,-37-r,w,1,r%2?K.roofD:K.roof)}o.R(-8,-37,16,1,K.roofD);
+    o.R(-.5,-49,1,2.5,H.postD)}
+]};
+
+/* ---------- Brunnen ---------- */
+function brunnenStein(o,wasser){
+  o.R(-9,-6,18,6,S.m);o.R(-9,-4,18,.5,S.d);o.R(-9,-2,18,.5,S.d);o.R(-9,-.5,18,.5,S.d);
+  for(let r=0;r<3;r++)for(let x=-7+(r%2)*2;x<9;x+=4)o.R(x,-6+r*2,.5,2,S.d);
+  o.E(0,-6,9.5,3,S.l);o.E(0,-6,7,2,wasser?Wa.d:'#5a4630');
+  if(wasser){o.R(-3,-6.5,3,.5,Wa.l);o.P(2,-5.5,Wa.l)}
+}
+const BRUNNEN={breite:11,stufen:[
+  (o,u)=>{u.E(0,0,12,2.5,SCHATTEN);o.E(0,-5,9.5,3,S.d);o.E(0,-5,7,2,'#5a4630');o.R(-9,-5,18,3,S.m);o.R(-9,-3.5,18,.5,S.d);o.R(-9,-2.5,18,.5,S.d);
+    for(let x=-6;x<9;x+=4)o.R(x,-5,.5,3,S.d);steinhaufen(o,13,0);o.R(-15,-8,1,8,H.postD);o.R(-16,-1,3,1.5,'#7a7a7a')},
+  (o,u)=>{u.E(0,0,12,2.5,SCHATTEN);brunnenStein(o,true);steinhaufen(o,13,0)},
+  (o,u)=>{u.E(0,0,13,2.5,SCHATTEN);brunnenStein(o,true);
+    o.R(-10,-22,2,16,H.post);o.R(8,-22,2,16,H.post);o.R(-10,-19,20,1.5,H.postD);dachGeruest(o,-13,-30,26,8)},
+  (o,u)=>{u.E(0,0,13,2.5,SCHATTEN);brunnenStein(o,true);
+    o.R(-10,-23,2,17,H.post);o.R(8,-23,2,17,H.post);o.R(-10,-23,.5,17,H.postL);o.R(8,-23,.5,17,H.postL);
+    o.R(-10,-19,20,1.5,H.postD);o.R(10,-19.5,1,3,H.postD);o.R(10,-17,2.5,1,H.postD);
+    o.R(-.25,-17.5,.5,6,'#d8c8a0');o.R(-1.5,-12,3,2.5,H.plank);o.R(-1.5,-12,3,.5,H.plankL);o.R(-1.5,-10,3,.5,H.plankD);
+    dach(o,-13,-31,26,9)}
+]};
+
+/* ---------- Laube mit Rosen ---------- */
+function laubenBoden(o){o.R(-16,-13,32,11,'#a3895c');
+  for(let yy=-12.5,r=0;yy<-2.5;yy+=2.5,r++)for(let x=-15.5+(r%2)*2;x<15;x+=4){const w=Math.min(3.5,15.5-x);o.R(x,yy,w,2,'#cbb282');o.R(x,yy,w,.5,'#ddc79a')}}
+function bank(o){o.R(-8,-13,16,1.5,H.plank);o.R(-8,-13,16,.5,H.plankL);o.R(-8,-10,16,2,H.plank);o.R(-8,-10,16,.5,H.plankL);o.R(-7.5,-8,1,2,H.postD);o.R(6.5,-8,1,2,H.postD)}
+function laubenPfosten(o){for(const x of [-16,14]){o.R(x,-30,2,16,H.post);o.R(x,-18,2,17,H.post);o.R(x,-30,.5,29,H.postL)}}
+function laubenDach(o){o.R(-17,-31,34,1.5,H.postD);o.R(-17,-19.5,34,1.5,H.postD);for(let x=-13;x<14;x+=3)o.R(x,-30,1,11,H.post)}
+const LAUBE={breite:18,stufen:[
+  (o,u)=>{u.E(0,0,19,3,SCHATTEN);laubenBoden(o);for(const [x,y] of [[-15,-13],[15,-13],[-15,-2],[15,-2]])o.R(x-1,y-1,2,1.5,'#3a2a1c');
+    o.R(18,-4,5,1.5,S.l);o.R(18.5,-5.5,4,1.5,S.ll)},
+  (o,u)=>{u.E(0,0,19,3,SCHATTEN);laubenBoden(o);laubenPfosten(o);stapel(o,-6,-4)},
+  (o,u)=>{u.E(0,0,19,3,SCHATTEN);laubenBoden(o);bank(o);laubenPfosten(o);laubenDach(o)},
+  (o,u)=>{u.E(0,0,19,3,SCHATTEN);laubenBoden(o);bank(o);laubenPfosten(o);laubenDach(o);
+    const r=zufall(7);
+    for(let i=0;i<34;i++){const x=-16+r()*32,y=-32+r()*5;o.D(x,y,1.6,LAUB[(r()*3)|0])}
+    for(const px of [-15,15])for(let i=0;i<9;i++){const y=-30+r()*28;o.D(px+(r()-.5)*2.5,y,1.3,LAUB[(r()*3)|0])}
+    for(let i=0;i<16;i++){const x=-16+r()*32,y=-33+r()*6;o.R(x,y,1,1,r()<.5?'#e2707a':'#f2a6b8')}
+    for(const px of [-15,15])for(let i=0;i<4;i++)o.R(px+(r()-.5)*2,-26+r()*22,1,1,'#e2707a');
+    for(let i=0;i<10;i++)o.P(-15+r()*30,-33+r()*4,LAUB[3])}
+]};
+
+/* ---------- Steg am Fluss: ein kleiner Teich gehört dazu, weil Bauplätze auf trockenem Boden liegen ---------- */
+function teich(u){u.E(2,-11,21,9.5,Wa.ufer);u.E(2,-11.5,19.5,8.5,Wa.m);u.E(3.5,-12.5,13,5,Wa.d);u.R(-12,-15,4,.5,Wa.l);u.R(9,-7.5,5,.5,Wa.l);u.R(12,-17,3,.5,Wa.l)}
+function schilf(o,x,y){for(let i=0;i<4;i++){const xx=x+i*1.2-2;o.L(xx,y,xx+(i%2?.5:-.5),y-6-(i%3),'#5d8a38',.5);if(i%2===0)o.R(xx-.25,y-7-(i%3),1,2,'#6e4a2a')}}
+function stegPfosten(o){for(const y of [-6,-11,-16]){o.R(-5,y-1,1.5,3,H.postD);o.R(3.5,y-1,1.5,3,H.postD)}}
+function stegBretter(o,bis){for(let yy=-2.5,i=0;yy>=bis;yy-=2,i++){o.R(-4.5,yy,9,1.7,i%2?H.plank2:H.plank);o.R(-4.5,yy,9,.4,H.plankL);o.P(-3.5,yy+.5,H.plankD);o.P(3,yy+.5,H.plankD)}}
+const STEG={breite:8,lichter:[[-5.5,-24.5,9]],stufen:[
+  (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);stegPfosten(o);stegBretter(o,-4.5);stapel(o,8,1)},
+  (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);stegPfosten(o);stegBretter(o,-10.5)},
+  (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);stegPfosten(o);stegBretter(o,-17)},
+  (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);
+    o.E(13,-12,5.5,2.2,H.plank2);o.E(13,-12.3,4.2,1.3,H.back);o.R(10.5,-12.5,5,.5,H.plankL);o.L(8,-12,4.5,-15,'#d8c8a0',.5);
+    stegPfosten(o);stegBretter(o,-17);
+    o.R(3.5,-20,1.5,4,H.postD);o.R(-6,-24,1,7,H.postD);o.R(-7,-26.5,3,3,K.frame);o.R(-6.5,-26,2,2,K.glow);o.R(-7.5,-27.5,4,1,K.frame)}
+]};
+
+/* ---------- Holzbrücke über einen kleinen Bach, der zur Brücke gehört ---------- */
+function bach(u){
+  for(let yy=-31;yy<3;yy+=.5){const cx=Math.sin(yy*.18)*2,t=Math.min(1,(yy+31)/5,(3-yy)/4),w=6*Math.max(.25,t);
+    u.R(cx-w-1,yy,2*w+2,.5,Wa.ufer);u.R(cx-w,yy,2*w,.5,Wa.m);u.R(cx-w*.35,yy,w*.7,.5,Wa.d)}
+  u.R(-2,-24,3,.5,Wa.l);u.R(1,-4,2.5,.5,Wa.l);
+}
+const bogen=x=>2*(1-(x/16)**2);
+function widerlager(o){for(const x of [-20,15]){o.R(x,-18,5,10,S.m);o.R(x,-18,5,.5,S.l);o.R(x,-13,5,.5,S.d);o.R(x+2,-18,.5,5,S.d);o.R(x+1,-13,.5,5,S.d);o.R(x,-8.5,5,.5,S.d)}}
+const BRUECKE={breite:18,stufen:[
+  (o,u)=>{bach(u);widerlager(o);steinhaufen(o,-22,-2);o.D(0,-31,1.2,S.m);o.D(1.5,3,1.2,S.m)},
+  (o,u)=>{bach(u);widerlager(o);for(let x=-16;x<16;x+=.5){const a=bogen(x);o.R(x,-17-a,.5,1.2,H.postD);o.R(x,-10-a,.5,1.2,H.postD)}stapel(o,-26,0)},
+  (o,u)=>{bach(u);widerlager(o);for(let x=-16,i=0;x<16;x+=2,i++){const a=bogen(x+1);o.R(x,-17-a,2,7,i%2?H.plank:H.plank2);o.R(x,-17-a,.5,7,H.plankD);o.R(x,-10-a,2,1.5,H.back);o.R(x,-17-a,2,.5,H.plankL)}},
+  (o,u)=>{bach(u);widerlager(o);
+    for(let x=-16;x<16;x+=.5){const a=bogen(x);o.R(x,-21-a,.5,.8,H.postL);o.R(x,-20.2-a,.5,.3,H.postD)}
+    for(let x=-16;x<=14;x+=6)o.R(x,-21-bogen(x),1,4,H.post);
+    for(let x=-16,i=0;x<16;x+=2,i++){const a=bogen(x+1);o.R(x,-17-a,2,7,i%2?H.plank:H.plank2);o.R(x,-17-a,.5,7,H.plankD);o.R(x,-10-a,2,1.5,H.back);o.R(x,-17-a,2,.5,H.plankL)}
+    for(let x=-16;x<=14;x+=6)o.R(x,-14-bogen(x),1,4,H.post);
+    for(let x=-16;x<16;x+=.5){const a=bogen(x);o.R(x,-14-a,.5,.8,H.postL);o.R(x,-13.2-a,.5,.3,H.postD)}}
+]};
+
+export const BAUWERKE={
+  'Hütte mit Kamin':HUETTE,
+  'Laternenturm':TURM,
+  'Brunnen':BRUNNEN,
+  'Laube':LAUBE,
+  'Steg am Fluss':STEG,
+  'Holzbrücke':BRUECKE
+};

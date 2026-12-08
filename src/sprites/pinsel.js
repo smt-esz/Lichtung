@@ -1,0 +1,48 @@
+/* Pinsel für die Grafiken (Paket 5), wie im Stiltest bei 32-px-Kacheln:
+   gezeichnet wird in Einheiten zu 2 Pixeln (16 Einheiten pro Kachel), halbe Einheiten ergeben feine 1-Pixel-Details.
+   Koordinaten relativ zum Fußpunkt (unten in der Mitte), nach oben negativ.
+
+   Jede Grafik wird einmal in ein kleines Bild vorgezeichnet und danach nur noch kopiert (spriteBild).
+   Dabei bekommt alles, was auf dem Boden steht, einen dunklen Umriss. So heben sich Dinge auf Wiese, Sand und Schnee
+   gleich gut ab, ohne dass jede Grafik ihren Umriss selbst malen muss. */
+
+export function pinsel(c,x0,y0){
+  x0=Math.round(x0);y0=Math.round(y0);
+  const p=v=>Math.round(v*2);
+  const R=(x,y,w,h,f)=>{const a=p(x),b=p(y),w2=Math.max(1,p(x+w)-a),h2=Math.max(1,p(y+h)-b);c.fillStyle=f;c.fillRect(x0+a,y0+b,w2,h2)};
+  const P=(x,y,f)=>{c.fillStyle=f;c.fillRect(x0+p(x),y0+p(y),1,1)};
+  /* Ellipse in Pixelzeilen */
+  const E=(cx,cy,rx,ry,f)=>{c.fillStyle=f;const a=Math.floor((cy-ry)*2),b=Math.ceil((cy+ry)*2);
+    for(let py=a;py<b;py++){const dy=((py+.5)/2-cy)/ry;if(dy*dy>1)continue;const hw=rx*Math.sqrt(1-dy*dy),l=Math.round((cx-hw)*2),r=Math.round((cx+hw)*2);if(r>l)c.fillRect(x0+l,y0+py,r-l,1)}};
+  const D=(cx,cy,r,f)=>E(cx,cy,r,r,f);
+  /* Linie, Breite w in Einheiten */
+  const L=(xa,ya,xb,yb,f,w=1)=>{c.fillStyle=f;let a=p(xa),b=p(ya);const e=p(xb),g=p(yb),s=Math.max(1,p(w)),dx=Math.abs(e-a),dy=-Math.abs(g-b),sx=a<e?1:-1,sy=b<g?1:-1;let err=dx+dy;
+    for(let n=0;n<600;n++){c.fillRect(x0+a,y0+b,s,s);if(a===e&&b===g)break;const e2=2*err;if(e2>=dy){err+=dy;a+=sx}if(e2<=dx){err+=dx;b+=sy}}};
+  return {R,P,E,D,L};
+}
+
+const merk=new Map();
+const UMRISS=[26,22,18,215];
+
+/* Ein vorgezeichnetes Bild. b: Breite und Höhe in Einheiten, Fußpunkt unten in der Mitte, darunter noch fuss Einheiten Platz.
+   zeichne(oben, unten): oben bekommt einen Umriss, unten (Schatten, Wasser, Bodenflecken) nicht. */
+export function spriteBild(schluessel,zeichne,{b=64,h=64,fuss=8}={}){
+  let s=merk.get(schluessel);if(s)return s;
+  const W=b*2,H=(h+fuss)*2,ax=W/2,ay=h*2;
+  const mach=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;return cv};
+  const unten=mach(),oben=mach();
+  zeichne(pinsel(oben.getContext('2d'),ax,ay),pinsel(unten.getContext('2d'),ax,ay));
+  umreissen(oben);
+  unten.getContext('2d').drawImage(oben,0,0);
+  s={bild:unten,ax,ay};merk.set(schluessel,s);return s;
+}
+export function stempel(c,s,x,y){c.drawImage(s.bild,Math.round(x)-s.ax,Math.round(y)-s.ay)}
+
+/* Dunkler Umriss außen um alles Deckende */
+function umreissen(cv){
+  const c=cv.getContext('2d'),W=cv.width,H=cv.height,img=c.getImageData(0,0,W,H),d=img.data,deckt=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++)deckt[i]=d[i*4+3]>160?1:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(d[i*4+3])continue;
+    if((x>0&&deckt[i-1])||(x<W-1&&deckt[i+1])||(y>0&&deckt[i-W])||(y<H-1&&deckt[i+W])){d.set(UMRISS,i*4)}}
+  c.putImageData(img,0,0);
+}

@@ -16,7 +16,8 @@ import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
 import {lageDerWelt,zellenArt,KB,KH} from '../growth/weltkarte.js';
 import {zeichneWeg} from '../sprites/weg.js';
-import {ZEICHNER,TIER_FIGUR,farbeVon,lichterVon} from '../sprites/platzhalter.js';
+import {ZEICHNER,TIER_FIGUR,farbeVon,lichterVon,rauchVon,breiteVon} from '../sprites/zeichner.js';
+import {zeichneArbeit} from '../sprites/arbeit.js';
 import {zeichneLicht,TAGESZEIT} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
@@ -56,7 +57,7 @@ export function erstelleKarte(canvas){
     const b=boden(g,wegeVon(g));
     const bild=document.createElement('canvas');bild.width=GEBIET_B;bild.height=GEBIET_H;
     const bc=bild.getContext('2d');bc.imageSmoothingEnabled=false;bc.drawImage(b.bild,0,0);
-    const ox=g.gx*GEBIET_B,oy=g.gy*GEBIET_H,tiere=[],lichter=[],arbeit=[];
+    const ox=g.gx*GEBIET_B,oy=g.gy*GEBIET_H,tiere=[],lichter=[],arbeit=[],rauch=[],winter=g.art==='berge';
 
     /* Wege zu den Nachbarn: ganz. Weg zum nächsten Gebiet (der Pfad, der gerade gebaut wird): Spur, dann bis zum Waldrand.
        Ein Weg ist eine Linie in der Welt, beide Gebiete zeichnen dieselbe Linie (sprites/weg.js). */
@@ -67,7 +68,7 @@ export function erstelleKarte(canvas){
       const p=inPixel(wegZwischen(g,naechstes)),anteil=pfadBau.stufe==null?0:[.32,.5,.5][pfadBau.stufe];
       if(pfadBau.stufe!=null){zeichneWeg(bc,p,anteil,pfadBau.stufe===0);gezeichnet.baustellen.push(pfadBau.id)}
       const ende=p[Math.max(4,Math.round((p.length-1)*anteil))];
-      if(pfadBau.inArbeit)arbeit.push({x:ox+ende[0],y:oy+ende[1]});
+      if(pfadBau.inArbeit)arbeit.push({x:ox+ende[0]+10,y:oy+ende[1]+4,figur:true,winter,versatz:g.nr*1.3});
     }
 
     /* Alles andere: Bauwerke auf Bauplätzen, kleine Dinge auf ihren Plätzen */
@@ -87,19 +88,21 @@ export function erstelleKarte(canvas){
     }
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
-      if(d.inArbeit)arbeit.push({x:ox+d.x,y:oy+d.y-10});
+      /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
+      if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
       if(d.stufe==null)continue;
       const info={name:d.name,gebietArt:g.art,farbe:farbeVon(d.name)};
       (d.fertig?gezeichnet.fertig:gezeichnet.baustellen).push(d.id);
       if(d.art==='tier'&&d.stufe>=2)tiere.push({x:ox+d.x,y:oy+d.y,info,scheu:d.stufe===2,phase:hash(nummer(d.id),g.nr,9)*6});
       else ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info);
       for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
+      const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
     }
     /* Feinheiten in Kartenkoordinaten */
     const glitzern=b.wasser.filter((_,i)=>i%Math.max(1,Math.ceil(b.wasser.length/50))===0).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,3)*6}));
     const gras=b.gras.slice(0,30).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,6)*6}));
     const fluege=b.fluege.map(([x,y],i)=>({x:ox+x,y:oy+y-8,p:hash(i,g.nr,7)*6,s:.6+hash(i,g.nr,8)*.8}));
-    return {g,bild,tiere,lichter,arbeit,glitzern,gras,fluege};
+    return {g,bild,tiere,lichter,arbeit,rauch,glitzern,gras,fluege};
   }
 
   /* ---------- Welt übernehmen ---------- */
@@ -172,6 +175,10 @@ export function erstelleKarte(canvas){
         for(let i=0;i<n;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.7*f.s+f.p)*8),fy=Math.round(f.y+Math.cos(z*.5*f.s+f.p*1.7)*6),a=Math.sin(z*1.3+f.p*2.1);
           if(a<.2)continue;c.fillStyle=i%4===0?'#cdb8ff':'#ffe27a';c.globalAlpha=a*.28;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a;c.fillRect(fx,fy,2,2)}
         c.globalAlpha=1;
+        /* Rauch aus dem Kamin: ein paar Wölkchen, die steigen, wachsen und verblassen */
+        for(const r of x.rauch)for(let i=0;i<6;i++){const a=(z*.18+i/6+r.p)%1,s=2+Math.round(a*3)*2,px=Math.round((r.x+a*14+Math.sin(a*5+r.p)*3)/2)*2,py=Math.round((r.y-a*40)/2)*2;
+          const k=s>=6?2:0;c.globalAlpha=(1-a)*.75;c.fillStyle=a<.3?'#8d8a86':a<.6?'#b0adaa':'#d2d0cd';c.fillRect(px-s/2,py-s/2+k,s,s-2*k);if(k)c.fillRect(px-s/2+k,py-s/2,s-2*k,s)}
+        c.globalAlpha=1;
         if(T.vogel){const bx=x.g.gx*GEBIET_B+((z*18+x.g.nr*170)%(GEBIET_B+120))-60,by=x.g.gy*GEBIET_H+120+Math.sin(bx*.035)*28,fl=Math.sin(z*14)>0?2:0;
           c.fillStyle='rgba(0,0,0,.28)';c.fillRect(Math.round(bx),Math.round(by),6,2);c.fillRect(Math.round(bx)-2+fl,Math.round(by)+2,10,2)}
       }
@@ -183,6 +190,7 @@ export function erstelleKarte(canvas){
       c.globalAlpha=1;c.imageSmoothingEnabled=s<1}
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){
+      if(a.figur){zeichneArbeit(c,a,z,still,a.winter);continue}
       const puls=still?.8:.7+.3*Math.sin(z*2.2);
       c.globalCompositeOperation='lighter';
       c.fillStyle=`rgba(255,214,140,${.10*puls})`;c.beginPath();c.ellipse(a.x,a.y,30,22,0,0,6.283);c.fill();
