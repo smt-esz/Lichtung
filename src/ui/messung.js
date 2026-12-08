@@ -17,7 +17,8 @@ export function messText(){
     `body ${bereich('body')}, App ${bereich('#app')}, Leiste ${bereich('.tabs')}`,
     `vh ${hoehe('height:100vh')}, svh ${hoehe('height:100svh')}, lvh ${hoehe('height:100lvh')}, dvh ${hoehe('height:100dvh')}, fill ${hoehe('height:-webkit-fill-available')}`,
     `Rand oben ${hoehe('height:env(safe-area-inset-top)')}, unten ${hoehe('height:env(safe-area-inset-bottom)')}`,
-    `Sichtfeld ${vv?`${r(vv.height)} ab ${r(vv.offsetTop)}`:'?'}, eigenständig ${alleinstehend?'ja':'nein'}, Pixel ${devicePixelRatio}`
+    `Sichtfeld ${vv?`${r(vv.height)} ab ${r(vv.offsetTop)}`:'?'}, eigenständig ${alleinstehend?'ja':'nein'}, Pixel ${devicePixelRatio}`,
+    `CSS ${getComputedStyle(document.documentElement).getPropertyValue('--stand').trim().replace(/['"]/g,'')||'alt'}, Klasse ${document.documentElement.classList.contains('eigenstaendig')?'ja':'nein'}, body Höhe ${getComputedStyle(document.body).height}`
   ].join('\n');
 }
 
