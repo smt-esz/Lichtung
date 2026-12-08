@@ -88,7 +88,7 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 | 0 | fertig (2026-12-08) | 32 px, etwas steiler als im Test, Farben bleiben |
 | 1 | als Nächstes | |
 
-Offen außerhalb der Pakete: Push zu GitHub scheitert mit Fehler 403 (Claude GitHub App fehlt vermutlich auf der Organisation). Ohne Push startet die nächste Sitzung ohne diese Dateien.
+GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein.
 
 ## Startprompt für die erste Sitzung (erledigt)
 > Lies PLAN.md. Wir machen nur Arbeitspaket 0. Beschreibe mir zuerst in wenigen Sätzen, wie du den Stiltest bauen willst, und warte auf mein Okay.
