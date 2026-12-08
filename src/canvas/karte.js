@@ -13,7 +13,8 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {lageDerGebiete,flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,erzeugeMeer,pfadPunkte} from './boden.js';
+import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,pfadPunkte} from './boden.js';
+import {zeichneWeg} from '../sprites/weg.js';
 import {ZEICHNER,TIER_FIGUR,farbeVon,lichterVon} from '../sprites/platzhalter.js';
 import {zeichneLicht,TAGESZEIT} from './licht.js';
 import {verbindeGesten} from './gesten.js';
@@ -29,8 +30,8 @@ const BILDABSTAND=1000/30;
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
-  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldSchnee=null,meer=null;
-  const meerZellen=new Set();
+  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,nebelBild=null;
+  const meerZellen=new Map(),meerBilder=new Map();
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
@@ -51,13 +52,11 @@ export function erstelleKarte(canvas){
     /* Pfad zum nächsten Gebiet: Spur (Steine), Pfad, ganz (wenn das nächste Gebiet offen ist) */
     const pfadFertig=welt.fertig.some(f=>f.art==='pfad'&&f.gebiet===g.nr);
     const pfadBau=welt.baustellen.find(x=>x.art==='pfad'&&x.gebiet===g.nr);
+    /* Gleiche Funktion wie der Eingang im nächsten Gebiet (sprites/weg.js), damit der Weg über die Grenze gleich aussieht */
     const zeichnePfad=(seite,anteil,nurSteine)=>{
-      const p=pfadPunkte(seite).map(([x,y])=>[x*KACHEL,y*KACHEL]),bis=Math.round((p.length-1)*anteil);
-      for(let i=1;i<=bis;i++){const [ax,ay]=p[i-1],[bx,by]=p[i];
-        for(let s=0;s<=1;s+=.1){const x=ax+(bx-ax)*s,y=ay+(by-ay)*s;
-          if(nurSteine){if(i%2===0&&s<.1){bc.fillStyle='#aca79c';bc.fillRect(Math.round(x/2)*2-2,Math.round(y/2)*2,6,4);bc.fillStyle='#68645b';bc.fillRect(Math.round(x/2)*2-2,Math.round(y/2)*2+2,6,2)}}
-          else{bc.fillStyle=hash(i,Math.round(s*10),4)<.5?'#b89d6b':'#a3895c';bc.fillRect(Math.round(x/2)*2-8,Math.round(y/2)*2-6,16,12)}}}
-      return p[Math.max(0,bis)];
+      const p=pfadPunkte(seite).map(([x,y])=>[x*KACHEL,y*KACHEL]);
+      zeichneWeg(bc,p,anteil,nurSteine);
+      return p[Math.min(p.length-1,Math.round((p.length-1)*anteil))];
     };
     if(g.ausgang&&pfadFertig)zeichnePfad(g.ausgang,1,false);
     else if(g.ausgang&&pfadBau){
@@ -96,8 +95,7 @@ export function erstelleKarte(canvas){
     const glitzern=b.wasser.filter((_,i)=>i%Math.max(1,Math.ceil(b.wasser.length/50))===0).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,3)*6}));
     const gras=b.gras.slice(0,30).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,6)*6}));
     const fluege=b.fluege.map(([x,y],i)=>({x:ox+x,y:oy+y-8,p:hash(i,g.nr,7)*6,s:.6+hash(i,g.nr,8)*.8}));
-    const nebel=Array.from({length:4},(_,i)=>({y:oy+40+hash(i,g.nr,5)*400,w:50+hash(i,g.nr,4)*60,h:6+hash(i,g.nr,2)*6,v:.6+hash(i,g.nr,1)*.9,o:hash(i,g.nr,3)*600,ox}));
-    return {g,bild,tiere,lichter,arbeit,glitzern,gras,fluege,nebel};
+    return {g,bild,tiere,lichter,arbeit,glitzern,gras,fluege};
   }
 
   /* ---------- Welt übernehmen ---------- */
@@ -107,13 +105,13 @@ export function erstelleKarte(canvas){
     const arten=[...w.gebiete.map(x=>x.art),gebietNr(R,offen).art];
     lage=lageDerGebiete(arten);
     zelle.clear();meerZellen.clear();
-    for(const g of lage.slice(0,offen)){zelle.set(`${g.gx},${g.gy}`,g.nr);if(g.meerZelle)meerZellen.add(g.meerZelle.join())}
+    const gegen={n:'s',s:'n',o:'w',w:'o'};
+    for(const g of lage.slice(0,offen)){zelle.set(`${g.gx},${g.gy}`,g.nr);if(g.meerZelle)meerZellen.set(g.meerZelle.join(),gegen[g.meer])}
+    for(const seite of meerZellen.values())if(!meerBilder.has(seite))meerBilder.set(seite,erzeugeMeer(seite));
     gezeichnet={fertig:[],baustellen:[],arbeit:[]};
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
-    wald??=erzeugeWald(false);
-    if(lage.some(g=>g.art==='berge'))waldSchnee??=erzeugeWald(true);
-    if(meerZellen.size)meer??=erzeugeMeer();
+    wald??=erzeugeWald();nebelBild??=erzeugeNebel();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();
   }
@@ -126,7 +124,8 @@ export function erstelleKarte(canvas){
     if(ak.arbeit.length)return ak.arbeit[0];
     const g=ak.g;return {x:g.gx*GEBIET_B+GEBIET_B/2,y:g.gy*GEBIET_H+GEBIET_H/2};
   }
-  function zumFokus(){const {vw,vh}=groesse(),f=fokus();anim=null;schwung=null;k=begrenze({x:f.x,y:f.y,z:st.nah},vw,vh,grenze,st);bitteZeichnen()}
+  function zumFokus(gleitend=false){const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=begrenze({x:f.x,y:f.y,z:st.nah},vw,vh,grenze,st);
+    if(gleitend&&!ruhig.matches)anim={von:{...k},nach:ziel,t0:performance.now(),dauer:420};else{anim=null;k=ziel}bitteZeichnen()}
 
   /* ---------- Zeichnen ---------- */
   function zeichne(zeit){
@@ -142,13 +141,15 @@ export function erstelleKarte(canvas){
     c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
     const sicht={x0:-ox/s,y0:-oy/s,x1:(W-ox)/s,y1:(H-oy)/s};
     const sichtbar=[];
+    /* 1. Wald unter allem, durchgehend gekachelt */
     for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
-      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
-        const nr=zelle.get(`${gx},${gy}`);
+      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++)c.drawImage(wald,gx*GEBIET_B,gy*GEBIET_H);
+    /* 2. Gebiete (am Rand durchsichtig) und Meer jenseits der Küsten */
+    for(let gy=Math.floor(sicht.y0/GEBIET_H)-1;gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
+      for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
+        const nr=zelle.get(`${gx},${gy}`),m=meerZellen.get(`${gx},${gy}`);
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
-        else if(meerZellen.has(`${gx},${gy}`))c.drawImage(meer,gx*GEBIET_B,gy*GEBIET_H);
-        else{const schnee=waldSchnee&&[[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy])=>{const n=zelle.get(`${gx+dx},${gy+dy}`);return n!=null&&gebiete.get(n).g.art==='berge'});
-          c.drawImage(schnee?waldSchnee:wald,gx*GEBIET_B,gy*GEBIET_H)}
+        else if(m)c.drawImage(meerBilder.get(m),gx*GEBIET_B,gy*GEBIET_H);
       }
     const T=TAGESZEIT[tod]??TAGESZEIT.tag,still=ruhig.matches;
     const z=still?2:zeit;
@@ -164,12 +165,15 @@ export function erstelleKarte(canvas){
         for(let i=0;i<n;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.7*f.s+f.p)*8),fy=Math.round(f.y+Math.cos(z*.5*f.s+f.p*1.7)*6),a=Math.sin(z*1.3+f.p*2.1);
           if(a<.2)continue;c.fillStyle=i%4===0?'#cdb8ff':'#ffe27a';c.globalAlpha=a*.28;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a;c.fillRect(fx,fy,2,2)}
         c.globalAlpha=1;
-        const [nr,ng,nb]=T.nebel;c.fillStyle=`rgba(${nr},${ng},${nb},${.07*T.nebelK})`;
-        for(const m of x.nebel){const mx=m.ox+((z*m.v*3+m.o)%(GEBIET_B+m.w*2))-m.w;c.beginPath();c.ellipse(mx,m.y,m.w,m.h,0,0,6.283);c.fill()}
         if(T.vogel){const bx=x.g.gx*GEBIET_B+((z*18+x.g.nr*170)%(GEBIET_B+120))-60,by=x.g.gy*GEBIET_H+120+Math.sin(bx*.035)*28,fl=Math.sin(z*14)>0?2:0;
           c.fillStyle='rgba(0,0,0,.28)';c.fillRect(Math.round(bx),Math.round(by),6,2);c.fillRect(Math.round(bx)-2+fl,Math.round(by)+2,10,2)}
       }
     }
+    /* Nebel über der ganzen Karte: eine weiche, nahtlose Schicht, die langsam zieht (bei reduzierter Bewegung steht sie) */
+    {const NB=GEBIET_B*2.5,NH=GEBIET_H*2.5,dx=(z*6)%NB,dy=(z*2.5)%NH;
+      c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(1,.55*T.nebelK);
+      for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)c.drawImage(nebelBild,x,y,NB+1,NH+1);
+      c.globalAlpha=1;c.imageSmoothingEnabled=s<1}
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){
       const puls=still?.8:.7+.3*Math.sin(z*2.2);
@@ -228,7 +232,8 @@ export function erstelleKarte(canvas){
       else{const {vw,vh}=groesse();k=begrenze(k,vw,vh,grenze,st);bitteZeichnen()}
       fokusPunkt=null},
     doppeltipp(x,y){const {dpr}=groesse();anfassen=false;
-      if(k.z>=st.nah&&st.min<st.nah)ueberblick();else rastenZu(st.nah,x*dpr,y*dpr)}
+      /* Nah: zum Überblick. Im Überblick (oder irgendwo anders): zurück dorthin, wo gerade gebaut wird */
+      if(k.z>=st.nah&&st.min<st.nah)ueberblick();else zumFokus(true)}
   });
   new ResizeObserver(()=>{if(welt){neuVermessen();bitteZeichnen()}}).observe(canvas.parentElement);
 

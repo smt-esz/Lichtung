@@ -7,6 +7,7 @@
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
+import {zeichneWeg} from '../sprites/weg.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;   // 288 x 240 Einheiten
 const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -104,11 +105,12 @@ export function erzeugeBoden(g){
     /* Pfade (Eingang immer, Ausgang zeichnet die Baustelle selbst, deshalb hier nur freihalten) */
     let aufPfad=false;
     for(const p of pfade){if(abstandZuLinie(tx,ty,p)<.95){aufPfad=true;break}}
-    if(eingang&&aufPfad&&abstandZuLinie(tx,ty,eingang)<.32+.1*(vn(tx*5,ty*5)-.5))col=PAL.erde[n<.6?0:n<.86?1:2];
     /* Nebel am Waldrand */
     const fk=Math.min(1,Math.max(0,(wm-.62)*1.5))*(1-Math.min(.7,Math.max(0,(wm-1.25)*1.1)))*(.35+.65*vn(tx*.45+5,ty*.45))*.38;
-    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;nebel[uy*UB+ux]=fk;
-    if(wald&&!aufPfad&&n<.03&&wm>1.02)kronenPunkte.push([ux,uy]);
+    /* Wald ist durchsichtig: darunter liegt der durchgehende Wald der ganzen Karte. So gibt es keine Kanten zwischen den Gebieten.
+       Nur ein schmaler Gürtel Baumkronen am Lichtungsrand gehört zum Gebiet (im Schnee verschneit). */
+    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=wald?0:255;nebel[uy*UB+ux]=wald||z&&z[0]==='meer'?0:fk;
+    if(wald&&!aufPfad&&n<.035&&wm<1.32)kronenPunkte.push([ux,uy]);
     const k=klasse[Math.floor(ty)*KACHELN_B+Math.floor(tx)];k.n++;if(frei&&!aufPfad&&wm<.86)k.frei++;
   }
   c.putImageData(img,0,0);
@@ -116,6 +118,7 @@ export function erzeugeBoden(g){
   vernebeln(c,nebel);
   const bild=document.createElement('canvas');bild.width=GEBIET_B;bild.height=GEBIET_H;
   const b=bild.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(cv,0,0,GEBIET_B,GEBIET_H);
+  if(eingang)zeichneWeg(b,eingang.map(([x,y])=>[x*KACHEL,y*KACHEL]));
 
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KACHELN_B&&ty<KACHELN_H&&klasse[ty*KACHELN_B+tx].frei>=klasse[ty*KACHELN_B+tx].n*.8;
   const r=mulberry32(fnv1a(`plaetze|${g.nr}|${g.art}`));
@@ -168,29 +171,42 @@ function vernebeln(c,nebel,farbe=PAL.nebel[0]){
 const alsBild=cv=>{const bild=document.createElement('canvas');bild.width=GEBIET_B;bild.height=GEBIET_H;
   const b=bild.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(cv,0,0,GEBIET_B,GEBIET_H);return bild};
 
-/* Wald außerhalb der Gebiete: ein nahtlos kachelbares Stück aus Baumkronen, mit Nebelschwaden */
-export function erzeugeWald(winter=false){
+/* Wald unter der ganzen Karte: ein nahtlos kachelbares Stück aus Baumkronen mit leichtem Nebel */
+export function erzeugeWald(){
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
   const c=cv.getContext('2d');
-  c.fillStyle=winter?'#16302a':'#102418';c.fillRect(0,0,UB,UH);
-  const punkte=[],r=mulberry32(fnv1a(winter?'waldschnee':'wald'));
+  c.fillStyle='#102418';c.fillRect(0,0,UB,UH);
+  const punkte=[],r=mulberry32(fnv1a('wald'));
   for(let i=0;i<900;i++)punkte.push([Math.floor(r()*UB),Math.floor(r()*UH)]);
-  kronen(c,punkte,winter,true);
-  /* Nebel in weichen Bändern, ebenfalls nahtlos (Sinus über die ganze Breite und Höhe) */
+  kronen(c,punkte,false,true);
   const nebel=new Float32Array(UB*UH);
   for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;
-    nebel[y*UB+x]=Math.max(0,Math.sin(a+Math.sin(b*2)*.8)*.5+Math.sin(b*2+Math.cos(a)*1.2)*.5-.25)*.18}
+    nebel[y*UB+x]=.1+vn(Math.cos(a)*2+5,Math.sin(a)*2+Math.cos(b)*2)*.06}
   vernebeln(c,nebel);
   return alsBild(cv);
 }
 
-/* Meer jenseits einer Küste, nahtlos kachelbar */
-export function erzeugeMeer(){
+/* Nebelschicht für die ganze Karte: weiche Schwaden, nahtlos kachelbar, mit Deckkraft. Wird langsam darübergeschoben. */
+export function erzeugeNebel(){
+  const W=144,H=120,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const c=cv.getContext('2d'),img=c.createImageData(W,H),d=img.data,f=PAL.nebel[0];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=x/W*Math.PI*2,b=y/H*Math.PI*2;
+    const v=Math.sin(a+Math.sin(b)*1.3)*.5+Math.sin(b*2+Math.cos(a*2)*.9)*.35+Math.sin(a*3-b)*.15;
+    const i=(y*W+x)*4;d[i]=f[0];d[i+1]=f[1];d[i+2]=f[2];d[i+3]=Math.max(0,v-.05)*120}
+  c.putImageData(img,0,0);
+  return cv;   // klein, wird weich auf 4-fache Größe gestreckt
+}
+
+/* Meer jenseits einer Küste. seite: wo die Küste liegt (von dieser Zelle aus gesehen).
+   Das Meer schließt dort an und läuft zu den anderen Seiten weich in den Wald aus (dort durchsichtig). */
+export function erzeugeMeer(seite){
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
   const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data,P=PAL.meer;
-  for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const n=hash(x,y,9),a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;
-    let col=P[1];if(n<.006)col=P[2];else if(hash(x>>3,y>>2,4)<.04&&n<.5)col=P[0];
-    const i=(y*UB+x)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255}
+  for(let uy=0;uy<UH;uy++)for(let ux=0;ux<UB;ux++){const tx=ux/16,ty=uy/16,n=hash(ux,uy,9);
+    const tiefe={n:ty,s:KACHELN_H-ty,w:tx,o:KACHELN_B-tx}[seite],breit=1+tiefe*.09,quer=seite==='n'||seite==='s'?(tx-9)/(4.8*breit):(ty-7.5)/(4.8*breit);
+    const m=quer*quer+(tiefe/11)**2+(vn(tx*.6,ty*.6)-.5)*.5*Math.min(1,tiefe/3);
+    let col=P[1];if(n<.006)col=P[2];else if(hash(ux>>3,uy>>2,4)<.04&&n<.5)col=P[0];
+    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=m<1?255:0}
   c.putImageData(img,0,0);
   return alsBild(cv);
 }
