@@ -1,0 +1,64 @@
+/* "Aktivitäten und Symbole": ruhige Liste im Fach unten im Rückblick. Antippen öffnet das Auswahlfenster, die Wahl wird sofort gespeichert.
+   Ausgeblendete Aktivitäten stehen darunter und behalten ihr Symbol. Dazu der Knopf, der alle Symbolschlüssel zum Kopieren ausgibt. */
+import {ladeStand,speichereAktivitaeten} from '../data/speicher.js';
+import {symbol,symbolVon,KEIN_SYMBOL} from './symbole.js';
+import {waehleSymbol} from './symbolwahl.js';
+import {schluesselText} from './symbolliste.js';
+
+const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
+
+/* Kopieren: Zwischenablage, wenn der Browser sie erlaubt, sonst steht der Text zum Markieren in einem Feld */
+async function kopiere(text){
+  try{await navigator.clipboard.writeText(text);return true}catch{return false}
+}
+
+export function erstelleAktivitaetenListe({beiAenderung=null}={}){
+  const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
+  el.innerHTML=`<h3>Aktivitäten und Symbole</h3>
+    <p class="akthinweis">Antippen, um das Symbol zu ändern.</p>
+    <ul class="aktzeilen"></ul>
+    <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
+    <ul class="aktzeilen aus" hidden></ul>
+    <div class="knoepfe"><button type="button" class="leise" data-kopieren>Symbolschlüssel kopieren</button></div>
+    <p class="aktmeldung" aria-live="polite"></p>
+    <textarea class="schluesseltext" rows="6" readonly hidden aria-label="Symbolschlüssel"></textarea>`;
+  const q=s=>el.querySelector(s);
+  let stand=null;
+
+  const zeile=a=>{
+    const li=el_('li');
+    const b=el_('button','aktzeile');b.type='button';b.dataset.id=a.id;
+    b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
+    b.append(symbol(a.id,a.name,a.symbol),el_('span','text',a.name),el_('span','aendern','Ändern'));
+    li.append(b);return li;
+  };
+
+  async function auffrischen(){
+    stand=await ladeStand();
+    const aktiv=stand.aktivitaeten.filter(a=>a.aktiv),aus=stand.aktivitaeten.filter(a=>!a.aktiv);
+    q('.aktzeilen:not(.aus)').replaceChildren(...aktiv.map(zeile));
+    q('.aktzeilen.aus').replaceChildren(...aus.map(zeile));
+    q('.aktzeilen.aus').hidden=q('.ausgeblendet-titel').hidden=!aus.length;
+    el.hidden=!stand.aktivitaeten.length;
+  }
+
+  el.addEventListener('click',async e=>{
+    const melde=t=>{q('.aktmeldung').textContent=t};
+    if(e.target.closest('[data-kopieren]')){
+      const text=schluesselText(),feld=q('.schluesseltext');
+      if(await kopiere(text)){feld.hidden=true;melde('Kopiert. Du kannst die Liste Claude beim Einsprechen mitgeben.')}
+      else{feld.value=text;feld.hidden=false;feld.focus();feld.select();melde('Zum Kopieren markiert. Auf dem iPhone: lange tippen, Kopieren.')}
+      return;
+    }
+    const b=e.target.closest('.aktzeile');if(!b)return;
+    const a=stand.aktivitaeten.find(x=>x.id===b.dataset.id);if(!a)return;
+    const wahl=await waehleSymbol(a.name,symbolVon(a));
+    if(wahl===undefined)return;
+    const neu=stand.aktivitaeten.map(x=>x.id!==a.id?x:wahl===null?{...x,symbol:KEIN_SYMBOL}:{...x,symbol:wahl});
+    await speichereAktivitaeten(neu);
+    melde('');
+    await auffrischen();
+    beiAenderung?.();
+  });
+  return {el,auffrischen};
+}

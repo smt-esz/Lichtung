@@ -6,6 +6,9 @@ import {leseZiele,wendeZieleAn} from '../data/ziele.js';
 import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
 import {beispielStand} from '../data/beispiel.js';
 import {berechneWelt,weltAlsText} from '../growth/welt.js';
+import {symbol,HAT_SYMBOL,loeseSchluessel,KEIN_SYMBOL} from './symbole.js';
+import {schlageVor} from './vorschlag.js';
+import {waehleSymbol} from './symbolwahl.js';
 
 const TAG=86400000;
 const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
@@ -61,11 +64,12 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
   /* Eine Rückfrage im Bereich selbst statt eines Systemfensters */
   function frage(text,ja,nein='Abbrechen',extra=''){
     const f=$('.frage');
-    f.innerHTML=`<p></p>${extra}<div class="knoepfe"><button type="button" class="primary klein" data-a="ja"></button><button type="button" class="leise" data-a="nein"></button></div>`;
+    f.innerHTML=`<p></p>${typeof extra==='string'?extra:''}<div class="knoepfe"><button type="button" class="primary klein" data-a="ja"></button><button type="button" class="leise" data-a="nein"></button></div>`;
     f.querySelector('p').textContent=text;
+    if(extra&&typeof extra!=='string')f.querySelector('.knoepfe').before(extra);
     f.querySelector('[data-a=ja]').textContent=ja;
     f.querySelector('[data-a=nein]').textContent=nein;
-    f.hidden=false;
+    f.hidden=false;f.scrollIntoView?.({block:'nearest',behavior:'smooth'});
     return new Promise(res=>{
       const klick=async e=>{
         const a=e.target.closest('[data-a]')?.dataset.a;
@@ -105,10 +109,45 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
       const ziele=leseZiele(ok.querySelector('textarea').value);
       const stand=await ladeStand();
       const {aktivitaeten,uebersicht:u}=wendeZieleAn(stand.aktivitaeten,ziele);
-      const teile=[u.neu.length&&`Neu: ${u.neu.join(', ')}.`,u.ausgeblendet.length&&`Ausgeblendet: ${u.ausgeblendet.join(', ')}.`].filter(Boolean);
-      if(!await frage(teile.length?teile.join(' '):'Keine Änderung an der Liste.','Übernehmen'))return melde('');
-      await speichereAktivitaeten(aktivitaeten);
-      melde('Ziele übernommen.');
+
+      /* Symbole: Für neue Aktivitäten ohne Symbol macht die App einen Vorschlag, den man übernehmen oder ändern kann.
+         Ein Schlüssel, den die App nicht kennt, ist kein Fehler: Hinweis, dann gilt der Vorschlag oder der Anfangsbuchstabe. */
+      const neuNamen=new Set([...u.neu].map(n=>n.toLowerCase()));
+      const unbekannt=ziele.filter(z=>z.symbol&&z.symbol!==KEIN_SYMBOL&&!HAT_SYMBOL(z.symbol));
+      const unbekannteNamen=new Set(unbekannt.map(z=>z.name.toLowerCase()));
+      const kandidaten=aktivitaeten.filter(a=>a.aktiv&&neuNamen.has(a.name.toLowerCase())&&(a.symbol==null||unbekannteNamen.has(a.name.toLowerCase())));
+      const wahl=new Map(kandidaten.map(a=>[a.id,schlageVor(a.name)[0]??loeseSchluessel(a.id)??undefined]));
+      let vorschau=null;
+      if(kandidaten.length){
+        vorschau=document.createElement('ul');vorschau.className='symbolvorschau';
+        const zeichne=()=>vorschau.replaceChildren(...kandidaten.map(a=>{
+          const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='aktzeile';b.dataset.id=a.id;
+          const k=wahl.get(a.id);
+          b.append(symbol(a.id,a.name,k??KEIN_SYMBOL),Object.assign(document.createElement('span'),{className:'text',textContent:a.name}),
+            Object.assign(document.createElement('span'),{className:'aendern',textContent:k?'Ändern':'Wählen'}));
+          b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
+          li.append(b);return li;
+        }));
+        zeichne();
+        vorschau.addEventListener('click',async e=>{
+          const id=e.target.closest('.aktzeile')?.dataset.id;if(!id)return;
+          const a=kandidaten.find(x=>x.id===id);
+          const w=await waehleSymbol(a.name,wahl.get(id)??null);
+          if(w!==undefined){wahl.set(id,w===null?KEIN_SYMBOL:w);zeichne()}
+        });
+      }
+      const teile=[u.neu.length&&`Neu: ${u.neu.join(', ')}.`,u.ausgeblendet.length&&`Ausgeblendet: ${u.ausgeblendet.join(', ')}.`,
+        ...unbekannt.map(z=>`Bei "${z.name}" kennt die App das Symbol "${z.symbol}" nicht.`),
+        kandidaten.length&&'Vorgeschlagene Symbole zum Übernehmen oder Ändern:'].filter(Boolean);
+      if(!await frage(teile.length?teile.join(' '):'Keine Änderung an der Liste.','Übernehmen','Abbrechen',vorschau||''))return melde('');
+      const fertig=aktivitaeten.map(a=>{
+        if(!wahl.has(a.id))return a;
+        const k=wahl.get(a.id);
+        const {symbol:_alt,...rest}=a;
+        return k?{...rest,symbol:k}:rest;                          // ohne Vorschlag und ohne Wahl: kein Feld, der Anfangsbuchstabe steht
+      });
+      await speichereAktivitaeten(fertig);
+      melde(unbekannt.length?'Ziele übernommen. Unbekannte Symbole werden durch den Anfangsbuchstaben ersetzt.':'Ziele übernommen.');
     },
     async beispiel(){await ersetzeStand(beispielStand({tage:90,bis:new Date()}));melde('Beispieldaten für 90 Tage angelegt.')},
     async heute(){

@@ -5,6 +5,7 @@
    Aktivitäten ändern geht über Eintragen. Darunter das Logbuch. Kein Balken, keine Serie, kein Ziel:
    eine leere Woche ist einfach eine Woche mit blassen Punkten. "Sichern" liegt als eingeklapptes Fach ganz unten. */
 import {erstelleSichern} from '../ui/sichern.js';
+import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
@@ -58,8 +59,9 @@ export function erstelleRueckblick(){
   /* Werkstatt (Testknöpfe): mit ?werkstatt in der Adresse oder data-werkstatt am <html> (so in der Vorschau) */
   const werkstatt=new URLSearchParams(location.search).has('werkstatt')||'werkstatt' in document.documentElement.dataset;
   /* Nach Beispieldaten, Einspielen oder Löschen muss die Woche neu gelesen werden, sonst bleibt sie veraltet stehen */
-  const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade()}});
-  q('.fach').append(sichern.el);
+  const aktListe=erstelleAktivitaetenListe({beiAenderung:()=>{gewaehlt=null;lade()}});
+  const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();aktListe.auffrischen()}});
+  q('.fach').append(aktListe.el,sichern.el);
 
   function wochenTitel(h){
     const n=Math.round((alsDatum(wochenStart(h))-alsDatum(start))/(7*864e5));
@@ -212,7 +214,7 @@ export function erstelleRueckblick(){
 
   return {
     el,
-    zeigen(){if(!stand)q('h2').textContent='Diese Woche';sichern.auffrischen();lade()},
+    zeigen(){if(!stand)q('h2').textContent='Diese Woche';sichern.auffrischen();aktListe.auffrischen();lade()},
     verbergen(){sichereGedanke();verborgenSeit=Date.now()}
   };
 }

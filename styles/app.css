@@ -64,6 +64,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .primary.klein{width:auto;min-height:44px;padding:0 20px;font-size:15px}
 .sichern .frage{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg3)}
 .sichern .frage p{margin:0 0 10px}
+.sichern .frage{scroll-margin-bottom:calc(var(--tabsH) + 16px)}
 .sichern textarea{width:100%;margin:0 0 8px;padding:10px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.4 ui-monospace,Menlo,monospace;box-shadow:var(--edge)}
 .sichern .frage>.leise{margin-bottom:10px}
 .sichern .meldung{margin:10px 0 0;min-height:1.4em;font-size:15px;color:var(--acc)}
@@ -204,3 +205,44 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .fachhinweis{color:var(--mute);font-size:14px;padding-right:28px}
 .fach .sichern{margin:0;padding:0 16px 16px;box-shadow:none;background:transparent}
 .fach .sichern>h3,.fach .sichern>.hinweis{display:none}
+
+/* Symbol-Auswahl (Paket 7b), Glas wie die übrigen Flächen */
+.symbolwahl{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,10,.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
+.symbolwahl.zu{opacity:0;transition:opacity .16s}
+@keyframes swEin{from{opacity:0}to{opacity:1}}
+.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(60,52,86,.78),rgba(22,32,28,.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(222,210,244,.16),0 -10px 40px rgba(0,0,0,.4)}
+.swkopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.swtitel{display:flex;flex-direction:column;min-width:0}
+.swklein{color:var(--mute);font-size:13px}
+.swname{font:600 22px/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.swzu{flex:none}
+.swgruppe h4{margin:0 0 6px;color:var(--mute);font:600 13px/1.3 var(--body);letter-spacing:.02em}
+.swraster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.swzelle{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:72px;padding:10px 4px 6px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(222,210,244,.12);-webkit-tap-highlight-color:transparent;font:13px/1.2 var(--body)}
+.swzelle .symbol{width:30px;height:30px}
+.swbeschr{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:11.5px}
+.swzelle.gewaehlt,.swzelle:active{background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--acc),0 0 14px var(--glow)}
+.swvorschlag .swzelle{min-height:80px}
+.swsuche{width:100%;min-height:44px;padding:0 14px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.swsuche::placeholder{color:var(--mute)}
+.swinhalt{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.swleer{margin:8px 0;color:var(--mute);font-size:15px}
+.swfuss{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.swhinweis{color:var(--mute);font-size:13px}
+
+/* Liste "Aktivitäten und Symbole" (Paket 7b), im Fach unter Sichern */
+.fach .aktliste{padding:0 16px 8px}
+.aktliste h3{margin:0 0 4px;font:600 20px/1.2 var(--display)}
+.aktliste .akthinweis{margin:0 0 8px;color:var(--mute);font-size:14px}
+.aktzeilen{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.aktzeile{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--ink);text-align:left;font:16px var(--body);background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(222,210,244,.14);-webkit-tap-highlight-color:transparent}
+.aktzeile .symbol{width:26px;height:26px}
+.aktzeile .text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aktzeile .aendern{color:var(--mute);font-size:13px}
+.aktzeilen.aus .aktzeile{opacity:.62}
+.ausgeblendet-titel{margin:10px 0 6px;color:var(--mute);font-size:13px}
+.aktliste .knoepfe{display:flex;gap:8px;margin-top:10px}
+.aktliste .aktmeldung{margin:8px 0 0;font-size:14px;color:var(--acc)}
+.aktliste .aktmeldung:empty{display:none}
+.aktliste textarea{width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;box-shadow:var(--edge)}
+.symbolvorschau{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
