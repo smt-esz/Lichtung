@@ -5,33 +5,10 @@
    Kein Zähler, keine Serie, kein "noch nicht eingetragen". */
 import {datumText} from '../ui/datum.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
-import {neuerEintrag} from '../data/modell.js';
+import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
-
-const MONDE=[
-  {name:'schwer',f:0},{name:'zäh',f:.25},{name:'still',f:.5},{name:'leicht',f:.75},{name:'hell',f:1}
-];
-const NS='http://www.w3.org/2000/svg';
-
-/* Mondphase als kleines SVG: dunkle Scheibe mit Rand, der helle Teil liegt rechts.
-   Die Grenzlinie ist eine halbe Ellipse (Breite 0 beim Halbmond). */
-function mondSvg(f){
-  const s=document.createElementNS(NS,'svg');
-  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.classList.add('mond');
-  const scheibe=document.createElementNS(NS,'circle');
-  scheibe.setAttribute('cx',12);scheibe.setAttribute('cy',12);scheibe.setAttribute('r',10);scheibe.setAttribute('class','scheibe');
-  s.append(scheibe);
-  if(f>0){
-    const hell=document.createElementNS(NS,'path');hell.setAttribute('class','hell');
-    if(f>=1)hell.setAttribute('d','M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20z');
-    else{
-      const rx=10*Math.abs(1-2*f), sweep=f<.5?0:1;
-      hell.setAttribute('d',`M12 2A10 10 0 0 1 12 22A${rx} 10 0 0 ${sweep} 12 2z`);
-    }
-    s.append(hell);
-  }
-  return s;
-}
+import {MONDE,mondSvg} from '../ui/mond.js';
+import {nimmWunsch} from '../ui/wunsch.js';
 
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 function tagLabel(tag,heute){
@@ -71,7 +48,7 @@ export function erstelleEintragen(){
 
   const q=s=>el.querySelector(s);
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
-  let stand=null, tag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
+  let stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   MONDE.forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.className='mondknopf';b.dataset.stimmung=i;
@@ -195,13 +172,16 @@ export function erstelleEintragen(){
     if(nr!==ladeNr)return;
     stand=s;
     /* Nach längerer Pause wieder auf heute stellen, sonst bleibt der gewählte Tag stehen */
-    if(tag==null||tag>heute()||Date.now()-verborgenSeit>10*60*1000)tag=heute();
+    if(wunschTag&&wunschTag<=heute()){tag=wunschTag}
+    else if(tag==null||tag>heute()||Date.now()-verborgenSeit>10*60*1000)tag=heute();
+    wunschTag=null;
     waehleTag(tag);
   }
 
   return {
     el,
-    zeigen(){if(!stand)q('h2').textContent=datumText();lade()},
+    /* Ein Tag, den der Rückblick vorgemerkt hat (src/ui/wunsch.js) */
+    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(!stand)q('h2').textContent=datumText();lade()},
     verbergen(){gedankeSichern();verborgenSeit=Date.now()},
     /* nur für Tests */
     _tag:()=>tag

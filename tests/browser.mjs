@@ -59,7 +59,8 @@ const nachReload=await seite.evaluate(async()=>Object.keys((await (await import(
 pruefe(nachReload===r.tage+1,'Daten bleiben nach dem Neuladen');
 
 /* 3. Über die Oberfläche: Sicherung erstellen (in Chromium ohne Teilen-Menü: Download) */
-await seite.waitForSelector('.sichern .hinweis:not(:empty)');
+await seite.click('#rueckblick .fach summary');   // seit Paket 7 ist Sichern ein eingeklapptes Fach
+await seite.waitForSelector('.sichern .hinweis:not(:empty)',{state:'attached'});
 pruefe(/Noch keine Sicherung/.test(await seite.textContent('.sichern .hinweis')),'Hinweis ohne Sicherung: '+await seite.textContent('.sichern .hinweis'));
 const [download]=await Promise.all([seite.waitForEvent('download'),seite.click('[data-tun=export]')]);
 const pfad=await download.path();

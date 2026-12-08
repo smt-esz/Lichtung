@@ -1,5 +1,5 @@
 /* Bereich "Sichern": Sicherung erstellen und einspielen, Ziele einspielen, ruhiger Hinweis zur letzten Sicherung.
-   Sitzt vorerst im Rückblick und zieht später um (Paket 6 oder 7). */
+   Sitzt seit Paket 7 als eingeklapptes Fach ganz unten im Rückblick, der Hinweis steht schon in der Kopfzeile des Fachs (`beiHinweis`). */
 import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicherArt,loescheAlles,speichereEintrag} from '../data/speicher.js';
 import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
 import {leseZiele,wendeZieleAn} from '../data/ziele.js';
@@ -20,7 +20,7 @@ export function hinweisText(zuletzt,anzahlNeu,jetzt=new Date()){
 
 const datumKurz=iso=>new Date(iso).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
 
-export function erstelleSichern({werkstatt=false}={}){
+export function erstelleSichern({werkstatt=false,beiHinweis=null}={}){
   const el=document.createElement('section');
   el.className='sichern';el.setAttribute('aria-label','Sichern');
   el.innerHTML=`<h3>Sichern</h3>
@@ -47,7 +47,8 @@ export function erstelleSichern({werkstatt=false}={}){
     const [stand,meta,art]=await Promise.all([ladeStand(),ladeMeta(),speicherArt()]);
     const z=meta.zuletztExportiert;
     const neu=Object.values(stand.eintraege).filter(e=>!z||e.geaendert>z).length;
-    $('.hinweis').textContent=hinweisText(z,neu)+(art==='fluechtig'?' (In dieser Vorschau bleibt nichts gespeichert.)':'');
+    const text=hinweisText(z,neu)+(art==='fluechtig'?' (In dieser Vorschau bleibt nichts gespeichert.)':'');
+    $('.hinweis').textContent=text;beiHinweis?.(text);
     if(werkstatt){
       const n=Object.keys(stand.eintraege).length;
       $('.stand').textContent=`${n} Tage, ${stand.aktivitaeten.filter(a=>a.aktiv).length} aktive Aktivitäten\n`+
