@@ -4,6 +4,7 @@ import {tageszeitJetzt} from '../canvas/tageszeit.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
 import {ladeStand,speichereWachstum} from '../data/speicher.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
+import {oeffneOnboarding} from './onboarding.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -15,7 +16,8 @@ export function erstelleOrt(){
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick."></canvas></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
     ${werkstatt?'<p class="messung" aria-hidden="true"></p>':''}
-    <div class="ortbody"><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
+    <div class="ortbody"><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
+  el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const karte=erstelleKarte(el.querySelector('canvas'));
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null;
@@ -24,6 +26,7 @@ export function erstelleOrt(){
       const stand=await ladeStand();
       const neu=hebeRegelAn(stand);
       if(neu){await speichereWachstum(neu);stand.wachstum=neu}
+      el.querySelector('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv);
       karte.setWelt(berechneWelt(stand));
       el.dataset.bereit='1';
     }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}

@@ -20,7 +20,7 @@ function aktivitaetenVon(stand,eintrag){
   ids.sort((a,b)=>(pos.has(a)?pos.get(a):1e9)-(pos.has(b)?pos.get(b):1e9));
   return ids.map(id=>{
     const a=stand.aktivitaeten.find(x=>x.id===id);
-    return a?{id,name:a.name,bereich:a.bereich,aktiv:a.aktiv,symbol:a.symbol}:{id,name:id,bereich:'aktivitaet',aktiv:false};
+    return a?{id,name:a.name,bereich:a.bereich,aktiv:a.aktiv,symbol:a.symbol,proWoche:a.proWoche}:{id,name:id,bereich:'aktivitaet',aktiv:false};
   });
 }
 

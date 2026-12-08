@@ -1,0 +1,254 @@
+/* Browser-Test für Paket 7c: Onboarding (Ziele), Symbole in Eintragen, proWoche im Rückblick.
+   Aufruf: NODE_PATH=$(npm root -g) node tests/onboarding.mjs */
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {join,extname} from 'node:path';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+const wurzel=new URL('..',import.meta.url).pathname;
+const typen={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const server=createServer(async(q,a)=>{
+  const p=decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/^\/Lichtung\//,'/');
+  try{const d=await readFile(join(wurzel,p.endsWith('/')?p+'index.html':p));a.writeHead(200,{'content-type':typen[extname(p)]||'text/html'});a.end(d)}
+  catch{a.writeHead(404);a.end()}
+}).listen(0);
+const basis=`http://localhost:${server.address().port}/Lichtung/`;
+let fehler=0;
+const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
+
+const browser=await chromium.launch();
+const neu=async(optionen={})=>{
+  const k=await browser.newContext({viewport:{width:390,height:844},...optionen});
+  const s=await k.newPage();
+  s.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+  return {k,s};
+};
+const meta=s=>s.evaluate(async()=>(await import('./src/data/speicher.js')).ladeMeta());
+const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand())));
+const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
+
+/* ---------- 1. Neuer Nutzer: ganzer Ablauf ---------- */
+{
+  const {k,s}=await neu();
+  await k.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(basis).origin});
+  await s.goto(basis);
+  await s.waitForSelector('.onboarding');
+  pruefe(true,'Leere App: das Onboarding erscheint');
+  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Erster Schritt ist die Begrüßung');
+  pruefe(await s.isHidden('[data-zurueck]'),'Im ersten Schritt gibt es kein Zurück');
+  await s.click('[data-weiter]');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Ziele','Zweiter Schritt: Ziele');
+  pruefe(await s.isDisabled('[data-weiter]'),'Weiter ist gesperrt, solange nichts in der Liste steht');
+  await s.click('[data-zurueck]');
+  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Zurück führt zur Begrüßung');
+  await s.click('[data-weiter]');
+
+  /* Von Hand */
+  await s.click('[data-hinzu]');
+  pruefe(/Namen/.test(await s.textContent('.obmeldung')),'Ohne Namen kommt ein ruhiger Hinweis');
+  await s.fill('.obname','Gitarre spielen');
+  pruefe(await s.locator('.handweg .zielsymbol svg[data-symbol]').count()===1,'Für "Gitarre spielen" steht ein Symbol als Vorschlag');
+  await s.selectOption('.obwoche','3');
+  await s.click('[data-hinzu]');
+  await s.fill('.obname','Tee kochen');
+  await s.selectOption('.obbereich','nicht-vergessen');
+  await s.click('[data-hinzu]');
+  await s.fill('.obname','gitarre spielen');
+  await s.click('[data-hinzu]');
+  pruefe(/schon in der Liste/.test(await s.textContent('.obmeldung')),'Doppelter Name (ohne Groß/klein) wird freundlich abgewiesen');
+  pruefe(await s.locator('.zielzeile').count()===2,'Zwei Ziele in der Liste');
+  pruefe(/3 pro Woche/.test(await s.textContent('.zielzeile:nth-child(1)')),'Wochenzahl steht an der Zeile');
+  pruefe(/nicht vergessen/.test(await s.textContent('.zielzeile:nth-child(2)')),'Bereich steht an der Zeile');
+  pruefe(await s.isEnabled('[data-weiter]'),'Weiter ist frei');
+
+  /* Text einfügen, mit einem Symbolschlüssel, den es nicht gibt, und typografischen Anführungszeichen */
+  await s.click('.weg[data-weg=text]');
+  await s.fill('.zielfeld textarea','Hier der Text:\n```json\n{“app”:“lichtung”,“art”:“ziele”,“formatVersion”:1,“aktivitaeten”:[{“name”:“Yoga”,“proWoche”:2,“symbol”:“yoga”},{“name”:“Lesen”,“symbol”:“gibtsnicht”}]}\n```');
+  await s.click('.textweg .primary');
+  pruefe(/2 Ziele übernommen/.test(await s.textContent('.textweg .obmeldung'))&&/Lesen/.test(await s.textContent('.textweg .obmeldung')),'Eingefügter Text wird gelesen, unbekanntes Symbol wird gemeldet');
+  pruefe(await s.locator('.zielzeile').count()===4,'Vier Ziele in der Liste');
+  await s.fill('.zielfeld textarea','das ist kein JSON');
+  await s.click('.textweg .primary');
+  pruefe(/lässt sich nicht lesen/.test(await s.textContent('.textweg .obmeldung')),'Kaputter Text: ruhige Meldung, nichts geht verloren');
+  pruefe(await s.locator('.zielzeile').count()===4,'Die Liste bleibt unverändert');
+
+  /* Prompt-Knopf mit freigegebener Zwischenablage */
+  await s.click('.weg[data-weg=prompt]');
+  await s.click('[data-prompt]');
+  await s.waitForSelector('.promptweg .obmeldung:not(:empty)');
+  const kopiert=await s.evaluate(()=>navigator.clipboard.readText());
+  pruefe(/Kopiert/.test(await s.textContent('.promptweg .obmeldung'))&&kopiert.includes('Lichtung')&&kopiert.includes('formatVersion'),'Prompt wird in die Zwischenablage kopiert');
+  const prompt=await s.evaluate(async()=>(await import('./src/ui/zielprompt.js')).zielPrompt());
+  pruefe(kopiert===prompt,'Der kopierte Text ist der Prompt');
+  await s.screenshot({path:'/tmp/claude-0/s/837535214154/scratchpad/onboarding-ziele.png'});
+
+  /* Eines entfernen, dann weiter */
+  await s.click('.zielzeile:nth-child(4) .entfernen');
+  pruefe(await s.locator('.zielzeile').count()===3,'Entfernen nimmt ein Ziel aus der Liste');
+  await s.click('[data-weiter]');
+  pruefe((await s.textContent('.onboarding h2'))==='Fertig'&&/3 Ziele/.test(await s.textContent('.obinhalt')),'Letzter Schritt nennt die Zahl');
+  pruefe(await s.isHidden('[data-spaeter]'),'Im letzten Schritt gibt es kein "Später" mehr');
+  await s.click('[data-weiter]');
+  await s.waitForSelector('.onboarding',{state:'detached'});
+  pruefe(true,'Die Schicht schließt sich');
+  const a=await aktiv(s);
+  pruefe(a.map(x=>x.name).join()==='Gitarre spielen,Tee kochen,Yoga','Gespeichert sind genau die gewählten Ziele in dieser Reihenfolge: '+a.map(x=>x.name));
+  pruefe(a[0].proWoche===3&&a[2].proWoche===2&&a[1].bereich==='nicht-vergessen','proWoche und Bereich sind gespeichert');
+  pruefe(a.every(x=>x.symbol==null||typeof x.symbol==='string')&&a[2].symbol==='yoga','Symbole sind gespeichert');
+  const st=await stand(s);
+  pruefe(st.aktivitaeten.length===3,'Die sieben Standard-Aktivitäten sind nicht dabei');
+  pruefe((await meta(s)).onboardingFertig===true,'Der Merker steht in der Meta');
+
+  /* Eintragen zeigt die Aktivitäten mit Symbolen */
+  await s.goto(basis+'#eintragen');
+  await s.waitForSelector('#eintragen .chip');
+  pruefe(await s.locator('#eintragen .chip').count()===3,'Eintragen zeigt die drei neuen Ziele');
+  pruefe(await s.locator('#eintragen .chip svg.symbol').count()===3,'Auf jeder Tippfläche steht ein Symbol');
+  const maße=await s.evaluate(()=>{const c=document.querySelector('#eintragen .chip'),y=c.querySelector('svg.symbol').getBoundingClientRect();return {h:c.getBoundingClientRect().height,w:y.width}});
+  pruefe(maße.w>=18&&maße.w<=20,'Das Symbol ist klein ('+maße.w+' px)');
+  pruefe(maße.h>=54,'Die Tippfläche bleibt mindestens 54 px hoch ('+Math.round(maße.h)+' px)');
+  pruefe(await s.locator('#eintragen .leerhinweis').isHidden(),'Kein Hinweis "Noch keine Ziele"');
+  await s.screenshot({path:'/tmp/claude-0/s/837535214154/scratchpad/eintragen-symbole.png'});
+
+  /* Neuladen: das Onboarding kommt nicht wieder */
+  await s.goto(basis);
+  await s.waitForSelector('#ort');
+  await s.waitForTimeout(500);
+  pruefe(await s.locator('.onboarding').count()===0,'Nach dem Neuladen erscheint das Onboarding nicht mehr');
+  await k.close();
+}
+
+/* ---------- 2. Zwischenablage nicht erlaubt: der Prompt steht markiert im Feld ---------- */
+{
+  const {k,s}=await neu();
+  await s.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('nein'))},configurable:true})});
+  await s.goto(basis);await s.waitForSelector('.onboarding');
+  await s.click('[data-weiter]');await s.click('.weg[data-weg=prompt]');await s.click('[data-prompt]');
+  await s.waitForSelector('.promptweg textarea:not([hidden])');
+  const t=await s.inputValue('.promptweg textarea');
+  pruefe(t.includes('formatVersion')&&/markiert/.test(await s.textContent('.promptweg .obmeldung')),'Ohne Zwischenablage steht der Prompt markiert in einem Feld');
+  await k.close();
+}
+
+/* ---------- 3. Später ---------- */
+{
+  const {k,s}=await neu();
+  await s.goto(basis);await s.waitForSelector('.onboarding');
+  await s.click('[data-spaeter]');
+  await s.waitForSelector('.onboarding',{state:'detached'});
+  pruefe((await aktiv(s)).length===0,'"Später" lässt die Liste leer');
+  pruefe((await meta(s)).onboardingFertig===true,'"Später" setzt den Merker');
+  await s.waitForSelector('#ort .leerhinweis:not([hidden])');
+  pruefe(/Noch keine Ziele/.test(await s.textContent('#ort .leerhinweis')),'Die Karte zeigt einen ruhigen Hinweis');
+  await s.goto(basis+'#eintragen');await s.waitForSelector('#eintragen .leerhinweis:not([hidden])');
+  pruefe(await s.locator('#eintragen .chip').count()===0,'Eintragen zeigt keine Tippflächen, nur den Hinweis');
+  await s.click('#eintragen [data-einrichten]');
+  await s.waitForSelector('.onboarding');
+  pruefe(true,'Der Hinweis führt zurück zum Onboarding');
+  await s.click('[data-weiter]');
+  await s.fill('.obname','Lesen');await s.click('[data-hinzu]');
+  await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await s.waitForSelector('.onboarding',{state:'detached'});
+  await s.waitForSelector('#eintragen .chip');
+  pruefe(await s.locator('#eintragen .chip').count()===1&&await s.locator('#eintragen .leerhinweis').isHidden(),'Nach dem zweiten Versuch steht das Ziel in Eintragen, der Hinweis ist weg');
+  await k.close();
+}
+
+/* ---------- 4. Stand mit Daten: nie das Onboarding ---------- */
+{
+  const {k,s}=await neu();
+  await s.addInitScript(()=>{if(!sessionStorage.getItem('vorbereitet'))localStorage.setItem('lichtung-ohne-onboarding','1')});
+  await s.goto(basis+'?werkstatt#rueckblick');
+  await s.waitForSelector('#rueckblick .raster');
+  await s.evaluate(async()=>{
+    const {ersetzeStand}=await import('./src/data/speicher.js');
+    const {beispielStand}=await import('./src/data/beispiel.js');
+    await ersetzeStand(beispielStand({tage:30,bis:new Date()}));
+    localStorage.removeItem('lichtung-ohne-onboarding');sessionStorage.setItem('vorbereitet','1');
+  });
+  pruefe(!(await meta(s)).onboardingFertig,'Vorbereitung: Daten da, noch kein Merker');
+  await s.goto(basis);
+  await s.waitForSelector('#ort');
+  await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeMeta()).onboardingFertig===true);
+  pruefe(await s.locator('.onboarding').count()===0,'Mit Daten und ohne Merker erscheint das Onboarding nicht');
+  pruefe((await meta(s)).onboardingFertig===true,'Der Merker wird nachgetragen');
+
+  /* Alles löschen: danach kein Onboarding, aber der Werkstatt-Knopf zeigt es auf Wunsch */
+  await s.goto(basis+'?werkstatt#rueckblick');
+  await s.waitForSelector('#rueckblick .raster');
+  const vorher=await stand(s);
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
+  await s.click('[data-tun=onboarding]');
+  await s.waitForSelector('.onboarding');
+  pruefe(true,'Werkstatt: "Onboarding erneut zeigen" öffnet die Schicht');
+  await s.click('[data-weiter]');
+  await s.fill('.obname','Neues Ziel');await s.click('[data-hinzu]');
+  await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await s.waitForSelector('.onboarding',{state:'detached'});
+  const nachher=await stand(s);
+  pruefe(Object.keys(nachher.eintraege).length===Object.keys(vorher.eintraege).length,'Einträge bleiben unberührt');
+  pruefe(nachher.aktivitaeten.some(a=>a.name==='Neues Ziel'&&a.aktiv)&&nachher.aktivitaeten.filter(a=>a.aktiv).length===1,'Das neue Ziel ist da, die alten sind nur ausgeblendet');
+  pruefe(vorher.aktivitaeten.every(a=>nachher.aktivitaeten.some(b=>b.id===a.id)),'Keine Aktivität wurde gelöscht');
+  await k.close();
+}
+
+/* ---------- 5. Sicherung einspielen setzt den Merker ---------- */
+{
+  const {k,s}=await neu();
+  await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await s.goto(basis+'?werkstatt#rueckblick');await s.waitForSelector('#rueckblick .raster');
+  const text=await s.evaluate(async()=>{const {sicherungAlsText}=await import('./src/data/format.js');const {leererStand}=await import('./src/data/modell.js');return sicherungAlsText(leererStand())});
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
+  const [chooser]=await Promise.all([s.waitForEvent('filechooser'),s.click('[data-tun=import]')]);
+  await chooser.setFiles({name:'sicherung.json',mimeType:'application/json',buffer:Buffer.from(text)});
+  await s.click('.frage [data-a=ja]');
+  await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeMeta()).onboardingFertig===true);
+  pruefe(true,'Beim Einspielen einer Sicherung gilt das Onboarding als erledigt');
+  await k.close();
+}
+
+/* ---------- 6. proWoche im Rückblick und in der Liste ---------- */
+{
+  const {k,s}=await neu();
+  await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await s.clock.install({time:new Date(2026,11,9,12,0)});          // Mittwoch, 9.12.2026
+  await s.goto(basis+'?werkstatt#rueckblick');await s.waitForSelector('#rueckblick .raster');
+  await s.evaluate(async()=>{
+    const {ersetzeStand}=await import('./src/data/speicher.js');
+    const {leererStand,neuerEintrag}=await import('./src/data/modell.js');
+    const st=leererStand();
+    st.aktivitaeten=st.aktivitaeten.map(a=>a.id==='yoga'?{...a,proWoche:3}:a.id==='gitarre'?{...a,proWoche:1}:a);
+    st.eintraege['2026-12-07']={...neuerEintrag('2026-12-07'),erledigt:['yoga','gitarre','lesen']};
+    st.eintraege['2026-12-09']={...neuerEintrag('2026-12-09'),erledigt:['yoga','gitarre']};
+    await ersetzeStand(st);
+  });
+  await s.reload();await s.waitForSelector('#rueckblick .raster .punkt.an');
+  const summen=await s.$$eval('#rueckblick .raster .name:not(.stimmungsname)',ns=>ns.map(n=>{let e=n;for(let i=0;i<8;i++)e=e.nextElementSibling;return [n.textContent.trim(),e.textContent.trim(),e.classList.contains('ziel')]}));
+  const von=n=>summen.find(x=>x[0].startsWith(n));
+  pruefe(von('Yoga')[1]==='2 von 3'&&von('Yoga')[2],'Yoga mit Wochenzahl 3: "2 von 3" ('+von('Yoga')[1]+')');
+  pruefe(von('Gitarre')[1]==='2×','Mehr als die Wochenzahl: ruhig "2×" ('+von('Gitarre')[1]+')');
+  pruefe(von('Lesen')[1]==='1×','Ohne Wochenzahl bleibt es bei "1×" ('+von('Lesen')[1]+')');
+  const farbe=await s.$eval('#rueckblick .raster .summe.ziel',e=>getComputedStyle(e).color);
+  pruefe(!/^rgb\((2[0-9]{2}|1[89][0-9]), ?[0-9]{1,2}, ?[0-9]{1,2}\)/.test(farbe),'Die Wochenzahl ist nie rot ('+farbe+')');
+  const tag=await s.$$eval('#rueckblick .raster .kopfzelle',e=>e.slice(0,7).map(x=>x.getBoundingClientRect().width));
+  pruefe(Math.min(...tag)>=27,'Tagesspalten bleiben breit genug ('+Math.round(Math.min(...tag))+' px)');
+  await s.screenshot({path:'/tmp/claude-0/s/837535214154/scratchpad/rueckblick-prowoche.png'});
+
+  /* Ändern in der Liste */
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
+  await s.selectOption('.wochenziel select[data-id=lesen]','2');
+  await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).aktivitaeten.find(a=>a.id==='lesen').proWoche===2);
+  pruefe(true,'Die Wochenzahl lässt sich in der Liste setzen');
+  await s.waitForFunction(()=>[...document.querySelectorAll('#rueckblick .raster .name')].some(n=>n.textContent.includes('Lesen')&&n.nextElementSibling));
+  const lesen=await s.$$eval('#rueckblick .raster .summe',es=>es.map(e=>e.textContent.trim()));
+  pruefe(lesen.includes('1 von 2'),'Im Raster steht danach "1 von 2"');
+  await s.selectOption('.wochenziel select[data-id=lesen]','');
+  await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).aktivitaeten.find(a=>a.id==='lesen').proWoche==null);
+  pruefe(true,'Und wieder entfernen');
+  await k.close();
+}
+
+await browser.close();server.close();
+console.log(fehler?`${fehler} Fehler`:'alles grün');
+process.exit(fehler?1:0);

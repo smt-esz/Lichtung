@@ -246,3 +246,56 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .aktliste .aktmeldung:empty{display:none}
 .aktliste textarea{width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;box-shadow:var(--edge)}
 .symbolvorschau{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+
+/* Symbol auf den Tippflächen in Eintragen (Paket 7c): klein neben dem Namen, die Fläche bleibt gleich groß */
+.chip .symbol{flex:none;width:20px;height:20px;opacity:.88}
+.chip .name{min-width:0;overflow-wrap:anywhere}
+.chip{gap:8px;padding:6px 12px}
+
+/* Hinweis, wenn noch keine Ziele da sind (nach "Später") */
+.leerhinweis{padding:12px 14px;border-radius:var(--r)}
+.leerhinweis p{margin:0 0 8px;color:var(--ink);font-size:15px}
+.leerhinweis .leise{min-height:40px;font-size:14px}
+#ort .ortbody .leerhinweis{pointer-events:auto;margin-bottom:12px}
+
+/* Wochenzahl im Raster ("2 von 3") und in der Liste (Paket 7c) */
+.raster{grid-template-columns:96px repeat(7,minmax(0,1fr)) 42px}
+.raster .summe.ziel{font-weight:500;font-size:11.5px;line-height:1.1;text-align:right;color:var(--mute)}
+.wochenziel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 0;padding:0 12px;color:var(--mute);font-size:13px}
+.wochenziel select{min-height:34px;padding:0 10px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:14px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+
+/* Onboarding (Paket 7c): eine Schicht über der App, Glas wie Eintragen */
+.onboarding{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);
+  background-image:radial-gradient(60% 40% at 20% 10%,rgba(150,120,220,.34),transparent 70%),radial-gradient(60% 40% at 85% 60%,rgba(70,140,110,.3),transparent 70%)}
+.obinhalt{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(34px + env(safe-area-inset-top)) 20px 16px}
+.obinhalt h2{outline:none;margin:0 0 12px;font-size:36px}
+.obtext{margin:0 0 14px;color:var(--ink);font-size:17px;line-height:1.5}
+.obtext.klein{font-size:15px;color:var(--mute)}
+.obfuss{display:flex;align-items:center;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(17,26,23,.92) 60%,rgba(17,26,23,0))}
+.obfuss .primary{margin-left:auto}
+.obfuss [hidden]{display:none}
+.zielzeilen{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
+.zielzeile,.zielzeilen .leer{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px 4px 8px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(222,210,244,.16)}
+.zielzeilen .leer{padding-left:14px;color:var(--mute);font-size:15px}
+.zielzeile .mitte{flex:1;display:flex;flex-direction:column;min-width:0}
+.zielzeile .text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.zielzeile .zusatz{color:var(--mute);font-size:12.5px}
+.zielsymbol{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink)}
+.zielsymbol .symbol{width:26px;height:26px}
+.zielsymbol.gross{box-shadow:inset 0 0 0 1px rgba(222,210,244,.3);background:rgba(255,255,255,.06)}
+.entfernen{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--mute);font:400 26px/1 var(--body)}
+.wege{display:flex;gap:6px;margin:0 0 10px}
+.weg{flex:1;min-height:44px;padding:0 8px;border:0;border-radius:var(--rp);background:transparent;color:var(--mute);font:600 14px/1.15 var(--body);box-shadow:var(--edge)}
+.weg[aria-pressed=true]{color:var(--ink);background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.12));box-shadow:inset 0 0 0 1px rgba(205,187,240,.7),0 0 14px rgba(190,165,240,.2)}
+.handweg,.textweg,.promptweg{padding:14px;border-radius:var(--r)}
+.feldname{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:13px}
+.feldname.klein{flex:1}
+.handweg input,.handweg select,.zielfeld textarea{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(10,16,14,.4);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.18)}
+.zielfeld textarea{padding:10px 12px;margin:0 0 8px;font:14px/1.4 ui-monospace,Menlo,monospace}
+.zielfeld .leise{margin-bottom:12px}
+.handzeile{display:flex;align-items:flex-end;gap:8px;margin:12px 0}
+.handweg .knoepfe,.promptweg .knoepfe{display:flex;gap:8px}
+.obmeldung{margin:10px 0 0;font-size:14px;color:var(--acc)}
+.obmeldung:empty{display:none}
+.obmeldung.fehler{color:#e9b8a8}
+.promptweg textarea{width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;box-shadow:var(--edge)}

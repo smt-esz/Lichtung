@@ -20,7 +20,9 @@ let fehler=0;
 const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
 
 const browser=await chromium.launch();
-const seite=await (await browser.newContext({acceptDownloads:true})).newPage();
+const kontext0=await browser.newContext({acceptDownloads:true});
+await kontext0.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+const seite=await kontext0.newPage();
 seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
 await seite.goto(basis+'?werkstatt#rueckblick');
 

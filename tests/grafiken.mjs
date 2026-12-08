@@ -21,6 +21,7 @@ let fehler=0;
 const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
 const browser=await chromium.launch();
 const s=await browser.newPage();
+await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
 const meldungen=[];
 s.on('pageerror',e=>meldungen.push('Seitenfehler: '+e.message));
 s.on('console',m=>{if(m.type()==='error'||m.type()==='warning')meldungen.push(m.type()+': '+m.text())});

@@ -9,6 +9,8 @@ import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {MONDE,mondSvg} from '../ui/mond.js';
 import {nimmWunsch} from '../ui/wunsch.js';
+import {symbol} from '../ui/symbole.js';
+import {oeffneOnboarding} from './onboarding.js';
 
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 function tagLabel(tag,heute){
@@ -41,6 +43,7 @@ export function erstelleEintragen(){
       <button type="button" class="rund" data-tag="1" aria-label="Einen Tag vor">›</button>
     </div>
     <div class="block"><h3>Stimmung</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
+    <div class="block leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3>Was du getan hast</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block"><h3>Gedanke</h3><textarea rows="2" maxlength="2000" placeholder="Wenn du magst" aria-label="Gedanke"></textarea></div>
@@ -77,6 +80,7 @@ export function erstelleEintragen(){
 
   /* ---------- Anzeige ---------- */
   function aktivitaetenListe(){
+    q('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv||eintrag.erledigt.includes(a.id));
     for(const blk of el.querySelectorAll('[data-bereich]')){
       const box=blk.querySelector('.chips');box.replaceChildren();
       const liste=stand.aktivitaeten.filter(a=>a.bereich===blk.dataset.bereich&&(a.aktiv||eintrag.erledigt.includes(a.id)));
@@ -87,7 +91,8 @@ export function erstelleEintragen(){
         b.setAttribute('aria-pressed',an);
         const haken=document.createElement('span');haken.className='haken';haken.setAttribute('aria-hidden','true');
         const name=document.createElement('span');name.className='name';name.textContent=a.name;
-        b.append(haken,name);box.append(b);
+        const sym=symbol(a.id,a.name,a.symbol);                 // klein neben dem Namen, ruhig
+        b.append(haken,sym,name);box.append(b);
       }
     }
   }
@@ -131,6 +136,7 @@ export function erstelleEintragen(){
       if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
       return;
     }
+    if('einrichten' in t.dataset){oeffneOnboarding();return}
     if('fertig' in t.dataset)fertig();
   });
   feld.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});

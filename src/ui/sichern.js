@@ -9,6 +9,8 @@ import {berechneWelt,weltAlsText} from '../growth/welt.js';
 import {symbol,HAT_SYMBOL,loeseSchluessel,KEIN_SYMBOL} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
 import {waehleSymbol} from './symbolwahl.js';
+import {erstelleZielfeld} from './zielfeld.js';
+import {oeffneOnboarding} from '../views/onboarding.js';
 
 const TAG=86400000;
 const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
@@ -40,6 +42,7 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
       <button type="button" class="leise" data-tun="loeschen">Alles löschen</button>
       <button type="button" class="leise" data-tun="grafiken">Grafiken ansehen</button>
+      <button type="button" class="leise" data-tun="onboarding">Onboarding erneut zeigen</button>
       <pre class="stand"></pre>
       <p>Wachstum, wie es die Logik sieht (Paket 3, noch ohne Bild)</p>
       <pre class="welt"></pre></div>`:''}`;
@@ -73,7 +76,6 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
     return new Promise(res=>{
       const klick=async e=>{
         const a=e.target.closest('[data-a]')?.dataset.a;
-        if(a==='datei'){const t=await waehleDatei();if(t!=null)f.querySelector('textarea').value=t;return}
         if(a!=='ja'&&a!=='nein')return;
         f.removeEventListener('click',klick);f.hidden=true;res(a==='ja'?f:null);
       };
@@ -98,12 +100,12 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
       const von=exportiertAm?` vom ${datumKurz(exportiertAm)}`:'';
       if(!await frage(`Sicherung${von} mit ${n} ${n===1?'Tag':'Tagen'}. Sie ersetzt alles, was gerade in der App ist.`,'Einspielen'))return melde('');
       await ersetzeStand(stand);
+      await setzeMeta({onboardingFertig:true});          // wer eine Sicherung einspielt, braucht das Onboarding nicht
       if(exportiertAm)await setzeMeta({zuletztExportiert:exportiertAm});
       melde('Sicherung eingespielt.');
     },
     async ziele(){
-      const extra=`<textarea rows="6" placeholder="Hier den Text von Claude einfügen" aria-label="Zieldatei als Text"></textarea>
-        <button type="button" class="leise" data-a="datei">Oder aus einer Datei</button>`;
+      const extra=erstelleZielfeld().el;
       const ok=await frage('Ziele einfügen. Was nicht mehr drinsteht, wird nur ausgeblendet, deine Einträge bleiben.','Weiter','Abbrechen',extra);
       if(!ok)return melde('');
       const ziele=leseZiele(ok.querySelector('textarea').value);
@@ -156,6 +158,7 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
       await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen','yoga','gitarre'],gedanke:''});
       melde(`Heute gespeichert in ${Math.round(performance.now()-t0)} ms.`);
     },
+    async onboarding(){await setzeMeta({onboardingFertig:false});oeffneOnboarding()},
     async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},
     async loeschen(){if(await frage('Alles löschen? Nur zum Testen.','Löschen')){await loescheAlles();melde('Alles gelöscht.')}}
   };

@@ -4,18 +4,15 @@ import {ladeStand,speichereAktivitaeten} from '../data/speicher.js';
 import {symbol,symbolVon,KEIN_SYMBOL} from './symbole.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {schluesselText} from './symbolliste.js';
+import {kopiere} from './kopieren.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
-/* Kopieren: Zwischenablage, wenn der Browser sie erlaubt, sonst steht der Text zum Markieren in einem Feld */
-async function kopiere(text){
-  try{await navigator.clipboard.writeText(text);return true}catch{return false}
-}
 
 export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
   el.innerHTML=`<h3>Aktivitäten und Symbole</h3>
-    <p class="akthinweis">Antippen, um das Symbol zu ändern.</p>
+    <p class="akthinweis">Antippen, um das Symbol zu ändern. Eine Zahl pro Woche ist freiwillig und erscheint nur im Rückblick.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
     <ul class="aktzeilen aus" hidden></ul>
@@ -30,7 +27,13 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     const b=el_('button','aktzeile');b.type='button';b.dataset.id=a.id;
     b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
     b.append(symbol(a.id,a.name,a.symbol),el_('span','text',a.name),el_('span','aendern','Ändern'));
-    li.append(b);return li;
+    /* Wochenzahl: freiwillig, wirkt nur auf die Anzeige im Rückblick ("2 von 3") */
+    const w=el_('label','wochenziel');
+    const sel=document.createElement('select');sel.dataset.id=a.id;sel.setAttribute('aria-label',`${a.name}, Zahl pro Woche`);
+    sel.innerHTML=`<option value="">ohne</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n} mal</option>`).join('')}`;
+    sel.value=a.proWoche!=null?String(a.proWoche):'';
+    w.append(el_('span',null,'Pro Woche'),sel);
+    li.append(b,w);return li;
   };
 
   async function auffrischen(){
@@ -41,6 +44,19 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     q('.aktzeilen.aus').hidden=q('.ausgeblendet-titel').hidden=!aus.length;
     el.hidden=!stand.aktivitaeten.length;
   }
+
+  el.addEventListener('change',async e=>{
+    const sel=e.target.closest('.wochenziel select');if(!sel||!stand)return;
+    const n=sel.value===''?null:+sel.value;
+    const neu=stand.aktivitaeten.map(x=>{
+      if(x.id!==sel.dataset.id)return x;
+      const {proWoche:_alt,...rest}=x;
+      return n==null?rest:{...rest,proWoche:n};
+    });
+    await speichereAktivitaeten(neu);
+    await auffrischen();
+    beiAenderung?.();
+  });
 
   el.addEventListener('click',async e=>{
     const melde=t=>{q('.aktmeldung').textContent=t};

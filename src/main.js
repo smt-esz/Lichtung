@@ -2,6 +2,7 @@ import {erstelleOrt} from './views/ort.js';
 import {erstelleEintragen} from './views/eintragen.js';
 import {erstelleRueckblick} from './views/rueckblick.js';
 import {bitteUmDauerhaft} from './data/speicher.js';
+import {pruefeErststart} from './views/onboarding.js';
 
 const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};
 const box=document.getElementById('views');
@@ -28,3 +29,7 @@ if('serviceWorker' in navigator){
 
 /* Den Browser einmal bitten, die Daten nicht von selbst zu löschen. Ob er zustimmt, entscheidet er. */
 bitteUmDauerhaft();
+
+/* Erster Start: Onboarding nur ohne Merker und ohne Einträge (siehe src/data/erststart.js). Nach dem Onboarding die Ansicht auffrischen. */
+document.addEventListener('lichtung-ziele',()=>{if(aktuell)ANSICHTEN[aktuell].zeigen()});
+pruefeErststart().catch(f=>console.warn('Erster Start:',f.message));

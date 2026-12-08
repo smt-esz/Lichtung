@@ -97,8 +97,10 @@ export function erstelleRueckblick(){
         const p=el_('i','punkt'+(z.tage[i]?' an':''));
         box.append(zelle(t,p,'punktzelle',`${z.name}, ${wochentagLang(t.datum)}: ${z.tage[i]?'ja':'nicht eingetragen'}`));
       });
-      const sm=el_('span','summe',z.anzahl?`${z.anzahl}×`:'');
-      if(z.anzahl)sm.setAttribute('aria-label',`${z.anzahl} mal`);
+      /* Mit Wochenzahl: "2 von 3", ruhig, ohne Farbe und ohne Wertung. Darüber hinaus und ohne Wochenzahl steht "4×". */
+      const mitZiel=z.proWoche!=null&&z.anzahl>0&&z.anzahl<=z.proWoche;
+      const sm=el_('span','summe'+(mitZiel?' ziel':''),!z.anzahl?'':mitZiel?`${z.anzahl} von ${z.proWoche}`:`${z.anzahl}×`);
+      if(z.anzahl)sm.setAttribute('aria-label',mitZiel?`${z.anzahl} von ${z.proWoche} mal`:`${z.anzahl} mal`);
       box.append(sm);
     }
   }
