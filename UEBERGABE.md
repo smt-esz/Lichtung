@@ -1,7 +1,7 @@
 # Übergabe: Lichtung, nächste Sitzung
 
 Diesen ganzen Text als erste Nachricht in eine neue Claude-Code-Sitzung im Repository `smt-esz/Lichtung` kopieren.
-Empfohlenes Modell für dieses Paket: **Sonnet 5.5**
+Empfohlenes Modell für dieses Paket: **Opus 5.5**
 
 ---
 
@@ -34,54 +34,42 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 10: Veröffentlichen**
+**Paket 10c: Platzierung (Regel 3), im Planungsmodus**
 
-Ziel: Die App läuft als Home-Bildschirm-App vom eigenen GitHub Pages auf dem iPhone, offline, mit allen Paketen bis 9. Dazu eine kurze Anleitung (Installieren, Ziele einrichten, Sichern, Erinnerung). Danach eine Woche echte Benutzung.
+Arbeitsmodus: Seit Paket 10 ist die App auf GitHub Pages (https://smt-esz.github.io/Lichtung/, von `main`) und ich benutze sie. Ich schicke laufend Verbesserungen und Ideen zu allem. Du entscheidest bei jeder Idee, ob sie jetzt in dieses Paket passt, ob du sie sammelst (Abschnitt "Wünsche nach der ersten Benutzung" in `PLAN.md`) oder ob sie groß genug für ein eigenes Paket ist, und passt den Bauplan entsprechend an. Sag mir jedes Mal in einem Satz, wie du entschieden hast. Ausprobieren und Nachbessern ist ausdrücklich gewollt.
 
-Fertig, wenn: ich sie eine Woche benutzt habe, und die offenen Prüfungen am iPhone (Liste unten) erledigt oder als Aufgabe notiert sind.
+Ziel: Die Landschaft sieht stimmig aus. Tiere stehen nicht neben Brücken und Wegen, sondern passen zu ihrem Platz. Wege führen nie über Felder, nur über Grasflächen und an Feldern vorbei. Beispielfehler aus meiner Benutzung: Reh direkt neben der Brücke, Weg über einem Feld.
+
+Fertig, wenn: ein Test über viele Zufallsstände keinen dieser Fehler mehr findet und ich es in der Vorschau am Link gesehen und freigegeben habe.
 
 Vorab:
-- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände kommen dort hinein (Regeln in Teil C). Im Artefakt erscheint beim ersten Öffnen das Onboarding. Mit "Später" oder über die Werkstatt (Rückblick, ganz unten im Fach "Sichern", Beispieldaten für 90 Tage laden) kommst du daran vorbei.
-- Der lokale Checkout kann hinter `main` zurückliegen. Zuerst `git fetch origin main` und den Arbeitsbranch auf `main` vorziehen (`git merge --ff-only origin/main`), bevor du etwas liest oder baust.
-- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer im Namen anlegen (z. B. `claude/paket-10-veroeffentlichen`), Start von `main`. Die Übernahme in `main` gebe ich am Ende ausdrücklich frei, GitHub Pages veröffentlicht von `main`. Der Arbeitsbranch bleibt stehen.
-- Paket 9 ist fertig, Beschreibung steht in Teil C unter "Jahreszeiten und Tageszeit (entschieden in Paket 9)". Falls Paket 9 noch nicht in `main` ist, zuerst nachfragen.
+- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände kommen zuerst dort hinein, erst nach meiner ausdrücklichen Freigabe in `main`. Nur im Artefakt gibt es die Werkstatt (Testknöpfe, Beispieldaten für 90 Tage), sie ist für echte Nutzer nicht in der App (`data-werkstatt` im Artefakt, Testhaken in `src/data/testhaken.js`).
+- Der lokale Checkout kann hinter `main` zurückliegen. Zuerst `git fetch origin main` und den Arbeitsbranch auf `main` vorziehen, bevor du etwas liest oder baust.
+- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer anlegen (z. B. `claude/paket-10c-platzierung`), Start von `main`. Kein Pull Request, außer ich bitte darum.
+- Stand: Paket 10b (Feinschliff nach der ersten Benutzung) ist fertig und in `main`, siehe Teil C.
 
 Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen):
-- **Werkstatt-Knöpfe:** Entscheiden, ob sie vor dem Veröffentlichen entfernt oder versteckt bleiben (offene Frage in Teil C). Sie erscheinen nur mit `?werkstatt` oder im Artefakt. Vorschlag: behalten, weil sie in der Home-App nicht zu sehen sind.
-- **GitHub Pages prüfen:** Läuft `https://smt-esz.github.io/Lichtung/` mit dem Stand aus `main`? `VERSION` in `sw.js` passt, alle Dateien in `DATEIEN` (`node tools/pruefe-cache.mjs`). Auf dem iPhone: vom Home-Bildschirm öffnen, Flugmodus, Neustart der App. Das braucht GitHub Pages, nicht das Artefakt, vorher Bescheid sagen.
-- **Update-Weg:** Wie kommt eine neue Version aufs iPhone (Service Worker, `skipWaiting`)? Prüfen, ob nach einem Update der neue Stand ohne Löschen der Daten erscheint. Daten bleiben in IndexedDB.
-- **Kurzanleitung:** Eine kurze Seite (in der App oder als `ANLEITUNG.md`): Zum Home-Bildschirm hinzufügen, Ziele einrichten, Eintragen, Sichern (Teilen-Menü), Erinnerung in der Apple-Erinnerungen-App. Ruhig, ohne Ausrufezeichen und ohne Gedankenstriche. Vorschlag: als `ANLEITUNG.md` im Repository und als Artefakt zum Lesen am Handy.
-- **Standardbranch:** Den Standardbranch des Repositorys auf `main` stellen (offene Frage in Teil C). Das mache ich in den GitHub-Einstellungen selbst, Claude sagt mir, wo.
-- **Prüfliste am iPhone** (meine Prüfung, Ergebnisse in `PLAN.md` eintragen):
-  - Bildrate mit Jahreszeiten, Schatten, Schnee und Blättern (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
-  - Tagesspalten im Wochenraster (28 x 40 px) gut antippbar? "Frühstück vorbereiten" in der Namensspalte (96 px) lesbar? Symbole bei 20 px klar genug?
-  - Wirkt das Onboarding ruhig? Ist der Tagesvorschlag (Fläche 56 px, "Heute nicht" 44 px) gut zu treffen, klingen die Fragen bei meinen Zielen gut?
-  - Ein Eintrag unter einer Minute (Paket 6)?
+- **Erst prüfen, dann bauen:** Was setzt die Plätze? Schau in `src/growth/welt.js`, `weltkarte.js`, den Begriff `lage` und `weg.js`. Beschreibe mir kurz, warum Reh und Brücke zusammenkommen und warum ein Weg über ein Feld geht.
+- **Regel 3** als neue Regelversion. Die Welt wird bei jedem Start aus den Einträgen neu berechnet, mit festem Zufall (`zahlAus`, `mische` in `src/growth/zufall.js`). Es gibt noch keinen echten Bestand (ich habe nichts Echtes in der Landschaft), also darf Regel 3 die Welt ohne Rücksicht umordnen. Trotzdem Regelversion sauber führen, damit es später nicht kippt.
+- **Tests:** Ein Prüftest über viele Zufallsstände (Abstände Tier zu Brücke und Weg, kein Weg auf Feldern). Logik als reine Funktionen, damit `node --test` es prüft.
+- **Planungsmodus nebenbei:** Neue Wünsche von mir einordnen. Offen sind unter anderem Paket 12 (Lebendige Karte: Tiere bewegen sich, Antippen mit Sprechblase, Witze, Rätsel, Truhen und Flaschenpost, ein tieferer Nutzen über das Wachsen hinaus), Paket 11 (Welten mit Stimmungsmarkern und Farben pro Welt, Fantasy-Welt) und der Onboarding-Text (ich finde ihn langweilig, ich nenne dir Wünsche).
 - Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Neue Dateien gehören in die Liste `DATEIEN`.
-- Alle bisherigen Tests müssen weiter laufen (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs`, `rueckblick.mjs`, `symbole.mjs`, `onboarding.mjs`, `vorschlag.mjs`, `jahreszeiten.mjs`).
+- Alle bisherigen Tests müssen weiter laufen (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs`, `rueckblick.mjs`, `symbole.mjs`, `onboarding.mjs`, `vorschlag.mjs`, `jahreszeiten.mjs`, `feinschliff.mjs`).
 
 Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
-1. Werkstatt-Knöpfe behalten oder entfernen? Vorschlag: behalten, sie stören in der Home-App nicht.
-2. Anleitung in der App oder nur als Datei und Artefakt? Vorschlag: Datei und Artefakt, die App bleibt schlicht.
-3. Name der App (offen in Teil C): jetzt festlegen oder erst nach der Woche? Vorschlag: nach der Woche.
+1. Soll die Platzierung auch alte Landschaften umordnen? Vorschlag: ja, weil ich noch nichts Echtes habe.
+2. Wie viel Abstand soll ein Tier zu Brücken und Wegen mindestens haben? Vorschlag: du wählst einen Wert und zeigst mir Bilder davon im Artefakt.
+3. Welche Wünsche aus meiner Woche Benutzung kommen vorher dran? Das sage ich dir dann.
 
-Zweitmeinung zur Sonnenformel (aus Paket 9, noch offen). Frage zum Kopieren für eine andere KI:
-```
-Bitte prüfe diese Sonnenstandsrechnung (NOAA Solar Calculator nach Meeus) und nenne die Quelle, mit der du prüfst.
-Ort 51° N, 10° O. Meine Ergebnisse:
-- Deklination 2026-03-20 14:46 UTC: 0,002°; 2026-06-21 08:24 UTC: 23,438°; 2026-09-23 00:05 UTC: 0,001°; 2026-12-21 20:50 UTC: -23,438°
-- Sonnenhöhe am wahren Mittag: 21.6.2026 etwa 62,4°, 21.12.2026 etwa 15,6°
-- 15.7.2026 08:00 MESZ: Azimut etwa 82° (Ost-Nordost)
-Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026? Stimmt der Azimut? Und: Wie groß ist die bekannte Abweichung der Spencer-Näherung (1971) bei der Deklination, sind 0,4° plausibel?
-```
+Noch offen und nicht in diesem Paket:
+- Prüfung am iPhone (meine Aufgabe): Bildrate mit Jahreszeiten, Schatten, Schnee und Blättern. Tagesspalten im Wochenraster gut antippbar (28 x 40 px)? Wirkt das Onboarding ruhig? Tagesvorschlag gut zu treffen? Ein Eintrag unter einer Minute?
+- Standardbranch des Repositorys auf `main` stellen (GitHub-Einstellungen, mache ich selbst, sag mir wo).
+- Zweitmeinungen: Sonnenformel (Frage steht in der Übergabe von Paket 10 und im Verlauf, Teil C unter Offene Fragen), Symbolliste, Probelauf des Prompts für die eigene KI mit einer echten KI nach der Prompt-Änderung in 10b.
 
 Wichtig:
-- Antippen von Tieren und Bauwerken in der Landschaft gehört nicht zu diesem Paket (noch keinem zugeordnet). Beantworte Fragen dazu trotzdem kurz.
-- Die Weltwahl und die Fantasy-Welt sind Paket 11. Richtung steht in Teil C unter "Onboarding und Welten".
 - Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat bleibt unverändert (`formatVersion` 2).
-- Die App ist für das eigene iPhone gebaut, andere nutzen sie mit einer eigenen Installation und eigenen Daten. Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien. Testdaten nur aus `beispielStand` oder fest im Test.
+- Die App ist für mein iPhone gebaut. Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien. Testdaten nur aus `beispielStand` oder fest im Test.
 - Kein Druck und keine Werbesprache. Texte in der Oberfläche ruhig, ohne Ausrufezeichen und ohne Gedankenstriche.
-- Offen und nicht aus diesem Paket: Der Prompt für die KI (7c) ist nur im Test geprüft. Zweitmeinung und Probelauf mit einer echten KI stehen aus.
 
 ---
 
@@ -205,6 +193,18 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Werkstatt:** Fach "Zeit und Jahreszeit" auf der Karte: Datum, Uhrzeit, Knöpfe Winter, Frühling, Sommer, Herbst (jeweils der 15.), Zeitraffer (ein Tag in einer Minute), Gerätezeit, Breitengrad. Die Uhr gilt nur für das Licht, das Datum oben und die Einträge bleiben bei der Gerätezeit.
 - **Bildrate:** Im Test bei 4-fach gedrosselter CPU 26 bis 27 Bilder pro Sekunde, auch bei Schneefall, Herbstnacht und Sommernacht. Auf dem iPhone noch nicht gemessen.
 
+## Feinschliff nach der ersten Benutzung (Paket 10b)
+- **Kopfzeile Ort:** Die Pille mit Tageszeit-Zeichen und Datum steht mittig. Das Zeichen (`src/sprites/himmel.js`, 16 x 16, skaliert) hat eine dunkle Kontur: Morgen halbe Sonne mit Pfeil nach oben, Abend orange Sonne mit Pfeil nach unten, Tag Vollsonne mit dicken Strahlen, Nacht Mond in echter Phase mit zwei Sternen.
+- **Versionsprüfung:** `src/ui/aktualisieren.js`. Der Service Worker (`sw.js`) antwortet auf die Nachricht `'version'` mit seiner `VERSION`. Der Knopf "Auf neue Version prüfen" im Fach "Sichern" ruft `registration.update()` auf und sagt "aktuell", "Neue Version geladen, öffne die App einmal neu" oder "keine Verbindung". Der Fall "neue Version gefunden" ist nur im Code geprüft, nicht im Test.
+- **Eintragen-Knopf** auf der Karte: durchsichtiger (Deckkraft des lila Verlaufs etwa halbiert).
+- **Fächer im Rückblick:** "Ziele" (Liste "Aktivitäten und Symbole", Plus-Knopf, "Ziele einspielen") und "Sichern" (Sicherung, Version) sind getrennt (`.fach-ziele`, `.fach-sichern`). `erstelleSichern({modus})` kennt `'sichern'` und `'ziele'`. Eine Zeile pro Ziel: Name mit Symbol links (antippen ändert das Symbol), rechts die Auswahl "Ohne Ziel" bis "7× pro Woche".
+- **Ziele später hinzufügen:** Das Plus im Ziele-Fach öffnet ein Fenster mit denselben drei Wegen wie das Onboarding (`src/ui/zieleingabe.js`, geteilt, `src/ui/zielfenster.js`). Jedes Ziel wird sofort gespeichert (nacheinander, sonst geht eins verloren). `fuegeZielHinzu` in `src/data/ziele.js` ergänzt, ohne etwas auszublenden, und holt einen ausgeblendeten Namen zurück.
+- **Namen höchstens zwei Zeilen** (`src/ui/passeein.js`): Klasse `passe`, Wörter werden nie mitten im Wort umgebrochen, die Schrift schrumpft in 0,5-px-Schritten bis 10 px, sonst Kürzung mit "…" nach zwei Zeilen. Gilt in Eintragen, Wochenraster, Zielliste und beim Tagesvorschlag.
+- **Kürzen-Hilfe** (`src/ui/kuerzen.js`): Ab 28 Zeichen erscheint im Namensfeld "Kürzer passt besser in die Fläche" mit dem Knopf "Kürzen". Regel: am ersten Trennwort ("und", "danach", "dann", "oder", "sowie"), Komma, Semikolon, Doppelpunkt, Bindestrich mit Leerzeichen, Schrägstrich oder Plus abschneiden, sonst am Wortende kappen. Keine KI. Der Prompt für die KI nennt "höchstens 25 Zeichen" und bekam einen Schritt für "Nicht vergessen" und eine Rückfrage vor dem JSON.
+- **Tagesvorschlag mit "Ja":** Neben "Heute nicht" steht ein voller Knopf "Ja" (wechselt nach Datum: Ja, Jo, Mach ich, `jaWort`). Er führt nach Eintragen, die Aktivität leuchtet dort (`.chip.vor`, lila getönt, atmet), ist aber nicht abgehakt. Weitergabe über `merkeAktivitaet` in `src/ui/wunsch.js`. Neue Fragen: "Magst du heute {name}?", "Willst du heute noch {name}?", "Hättest du heute Lust auf {name}?".
+- **Rückschau statt Logbuch** (`src/growth/rueckschau.js`, Ansicht in `src/views/rueckblick.js`, Tests `tests/rueckschau.test.mjs`): Karte "Vor einem Monat" (derselbe Tag vor 1, 3, 6 oder 12 Monaten, nur mit Gedanke), vier Gedankenblasen aus den letzten 35 Tagen (fester Zufall nach Tag, "Neu mischen"), Monatsmosaik (Mondphase der Stimmung pro Tag, lila Punkt bei Gedanke, Ring für heute, ‹ und › nur bis zum ältesten Eintrag), Suche in Gedanken und Aktivitätsnamen (ab zwei Zeichen, acht Treffer). Antippen öffnet den Tag im Wochenraster.
+- **Artefakt:** Die Werkstatt gibt es nur im Arbeitsstand-Artefakt (`data-werkstatt`), siehe Arbeitsmodus.
+
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
@@ -281,6 +281,12 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - **Anzeige:** Glas-Fläche (56 px hoch) über dem Knopf "Eintragen", Symbol der Aktivität, eine kurze Frage, "Heute nicht" als leiser Knopf (44 px). Keine Zahl, kein "seit 9 Tagen nicht". Ohne Ziele steht dort nur der Hinweis aus 7c.
 - **Sätze:** Immer Fragen, kurz, ohne Bedingung und ohne Vorwurf ("wenn dir danach ist" wollte der Nutzer ausdrücklich nicht). Acht Varianten, Wahl per festem Zufall nach Datum (`zahlAus`), bleibt den ganzen Tag gleich: "Heute {name}?", "Wie wäre es mit {name}?", "Lust auf {name}?", "Zeit für {name}?", "Passt heute {name}?", "Und heute {name}?", "Wäre {name} heute etwas?", "Heute mal {name}?". Der Name wird nie gebeugt, steht so, wie er in der Liste steht.
 
+## Arbeitsmodus (seit Paket 10, entschieden 2026-12-08)
+- **Planungsmodus, fortlaufend.** Nach Veröffentlichung läuft die Arbeit als Trial and Error: Der Nutzer benutzt die App und nennt Wünsche, Ideen und Fehler, jederzeit und gemischt. Claude entscheidet bei jedem Punkt selbst: (1) passt es in das laufende Paket oder ist es ein Kleinkram, dann direkt bauen und es sagen, (2) gehört es zu einem späteren Paket, dann dort in `PLAN.md` notieren (Abschnitt "Wünsche nach der ersten Benutzung" oder beim Paket) und kurz beantworten, (3) ist es eine größere Änderung, dann daraus ein eigenes Paket machen, den Bauplan (Pakettabelle, Reihenfolge) anpassen und einen Vorschlag mit höchstens drei Rückfragen machen.
+- **Erst Artefakt, dann `main`.** Jeder Stand kommt zuerst ins Arbeitsstand-Artefakt, der Nutzer probiert es dort. Nach `main` (und damit auf GitHub Pages) geht er erst, wenn der Nutzer es ausdrücklich freigibt. Die Werkstatt (Beispieldaten, Uhr, Testknöpfe) gibt es nur im Artefakt, über `data-werkstatt` am `<html>` der Artefakt-Fassung der `index.html`. Im Repository und auf Pages steht das Attribut nicht.
+- **Hinweis zur Artefakt-Veröffentlichung:** Es wird aus Dateien veröffentlicht (`publish_files`, Slug siehe unten), nur geänderte Dateien, dazu `sw.js`. Die Artefakt-`index.html` ist die Repository-`index.html` plus `data-werkstatt` und das `claude:search`-Meta.
+- Zweitmeinungen anderer KIs sind Hilfe, keine Pflicht. Was nicht belegt ist, bleibt als offen notiert.
+
 ## Regeln für jede Sitzung
 - Wenn ich etwas klären will, das zu einem späteren Paket gehört, weist Claude darauf hin, in welches Paket es gehört, und beantwortet es trotzdem kurz, statt es mit "kommt noch" abzutun.
 - Ein Arbeitspaket pro Sitzung. Erst Vorschlag zeigen, nach meinem Okay bauen.
@@ -318,12 +324,24 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 
 Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
 
+## Wünsche nach der ersten Benutzung (laufend, Stand 2026-12-08)
+Erledigt in Paket 10b (siehe Abschnitt "Feinschliff nach der ersten Benutzung (Paket 10b)"): Datum mittig, klarere Tageszeit-Zeichen, Knopf "Auf neue Version prüfen", Eintragen-Knopf durchsichtiger, Ziele und Sichern getrennt, Ziele in einer Zeile, Namen höchstens zwei Zeilen, Plus im Ziele-Fach, Tagesvorschlag mit "Ja", Kürzen-Hilfe, Rückschau statt Logbuch.
+
+Noch offen:
+- **Paket 10c, Platzierung (braucht Regel 3):** Tiere stehen nicht neben Brücken und Wegen, sie passen zu ihrem Platz. Wege führen nie über Felder, nur über Grasflächen und an Feldern vorbei. Es gibt noch keinen Bestand (der Nutzer hat nichts Echtes in der Landschaft), also kann Regel 3 die Welt ohne Rücksicht umordnen. Beispielfehler aus der Benutzung: Reh direkt neben der Brücke, Weg über einem Feld. Vor dem Bau prüfen, was die Plätze setzt (`src/growth/welt.js`, `weltkarte.js`, `lage` und `weg.js`).
+- **Paket 12, Lebendige Karte:** Tiere bewegen sich im Gebiet (nur Darstellung, keine Datenänderung). Antippen: Sprechblase mit Geräusch ("Muh"), Pflanzen erzählen Witze, Truhen und Flaschenpost enthalten Rätsel oder Fundstücke. Die festen Entscheidungen "keine Schrift in der Landschaft" und "Rätsel nicht in Version 1" sind für Antippen und Fundstücke aufgehoben (Nutzer, 2026-12-08). Fundstücke aus den eigenen Einträgen ("Damals schriebst du ...", "An diesem Tag hast du Yoga gemacht") bleiben auf dem Gerät und passen zur Rückschau ("Vor einem Monat"). Witze und Rätsel sind feste Texte im Code, von Claude geschrieben (ein paar Dutzend am Anfang). Der Nutzer will einen tieferen Nutzen über das Wachsen hinaus: "Was macht man dann damit?"
+- **Paket 11, Welten, geschärft:** Das Gerüst (Symbole, Eintragen, Rückblick, Ablauf) bleibt für alle Welten gleich. Eine Welt ist ein Thema darüber: eigene Stimmungsmarker, Gebietsarten, Bauwerke, Tiere, Pflanzen, Überraschungen und eigene Farbgebung für Knöpfe und Pillen.
+- **Onboarding-Text:** Der Nutzer findet ihn langweilig. Er soll schöner formatiert und persönlicher werden (Du-Form, Wärme, ein Bild statt Erklärung, vielleicht größere Überschriften, Zwischentexte, eine kleine Illustration). Wartet auf Wünsche des Nutzers, ein Satz in seinen Worten hilft.
+- **Tagesvorschlag, Sätze:** Der Nutzer wollte über die Fragesätze nochmal sprechen. Die neuen Varianten gefallen ihm besser, weitere Ideen sind willkommen.
+- **Symbole pro Tag im Rückschau:** Das alte Logbuch zeigte pro Tag die Symbole der Aktivitäten, die Rückschau nicht (nur Stimmung, Gedanke). Falls es fehlt: Tagesfenster und Raster zeigen sie.
+- **Werkstatt:** Für Benutzer entfernt. Nur noch ein Testhaken in `src/data/testhaken.js`.
+
 ## Offene Fragen
 - Name der App.
 - Sonnenformel (Paket 9): Zweitmeinung offen. Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026, die im Test stehen? Warum weicht Spencer bis 0,45 Grad ab? Die Frage zum Kopieren steht in der Übergabe von Paket 10.
 - Paket 9 auf dem iPhone: Bildrate mit Schatten, Schnee und Blättern messen (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
 - Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
-- Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
+- Werkstatt-Knöpfe: entschieden in Paket 10, für Benutzer entfernt (kein `?werkstatt`, kein `data-werkstatt` mehr). Übrig ist nur ein Testhaken in `src/data/testhaken.js`: Die Werkstatt erscheint, wenn ein Test den Merker `lichtung-werkstatt` setzt und `?werkstatt` in der Adresse steht. Das Arbeitsstand-Artefakt zeigt sie damit nicht mehr.
 - Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
 - Die Angaben zu Touch und Seitenzoom auf dem iPhone (`touch-action`, `gesturestart`) konnte ich in Paket 4 nicht in der Doku von WebKit nachlesen, die Seite war nicht erreichbar. Auf dem iPhone funktioniert es. Beim nächsten iOS-Update kurz prüfen.
 - Welche weiteren Landschaftsarten (z. B. Vulkan) und wann? Braucht eine neue Regelversion.
@@ -353,6 +371,9 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 | 7c | fertig (2026-12-08) | Onboarding als Schicht über der App mit Schrittliste (Begrüßung, Ziele, Fertig), drei Wege für Ziele (von Hand mit Symbolvorschlag und Wochenzahl, Text einfügen, Prompt kopieren), "Später" lässt die Liste leer mit ruhigem Hinweis auf Karte und Eintragen. Erkennung über Merker `onboardingFertig` in der Meta und fehlende Einträge. Symbole klein in Eintragen, "2 von 3" im Rückblick, Wochenzahl in der Liste änderbar. 62 Logik-Tests (11 neu) und alle Browser-Tests grün, neu `tests/onboarding.mjs` (52 Prüfungen), `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
 | 8 | fertig (2026-12-08) | Regel als reine Funktion, "Heute nicht" per Merker in der Meta, acht kurze Fragen nach festem Zufall, Glas-Fläche auf der Karte über dem Knopf. 15 neue Logik-Tests (insgesamt 77) und neu `tests/vorschlag.mjs` (19 Prüfungen), alle Browser-Tests grün, `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
 | 9 | fertig (2026-12-08) | Sonnenstand nach NOAA/Meeus für 51 Grad Nord, fließende Tageszeit, wandernde Schatten, Nacht mit Mond und Sternen im Wasser, Jahreszeiten nach Kalender mit Übergängen, Natur und Schnee nach und nach, fallende Blätter, Schneefall, Werkstatt-Fach mit Datum, Uhrzeit und Zeitraffer. 90 Logik-Tests (13 neu) und alle Browser-Tests grün, neu `tests/jahreszeiten.mjs`, `pruefe-cache` ok. Bei 4-fach gedrosselter CPU 26 bis 27 Bilder pro Sekunde. Im Arbeitsstand-Artefakt angesehen und gut befunden, Bildrate auf dem iPhone noch nicht gemessen. Ein Wettlauf in `tests/vorschlag.mjs` (Neuladen vor dem Speichern) behoben. |
+
+| 10 | begonnen (2026-12-08) | `ANLEITUNG.md` geschrieben, Cache-Prüfung (67 Dateien) und alle Tests grün (90 Logik-Tests, 9 Browser-Tests). Update-Weg geprüft im Code: `skipWaiting` und `clients.claim`, neuer Stand beim nächsten Start, Daten liegen in IndexedDB und bleiben. Pages aus der Sitzung nicht erreichbar (Proxy), Prüfung am iPhone steht aus. |
+| 10b | fertig, in `main` (2026-12-08) | Feinschliff nach der ersten Benutzung, siehe Abschnitt "Feinschliff nach der ersten Benutzung (Paket 10b)". 101 Logik-Tests und alle Browser-Tests grün, neu `tests/feinschliff.mjs` und `tests/rueckschau.test.mjs`. Im Artefakt vom Nutzer angesehen und gut befunden (Rückschau, Kürzen, Fragen, Hervorheben). Auf dem iPhone Home-App noch nicht geprüft. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
