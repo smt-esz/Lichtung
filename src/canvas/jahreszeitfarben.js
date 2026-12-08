@@ -12,9 +12,9 @@ const lum=(r,g,b)=>.3*r+.59*g+.11*b;
 /* Wie grün ein Pixel ist, 0 bis 1 */
 const gruen=(r,g,b)=>{const x=(g-Math.max(r,b)-4)/28;return x<0?0:x>1?1:x};
 /* Ackerfarben (Feld, Stoppeln): gelblich und nicht grün */
-const acker=(r,g,b)=>r>140&&g>110&&b<110&&r>=g&&r-b>50;
+const acker=(r,g,b)=>r>140&&g>110&&b<100&&r>=g&&r-b>70;
 
-export const jahreszeitSchluessel=jz=>jz?['winter','fruehling','sommer','herbst'].map(k=>Math.round(jz[k]*10)).join(''):'';
+export const jahreszeitSchluessel=jz=>jz?['winter','fruehling','sommer','herbst'].map(k=>Math.round(jz[k]*10)).join('')+(jz.schnee>.005?'s'+Math.round(jz.schnee*20):''):'';
 
 const HERBST=[[178,70,42],[212,122,46],[214,176,64]];
 const SCHNEE=[[232,238,242],[218,227,234],[246,249,251]];
@@ -31,7 +31,9 @@ function gleicheHelligkeit(z,L,k=1.1){const lz=lum(z[0],z[1],z[2])||1,s=L/lz*k;r
 
 /* ox, oy: Lage des Bilds in der Welt (Pixel), damit Flecken über Gebietsgrenzen weiterlaufen */
 export function faerbeBoden(quelle,jz,ox=0,oy=0){
-  const {fruehling:wf,sommer:ws,herbst:wh,winter:ww}=jz;
+  const {fruehling:wf,sommer:ws,herbst:wh,winter:ww}=jz,sn=jz.schnee??ww;
+  /* Schneedecke: wächst mit der Schneemenge, erst einzelne Flecken, auf dem Höhepunkt fast alles weiß */
+  const decke=sn>.01?.14+.72*sn:0;
   return bearbeite(quelle,(d,W,H)=>{
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<8)continue;
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b),ack=acker(r,g,b);if(!gw&&!ack)continue;
@@ -39,7 +41,7 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
       let R=r,G=g,B=b;
       /* Dunkles Grün im Boden sind Baumkronen am Waldrand: wie Laub färben, ohne Schnee in Flecken */
       if(gw&&L<78){[R,G,B]=laub(r,g,b,gw,ux,uy,n,jz,.8);
-        if(ww>.05&&hash(ux,uy,45)<.1*ww){const s=SCHNEE[0];R=s[0];G=s[1];B=s[2]}
+        if(sn>.01&&hash(ux,uy,45)<.25*sn){const s=SCHNEE[0];R=s[0];G=s[1];B=s[2]}
         d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);continue}
       if(gw){
         let tr=0,tg=0,tb=0;
@@ -52,7 +54,7 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
         if(wf>.3&&n<.006*wf){const p=n<.003*wf?[250,246,232]:[244,214,90];R=p[0];G=p[1];B=p[2]}
       }else if(ww>.05){/* Acker im Winter: dunkler, bräunlich */R=misch(r,r*.9,ww);G=misch(g,g*.86,ww);B=misch(b,b*.9,ww)}
       /* Leichter Schnee im Winter: in Flecken, am Rand gestreut */
-      if(ww>.05){const v=vn(ux*.07,uy*.07)*.88+n*.12;if(v<.42*ww){const s=SCHNEE[n<.2?1:n>.97?2:0];R=s[0];G=s[1];B=s[2]}}
+      if(decke){const v=vn(ux*.07,uy*.07)*.88+n*.12;if(v<decke){const s=SCHNEE[n<.2?1:n>.97?2:0];R=s[0];G=s[1];B=s[2]}}
       d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);
     }
   });
@@ -75,14 +77,14 @@ function laub(r,g,b,gw,ux,uy,n,jz,anteil){
 
 /* Laub der Dinge und des Waldes. schneeOben: Schnee auf den oberen Kanten (Dächer, Kronen). anteil: wie stark der Herbst färbt. */
 export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1}={}){
-  const {fruehling:wf,sommer:ws,herbst:wh,winter:ww}=jz;
+  const {fruehling:wf,winter:ww}=jz,sn=jz.schnee??ww;
   return bearbeite(quelle,(d,W,H)=>{
     const deckt=i=>d[i*4+3]>200;
     /* Erst die oberen Kanten merken, bevor sich Farben ändern */
     const oben=new Uint8Array(W*H);
-    if(schneeOben&&ww>.05)for(let y=2;y<H-2;y++)for(let x=0;x<W;x++){const i=y*W+x;
+    if(schneeOben&&sn>.01)for(let y=2;y<H-2;y++)for(let x=0;x<W;x++){const i=y*W+x;
       /* Pixel über mir ist der Umriss, darüber ist nichts: ich liege direkt unter der oberen Kante */
-      if(deckt(i)&&deckt(i-W)&&!d[(i-2*W)*4+3]&&hash((ox+x)>>1,(oy+y)>>1,43)<ww*.45){oben[i]=1;if(deckt(i+W))oben[i+W]=1}}
+      if(deckt(i)&&deckt(i-W)&&!d[(i-2*W)*4+3]&&hash((ox+x)>>1,(oy+y)>>1,43)<.1+.6*sn){oben[i]=1;if(deckt(i+W))oben[i+W]=1}}
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<8)continue;
       if(oben[y*W+x]){const s=SCHNEE[hash(x,y,44)<.3?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b);if(!gw)continue;

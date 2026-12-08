@@ -81,6 +81,15 @@ pruefe(a.schatten.dx<0&&b.schatten.dx>0&&a.info.licht.schatten!==b.info.licht.sc
 const ue=await s.evaluate(async()=>{const {jahreszeit}=await import('./src/canvas/tageszeit.js');return jahreszeit(new Date(2026,5,1,0,0))});
 pruefe(Math.abs(ue.fruehling-.5)<.1&&Math.abs(ue.sommer-.5)<.1,`Übergang am 1. Juni: Frühling ${ue.fruehling.toFixed(2)}, Sommer ${ue.sommer.toFixed(2)}`);
 
+/* Schnee wächst über den Winter: Anfang Dezember wenig, Ende Januar viel, Mitte März nichts mehr (jeweils mittags) */
+const weiss=f=>Math.min(...f);
+const schnee=[];
+for(const iso of ['2026-12-03T12:30:00+01:00','2026-12-28T12:30:00+01:00','2027-01-28T12:30:00+01:00','2027-03-15T12:30:00+01:00']){
+  const e=await stelle(iso);schnee.push(weiss(e.farbe));
+  if(bilder)await s.screenshot({path:`${bilder}/schnee-${iso.slice(0,10)}.png`});
+}
+pruefe(schnee[0]<schnee[1]-4&&schnee[1]<schnee[2]-4&&schnee[3]<schnee[1],`Schnee wächst (hellster Anteil ${schnee.map(x=>x.toFixed(0)).join(', ')})`);
+
 /* Werkstatt-Knöpfe */
 await s.click('#ort .zeitfach summary');
 await s.click('#ort [data-jahreszeit="10-15"]');

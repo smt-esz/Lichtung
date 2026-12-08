@@ -35,7 +35,17 @@ export function jahreszeit(datum){
   const tag=Math.floor(datum.getFullYear()*400+d),stunde=datum.getHours()+datum.getMinutes()/60;
   const schneetag=hash(tag,datum.getFullYear(),77)<.45?1:0;
   const schneefall=w.winter*schneetag*glatt(.15,.55,.5+.5*Math.sin(stunde*.7+tag));
-  return {...w,laub,schnee:w.winter,schneefall,gluehwuermchen:w.sommer};
+  return {...w,laub,schnee:schneemenge(d,s),schneefall,gluehwuermchen:w.sommer};
+}
+
+/* Schneemenge 0 bis 1: wächst langsam über den Winter. Erste Flecken Ende November, am meisten von Ende Januar
+   bis Mitte Februar, bis Anfang März getaut. d: Tag im Jahr, s: 1 im Schaltjahr. */
+export function schneemenge(d,s=0){
+  const t=d>=300?d-(334+s):d+31;         // Tage seit dem 1. Dezember (Ende November negativ)
+  if(t<-6)return 0;
+  if(t<56)return ((t+6)/62)**1.3;        // 25. November bis 26. Januar: wächst Woche für Woche
+  if(t<76)return 1;                      // bis Mitte Februar: am meisten
+  return 1-glatt(76,98,t);               // taut bis Anfang März
 }
 
 /* Stützstellen nach Sonnenhöhe (Grad). Vormittag und Abend haben eigene Farben. */
