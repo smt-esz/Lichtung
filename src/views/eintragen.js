@@ -1,13 +1,12 @@
 /* Ansicht 2: Eintragen.
    Datum (vorgewählt ist der logische Tag mit Tagesgrenze 4 Uhr), Stimmung als Mondphasen, Aktivitäten,
    Nicht vergessen, Gedanke. Jede Änderung wird sofort gespeichert, einen Speichern-Knopf gibt es nicht.
-   "Fertig" ist nur der Weg zurück zur Landschaft, mit einem kleinen Lichtzeichen.
+   "Fertig" ist nur der Weg zurück zur Landschaft, mit einem lila Schleier, der auf der Karte ausklingt.
    Kein Zähler, keine Serie, kein "noch nicht eingetragen". */
 import {datumText} from '../ui/datum.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
-import {berechneWelt} from '../growth/welt.js';
 
 const MONDE=[
   {name:'schwer',f:0},{name:'zäh',f:.25},{name:'still',f:.5},{name:'leicht',f:.75},{name:'hell',f:1}
@@ -100,13 +99,6 @@ export function erstelleEintragen(){
   }
 
   /* ---------- Anzeige ---------- */
-  function satz(){
-    if(!eintrag||!eintrag.erledigt.length){zeichen.textContent='';return}
-    if(tag===heute()){
-      const w=berechneWelt(stand,tag);
-      zeichen.textContent=w.inArbeit.length?'Heute wird gebaut. Morgen siehst du, was entstanden ist.':'';
-    }else zeichen.textContent='Das ist eingebaut. Die Lichtung wächst mit.';
-  }
   function aktivitaetenListe(){
     for(const blk of el.querySelectorAll('[data-bereich]')){
       const box=blk.querySelector('.chips');box.replaceChildren();
@@ -133,7 +125,6 @@ export function erstelleEintragen(){
     monde.querySelectorAll('.mondknopf').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stimmung===eintrag.stimmung)));
     aktivitaetenListe();
     if(document.activeElement!==feld)feld.value=eintrag.gedanke;
-    satz();
   }
   function waehleTag(neu){
     gedankeSichern();
@@ -160,7 +151,6 @@ export function erstelleEintragen(){
       eintrag.erledigt=an?eintrag.erledigt.filter(x=>x!==id):[...eintrag.erledigt,id];
       sichere();
       t.setAttribute('aria-pressed',String(!an));
-      satz();
       if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
       return;
     }
@@ -183,11 +173,19 @@ export function erstelleEintragen(){
       f.style.animationDelay=`${Math.round(Math.random()*500)}ms`;
       lauf.append(f);
     }
-    (el.parentElement||el).append(lauf);
+    const rahmen=el.parentElement||el;
+    rahmen.append(lauf);
+    const ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let weg=false;
-    const los=()=>{if(weg)return;weg=true;lauf.remove();tag=null;location.hash='#ort'};
-    lauf.addEventListener('click',los);
-    setTimeout(los,matchMedia('(prefers-reduced-motion: reduce)').matches?250:1100);
+    /* Der Schleier bleibt stehen, wenn die Karte erscheint, und löst sich erst dort auf. */
+    const los=()=>{
+      if(weg)return;weg=true;tag=null;location.hash='#ort';
+      if(ruhig){lauf.remove();return}
+      lauf.classList.add('geht');
+      lauf.addEventListener('animationend',e=>{if(e.target===lauf)lauf.remove()});
+      setTimeout(()=>lauf.remove(),2600);
+    };
+    setTimeout(los,ruhig?250:1300);
   }
 
   async function lade(){
@@ -203,7 +201,7 @@ export function erstelleEintragen(){
 
   return {
     el,
-    zeigen(){document.querySelector('.lichtschleier')?.remove();if(!stand)q('h2').textContent=datumText();lade()},
+    zeigen(){if(!stand)q('h2').textContent=datumText();lade()},
     verbergen(){gedankeSichern();verborgenSeit=Date.now()},
     /* nur für Tests */
     _tag:()=>tag

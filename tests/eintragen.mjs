@@ -50,10 +50,10 @@ await seite.click('.chip[data-id=gitarre]');
 await seite.click('.chip[data-id=lesen]');
 await seite.click('.chip[data-id=lesen]');   // wieder ab
 await seite.click('.chip[data-id=fruehstueck-vorbereiten]');
-pruefe(/Heute wird gebaut/.test(await seite.textContent('.zeichen')),'Ruhiger Satz erscheint: '+await seite.textContent('.zeichen'));
+pruefe((await seite.textContent('.zeichen')).trim()===''&&!/Heute wird gebaut/.test(await seite.textContent('#eintragen')),'Kein fester Satz mehr');
 {
-  const z=await seite.locator('.zeichen').boundingBox(), f=await seite.locator('[data-fertig]').boundingBox(), t=await seite.locator('.tabs').boundingBox();
-  pruefe(z.y+z.height<=f.y+1&&f.y+f.height<=t.y+1&&z.y>0,`Satz sichtbar über dem Knopf, Knopf über den Tabs (Satz bis ${Math.round(z.y+z.height)}, Knopf ${Math.round(f.y)} bis ${Math.round(f.y+f.height)}, Tabs ab ${Math.round(t.y)})`);
+  const f=await seite.locator('[data-fertig]').boundingBox(), t=await seite.locator('.tabs').boundingBox();
+  pruefe(f.y>0&&f.y+f.height<=t.y+1,`Fertig sitzt über den Tabs (Knopf ${Math.round(f.y)} bis ${Math.round(f.y+f.height)}, Tabs ab ${Math.round(t.y)})`);
 }
 await seite.fill('#eintragen textarea','Der Himmel war klar.');
 await seite.clock.runFor(1200);     // Pause nach dem Tippen, dann wird gespeichert
@@ -103,11 +103,13 @@ pruefe(await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','N
 await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-eintragen.png'});
 await seite.click('[data-fertig]');
 pruefe(await seite.isVisible('.lichtschleier')&&!/Angekommen/.test(await seite.textContent('#views')),'Lichtschleier erscheint, ohne Text');
-await seite.waitForTimeout(700);
-await seite.screenshot({path:(process.env.BILD||'/tmp/lichtung-eintragen.png').replace('.png','-fertig.png')});
-await seite.clock.runFor(2000);
+await seite.clock.runFor(1400);
 await seite.waitForFunction(()=>location.hash==='#ort');
-pruefe(await seite.isVisible('#ort canvas'),'Danach ist die Landschaft zu sehen');
+pruefe(await seite.isVisible('#ort canvas')&&await seite.isVisible('.lichtschleier.geht'),'Auf der Karte ist der Schleier noch da und löst sich dort auf');
+await seite.screenshot({path:(process.env.BILD||'/tmp/lichtung-eintragen.png').replace('.png','-karte.png')});
+await seite.clock.runFor(3000);
+pruefe(await seite.locator('.lichtschleier').count()===0,'Danach ist der Schleier weg');
+pruefe(/8\. Dezember/.test(await seite.textContent('#ort .txt')),'Auch die Karte zeigt um 0:30 noch den Vortag: '+await seite.textContent('#ort .txt'));
 await seite.click('.tabs a[data-view=eintragen]');
 await seite.waitForSelector('#eintragen .chip');
 pruefe(await seite.textContent('.tagname')==='Heute','Beim nächsten Öffnen wieder heute');

@@ -1,4 +1,4 @@
-import {datumText} from '../ui/datum.js';
+import {logischesDatumText} from '../ui/datum.js';
 import {createScene} from '../canvas/skizze.js';
 import {tageszeitJetzt} from '../canvas/tageszeit.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
@@ -13,7 +13,7 @@ export function erstelleOrt(){
   const szene=createScene(el.querySelector('canvas'));
   function aktualisieren(){
     const t=tageszeitJetzt();
-    el.querySelector('.txt').textContent=datumText();
+    el.querySelector('.txt').textContent=logischesDatumText();
     el.querySelector('.slot').replaceChildren(himmelsZeichen(t));
     szene.setTod(t);
   }
