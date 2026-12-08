@@ -5,7 +5,7 @@ import {bitteUmDauerhaft} from './data/speicher.js';
 import {passeSpaeter} from './ui/passeein.js';
 import {pruefeErststart} from './views/onboarding.js';
 
-/* Home-Bildschirm-App: Merker am <html>, damit das CSS die volle Höhe setzen kann (siehe styles/app.css, Nachtrag 10d) */
+/* Home-Bildschirm-App: Merker am <html> (Klasse eigenstaendig), falls das CSS dort etwas anders machen muss (Nachtrag 10d) */
 if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('eigenstaendig');
 
 const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};

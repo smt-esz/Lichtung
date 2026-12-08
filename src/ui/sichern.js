@@ -13,7 +13,6 @@ import {waehleSymbol} from './symbolwahl.js';
 import {erstelleZielfeld} from './zielfeld.js';
 import {oeffneOnboarding} from '../views/onboarding.js';
 import {waehleStart} from '../growth/weltkarte.js';
-import {zeigeMessung} from './messung.js';
 
 const TAG=86400000;
 const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
@@ -43,8 +42,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     <p class="meldung" aria-live="polite"></p>
     ${sicher?`<div class="version"><p class="hinweis" data-version aria-live="polite"></p>
       <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>
-    <div class="knoepfe neubeginn"><button type="button" class="leise" data-tun="neubeginn">Welt neu beginnen</button></div>
-    <p class="messzeile" aria-label="Messwerte des Bildschirms"></p>`:''}
+    <div class="knoepfe neubeginn"><button type="button" class="leise" data-tun="neubeginn">Welt neu beginnen</button></div>`:''}
     ${sicher&&werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
@@ -58,7 +56,6 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
   const melde=(t,fehler=false)=>{const m=$('.meldung');m.textContent=t;m.classList.toggle('fehler',fehler)};
 
   async function auffrischen(){
-    messNeu?.();
     const [stand,meta,art]=await Promise.all([ladeStand(),ladeMeta(),speicherArt()]);
     const z=meta.zuletztExportiert;
     const neu=Object.values(stand.eintraege).filter(e=>!z||e.geaendert>z).length;
@@ -189,7 +186,6 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     try{await aktionen[tun]()}catch(f){melde(f?.message||'Das hat nicht geklappt.',true)}
     finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen();beiAenderung?.()}
   });
-  const messNeu=sicher?zeigeMessung($('.messzeile')):null;
   if(sicher)zeigeVersion().then(v=>{if(v)$('[data-version]').textContent=`Version ${v}`}).catch(()=>{});
   return {el,auffrischen};
 }

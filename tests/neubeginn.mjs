@@ -1,4 +1,4 @@
-/* Browser-Test (Nachtrag 10d): "Welt neu beginnen" im Fach Sichern und die Messzeile.
+/* Browser-Test (Nachtrag 10d): "Welt neu beginnen" im Fach Sichern.
    Einträge und Ziele bleiben, die Welt bekommt Regel 3 mit neuem Start, der Wald lichtet sich einmal. */
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -34,11 +34,8 @@ pruefe(vorher.w.regelVersion===2&&!vorher.w.start,'Vorher: Regel 2 ohne eigenen 
 
 await seite.goto(basis+'?werkstatt#rueckblick');
 await seite.click('#rueckblick .fach-sichern summary');
-await seite.waitForSelector('.sichern .messzeile:not(:empty)');
-const mess=await seite.textContent('.sichern .messzeile');
-pruefe(/Bildschirm \d+ x \d+/.test(mess)&&/App 0 bis \d+/.test(mess)&&/Rand oben \d+, unten \d+/.test(mess)&&/svh \d+/.test(mess),'Messzeile zeigt Zahlen:\n'+mess);
-pruefe(!/[!–—]/.test(mess),'Messzeile ohne Ausrufezeichen und Gedankenstrich');
-
+await seite.waitForSelector('[data-tun=neubeginn]');
+pruefe(await seite.locator('.sichern .messzeile').count()===0,'Die Messzeile ist wieder entfernt');
 await seite.click('[data-tun=neubeginn]');
 await seite.waitForSelector('.fach-sichern .frage:not([hidden])');
 pruefe(/Einträge und Ziele bleiben/.test(await seite.textContent('.fach-sichern .frage p')),'Rückfrage nennt, dass Einträge und Ziele bleiben');
