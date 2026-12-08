@@ -2,9 +2,10 @@
    Läuft nur, wenn sich die Jahreszeit merklich ändert (einmal am Tag oder beim Umstellen in der Werkstatt),
    nicht in jedem Bild. Nur Grün wird verändert (Wiese, Laub), Wasser, Holz, Dächer und Wege bleiben, wie sie sind.
 
-   Boden: Frühling frisch mit ein paar Blüten, Sommer satt, Herbst ocker, Winter blass mit leichtem Schnee.
-   Dinge (Pflanzen, Bäume, Büsche an Bauwerken): Herbst in Flecken rot, orange und gelb, Winter heller und dünner,
-   dazu Schnee oben auf Dächern und Kronen. Frühling mit Blüten. */
+   Alles folgt den langsamen Kurven aus naturVon() und schneemenge() in tageszeit.js, nicht den vier Jahreszeiten:
+   Wiese treibt im Frühling aus und blüht, wird im Spätsommer trockener, im Herbst ocker und ruht im Winter.
+   Laub (Pflanzen, Bäume, Büsche, Waldrand): färbt sich ab September Fleck für Fleck rot, orange und gelb,
+   wird ab Ende Oktober nach und nach kahl und treibt im Frühling wieder aus. Schnee wächst über den Winter. */
 import {hash,vn} from './rauschen.js';
 
 const klemme=v=>v<0?0:v>255?255:v;
@@ -14,7 +15,7 @@ const gruen=(r,g,b)=>{const x=(g-Math.max(r,b)-4)/28;return x<0?0:x>1?1:x};
 /* Ackerfarben (Feld, Stoppeln): gelblich und nicht grün */
 const acker=(r,g,b)=>r>140&&g>110&&b<100&&r>=g&&r-b>70;
 
-export const jahreszeitSchluessel=jz=>jz?['winter','fruehling','sommer','herbst'].map(k=>Math.round(jz[k]*10)).join('')+(jz.schnee>.005?'s'+Math.round(jz.schnee*20):''):'';
+export const jahreszeitSchluessel=jz=>jz?['winter','fruehling','sommer','herbst'].map(k=>Math.round(jz[k]*10)).join('')+'|'+Object.values(jz.natur).map(v=>Math.round(v*20)).join('.')+'|'+Math.round(jz.schnee*20):'';
 
 const HERBST=[[178,70,42],[212,122,46],[214,176,64]];
 const SCHNEE=[[232,238,242],[218,227,234],[246,249,251]];
@@ -29,9 +30,13 @@ function bearbeite(quelle,f){
 /* Farbe so mischen, dass die Helligkeit der Vorlage ungefähr bleibt (Schattierung der Pixel bleibt sichtbar) */
 function gleicheHelligkeit(z,L,k=1.1){const lz=lum(z[0],z[1],z[2])||1,s=L/lz*k;return [z[0]*s,z[1]*s,z[2]*s]}
 
+/* Jeder Pixel wechselt zu seiner eigenen Zeit: bei Fortschritt p beginnt er, wenn p seinen Zufallswert z erreicht.
+   So färbt sich nicht alles gleichmäßig, sondern Fleck für Fleck. */
+const stufe=(p,z)=>{const t=(p-z*.7)/.3;return t<=0?0:t>=1?1:t*t*(3-2*t)};
+
 /* ox, oy: Lage des Bilds in der Welt (Pixel), damit Flecken über Gebietsgrenzen weiterlaufen */
 export function faerbeBoden(quelle,jz,ox=0,oy=0){
-  const {fruehling:wf,sommer:ws,herbst:wh,winter:ww}=jz,sn=jz.schnee??ww;
+  const N=jz.natur,sn=jz.schnee??0;
   /* Schneedecke: wächst mit der Schneemenge, erst einzelne Flecken, auf dem Höhepunkt fast alles weiß */
   const decke=sn>.01?.14+.72*sn:0;
   return bearbeite(quelle,(d,W,H)=>{
@@ -40,20 +45,20 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
       const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,41),L=lum(r,g,b);
       let R=r,G=g,B=b;
       /* Dunkles Grün im Boden sind Baumkronen am Waldrand: wie Laub färben, ohne Schnee in Flecken */
-      if(gw&&L<78){[R,G,B]=laub(r,g,b,gw,ux,uy,n,jz,.8);
+      if(gw&&L<78){[R,G,B]=laub(r,g,b,gw,ux,uy,n,N,.8);
         if(sn>.01&&hash(ux,uy,45)<.25*sn){const s=SCHNEE[0];R=s[0];G=s[1];B=s[2]}
         d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);continue}
       if(gw){
-        let tr=0,tg=0,tb=0;
-        /* Frühling */ tr+=wf*(r+8);tg+=wf*(g+14);tb+=wf*(b-2);
-        /* Sommer */ tr+=ws*(r-4);tg+=ws*(g+4);tb+=ws*(b-6);
-        /* Herbst: ocker, olivgrün */ {const z=gleicheHelligkeit([150,138,72],L,1.02);tr+=wh*misch(r,z[0],.55);tg+=wh*misch(g,z[1],.55);tb+=wh*misch(b,z[2],.55)}
-        /* Winter: blass, graugrün */ {tr+=ww*misch(r,L*.9,.55);tg+=ww*misch(g,L*.98,.55);tb+=ww*misch(b,L*1.02,.55)}
-        R=misch(r,tr,gw);G=misch(g,tg,gw);B=misch(b,tb,gw);
-        /* Blüten im Frühling */
-        if(wf>.3&&n<.006*wf){const p=n<.003*wf?[250,246,232]:[244,214,90];R=p[0];G=p[1];B=p[2]}
-      }else if(ww>.05){/* Acker im Winter: dunkler, bräunlich */R=misch(r,r*.9,ww);G=misch(g,g*.86,ww);B=misch(b,b*.9,ww)}
-      /* Leichter Schnee im Winter: in Flecken, am Rand gestreut */
+        const z=vn(ux*.05+11,uy*.05)*.7+n*.3;
+        /* Frühling: junges Gras */ R+=8*N.frisch;G+=14*N.frisch;B-=2*N.frisch;
+        /* Spätsommer: trockener */ {const t=.4*N.trocken*stufe(N.trocken,z),c=gleicheHelligkeit([168,152,80],L,1.04);R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}
+        /* Herbst: ocker, olivgrün */ {const t=.55*stufe(N.herbst,z),c=gleicheHelligkeit([150,138,72],L,1.02);R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}
+        /* Winterruhe: blass, graugrün */ {const t=.55*N.matt;R=misch(R,L*.9,t);G=misch(G,L*.98,t);B=misch(B,L*1.02,t)}
+        R=misch(r,R,gw);G=misch(g,G,gw);B=misch(b,B,gw);
+        /* Blüten in der Wiese */
+        if(n<.006*N.bluete){const p=n<.003*N.bluete?[250,246,232]:[244,214,90];R=p[0];G=p[1];B=p[2]}
+      }else if(N.matt>.05){/* Acker in der Winterruhe: etwas dunkler */R=misch(r,r*.9,N.matt);G=misch(g,g*.86,N.matt);B=misch(b,b*.9,N.matt)}
+      /* Schnee: in Flecken, am Rand gestreut */
       if(decke){const v=vn(ux*.07,uy*.07)*.88+n*.12;if(v<decke){const s=SCHNEE[n<.2?1:n>.97?2:0];R=s[0];G=s[1];B=s[2]}}
       d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);
     }
@@ -61,23 +66,24 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
 }
 const misch=(a,b,t)=>a+(b-a)*t;
 
-/* Farbe eines Laub-Pixels (Kronen, Büsche, Pflanzen) zur Jahreszeit. gw: wie grün, n: fester Zufall, anteil: Stärke des Herbsts */
-function laub(r,g,b,gw,ux,uy,n,jz,anteil){
-  const {fruehling:wf,sommer:ws,herbst:wh,winter:ww}=jz,L=lum(r,g,b);
-  let tr=0,tg=0,tb=0;
-  tr+=wf*(r+8);tg+=wf*(g+16);tb+=wf*(b-2);
-  tr+=ws*(r-4);tg+=ws*(g+4);tb+=ws*(b-6);
-  /* Herbst: Flecken je nach Lage, ein Teil bleibt grün */
-  {const q=vn(ux*.09,uy*.09)*.8+n*.2,k=q<.3?0:q<.52?1:q<.74?2:-1,z=k<0?[r,g,b]:gleicheHelligkeit(HERBST[k],L,L<80?1.5:1.18),t=.85*anteil;
-    tr+=wh*misch(r,z[0],t);tg+=wh*misch(g,z[1],t);tb+=wh*misch(b,z[2],t)}
-  /* Winter: heller und dünner, ein Teil des Laubs wird zu Zweigen */
-  {const zw=n<.22?[96,76,60]:[L*.95+14,L*1.02+14,L*1.06+16];tr+=ww*misch(r,zw[0],.7);tg+=ww*misch(g,zw[1],.7);tb+=ww*misch(b,zw[2],.7)}
-  return [misch(r,tr,gw),misch(g,tg,gw),misch(b,tb,gw)];
+/* Farbe eines Laub-Pixels (Kronen, Büsche, Pflanzen) nach dem Stand der Natur. gw: wie grün, n: fester Zufall,
+   anteil: wie stark der Herbst färbt (Wald etwas weniger, dort stehen auch Nadelbäume). */
+function laub(r,g,b,gw,ux,uy,n,N,anteil){
+  const L=lum(r,g,b),z=vn(ux*.06+5,uy*.06)*.6+hash(ux,uy,46)*.4;
+  let R=r+8*N.frisch,G=g+16*N.frisch,B=b-2*N.frisch;
+  R=misch(R,r*.96+6,N.trocken*.3);
+  /* Herbst: Flecken je nach Lage, ein Teil bleibt grün. Jeder Fleck färbt sich zu seiner Zeit. */
+  {const q=vn(ux*.09,uy*.09)*.8+n*.2,k=q<.3?0:q<.52?1:q<.74?2:-1;
+    if(k>=0){const c=gleicheHelligkeit(HERBST[k],L,L<80?1.5:1.18),t=.85*anteil*stufe(N.herbst,z);R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}}
+  /* Kahl: nach und nach werden Blätter zu Zweigen, der Rest wird heller und dünner */
+  if(N.kahl>.01){const zweig=n<.3*stufe(N.kahl,z),c=zweig?[96,76,60]:[L*.95+14,L*1.02+14,L*1.06+16],t=zweig?.85:.7*N.kahl;
+    R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}
+  return [misch(r,R,gw),misch(g,G,gw),misch(b,B,gw)];
 }
 
 /* Laub der Dinge und des Waldes. schneeOben: Schnee auf den oberen Kanten (Dächer, Kronen). anteil: wie stark der Herbst färbt. */
 export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1}={}){
-  const {fruehling:wf,winter:ww}=jz,sn=jz.schnee??ww;
+  const N=jz.natur,sn=jz.schnee??0;
   return bearbeite(quelle,(d,W,H)=>{
     const deckt=i=>d[i*4+3]>200;
     /* Erst die oberen Kanten merken, bevor sich Farben ändern */
@@ -89,8 +95,9 @@ export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1}={}){
       if(oben[y*W+x]){const s=SCHNEE[hash(x,y,44)<.3?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b);if(!gw)continue;
       const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,42);
-      let [R,G,B]=laub(r,g,b,gw,ux,uy,n,jz,anteil);
-      if(wf>.3&&gw>.5&&n<.03*wf){const p=n<.015*wf?[248,214,230]:[252,248,240];R=p[0];G=p[1];B=p[2]}
+      let [R,G,B]=laub(r,g,b,gw,ux,uy,n,N,anteil);
+      /* Blüten an Büschen und Bäumen */
+      if(gw>.5&&n<.03*N.bluete){const p=n<.015*N.bluete?[248,214,230]:[252,248,240];R=p[0];G=p[1];B=p[2]}
       d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);
     }
   });

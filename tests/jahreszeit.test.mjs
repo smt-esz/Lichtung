@@ -27,8 +27,26 @@ test('Schnee wächst langsam über den Winter und taut bis Anfang März',()=>{
   assert.equal(s(2027,6,1),0,'Sommer kein Schnee');
 });
 test('Fallende Blätter nur im Herbst, Glühwürmchen nur im Sommer bei Dunkelheit',()=>{
-  assert.equal(jahreszeit(new Date(2026,6,15)).laub,0);assert.ok(jahreszeit(new Date(2026,9,15)).laub>.9);
+  assert.equal(jahreszeit(new Date(2026,6,15)).laub,0);assert.ok(jahreszeit(new Date(2026,10,5)).laub>.9,'Anfang November fallen die meisten');assert.equal(jahreszeit(new Date(2026,11,20)).laub,0);
   assert.ok(lichtZustand(new Date(2026,6,15,23,30),51).fly>.9,'Sommernacht');
   assert.equal(lichtZustand(new Date(2026,6,15,13,0),51).fly,0,'Sommertag');
   assert.equal(lichtZustand(new Date(2026,0,15,23,0),51).fly,0,'Winternacht');
+});
+
+test('Herbst: Laub verfärbt sich nach und nach, danach wird es kahl',()=>{
+  const N=(m,t)=>jahreszeit(new Date(2026,m,t,12)).natur;
+  const farbe=[N(7,20).herbst,N(8,15).herbst,N(9,1).herbst,N(9,20).herbst];
+  for(let i=1;i<farbe.length;i++)assert.ok(farbe[i]>farbe[i-1]+.1,`Verfärbung wächst: ${farbe.map(x=>x.toFixed(2))}`);
+  assert.equal(farbe[0],0,'Ende August noch grün');
+  const kahl=[N(9,10).kahl,N(10,1).kahl,N(10,20).kahl,N(11,10).kahl];
+  for(let i=1;i<kahl.length;i++)assert.ok(kahl[i]>kahl[i-1]+.1,`Kahl wächst: ${kahl.map(x=>x.toFixed(2))}`);
+  assert.ok(kahl[0]<.05&&kahl[3]>.95);
+});
+test('Frühling: es treibt aus und blüht nach und nach, im Juni ist die Blüte vorbei',()=>{
+  const N=(m,t)=>jahreszeit(new Date(2026,m,t,12)).natur;
+  const bl=[N(2,10).bluete,N(2,25).bluete,N(3,10).bluete,N(3,25).bluete];
+  for(let i=1;i<bl.length;i++)assert.ok(bl[i]>bl[i-1]+.1,`Blüte wächst: ${bl.map(x=>x.toFixed(2))}`);
+  assert.ok(N(5,10).bluete<.05,'Mitte Juni keine Blüte mehr');
+  assert.ok(N(1,15).kahl>.99&&N(3,15).kahl<N(2,15).kahl&&N(5,1).kahl<.01,'Austrieb von März bis Mai');
+  assert.ok(N(7,20).trocken>.8&&N(5,15).trocken===0,'Spätsommer trockener');
 });

@@ -29,17 +29,35 @@ export function jahreszeit(datum){
   let p=0;for(const g of grenzen)p+=glatt(g-UEBERGANG/2,g+UEBERGANG/2,d);
   const i=Math.floor(p),f=p-i,w={winter:0,fruehling:0,sommer:0,herbst:0};
   w[JAHRESZEITEN[i%4]]+=1-f;if(f>0)w[JAHRESZEITEN[(i+1)%4]]+=f;
-  /* Blätter fallen von Mitte September bis Ende November, am meisten um Mitte Oktober */
-  const laub=d<258+s||d>335+s?0:d<290+s?glatt(258+s,290+s,d):1-glatt(310+s,335+s,d);
+  const natur=naturVon(d-s*(d>=59?1:0));
+  /* Blätter fallen, während die Bäume kahl werden: Mitte Oktober bis Ende November */
+  const laub=natur.fallend;
   /* Schnee liegt im Winter. Es schneit an manchen Wintertagen, und auch dann nicht durchgehend. */
   const tag=Math.floor(datum.getFullYear()*400+d),stunde=datum.getHours()+datum.getMinutes()/60;
   const schneetag=hash(tag,datum.getFullYear(),77)<.45?1:0;
   const schneefall=w.winter*schneetag*glatt(.15,.55,.5+.5*Math.sin(stunde*.7+tag));
-  return {...w,laub,schnee:schneemenge(d,s),schneefall,gluehwuermchen:w.sommer};
+  return {...w,laub,schnee:schneemenge(d,s),schneefall,gluehwuermchen:w.sommer,natur};
 }
 
 /* Schneemenge 0 bis 1: wächst langsam über den Winter. Erste Flecken Ende November, am meisten von Ende Januar
    bis Mitte Februar, bis Anfang März getaut. d: Tag im Jahr, s: 1 im Schaltjahr. */
+/* Wie weit die Natur ist, jeder Wert 0 bis 1, langsam über Wochen (d: Tag im Jahr ohne Schalttag, 0 am 1. Januar).
+   frisch: junges, helles Grün im Frühling. bluete: Blüten, am meisten Ende April. trocken: Wiese im Spätsommer.
+   herbst: Laub verfärbt sich, am buntesten um den 20. Oktober. kahl: Bäume verlieren das Laub (Ende Oktober bis Anfang
+   Dezember), im Frühling treiben sie wieder aus. matt: Wiese ruht im Winter. fallend: wie viele Blätter gerade fallen. */
+export function naturVon(d){
+  const herbstlich=d>=200;
+  return {
+    frisch:glatt(70,110,d)*(1-glatt(150,185,d)),
+    bluete:glatt(74,115,d)*(1-glatt(130,156,d)),
+    trocken:glatt(200,237,d)*(1-glatt(255,285,d)),
+    herbst:herbstlich?glatt(246,293,d):0,
+    kahl:herbstlich?glatt(292,336,d):1-glatt(70,135,d),
+    matt:herbstlich?glatt(298,342,d):1-glatt(55,105,d),
+    fallend:herbstlich?glatt(283,303,d)*(1-glatt(322,338,d)):0
+  };
+}
+
 export function schneemenge(d,s=0){
   const t=d>=300?d-(334+s):d+31;         // Tage seit dem 1. Dezember (Ende November negativ)
   if(t<-6)return 0;

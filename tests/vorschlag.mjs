@@ -79,6 +79,7 @@ pruefe(await ort.isVisible(),'Nach dem Abwählen ist der Vorschlag wieder da');
 await seite.click('[data-heute-nicht]');
 pruefe(await ort.isHidden(),'"Heute nicht" blendet aus');
 pruefe(await seite.locator('#ort .vorschlag:visible').count()===0,'Es rückt kein zweiter Kandidat nach');
+await seite.waitForTimeout(300);   // Merker wird im Hintergrund gespeichert, nicht vor dem Speichern neu laden
 await neuLaden();
 pruefe(await ort.isHidden(),'Nach Neuladen bleibt er aus');
 /* Heute um 23:59 noch aus, nach 4 Uhr am nächsten Morgen wieder da */

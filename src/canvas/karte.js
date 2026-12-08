@@ -242,7 +242,7 @@ export function erstelleKarte(canvas){
           c.globalAlpha=T.mond.hell*(.8+.2*Math.sin(z*1.1));c.drawImage(m,Math.round(f.x-m.width/2),Math.round(f.y-m.height/2));
           c.fillStyle='#e8ecf8';for(let i=0;i<3;i++){const w=6-i*2+Math.round(Math.sin(z*1.8+i)*1);c.globalAlpha=T.mond.hell*.45/(i+1);c.fillRect(Math.round(f.x-w/2),Math.round(f.y+m.height/2+1+i*2),w,1)}}
         c.globalAlpha=1;
-        const grasFarbe=!J?['#7aa84e','#3b6a2c']:J.herbst>.5?['#b0a050','#6d6a30']:J.fruehling>.5?['#8cc05a','#467a2e']:['#7aa84e','#3b6a2c'];
+        const grasFarbe=!J?['#7aa84e','#3b6a2c']:J.natur.herbst>.5||J.natur.matt>.5?['#b0a050','#6d6a30']:J.natur.frisch>.5?['#8cc05a','#467a2e']:['#7aa84e','#3b6a2c'];
         if(!J||J.schnee<.6)for(const f of x.gras){const l=Math.sin(z*1.4+f.p)>0?2:0;c.fillStyle=grasFarbe[0];c.fillRect(f.x+l,f.y-4,2,2);c.fillStyle=grasFarbe[1];c.fillRect(f.x,f.y-2,2,4)}
         /* Tau am Morgen: kleine helle Funken im Gras */
         if(T.tau>.05){c.fillStyle='#f4fbff';for(const f of x.gras){const a=Math.sin(z*2.3+f.p*3);if(a<.55)continue;c.globalAlpha=T.tau*(a-.55)*2.2;c.fillRect(f.x+3,f.y-3,1,1);c.fillRect(f.x-2,f.y,1,1)}c.globalAlpha=1}

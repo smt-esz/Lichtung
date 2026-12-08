@@ -90,12 +90,20 @@ for(const iso of ['2026-12-03T12:30:00+01:00','2026-12-28T12:30:00+01:00','2027-
 }
 pruefe(schnee[0]<schnee[1]-4&&schnee[1]<schnee[2]-4&&schnee[3]<schnee[1],`Schnee wächst (hellster Anteil ${schnee.map(x=>x.toFixed(0)).join(', ')})`);
 
+/* Herbst nach und nach: Anfang September noch grün, Mitte Oktober am buntesten (mehr Rot gegenüber Grün) */
+const rot=[];
+for(const iso of ['2026-09-05T13:00:00+02:00','2026-09-28T13:00:00+02:00','2026-10-20T13:00:00+02:00']){
+  const e=await stelle(iso);rot.push(e.farbe[0]-e.farbe[1]);
+  if(bilder)await s.screenshot({path:`${bilder}/herbst-${iso.slice(0,10)}.png`});
+}
+pruefe(rot[0]<rot[1]-1&&rot[1]<rot[2]-1,`Herbst färbt nach und nach (Rot minus Grün ${rot.map(x=>x.toFixed(1)).join(', ')})`);
+
 /* Werkstatt-Knöpfe */
 await s.click('#ort .zeitfach summary');
 await s.click('#ort [data-jahreszeit="10-15"]');
 await s.clock.runFor(300);
 i=await s.evaluate(()=>window.lichtungKarte.info());
-pruefe(i.licht.jahreszeit==='00010','Knopf Herbst stellt den 15. Oktober');
+pruefe(i.licht.jahreszeit.startsWith('00010|'),'Knopf Herbst stellt den 15. Oktober');
 await s.click('#ort [data-zeitraffer]');
 const t0=await s.evaluate(async()=>(await import('./src/canvas/uhr.js')).jetzt().getTime());
 await s.clock.runFor(2000);
