@@ -54,7 +54,7 @@ pruefe(await seite.locator('#ort .vorschlag').count()===1,'Genau ein Vorschlag')
 {
   const ja=seite.locator('#ort [data-ja]');
   const jb=await ja.boundingBox();
-  pruefe(['Ja','Jo','Mach ich'].includes((await ja.textContent()).trim())&&jb.height>=44,`"Ja" ist da und mindestens 44 px hoch: "${(await ja.textContent()).trim()}" (${Math.round(jb.height)})`);
+  pruefe(['Ja','Gern','Mach ich'].includes((await ja.textContent()).trim())&&jb.height>=44,`"Ja" ist da und mindestens 44 px hoch: "${(await ja.textContent()).trim()}" (${Math.round(jb.height)})`);
   await ja.click();
   await seite.waitForSelector('#eintragen .chip');
   pruefe(await seite.evaluate(()=>location.hash)==='#eintragen','"Ja" führt nach Eintragen');

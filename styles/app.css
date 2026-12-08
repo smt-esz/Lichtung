@@ -330,8 +330,10 @@ div.zelle{cursor:default}
 /* Tagesvorschlag: "Ja" und die hervorgehobene Aktivität in Eintragen (Paket 10b) */
 .vorschlag .ja{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);color:var(--accInk);background:var(--acc);font:600 15px var(--body);box-shadow:0 0 14px rgba(190,165,240,.35);-webkit-tap-highlight-color:transparent}
 .vorschlag .leise{padding:0 10px;font-size:13px}
-.chip.vor{background:linear-gradient(145deg,rgba(205,187,240,.42),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.85),0 0 20px rgba(190,165,240,.4);animation:vorAtmen 3.2s ease-in-out infinite}
-@keyframes vorAtmen{50%{background:linear-gradient(145deg,rgba(205,187,240,.20),rgba(140,110,215,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px rgba(205,187,240,.5),0 0 8px rgba(190,165,240,.15)}}
+.chip.vor{background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(240,232,255,.3) 50%,rgba(255,255,255,0) 62%) 120% 0/260% 100% no-repeat,linear-gradient(145deg,rgba(205,187,240,.36),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 18px rgba(190,165,240,.36);animation:vorAtmen 3.2s ease-in-out infinite,vorSchimmer 4.8s ease-in-out infinite}
+/* Außen atmet nur der Schein, innen läuft langsam ein Lichtstreif durch. Die Tönung selbst bleibt ruhig (10c). */
+@keyframes vorAtmen{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 8px rgba(190,165,240,.14)}}
+@keyframes vorSchimmer{0%{background-position:120% 0,0 0}60%,100%{background-position:-20% 0,0 0}}
 @media (prefers-reduced-motion:reduce){.chip.vor{animation:none}}
 
 /* Kürzen langer Zielnamen (Paket 10b) */

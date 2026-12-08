@@ -35,7 +35,7 @@ export function tagesvorschlag(stand,tag,meta={}){
 }
 
 /* Beschriftung des Knopfes, der den Vorschlag annimmt: wechselt nach Datum wie die Sätze */
-export const JA_WOERTER=['Ja','Jo','Mach ich'];
+export const JA_WOERTER=['Ja','Gern','Mach ich'];
 export const jaWort=tag=>JA_WOERTER[Math.floor(zahlAus('ja|'+tag)*JA_WOERTER.length)];
 
 /* Wert für die Meta, wenn jemand "Heute nicht" tippt */
