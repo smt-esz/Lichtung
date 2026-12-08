@@ -265,6 +265,8 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 | 8 | fertig (2026-12-08) | Regel als reine Funktion, "Heute nicht" per Merker in der Meta, acht kurze Fragen nach festem Zufall, Glas-Fläche auf der Karte über dem Knopf. 15 neue Logik-Tests (insgesamt 77) und neu `tests/vorschlag.mjs` (19 Prüfungen), alle Browser-Tests grün, `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
 | 9 | fertig (2026-12-08) | Sonnenstand nach NOAA/Meeus für 51 Grad Nord, fließende Tageszeit, wandernde Schatten, Nacht mit Mond und Sternen im Wasser, Jahreszeiten nach Kalender mit Übergängen, Natur und Schnee nach und nach, fallende Blätter, Schneefall, Werkstatt-Fach mit Datum, Uhrzeit und Zeitraffer. 90 Logik-Tests (13 neu) und alle Browser-Tests grün, neu `tests/jahreszeiten.mjs`, `pruefe-cache` ok. Bei 4-fach gedrosselter CPU 26 bis 27 Bilder pro Sekunde. Im Arbeitsstand-Artefakt angesehen und gut befunden, Bildrate auf dem iPhone noch nicht gemessen. Ein Wettlauf in `tests/vorschlag.mjs` (Neuladen vor dem Speichern) behoben. |
 
+| 10 | begonnen (2026-12-08) | `ANLEITUNG.md` geschrieben, Cache-Prüfung (67 Dateien) und alle Tests grün (90 Logik-Tests, 9 Browser-Tests). Update-Weg geprüft im Code: `skipWaiting` und `clients.claim`, neuer Stand beim nächsten Start, Daten liegen in IndexedDB und bleiben. Pages aus der Sitzung nicht erreichbar (Proxy), Prüfung am iPhone steht aus. |
+
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
