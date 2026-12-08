@@ -57,5 +57,13 @@ await seite.click('#rueckblick [data-tun="version"]');
 await seite.waitForFunction(()=>/keine Verbindung/.test(document.querySelector('#rueckblick .fach-sichern .meldung').textContent),null,{timeout:15000});
 pruefe(true,'Offline: '+await seite.locator('#rueckblick .fach-sichern .meldung').textContent());
 
+/* Vorschau-Weg: data-werkstatt am <html> zeigt die Werkstatt, auch ohne Merker */
+const k2=await browser.newContext({viewport:{width:390,height:844}});
+await k2.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');document.documentElement.dataset.werkstatt=''});
+const w=await k2.newPage();
+await w.goto(basis+'#rueckblick');await w.waitForSelector('#rueckblick .raster');
+await w.click('#rueckblick .fach-sichern summary');
+pruefe(await w.locator('#rueckblick [data-tun="beispiel"]').count()===1,'Vorschau mit data-werkstatt: Beispieldaten-Knopf da');
+
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles ok');process.exit(fehler?1:0);
