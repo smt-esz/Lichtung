@@ -234,7 +234,7 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 - Sonnenformel (Paket 9): Zweitmeinung offen. Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026, die im Test stehen? Warum weicht Spencer bis 0,45 Grad ab? Die Frage zum Kopieren steht in der Übergabe von Paket 10.
 - Paket 9 auf dem iPhone: Bildrate mit Schatten, Schnee und Blättern messen (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
 - Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
-- Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
+- Werkstatt-Knöpfe: entschieden in Paket 10, für Benutzer entfernt (kein `?werkstatt`, kein `data-werkstatt` mehr). Übrig ist nur ein Testhaken in `src/data/testhaken.js`: Die Werkstatt erscheint, wenn ein Test den Merker `lichtung-werkstatt` setzt und `?werkstatt` in der Adresse steht. Das Arbeitsstand-Artefakt zeigt sie damit nicht mehr.
 - Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
 - Die Angaben zu Touch und Seitenzoom auf dem iPhone (`touch-action`, `gesturestart`) konnte ich in Paket 4 nicht in der Doku von WebKit nachlesen, die Seite war nicht erreichbar. Auf dem iPhone funktioniert es. Beim nächsten iOS-Update kurz prüfen.
 - Welche weiteren Landschaftsarten (z. B. Vulkan) und wann? Braucht eine neue Regelversion.

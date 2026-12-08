@@ -1,3 +1,4 @@
+import {istWerkstatt} from '../data/testhaken.js';
 import {logischesDatumText} from '../ui/datum.js';
 import {erstelleKarte} from '../canvas/karte.js';
 import {lichtZustand} from '../canvas/tageszeit.js';
@@ -13,7 +14,7 @@ import {symbol} from '../ui/symbole.js';
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
 export function erstelleOrt(){
-  const werkstatt=new URLSearchParams(location.search).has('werkstatt')||'werkstatt' in document.documentElement.dataset;
+  const werkstatt=istWerkstatt();
   const el=document.createElement('section');
   el.id='ort';el.className='view';el.setAttribute('aria-label','Ort');
   el.innerHTML=`

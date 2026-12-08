@@ -20,7 +20,7 @@ const bild=n=>process.env.BILD?{path:`${process.env.BILD}/${n}.png`}:null;
 
 const browser=await chromium.launch();
 const kontext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
-await kontext.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+await kontext.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
 const seite=await kontext.newPage();
 seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
 seite.on('console',m=>{if(m.type()==='error'){console.log('Konsole:',m.text());fehler++}});

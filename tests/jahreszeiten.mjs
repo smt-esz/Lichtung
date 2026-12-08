@@ -20,7 +20,7 @@ let fehler=0;
 const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
 const browser=await chromium.launch();
 const ctx=await browser.newContext({...devices['iPhone 13'],timezoneId:'Europe/Berlin'});
-await ctx.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+await ctx.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
 const s=await ctx.newPage();
 const meldungen=[];
 s.on('pageerror',e=>meldungen.push('Seitenfehler: '+e.message));

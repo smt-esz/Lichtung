@@ -21,7 +21,7 @@ const browser=await chromium.launch();
 
 async function neueSeite(optionen={}){
   const ctx=await browser.newContext({...devices['iPhone 13'],...optionen});
-  await ctx.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await ctx.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
   const s=await ctx.newPage();
   s.meldungen=[];
   s.on('pageerror',e=>s.meldungen.push('Seitenfehler: '+e.message));
