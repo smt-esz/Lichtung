@@ -8,6 +8,10 @@ import {ladeStand,ladeMeta,setzeMeta,speichereWachstum} from '../data/speicher.j
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {logischerTag} from '../growth/tag.js';
+import {waehleStart} from '../growth/weltkarte.js';
+
+/* Echter Zufall für den Startpunkt der eigenen Welt (einmal pro Person, danach gespeichert) */
+const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort} from '../growth/vorschlag.js';
 import {merkeAktivitaet} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
@@ -46,18 +50,32 @@ export function erstelleOrt(){
     passeSpaeter();
   }
   const karte=erstelleKarte(el.querySelector('canvas'));
-  if(werkstatt)verbindeZeitFach(el,()=>aktualisieren());
+  if(werkstatt){verbindeZeitFach(el,()=>aktualisieren());
+    /* Werkstatt, Regel 3: das Lichten nochmal ansehen, oder dieselben Einträge an einem anderen Ort wachsen lassen */
+    el.querySelector('[data-lichten]').addEventListener('click',()=>{karte.ueberblick();karte.lichte(3200)});
+    el.querySelector('[data-neuer-start]').addEventListener('click',async()=>{const stand=await ladeStand();
+      await speichereWachstum({regelVersion:Math.max(3,stand.wachstum.regelVersion),start:waehleStart(zufallDesGeraets)});welt()})}
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null;
   async function welt(){
     try{
       const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);
-      const neu=hebeRegelAn(stand);
-      if(neu){await speichereWachstum(neu);stand.wachstum=neu}
+      const neu=hebeRegelAn(stand,logischerTag(),zufallDesGeraets);
+      if(neu&&await speichereWachstum(neu,stand.wachstum))stand.wachstum=neu;
       el.querySelector('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv);
       zeigeVorschlag(stand,meta);
-      karte.setWelt(berechneWelt(stand));
+      const w=berechneWelt(stand);
+      karte.setWelt(w);
       el.dataset.bereit='1';
+      /* Regel 3: Beim ersten Öffnen nach dem Onboarding wird der Wald über dem ersten Gebiet gelichtet. Nur einmal (Merker in der Meta),
+         nur in einer leeren Welt.
+         Bei reduzierter Bewegung liegt die Wiese einfach da. */
+      if(w.regelVersion>=3&&meta.onboardingFertig&&!meta.waldGelichtet){
+        await setzeMeta({waldGelichtet:true});
+        /* Nur eine Welt, in der noch nichts gewachsen ist, beginnt mit dem Lichten. Wer schon Einträge hat, sieht seine Welt wie gewohnt. */
+        const leer=w.schritteGesamt===0&&!w.inArbeit.length;
+        if(leer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200)}
+      }
     }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
   }
   /* Licht und Jahreszeit aus der Uhr (Gerätezeit, in der Werkstatt einstellbar). Das Datum oben bleibt der logische Tag
@@ -93,6 +111,9 @@ const ZEIT_FACH=`<details class="zeitfach glas"><summary>Zeit und Jahreszeit</su
     <button type="button" class="leise" data-zeitraffer>Zeitraffer</button><button type="button" class="leise" data-geraetezeit>Gerätezeit</button>
   </div>
   <label>Breitengrad <input type="number" min="-66" max="66" step="1" data-breite></label>
+  <div class="zeitknoepfe">
+    <button type="button" class="leise" data-lichten>Wald lichten</button><button type="button" class="leise" data-neuer-start>Anderer Startpunkt</button>
+  </div>
 </details>`;
 const zwei=n=>String(n).padStart(2,'0');
 function verbindeZeitFach(el,neu){

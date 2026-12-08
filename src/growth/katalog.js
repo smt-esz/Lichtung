@@ -5,7 +5,7 @@
    Neue Dinge kommen deshalb in eine neue Regelversion (REGELN[2] = ...), und AKTUELLE_REGEL_VERSION wird erhöht.
    Ein Stand merkt sich in wachstum.regelVersion, nach welcher Regel seine Welt wächst. */
 
-export const AKTUELLE_REGEL_VERSION=2;
+export const AKTUELLE_REGEL_VERSION=3;
 
 const BAU_STUFEN=['Grund','Wände','Dach','fertig'];
 const PFLANZEN_STUFEN=['Keim','jung','blüht'];
@@ -93,7 +93,26 @@ const REGEL_2=Object.freeze({
   }
 });
 
-export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2});
+/* Regel 3 (Paket 10d): Alles wächst aus den Einträgen. Die Welt beginnt an einer eigenen Stelle (wachstum.start),
+   das Gelände hat keine Felder mehr, das erste Gebiet bekommt seine Art aus dem Gelände dort (startFrei).
+   Felder bringen Bauwerke selbst mit (FELD_AN in canvas/plaetze.js: Scheune, Kornspeicher, Bienenhaus).
+   Eine Gebietsart "Feld" entsteht darum nicht mehr: Scheune, Kornspeicher und Bienenhaus stehen auf der Lichtung und
+   an den Hügeln, Kuh, Hühner und Vogelscheuche kommen mit. Was Wasser braucht (Steg, Seerosen, Ente), bleibt am Fluss und am See.
+   Die anderen Gebietsarten wie in Regel 2. */
+const REGEL_3=Object.freeze({
+  ...REGEL_2,
+  startFrei:true,
+  gebiete:REGEL_2.gebiete,
+  themen:{...REGEL_2.themen,
+    lichtung:thema([['Hütte mit Kamin',12],['Scheune',12],['Brunnen',11],['Bienenhaus',10],['Laube',10],['Laternenturm',13],['Gewächshaus',12]],
+      ['Sonnenblumen','Lavendel','Farn','Fingerhut','Holunder','Kornblumen','Kürbisse'],['Reh','Fuchs','Igel','Hase','Eule','Kuh','Hühner'],
+      ['Pilzring','Glühwürmchen','Steinkreis','Laterne am Weg','Vogelhaus','Bienenstock','Vogelscheuche','Heuballen']),
+    huegel:thema([['Windmühle',13],['Schäferhütte',11],['Kornspeicher',11],['Aussichtsturm',12],['Kapelle',12],['Scheune',12]],
+      ['Heidekraut','Mohn','Wacholder','Apfelbaum','Weizen'],['Schafe','Ziege','Dachs','Murmeltier','Kuh'],['Drachen im Wind','Hünengrab','Bank am Hang','Picknickdecke','Vogelscheuche'])
+  }
+});
+
+export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3});
 
 export function regel(version=AKTUELLE_REGEL_VERSION){
   const r=REGELN[version];

@@ -5,7 +5,7 @@ import {fnv1a,zahlAus,mische} from '../src/growth/zufall.js';
 import {logischerTag,tagPlus,naechsterTag} from '../src/growth/tag.js';
 import {stufeAus,regel} from '../src/growth/katalog.js';
 import {berechneWelt,schritteAmTag,weltAlsText,hebeRegelAn} from '../src/growth/welt.js';
-import {lageDerWelt,zellenArt,gelaende,hauptfluss} from '../src/growth/weltkarte.js';
+import {lageDerWelt,zellenArt,gelaende,hauptfluss,setzeKarte} from '../src/growth/weltkarte.js';
 import {leererStand,pruefeStand} from '../src/data/modell.js';
 import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
 
@@ -75,7 +75,7 @@ test('Stufen: erster Schritt zeigt die erste Stufe, der letzte immer "fertig"',(
 });
 
 test('Leerer Stand: fünf Baustellen, nichts fertig, erstes Gebiet',()=>{
-  const w=berechneWelt(leererStand(),'2027-03-01');
+  const w=berechneWelt({...leererStand(),wachstum:{regelVersion:2}},'2027-03-01');
   assert.equal(w.baustellen.length,5);
   assert.deepEqual(w.baustellen.map(b=>b.art),['bauwerk','pflanze','pflanze','tier','ueberraschung']);
   assert.ok(w.baustellen.every(b=>b.schritte===0&&b.stufe===null));
@@ -132,7 +132,9 @@ test('60 Tage: Gebietswechsel nach 3 Bauwerken und einem Pfad, am Morgen danach'
   for(const f of w.fertig.filter(f=>f.art!=='bauwerk'&&f.art!=='pfad')){
     assert.equal(f.gebiet,f.begonnenAm>=w.gebiete[1].geoeffnetAm?(w.gebiete[2]&&f.begonnenAm>=w.gebiete[2].geoeffnetAm?2:1):0,f.name);
   }
-  assert.notEqual(w.gebiete[1].art,'lichtung');
+  /* Regel 1 und 2: das zweite Gebiet ist nie wieder eine Lichtung. In Regel 3 (seit Paket 10d) bestimmt das Gelände am eigenen Start. */
+  if(w.regelVersion<3)assert.notEqual(w.gebiete[1].art,'lichtung');
+  else assert.ok(w.gebiete.every(g=>g.art&&g.art!=='feld'));
 });
 
 test('Ergebnis erst am nächsten Tag: was heute eingetragen wird, zeigt sich als Arbeit',()=>{
@@ -219,7 +221,7 @@ test('Unbekannte Regelversion wird ruhig gemeldet, Textansicht hat keine Lücken
 });
 
 test('Regel 2: im ersten Gebiet genau wie Regel 1, danach Dinge passend zum Gebiet',()=>{
-  const s=leererStand();
+  const s={...leererStand(),wachstum:{regelVersion:2}};
   for(let i=0;i<730;i++){const k=tagPlus('2027-01-01',i);s.eintraege[k]=eintrag(k,3)}
   /* Jeden Tag bis zum Öffnen des zweiten Gebiets: Regel 1 und 2 ergeben dieselbe Welt */
   const offen=berechneWelt(s,'2029-01-01').gebiete[1].geoeffnetAm;
@@ -249,6 +251,7 @@ test('Regel 2: im ersten Gebiet genau wie Regel 1, danach Dinge passend zum Gebi
 });
 
 test('Weltkarte: Fluss läuft über Gebietsgrenzen weiter, erstes Gebiet ist die Lichtung am Fluss',()=>{
+  setzeKarte();   // Karte von Regel 1 und 2
   assert.equal(zellenArt(0,0),'lichtung');
   /* Am Rand zwischen zwei Gebieten ist auf beiden Seiten dasselbe (eine Rechnung für die ganze Welt) */
   for(let y=-60;y<60;y+=3){const x=hauptfluss(y);assert.equal(gelaende(x,y).art,gelaende(x,y).art)}

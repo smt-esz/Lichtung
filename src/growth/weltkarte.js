@@ -7,7 +7,12 @@
    Koordinaten in Kacheln. Ein Gebiet ist 18 x 15 Kacheln groß (wie die Stiltest-Szene), Gebiet (gx, gy) beginnt bei (gx*18, gy*15).
    Das erste Gebiet (0, 0) ist immer die Lichtung am Fluss.
 
-   Achtung: Diese Rechnung ist Teil von Regel 2. Wer sie ändert, ordnet bestehende Welten um. Änderungen nur als neue Regelversion. */
+   Achtung: Diese Rechnung ist Teil von Regel 2. Wer sie ändert, ordnet bestehende Welten um. Änderungen nur als neue Regelversion.
+
+   Regel 3 (Paket 10d): Jede Welt beginnt an einer eigenen Stelle der großen Karte (start, in Kacheln) und das Gelände
+   bringt keine Felder mehr mit (Felder gehören dann zu Bauwerken, siehe canvas/plaetze.js). Gebiet (0, 0) liegt dann
+   an der Startstelle, seine Art kommt aus dem Gelände dort (auch Schneeberge sind möglich).
+   Welche Karte gilt, stellt setzeKarte ein (berechneWelt in welt.js ruft es auf). Regel 1 und 2: Start (0, 0), mit Feldern. */
 import {hash,vn} from '../canvas/rauschen.js';
 import {zahlAus} from './zufall.js';
 
@@ -19,7 +24,21 @@ const flussBreite=y=>.95+.15*Math.sin(y*.9+1);
 
 /* Was an einem Punkt liegt. Ergebnis: {art, tiefe?} mit art aus
    meer, strand, wasser (Fluss/See), ufer, schnee, fels, huegel, feld, wald, wiese. Dazu hoehe (0..1). */
-export function gelaende(x,y){
+let K={ox:0,oy:0,felder:true,frei:false},kennung=0;
+/* Welche Karte gerade gilt. start: {x, y} in Kacheln oder null, felder: ob das Gelände Felder hat (nur Regel 1 und 2). */
+export function setzeKarte({start=null,felder=true}={}){
+  const ox=start?.x??0,oy=start?.y??0,frei=!felder;
+  if(K.ox===ox&&K.oy===oy&&K.felder===felder)return;
+  K={ox,oy,felder,frei};kennung++;artMerk.clear();lageMerk.length=0;
+}
+/* Ändert sich mit jeder neuen Karte. Wer sich etwas zur Karte merkt (Plätze, Wege, Bilder), vergleicht damit. */
+export const kartenKennung=()=>kennung;
+export const aktuelleKarte=()=>({...K});
+
+export function gelaende(x,y){return roh(x+K.ox,y+K.oy,K.felder)}
+
+/* Das Gelände der ganzen großen Karte, ohne Verschub */
+function roh(x,y,felder=true){
   const nahStart=Math.max(0,1-Math.hypot(x-9,y-7.5)/45);
   const hoehe=Math.min(1,vn(x/40+100,y/40+100)*.72+vn(x/13+20,y/13)*.28-nahStart*.25);
   const meer=vn(x/60+300,y/60+300)+nahStart*.6;
@@ -41,7 +60,7 @@ export function gelaende(x,y){
   if(hoehe>.7)return {art:vn(x/2.5,y/2.5)>.62?'fels':'schnee',hoehe};
   if(hoehe>.6)return {art:vn(x/2.2+5,y/2.2)>.78?'fels':'huegel',hoehe};
   /* Felder in Parzellen von 4 x 3 Kacheln */
-  if(vn(x/22+50,y/22)>.64&&hoehe<.55){const px=Math.floor(x/4),py=Math.floor(y/3);if(hash(px,py,21)<.75)return {art:'feld',reihe:(hash(px,py,22)<.5?x:y),hoehe}}
+  if(felder&&vn(x/22+50,y/22)>.64&&hoehe<.55){const px=Math.floor(x/4),py=Math.floor(y/3);if(hash(px,py,21)<.75)return {art:'feld',reihe:(hash(px,py,22)<.5?x:y),hoehe}}
   /* Waldstücke, im ersten Gebiet nur am Rand */
   const w=vn(x/9+400,y/9+400)+(Math.hypot((x-9)/7.7,(y-7.5)/6.4)<1?-.5:0);
   if(w>.66)return {art:'wald',hoehe};
@@ -53,7 +72,7 @@ const artMerk=new Map();
 export function zellenArt(gx,gy){
   const k=`${gx},${gy}`;if(artMerk.has(k))return artMerk.get(k);
   let a;
-  if(gx===0&&gy===0)a='lichtung';
+  if(gx===0&&gy===0&&!K.frei)a='lichtung';
   else{
     const n={};let fluss=0,see=0;
     for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const x=gx*KB+tx+.5,y=gy*KH+ty+.5,g=gelaende(x,y);n[g.art]=(n[g.art]??0)+1;
@@ -75,8 +94,9 @@ export function zellenArt(gx,gy){
    Nie im offenen Meer. Hat das vorige keine freie Seite mehr, schließt es an das jüngste Gebiet mit freier Seite an.
    Ergebnis: [{nr, gx, gy, art, von}] */
 const SEITEN=[[0,-1],[1,0],[0,1],[-1,0]];
-const lageMerk=[{nr:0,gx:0,gy:0,art:'lichtung',von:null}];
+const lageMerk=[];
 export function lageDerWelt(n){
+  if(!lageMerk.length)lageMerk.push({nr:0,gx:0,gy:0,art:zellenArt(0,0)??'kueste',von:null});
   while(lageMerk.length<n){
     const nr=lageMerk.length,belegt=new Set(lageMerk.map(g=>`${g.gx},${g.gy}`));
     let von=null,frei=[];
@@ -86,4 +106,30 @@ export function lageDerWelt(n){
     lageMerk.push({nr,gx,gy,art:zellenArt(gx,gy),von:von.nr});
   }
   return lageMerk.slice(0,n).map(g=>({...g}));
+}
+
+/* Regel 3: eine Startstelle ziehen. zufall: Funktion, die Zahlen von 0 bis 1 liefert (in der App aus crypto.getRandomValues,
+   im Test fest). Gesucht wird, bis ein Gebiet an Land liegt und genug Platz zum Bauen hat: höchstens 10 Prozent Meer,
+   höchstens 15 Prozent Fluss oder See, höchstens 25 Prozent Wald, mindestens 55 Prozent begehbarer Boden (Wiese, Sand, Hügel, Schnee),
+   in der Mitte (ohne 3 Kacheln Rand) mindestens 80 Prozent.
+   Es kann also auch in den Bergen, an der Küste oder am Fluss beginnen.
+   Ergebnis: {x, y} in ganzen Kacheln. */
+const BEGEHBAR=new Set(['wiese','strand','huegel','schnee']);
+export function startTaugt(x,y){
+  let meer=0,frei=0,wasser=0,wald=0;const n=KB*KH;
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const a=roh(x+tx+.5,y+ty+.5,false).art;
+    if(a==='meer')meer++;else if(a==='wasser'||a==='ufer')wasser++;else if(a==='wald')wald++;else if(BEGEHBAR.has(a))frei++}
+  if(!(meer/n<=.1&&wasser/n<=.15&&wald/n<=.25&&frei/n>=.55))return false;
+  /* Am Anfang ist ringsum Wald, der Rand des ersten Gebiets ist darum zum Bauen verloren. Die Mitte muss gut sein. */
+  let innen=0,m=0;
+  for(let ty=3;ty<KH-3;ty++)for(let tx=3;tx<KB-3;tx++){m++;if(BEGEHBAR.has(roh(x+tx+.5,y+ty+.5,false).art))innen++}
+  return innen/m>=.8;
+}
+export function waehleStart(zufall){
+  for(let i=0;i<500;i++){
+    const x=Math.floor(zufall()*8000)-4000,y=Math.floor(zufall()*8000)-4000;
+    if(Math.hypot(x,y)<200)continue;   // weit weg von der alten Lichtung, dort ist das Gelände für Regel 1 und 2 gemacht
+    if(startTaugt(x,y))return {x,y};
+  }
+  return {x:219,y:3848};   // taugt (geprüft im Test), nur falls 500 Versuche nichts finden
 }

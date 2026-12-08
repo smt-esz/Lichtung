@@ -7,8 +7,24 @@ import {hash} from '../canvas/rauschen.js';
 
 export const WEGARTEN={
   schotter:{rand:'#8a7250',grund:'#b39868',hell:'#cdb489',stein:'#8f8a80',dunkel:'#9a8058',breite:14},
-  pflaster:{rand:'#6a665e',grund:'#a8a294',hell:'#c4bfb2',stein:'#86817a',dunkel:'#8d887d',breite:14}
+  pflaster:{rand:'#6a665e',grund:'#a8a294',hell:'#c4bfb2',stein:'#86817a',dunkel:'#8d887d',breite:14},
+  /* Seit Paket 10d (Regel 3): schmaler Trampelpfad aus Erde zwischen den Bauwerken eines Gebiets. Wird später zu Schotter. */
+  trampel:{rand:'#7d6a44',grund:'#9c8455',hell:'#b39a68',stein:'#6f8a3a',dunkel:'#86704a',breite:8}
 };
+
+/* Fußspur (Regel 3): kleine Tritte abwechselnd links und rechts der Linie, wo bald ein Trampelpfad wird.
+   Keine Brücke: über Wasser bleibt die Spur weg. */
+export function zeichneSpur(c,punkte,wasserBei=null){
+  const proben=[];
+  for(let i=1;i<punkte.length;i++){const [ax,ay]=punkte[i-1],[bx,by]=punkte[i],l=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(l/2));
+    for(let k=0;k<n;k++)proben.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
+  for(let i=3,s=1;i<proben.length;i+=5,s=-s){
+    const [x,y]=proben[i],[ax,ay]=proben[i-3],l=Math.hypot(x-ax,y-ay)||1,nx=-(y-ay)/l,ny=(x-ax)/l;
+    if(wasserBei?.(x,y))continue;
+    const px=Math.round((x+nx*3*s)/2)*2,py=Math.round((y+ny*3*s)/2)*2;
+    c.fillStyle='#4f6b2c';c.fillRect(px-2,py,4,2);c.fillStyle='#6d5a3a';c.fillRect(px-2,py-2,4,2);
+  }
+}
 const BRUECKE={bohle:'#a77947',bohleL:'#c29262',fuge:'#7e5634',gelaender:'#583720',pfosten:'#7a4e2c'};
 
 /* c: Kontext, punkte: [[x,y],...] in Pixeln, anteil: wie weit der Weg schon reicht (0 bis 1),

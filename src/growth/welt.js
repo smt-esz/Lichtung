@@ -16,7 +16,7 @@
 import {regel,stufeAus,AKTUELLE_REGEL_VERSION} from './katalog.js';
 import {zahlAus,mische,nachGewicht} from './zufall.js';
 import {logischerTag,naechsterTag} from './tag.js';
-import {lageDerWelt} from './weltkarte.js';
+import {lageDerWelt,setzeKarte,waehleStart} from './weltkarte.js';
 
 /* Runde r einer festen Mischung. Fängt eine Runde mit dem an, womit die vorige aufhörte, werden die ersten zwei getauscht,
    damit nicht zweimal dasselbe direkt hintereinander kommt. */
@@ -39,7 +39,7 @@ export function dingAufPlatz(R,platz,j){
 }
 
 export function gebietNr(R,nr){
-  if(nr===0)return {...R.erstesGebiet};
+  if(nr===0&&!R.startFrei)return {...R.erstesGebiet};
   if(R.karte){const art=lageDerWelt(nr+1)[nr].art;return {art,name:R.gebiete.find(g=>g.art===art)?.name??art}}
   const i=nr-1, n=R.gebiete.length;
   return {...runde(R.gebiete,'gebiete',Math.floor(i/n))[i%n]};
@@ -51,16 +51,24 @@ export function gebietNr(R,nr){
 function bauwerkThema(R,nr,rest,merk){
   const key=nr*10+rest;if(merk.has(key))return merk.get(key);
   let d;
-  if(nr===0)d=dingAufPlatz(R,R.plaetze[0],rest);
+  if(nr===0&&!R.startFrei)d=dingAufPlatz(R,R.plaetze[0],rest);
   else{
     const art=gebietNr(R,nr).art,liste=R.themen[art]?.bauwerk??R.bauwerk;
     let vorkommen=0;for(let k=1;k<nr;k++)if(gebietNr(R,k).art===art)vorkommen++;
     let folge=mische(liste,`bauwerk|${art}|${vorkommen}`);
-    const vorher=bauwerkThema(R,nr-1,R.bauwerkeProGebiet-1,merk).name;
+    const vorher=nr>0?bauwerkThema(R,nr-1,R.bauwerkeProGebiet-1,merk).name:null;
     if(folge[0].name===vorher)folge=[...folge.slice(1),folge[0]];
     d={...folge[rest%folge.length],art:'bauwerk',gebiet:nr};
   }
   merk.set(key,d);return d;
+}
+
+/* Die drei Bauwerke eines Gebiets in ihrer Reihenfolge (Bauplatz 0, 1, 2). Steht fest, bevor sie begonnen werden.
+   Gebraucht in Regel 3, damit nur die Bauplätze Platz für ein Feld bekommen, auf die ein Bauwerk mit Feld kommt. */
+export function bauwerkeImGebiet(version,nr){
+  const R=regel(version),merk=new Map();
+  if(!R.themen)return [0,1,2].map(rest=>dingAufPlatz(R,R.plaetze[0],nr*(R.bauwerkeProGebiet+1)+rest).name);
+  return Array.from({length:R.bauwerkeProGebiet},(_,rest)=>bauwerkThema(R,nr,rest,merk).name);
 }
 
 /* Was als Nächstes auf einem Platz entsteht. s: Zustand des Platzes, nr: Gebiet, in dem es begonnen wird.
@@ -73,7 +81,7 @@ function naechstesDing(R,s,nr,merk,zaehlen=true){
     return bauwerkThema(R,g,rest,merk);
   }
   const art=gebietNr(R,nr).art,liste=R.themen[art]?.[s.p.art]??R[s.p.art],n=liste.length;
-  const text=art==='lichtung'?s.p.platz:`${s.p.platz}|${art}`;
+  const text=art==='lichtung'&&!R.startFrei?s.p.platz:`${s.p.platz}|${art}`;
   let k=s.zaehler[art]??0,d=runde(liste,text,Math.floor(k/n))[k%n];
   /* Beim Wechsel in ein anderes Gebiet nicht dasselbe wie zuletzt (z. B. Seerosen am Fluss und am See) */
   if(d.name===s.letzter){k++;d=runde(liste,text,Math.floor(k/n))[k%n]}
@@ -91,8 +99,17 @@ export function schritteAmTag(R,tag,anzahl){
 const anzahlSchritte=e=>new Set(e?.erledigt??[]).size;
 
 /* stand: wie in data/modell.js. heute: Tagesschlüssel des logischen Tages (Tagesgrenze 4 Uhr). */
+/* Welche Karte zu einem Stand gehört. Regel 3 ohne gespeicherten Start (sollte nur kurz nach dem ersten Start sein,
+   bevor ort.js ihn zieht) nimmt einen festen Ersatzstart. */
+export const ERSATZSTART=Object.freeze({x:219,y:3848});
+export function karteVon(stand){
+  const version=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION;
+  return version>=3?{start:stand?.wachstum?.start??ERSATZSTART,felder:false}:{start:null,felder:true};
+}
+
 export function berechneWelt(stand,heute=logischerTag()){
   const version=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION, R=regel(version);
+  setzeKarte(karteVon(stand));
   const eintraege=stand?.eintraege??{};
   const tage=Object.keys(eintraege).filter(k=>k<heute).sort();
 
@@ -130,15 +147,22 @@ export function berechneWelt(stand,heute=logischerTag()){
       gebiet:s.gebiet??d.gebiet??aktuellesGebiet,schritte:s.schritte,noetig:d.schritte,
       stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz)};
   });
-  return {heute,regelVersion:version,
+  return {heute,regelVersion:version,start:version>=3?karteVon(stand).start:null,
     gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt};
 }
 
 /* Eine Welt nach Regel 1, die noch im ersten Gebiet ist, sieht nach Regel 2 genau gleich aus.
    Sie wechselt deshalb auf Regel 2, damit ihre späteren Gebiete eigene Landschaften bekommen.
    Gibt den neuen Wachstums-Wert zurück oder null, wenn sich nichts ändert. Der Aufrufer speichert ihn. */
-export function hebeRegelAn(stand,heute=logischerTag()){
+export function hebeRegelAn(stand,heute=logischerTag(),zufall=null){
   const v=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION;
+  /* Regel 3 (Paket 10d): Eine Welt ganz ohne Einträge ist noch leer und darf neu beginnen, an einer eigenen Stelle.
+     Eine Welt nach Regel 3 ohne Start bekommt ihren Start. zufall fehlt: kein Start ziehen (nur prüfen). */
+  const leer=!Object.values(stand?.eintraege??{}).some(e=>(e.erledigt??[]).length);
+  if(AKTUELLE_REGEL_VERSION>=3&&(v>=3?!stand?.wachstum?.start:leer)){
+    if(!zufall)return null;
+    return {regelVersion:Math.max(3,v),start:waehleStart(zufall)};
+  }
   if(v!==1||AKTUELLE_REGEL_VERSION<2)return null;
   const w=berechneWelt(stand,heute);
   if(w.gebiete.length>1)return null;

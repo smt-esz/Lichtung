@@ -99,7 +99,7 @@ pruefe(/· Spazieren gehen/.test(await seite.textContent('.stand')),'Ziele über
 await seite.click('[data-tun=beispiel]');
 await seite.waitForFunction(()=>/Baustellen:/.test(document.querySelector('.welt')?.textContent||''));
 const welt=await seite.textContent('.welt');
-pruefe(/Lichtung am Fluss/.test(welt)&&!/undefined|NaN/.test(welt),'Werkstatt zeigt das Wachstum ('+welt.split('\n')[1]+')');
+pruefe(/Gebiete: (Lichtung|Flusslauf|Seeufer|Hügel|Küste|Schneeberge)/.test(welt)&&!/undefined|NaN/.test(welt),'Werkstatt zeigt das Wachstum ('+welt.split('\n')[1]+')');
 
 /* 6. Falsche Datei wird ruhig abgelehnt */
 const [w2]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);

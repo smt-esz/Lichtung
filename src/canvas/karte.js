@@ -17,9 +17,11 @@
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
-import {stelleDinge,revier,tierBei} from './plaetze.js';
-import {lageDerWelt,zellenArt,gelaende,KB,KH} from '../growth/weltkarte.js';
-import {zeichneWeg} from '../sprites/weg.js';
+import {stelleDinge,revier,tierBei,FELD_AN,feldVon} from './plaetze.js';
+import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
+import {bauwerkeImGebiet} from '../growth/welt.js';
+import {zeichneFeld} from '../sprites/feld.js';
+import {zeichneWeg,zeichneSpur} from '../sprites/weg.js';
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
 import {schattenform} from '../sprites/pinsel.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
@@ -44,7 +46,7 @@ export function erstelleKarte(canvas){
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let loch=null,nebelFlaeche=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
-  let gezeichnet={fertig:[],baustellen:[],arbeit:[]};
+  let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
   const mess={bilder:[],fps:0,ms:0};
 
   const groesse=()=>{const r=canvas.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1;return {vw:Math.max(1,Math.round(r.width*dpr)),vh:Math.max(1,Math.round(r.height*dpr)),dpr}};
@@ -55,8 +57,11 @@ export function erstelleKarte(canvas){
   /* Boden einer Zelle: hängt nur an der Lage, den sichtbaren Nachbarn und den Wegen dort, deshalb gemerkt */
   function boden(g,wege){
     let nb='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)nb+=sichtbarZelle(g.gx+dx,g.gy+dy)?1:0;
-    const schluessel=`${g.gx},${g.gy}|${nb}|${wege.length}`;
-    let b=bodenMerk.get(schluessel);if(!b){b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege});bodenMerk.set(schluessel,b)}
+    const regel3=(welt?.regelVersion??0)>=3&&g.nr!=null;
+    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}|${g.gx},${g.gy}|${nb}|${wege.length}`;
+    let b=bodenMerk.get(schluessel);
+    if(!b){const feldNoetig=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr).map(n=>!!FELD_AN[n]):undefined;
+      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig});bodenMerk.set(schluessel,b)}
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
@@ -73,6 +78,7 @@ export function erstelleKarte(canvas){
        Ein Weg ist eine Linie in der Welt, beide Gebiete zeichnen dieselbe Linie (sprites/weg.js). */
     const inPixel=p=>p.map(([x,y])=>[(x-g.gx*KB)*KACHEL,(y-g.gy*KH)*KACHEL]);
     const wasserBei=(px,py)=>{const a=gelaende(g.gx*KB+px/KACHEL,g.gy*KH+py/KACHEL).art;return a==='wasser'||a==='meer'};
+    if(b.plan.regel3)zeichneNetz(g,gc,b.plan,inPixel,wasserBei);
     for(const [a,b2] of verbindungen)if((a===g||b2===g)&&b2!==naechstes)zeichneWeg(gc,inPixel(wegZwischen(a,b2)),1,false,'schotter',wasserBei);
     const pfadBau=welt.baustellen.find(x=>x.art==='pfad'&&x.gebiet===g.nr);
     if(pfadBau&&naechstes&&lage[naechstes.von]===g){
@@ -117,6 +123,35 @@ export function erstelleKarte(canvas){
     const x={g,grundRoh:grund,dingeRoh:dingeBild,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege};
     jahreszeitAnwenden(x);zusammensetzen(x);
     return x;
+  }
+
+  /* ---------- Regel 3: Felder, Trampelpfade, Fußspuren (Paket 10d) ---------- */
+  /* Bauwerk i des Gebiets steht auf Bauplatz i, sein Pfad ist netz[i]. Wird gebaut: Fußspur. Fertig: Trampelpfad.
+     Sind danach zwei weitere Bauwerke fertig geworden: Schotter. Felder wachsen mit ihrem Bauwerk.
+     Im ersten Gebiet führt ab dem ersten Eintrag eine Fußspur vom Waldrand (dort geht es später ins nächste Gebiet) zur Mitte. */
+  function zeichneNetz(g,gc,plan,inPixel,wasserBei){
+    const fertigeBauten=welt.fertig.filter(f=>f.art==='bauwerk').map(f=>f.id);
+    const bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(f=>({...f,stufe:3,fertig:true})),
+      ...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art==='bauwerk')];
+    let ersteSpur=false;
+    for(const d of bauten){
+      const i=nummer(d.id)%4,bp=plan.bauplaetze[i],linie=plan.netz[i];if(!bp||!linie)continue;
+      const begonnen=d.stufe!=null||d.inArbeit;
+      if(d.fertig){const nach=fertigeBauten.length-1-fertigeBauten.indexOf(d.id),art=nach>=2?'schotter':'trampel';zeichneWeg(gc,inPixel(linie),1,false,art,wasserBei);gezeichnet.wege.push(`${art}:${d.id}`)}
+      else if(begonnen){zeichneSpur(gc,inPixel(linie),wasserBei);gezeichnet.wege.push(`spur:${d.id}`);if(i===0)ersteSpur=true}
+      const feldArt=FELD_AN[d.name];
+      if(feldArt&&bp[2]&&d.stufe!=null){const f=feldVon(bp);zeichneFeld(gc,f.x0*KACHEL,f.y0*KACHEL,f.b*KACHEL,f.h*KACHEL,d.stufe,feldArt,g.nr*7+i);gezeichnet.felder.push(d.id)}
+    }
+    /* Erste Spur vom Waldrand: solange das erste Bauwerk nicht fertig ist als Fußspur, danach als Trampelpfad (bis der Pfad ins nächste Gebiet sie überbaut) */
+    const etwasDa=welt.schritteGesamt>0||welt.inArbeit.length>0;
+    if(g.nr===0&&etwasDa&&naechstes&&lage[naechstes.von]===g){
+      const w=wegZwischen(g,naechstes),raus=w.findIndex(([x,y])=>x<g.gx*KB||y<g.gy*KH||x>=(g.gx+1)*KB||y>=(g.gy+1)*KH);
+      const teil=inPixel(w.slice(0,raus<0?w.length:raus+1));
+      const erstesFertig=bauten.some(d=>d.fertig&&nummer(d.id)%4===0);
+      if(erstesFertig)zeichneWeg(gc,teil,1,false,'trampel',wasserBei);else zeichneSpur(gc,teil,wasserBei);
+      gezeichnet.wege.push(erstesFertig?'trampel:waldrand':'spur:waldrand');
+      if(!ersteSpur&&!erstesFertig&&plan.netz[0]){zeichneSpur(gc,inPixel(plan.netz[0]),wasserBei);gezeichnet.wege.push('spur:erstes')}
+    }
   }
 
   /* ---------- Jahreszeit und Schatten (Paket 9) ---------- */
@@ -167,7 +202,7 @@ export function erstelleKarte(canvas){
     verbindungen=[...lage.slice(1).map(g=>[lage[g.von],g]),...(naechstes?[[lage[naechstes.von],naechstes]]:[])];
     for(const [key,m] of meerZellen)meerZellen.set(key,{...m,bild:null});
     for(const m of meerZellen.values())m.bild=boden(m,[]).bild;
-    gezeichnet={fertig:[],baustellen:[],arbeit:[]};
+    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
     waldAnwenden();nebelBild??=erzeugeNebel();
@@ -280,6 +315,8 @@ export function erstelleKarte(canvas){
           c.fillStyle='rgba(0,0,0,.28)';c.fillRect(Math.round(bx),Math.round(by),6,2);c.fillRect(Math.round(bx)-2+fl,Math.round(by)+2,10,2);c.globalAlpha=1}
       }
     }
+    /* Wald lichten (Paket 10d): beim ersten Öffnen nach dem Onboarding liegt über dem ersten Gebiet noch Wald, der von der Mitte aus weicht */
+    if(lichten)zeichneLichten(c,performance.now());
     /* Nebel über der ganzen Karte: eine weiche, nahtlose Schicht, die langsam zieht (bei reduzierter Bewegung steht sie) */
     /* Seit Paket 5 nur über dem Unerforschten: dort liegt ein heller Schleier mit ziehenden Schwaden, die offenen Gebiete bleiben klar. */
     {const NB=GEBIET_B*2.5,NH=GEBIET_H*2.5,dx=(z*6)%NB,dy=(z*2.5)%NH;
@@ -310,6 +347,41 @@ export function erstelleKarte(canvas){
     const dauer=performance.now()-t0;mess.bilder.push([t0,dauer]);if(mess.bilder.length>60)mess.bilder.shift();
   }
 
+  /* ---------- Wald lichten (Paket 10d) ---------- */
+  /* Eine Maske in groben Feldern (8 x 8 Pixel): jedes Feld hat eine Schwelle, die nach außen wächst, mit etwas Zufall.
+     Fortschritt p von 0 bis 1: wo die Schwelle unter p liegt, ist der Wald schon weg. An der Kante fallen ein paar Blätter. */
+  const LM=8,LW=GEBIET_B/LM,LH=GEBIET_H/LM;
+  let lichten=null;
+  function starteLichten(dauer=3200){
+    const g=lage[0];if(!g||!wald)return false;
+    const schwelle=new Float32Array(LW*LH);
+    for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const dx=(x+.5)/LW-.5,dy=(y+.5)/LH-.5;
+      schwelle[y*LW+x]=Math.min(1,Math.hypot(dx*1.15,dy*1.3)*1.45)*.8+hash(x>>1,y>>1,51)*.14+hash(x,y,52)*.06}
+    const maske=document.createElement('canvas');maske.width=LW;maske.height=LH;
+    const schicht=document.createElement('canvas');schicht.width=GEBIET_B;schicht.height=GEBIET_H;
+    const blaetter=Array.from({length:70},(_,i)=>{const x=hash(i,3,53)*GEBIET_B,y=hash(i,4,54)*GEBIET_H;return {x,y,s:schwelle[Math.min(LH-1,Math.floor(y/LM))*LW+Math.min(LW-1,Math.floor(x/LM))],f:i%3}});
+    lichten={g,t0:performance.now(),dauer,schwelle,maske,schicht,blaetter,img:maske.getContext('2d').createImageData(LW,LH)};
+    bitteZeichnen();return true;
+  }
+  function zeichneLichten(c,jetzt){
+    const L=lichten,roh=Math.min(1,(jetzt-L.t0)/L.dauer),p=roh*roh*(3-2*roh)*1.08;
+    if(roh>=1){lichten=null;return}
+    const d=L.img.data;
+    for(let i=0;i<L.schwelle.length;i++){const a=Math.max(0,Math.min(1,(L.schwelle[i]-p)/.07));d[i*4+3]=Math.round(a*255)}
+    L.maske.getContext('2d').putImageData(L.img,0,0);
+    const sc=L.schicht.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,GEBIET_B,GEBIET_H);
+    sc.imageSmoothingEnabled=false;sc.drawImage(wald,0,0);
+    sc.globalCompositeOperation='destination-in';sc.imageSmoothingEnabled=true;sc.drawImage(L.maske,0,0,GEBIET_B,GEBIET_H);
+    sc.globalCompositeOperation='source-over';
+    const ox=L.g.gx*GEBIET_B,oy=L.g.gy*GEBIET_H;
+    c.drawImage(L.schicht,ox,oy);
+    /* Blätter an der Kante: steigen kurz auf und sinken, wo der Wald gerade weicht */
+    for(const b of L.blaetter){const k=(p-b.s)/.12;if(k<0||k>1)continue;
+      c.globalAlpha=Math.sin(k*Math.PI);c.fillStyle=['#2f5a2c','#3f6e3a','#88b04c'][b.f];
+      c.fillRect(Math.round((ox+b.x+Math.sin(k*6+b.x)*6)/2)*2,Math.round((oy+b.y-Math.sin(k*Math.PI)*14+k*6)/2)*2,2,2)}
+    c.globalAlpha=1;
+  }
+
   /* ---------- Bewegung ---------- */
   function schritt(jetzt){
     const {vw,vh}=groesse();
@@ -323,7 +395,7 @@ export function erstelleKarte(canvas){
     const bewegt=anim||schwung||anfassen||bitte;
     if(laeuft&&!ruhig.matches&&!bewegt&&jetzt-letztesBild<BILDABSTAND-2){raf=requestAnimationFrame(bild);return}
     bitte=false;schritt(jetzt);letztesBild=jetzt;zeichne(jetzt/1000);
-    if((laeuft&&!ruhig.matches)||anim||schwung)raf=requestAnimationFrame(bild);
+    if((laeuft&&!ruhig.matches)||anim||schwung||lichten)raf=requestAnimationFrame(bild);
   }
   function bitteZeichnen(){bitte=true;if(!raf)raf=requestAnimationFrame(bild)}
 
@@ -359,6 +431,9 @@ export function erstelleKarte(canvas){
 
   return {
     setWelt,zumFokus,ueberblick,
+    /* Wald über dem ersten Gebiet lichten (einmal nach dem Onboarding). Gibt false zurück, wenn es nichts zu lichten gibt. */
+    lichte(dauer){return starteLichten(dauer)},
+    lichtetGerade:()=>!!lichten,
     /* t: Name (alt) oder Zustand aus lichtZustand(). Jahreszeit und Schatten werden nur bei merklicher Änderung neu gesetzt. */
     setTod(t){tod=t;
       const neu=t&&typeof t==='object'?t.jahreszeit??null:null;

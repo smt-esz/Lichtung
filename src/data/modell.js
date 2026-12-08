@@ -102,5 +102,12 @@ export function pruefeStand(s){
 export function pruefeWachstum(w,hatEintraege=false){
   if(w==null)return {regelVersion:hatEintraege?1:AKTUELLE_REGEL_VERSION};
   if(typeof w!=='object'||!Number.isInteger(w.regelVersion)||w.regelVersion<1)throw new Error('Die Angaben zum Wachstum sind nicht lesbar.');
+  /* Freiwillig seit Paket 10d (Regel 3): wo die eigene Welt beginnt, ganze Kacheln. Fehlt es, zieht die App den Start beim nächsten Öffnen.
+     Das Sicherungsformat bleibt 2: Ältere Sicherungen haben das Feld nicht und gelten unverändert. */
+  if(w.start!=null){
+    const {x,y}=w.start;
+    if(!(Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(x)<=100000&&Math.abs(y)<=100000))throw new Error('Der Startpunkt der Welt ist nicht lesbar.');
+    return {regelVersion:w.regelVersion,start:{x,y}};
+  }
   return {regelVersion:w.regelVersion};
 }

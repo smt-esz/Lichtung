@@ -19,9 +19,14 @@
      nie am Weg. Auf dem Weg zwischen zwei Rastplätzen dürfen sie einen Weg überqueren. Enten und Schwäne schwimmen. */
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
-import {gelaende,KB,KH} from '../growth/weltkarte.js';
+import {gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
 
 export const PLATZIERUNG=1;
+/* Regel 3 (Paket 10d) hat eine eigene Platzierung: Bauplätze mit Platz für ein Feld, ein Wegenetz im Gebiet, lockere Verteilung.
+   Welten nach Regel 1 und 2 bleiben bei PLATZIERUNG 1. */
+export const PLATZIERUNG_3=1;
+/* Diese Bauwerke bringen ihr Feld mit (Regel 3). Das Feld liegt links oder rechts daneben, 3 x 2 Kacheln, und wächst mit den Stufen. */
+export const FELD_AN=Object.freeze({'Scheune':'korn','Kornspeicher':'korn','Bienenhaus':'blumen'});
 export const ABSTAND_KLEIN=1.25, ABSTAND_TIER=1.9;
 const KACHEL=32;
 
@@ -42,8 +47,11 @@ export const SCHWIMMT=new Set(['Ente','Schwan']);
 /* ---------- Gelände pro Kachel ---------- */
 const FREI_ART=new Set(['wiese','strand','schnee','huegel']);
 /* Probe in einer Kachel: 5 x 5 Punkte bis an den Rand. Ergebnis: Menge der Arten darin */
-const artenMerk=new Map();
+const artenMerk=new Map();let merkKarte=-1;
+/* Gemerktes gilt nur für eine Karte (Regel 3: jede Welt hat ihre eigene Stelle) */
+function karteGleich(){const k=kartenKennung();if(k!==merkKarte){merkKarte=k;artenMerk.clear();wegMerk.clear()}}
 function artenIn(X,Y){
+  karteGleich();
   const k=`${X},${Y}`;let s=artenMerk.get(k);if(s)return s;
   s=new Set();for(const a of [.02,.26,.5,.74,.98])for(const b of [.02,.26,.5,.74,.98])s.add(gelaende(X+a,Y+b).art);
   if(artenMerk.size>200000)artenMerk.clear();
@@ -75,7 +83,7 @@ export function bodenArt(X,Y,wege){
 
 /* ---------- Wege ---------- */
 /* Startkachel eines Gebiets: die Kachel nahe der Mitte, die am leichtesten zu begehen ist */
-function mitte(g){
+export function mitte(g){
   let best=null,bk=Infinity;
   for(let ty=3;ty<KH-3;ty++)for(let tx=3;tx<KB-3;tx++){const X=g.gx*KB+tx,Y=g.gy*KH+ty,k=kosten(X,Y);
     const w=(k>=2?k*3:0)+Math.hypot(tx+.5-KB/2,ty+.5-KH/2);if(w<bk){bk=w;best=[X,Y]}}
@@ -117,6 +125,7 @@ function glaette(p){
 /* Weg zwischen zwei Gebieten, in Kacheln der Welt. a ist das ältere Gebiet (von), b das neue. Gleiche Rechnung für beide Seiten. */
 const wegMerk=new Map();
 export function wegZwischen(a,b){
+  karteGleich();
   const k=`${a.gx},${a.gy}>${b.gx},${b.gy}`;let w=wegMerk.get(k);
   if(!w){w=sucheWeg(a,b);wegMerk.set(k,w)}
   return w.map(p=>[...p]);
@@ -135,7 +144,7 @@ export const schwelleBei=(X,Y)=>.8+1.6*vn(X*.35,Y*.35);
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen ist. wege: Linien in Kacheln der Welt.
    Ergebnis (Kacheln im Gebiet): {kacheln, bauplaetze, plaetze, wege, g}.
    kacheln[ty*KB+tx]: {frei, weg (Abstand zur Wegmitte), wasser, wald, feld, fels} */
-export function planeGebiet(g,{sichtbar,wege=[]}){
+export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
   const abstandZu=randAbstand(g,sichtbar),x0=g.gx*KB,y0=g.gy*KH;
   const kacheln=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
@@ -158,6 +167,7 @@ export function planeGebiet(g,{sichtbar,wege=[]}){
     k.feld=nah(tx,ty,1,s=>s.has('feld'));
     k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
+  if(regel3)return plane3(g,kacheln,frei,wege,feldNoetig);
   const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
   /* Bauplätze: 3 Kacheln breit und 2 hoch frei (das Dach darf in die Reihe darüber ragen), mit Abstand zueinander */
   const kand=[];for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=true;
@@ -183,6 +193,104 @@ export function planeGebiet(g,{sichtbar,wege=[]}){
   if(plaetze.length<12)reserve(k=>k.art==='feld');
   if(plaetze.length<6)reserve(k=>['huegel','schnee','strand','wiese','fels','ufer'].includes(k.art)&&!k.arten.has('wasser'));
   return {g,kacheln,bauplaetze,plaetze,wege,unterHaus,frei};
+}
+
+/* ---------- Regel 3: Bauplätze mit Feld, Wegenetz, lockere Verteilung ---------- */
+/* Bauplatz [tx, ty, seite]: das Haus belegt tx-1 bis tx+1 und ty-1 bis ty, die Tür ist unten in der Mitte (tx, ty+1).
+   Das Feld liegt auf der Seite seite (-1 links, 1 rechts): tx+2 bis tx+4 oder tx-4 bis tx-2, dieselben Reihen.
+   Der Platz für das Feld wird bei jedem Bauplatz freigehalten, auch wenn dort ein Bauwerk ohne Feld steht.
+   So bleibt um jedes Haus etwas Wiese, die Gebiete werden nicht so voll. */
+export function feldVon(bp){const [tx,ty,seite]=bp;return {x0:seite>0?tx+2:tx-4,y0:ty-1,b:3,h:2}}
+function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false]){
+  const x0=g.gx*KB,y0=g.gy*KH,r=mulberry32(fnv1a(`plaetze3|${g.gx}|${g.gy}`));
+  /* Ein Feld ist flach: es darf auch näher an den Waldrand als ein Haus, nur nicht ins Durchsichtige, nicht ans Wasser, nicht auf den Weg */
+  const tuerGeht=(tx,ty)=>ty<KH&&!kacheln[ty*KB+tx].arten.has('wasser')&&!kacheln[ty*KB+tx].arten.has('meer')&&kacheln[ty*KB+tx].rand>.3;
+  const feldGeht=(tx,ty)=>{if(tx<0||ty<0||tx>=KB||ty>=KH)return false;const k=kacheln[ty*KB+tx];
+    return k.rand>.7&&k.weg>=1.2&&[...k.arten].every(a=>FREI_ART.has(a))};
+  /* Bauplätze: Haus 3 x 2 mit freier Tür darunter. Kommt ein Bauwerk mit Feld darauf (feldNoetig), auch 3 x 2 für das Feld daneben. */
+  const kandHaus=[],kandFeld=[];
+  for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){
+    let ok=tuerGeht(tx,ty+1);
+    for(let y=-1;y<=0&&ok;y++)for(let x=-1;x<=1&&ok;x++)ok=frei(tx+x,ty+y);
+    if(!ok)continue;
+    const z=r();kandHaus.push([tx,ty,0,z]);
+    const seiten=[1,-1].filter(sd=>{for(let y=-1;y<=0;y++)for(let x=2;x<=4;x++)if(!feldGeht(tx+sd*x,ty+y))return false;return true});
+    if(seiten.length)kandFeld.push([tx,ty,seiten[Math.floor(r()*seiten.length)],z]);
+  }
+  kandHaus.sort((a,b)=>a[3]-b[3]);kandFeld.sort((a,b)=>a[3]-b[3]);
+  /* Zur Not: Hausplätze näher am Waldrand oder am Weg (alles darunter begehbar und deckend) */
+  const kandNot=[];
+  for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=tuerGeht(tx,ty+1);
+    for(let y=-1;y<=0&&ok;y++)for(let x=-1;x<=1&&ok;x++){const k=kacheln[(ty+y)*KB+tx+x];ok=k.rand>.4&&k.weg>=.8&&!k.arten.has('wasser')&&!k.arten.has('meer')&&!k.arten.has('wald')}
+    if(ok)kandNot.push([tx,ty,0,r()])}
+  kandNot.sort((a,b)=>a[3]-b[3]);
+  /* Belegt: Haus, Tür und Feld als Rechteck in Kacheln */
+  const kasten=b=>{const [tx,ty,sd]=b;if(!sd)return [tx-1,ty-1,tx+2,ty+2];const f=feldVon(b);return [Math.min(tx-1,f.x0),ty-1,Math.max(tx+2,f.x0+3),ty+2]};
+  const luecke=(a,b)=>{const [a0,a1,a2,a3]=kasten(a),[b0,b1,b2,b3]=kasten(b);return Math.max(0,a0-b2,b0-a2)+Math.max(0,a1-b3,b1-a3)};
+  let bauplaetze=[];
+  /* Erst mit viel Abstand, dann enger. Zuletzt dürfen Häuser aneinanderstoßen (enge Gebiete in Bergen und an der Küste). */
+  for(const [abstand,frei2] of [[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){bauplaetze=[];
+    for(let i=0;i<3;i++){const passt=k=>bauplaetze.every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
+      const wahl=(feldNoetig[i]?kandFeld.find(passt):null)??kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);
+      if(wahl)bauplaetze.push(wahl.slice(0,3));else break}
+    if(bauplaetze.length===3&&bauplaetze.every((b,i)=>!feldNoetig[i]||b[2]))break}
+  while(bauplaetze.length<3)bauplaetze.push([[5,6,0],[8,10,0],[12,5,0]][bauplaetze.length]);
+  const unterHaus=(tx,ty)=>bauplaetze.some(b=>{const [x,y,sd]=b;if(Math.abs(x-tx)<=1.5&&ty>=y-2&&ty<=y)return true;
+    if(!sd)return false;const f=feldVon(b);return tx>=f.x0-.5&&tx<f.x0+f.b+.5&&ty>=f.y0-1&&ty<f.y0+f.h});
+
+  /* Wegenetz: von jeder Tür ein Trampelpfad zum nächsten Punkt, der schon zum Netz gehört.
+     Am Anfang gehört dazu die Mitte des Gebiets (dort beginnen die Wege in die Nachbargebiete) und diese Wege selbst. */
+  const [mx,my]=mitte(g),ziel=new Set([`${mx-x0},${my-y0}`]);
+  for(const p of wege)for(let i=1;i<p.length;i++){const [ax,ay]=p[i-1],[bx,by]=p[i],n=Math.ceil(Math.hypot(bx-ax,by-ay)*3);
+    for(let k=0;k<=n;k++){const tx=Math.floor(ax+(bx-ax)*k/n)-x0,ty=Math.floor(ay+(by-ay)*k/n)-y0;if(tx>=0&&ty>=0&&tx<KB&&ty<KH)ziel.add(`${tx},${ty}`)}}
+  const netz=[];
+  for(const bp of bauplaetze){
+    const linie=sucheImGebiet(g,[bp[0],Math.min(KH-1,bp[1]+1)],ziel,(tx,ty)=>unterHaus(tx,ty)?Infinity:kosten(x0+tx,y0+ty)+(kacheln[ty*KB+tx].rand<1?20:0));
+    netz.push(linie);
+    for(const [x,y] of linie)ziel.add(`${Math.floor(x)-x0},${Math.floor(y)-y0}`);
+  }
+  /* Abstand zum Weg jetzt mit dem Netz (auch Teile, die noch nicht gebaut sind: so muss später nichts weichen) */
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];
+    for(const p of netz)k.weg=Math.min(k.weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p))}
+  /* Kleine Plätze: locker verteilt. Erst mit großem Abstand zueinander, dann mit kleinerem, dann der Rest. */
+  const einzel=[];
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&FREI_ART.has(kacheln[ty*KB+tx].art)&&kacheln[ty*KB+tx].weg>=ABSTAND_KLEIN&&!unterHaus(tx,ty))einzel.push([tx,ty,r()]);
+  einzel.sort((a,b)=>a[2]-b[2]);
+  const folge=[],genommen=new Set();
+  for(const ab of [2.9,2.1,1.4,0]){
+    for(const e of einzel){if(genommen.has(e))continue;
+      if(folge.every(f=>Math.hypot(f[0]-e[0],f[1]-e[1])>=ab)){folge.push(e);genommen.add(e)}}
+  }
+  const plaetze=folge.map(([tx,ty])=>({tx,ty,...kacheln[ty*KB+tx]}));
+  if(plaetze.length<6){const r2=mulberry32(fnv1a(`reserve3|${g.gx}|${g.gy}`)),l=[];
+    for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
+      if(k.frei||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||k.rand<1.5||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;l.push([tx,ty,r2()])}
+    l.sort((a,b)=>a[2]-b[2]);for(const [tx,ty] of l)plaetze.push({tx,ty,...kacheln[ty*KB+tx],reserve:true})}
+  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz],netz,unterHaus,frei,regel3:true};
+}
+
+/* Kürzester Weg in einem Gebiet von start (Kachel im Gebiet) zur nächsten Kachel aus ziele ("tx,ty").
+   kostenBei(tx, ty): Kosten einer Kachel, Infinity heißt gesperrt (nur der Start darf gesperrt sein). Ergebnis: Linie in Kacheln der Welt. */
+function sucheImGebiet(g,[sx,sy],ziele,kostenBei){
+  const x0=g.gx*KB,y0=g.gy*KH,N=KB*KH,K=new Float64Array(N);
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)K[ty*KB+tx]=kostenBei(tx,ty);
+  const s=sy*KB+sx;K[s]=Math.min(K[s],1);
+  const dist=new Float64Array(N).fill(Infinity),vor=new Int32Array(N).fill(-1),fertig=new Uint8Array(N);
+  dist[s]=0;let z=-1;
+  const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  for(;;){let i=-1,m=Infinity;for(let j=0;j<N;j++)if(!fertig[j]&&dist[j]<m){m=dist[j];i=j}   // klein genug für die einfache Suche
+    if(i<0)break;fertig[i]=1;
+    const x=i%KB,y=(i/KB)|0;if(i!==s&&ziele.has(`${x},${y}`)){z=i;break}
+    for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=KB||ny>=KH)continue;const j=ny*KB+nx;
+      if(!isFinite(K[j])||fertig[j])continue;
+      if(dx&&dy&&(K[y*KB+nx]>=2||K[ny*KB+x]>=2||K[j]>=2))continue;
+      const nd=m+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1);if(nd<dist[j]){dist[j]=nd;vor[j]=i}}}
+  if(z<0){const [zx,zy]=[...ziele][0].split(',').map(Number);return [[x0+sx+.5,y0+sy+.5],[x0+zx+.5,y0+zy+.5]]}
+  const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%KB+.5,y0+((i/KB)|0)+.5]);
+  pfad.reverse();
+  /* An der Tür beginnt der Pfad ein Stück höher, damit er am Haus ankommt */
+  pfad[0]=[pfad[0][0],pfad[0][1]-.35];
+  return pfad.length<3?pfad:glaette(pfad);
 }
 
 /* ---------- Dinge auf die Plätze stellen ---------- */
