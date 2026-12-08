@@ -20,6 +20,7 @@ import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
 import {stelleDinge,revier,tierBei,FELD_AN,feldVon} from './plaetze.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet} from '../growth/welt.js';
+import {drachenFlug,zeichneDrachenschatten} from './drache.js';
 import {zeichneFeld} from '../sprites/feld.js';
 import {zeichneWeg,zeichneSpur} from '../sprites/weg.js';
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
@@ -314,6 +315,12 @@ export function erstelleKarte(canvas){
         if(T.vogel>.05){c.globalAlpha=T.vogel;const bx=x.g.gx*GEBIET_B+((z*18+x.g.nr*170)%(GEBIET_B+120))-60,by=x.g.gy*GEBIET_H+120+Math.sin(bx*.035)*28,fl=Math.sin(z*14)>0?2:0;
           c.fillStyle='rgba(0,0,0,.28)';c.fillRect(Math.round(bx),Math.round(by),6,2);c.fillRect(Math.round(bx)-2+fl,Math.round(by)+2,10,2);c.globalAlpha=1}
       }
+    }
+    /* Seit Paket 11b: in der Fantasy-Welt zieht ab und zu der Schatten eines Drachen über die offenen Gebiete */
+    if(!still&&welt?.welt==='fantasy'&&T.vogel>.05){
+      let r=null;for(const x of gebiete.values()){const g=x.g,a=g.gx*GEBIET_B,b=g.gy*GEBIET_H;
+        r=r?{x0:Math.min(r.x0,a),y0:Math.min(r.y0,b),x1:Math.max(r.x1,a+GEBIET_B),y1:Math.max(r.y1,b+GEBIET_H)}:{x0:a,y0:b,x1:a+GEBIET_B,y1:b+GEBIET_H}}
+      const f=drachenFlug(z,r);if(f){c.globalAlpha=T.vogel;zeichneDrachenschatten(c,f);c.globalAlpha=1}
     }
     /* Wald lichten (Paket 10d): beim ersten Öffnen nach dem Onboarding liegt über dem ersten Gebiet noch Wald, der von der Mitte aus weicht */
     if(lichten)zeichneLichten(c,performance.now());

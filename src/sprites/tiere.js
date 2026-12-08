@@ -145,17 +145,23 @@ function deckung(o,info,t){
 const wasserfleck=u=>{u.E(0,-1.5,8,2.6,Wa.ufer);u.E(0,-1.7,7.2,2.1,Wa.m);u.R(-5,-2,2.5,.5,Wa.l);u.R(3,-1,2,.5,Wa.l)};
 const schatten=(u,t)=>u.E(0,0,t==='Kuh'||t==='Yeti'?8:5,1.4,SCHATTEN);
 
-/* Einträge im Format der Grafiken: stufen[0..3](oben, unten, info), dazu figur(oben, unten, info, bild) für die bewegte Ebene */
-export const TIER_GRAFIK=Object.fromEntries(Object.entries(TIERE).map(([name,t])=>{
+/* Einträge im Format der Grafiken: stufen[0..3](oben, unten, info), dazu figur(oben, unten, info, bild) für die bewegte Ebene.
+   Seit Paket 11b auch für die Tiere der Fantasy-Welt (fantasytiere.js): t.heim darf eine eigene Funktion sein,
+   t.schatten die halbe Breite des Schattens, mass ein größeres Bild für große Tiere. */
+export function tierEintrag(name,t,mass={b:32,h:30,fuss:4}){
   const w=info=>info.gebietArt==='berge';
-  const figur=(o,u,info,b=0)=>{if(t.wasser)wasserfleck(u);else schatten(u,name);t.fig(o,b,w(info))};
-  return [name,{mass:{b:32,h:30,fuss:4},figur,stufen:[
-    (o,u,info)=>spuren(u,t.spur,info),
-    (o,u,info)=>HEIM[t.heim](o,u,w(info)),
+  const heim=typeof t.heim==='function'?t.heim:HEIM[t.heim];
+  const schattenVon=u=>t.schatten?u.E(0,0,t.schatten,1.6,SCHATTEN):schatten(u,name);
+  const figur=(o,u,info,b=0)=>{if(t.wasser)wasserfleck(u);else schattenVon(u);t.fig(o,b,w(info))};
+  return {mass,figur,stufen:[
+    (o,u,info)=>typeof t.spur==='function'?t.spur(u,info):spuren(u,t.spur,info),
+    (o,u,info)=>heim(o,u,w(info)),
     (o,u,info)=>{if(t.wasser)wasserfleck(u);t.fig(verschoben(o,3),0,w(info));deckung(o,info,t)},
     (o,u,info)=>figur(o,u,info,0)
-  ]}];
-}));
+  ]};
+}
+export const TIER_GRAFIK=Object.fromEntries(Object.entries(TIERE).map(([name,t])=>[name,tierEintrag(name,t)]));
+export {HEIM};
 
 /* Pinsel mit Versatz nach rechts (für das halb versteckte Tier) */
 function verschoben(o,dx){return {R:(x,y,a,b,f)=>o.R(x+dx,y,a,b,f),P:(x,y,f)=>o.P(x+dx,y,f),E:(x,y,a,b,f)=>o.E(x+dx,y,a,b,f),D:(x,y,r,f)=>o.D(x+dx,y,r,f),L:(a,b,c,d,f,w)=>o.L(a+dx,b,c+dx,d,f,w)}}

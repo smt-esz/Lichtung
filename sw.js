@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v48';
+const VERSION='v49';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',
@@ -12,7 +12,7 @@ const DATEIEN=[
   'src/views/ort.js','src/views/eintragen.js','src/views/rueckblick.js','src/views/musterbogen.js',
   'src/canvas/karte.js','src/canvas/plaetze.js','src/canvas/lage.js','src/canvas/kamera.js','src/canvas/boden.js','src/canvas/gesten.js','src/canvas/licht.js',
   'src/canvas/rauschen.js','src/canvas/tageszeit.js','src/canvas/sonne.js','src/canvas/uhr.js','src/canvas/jahreszeitfarben.js',
-  'src/sprites/himmel.js','src/sprites/platzhalter.js','src/sprites/weg.js','src/sprites/feld.js','src/sprites/pinsel.js','src/sprites/farben.js','src/sprites/bauwerke.js','src/sprites/arbeit.js','src/sprites/zeichner.js','src/sprites/tiere.js','src/sprites/pflanzen.js','src/sprites/ueberraschungen.js','src/sprites/bauwerke2.js','src/ui/sichern.js','src/ui/mond.js','src/ui/wunsch.js','src/ui/symbole.js','src/ui/bibliothek.js','src/ui/symbolliste.js','src/ui/vorschlag.js','src/ui/symbolwahl.js','src/ui/aktivitaetenliste.js','src/ui/zielprompt.js','src/ui/zielfeld.js','src/ui/kopieren.js','src/views/onboarding.js','src/data/erststart.js','src/data/testhaken.js','src/ui/aktualisieren.js','src/ui/passeein.js','src/ui/zieleingabe.js','src/ui/kuerzen.js','src/growth/rueckschau.js','src/ui/zielfenster.js','src/welten.js','src/sprites/fantasy.js','src/sprites/fantasyliste.js',
+  'src/sprites/himmel.js','src/sprites/platzhalter.js','src/sprites/weg.js','src/sprites/feld.js','src/sprites/pinsel.js','src/sprites/farben.js','src/sprites/bauwerke.js','src/sprites/arbeit.js','src/sprites/zeichner.js','src/sprites/tiere.js','src/sprites/pflanzen.js','src/sprites/ueberraschungen.js','src/sprites/bauwerke2.js','src/ui/sichern.js','src/ui/mond.js','src/ui/wunsch.js','src/ui/symbole.js','src/ui/bibliothek.js','src/ui/symbolliste.js','src/ui/vorschlag.js','src/ui/symbolwahl.js','src/ui/aktivitaetenliste.js','src/ui/zielprompt.js','src/ui/zielfeld.js','src/ui/kopieren.js','src/views/onboarding.js','src/data/erststart.js','src/data/testhaken.js','src/ui/aktualisieren.js','src/ui/passeein.js','src/ui/zieleingabe.js','src/ui/kuerzen.js','src/growth/rueckschau.js','src/ui/zielfenster.js','src/welten.js','src/sprites/fantasy.js','src/sprites/fantasybauten.js','src/sprites/fantasytiere.js','src/canvas/drache.js','src/sprites/fantasyliste.js',
   'src/data/modell.js','src/data/format.js','src/data/ziele.js','src/data/speicher.js','src/data/teilen.js','src/data/beispiel.js',
   'src/growth/zufall.js','src/growth/vorschlag.js','src/growth/rueckblick.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js','src/growth/weltkarte.js'
 ];

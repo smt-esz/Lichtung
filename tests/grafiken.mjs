@@ -29,9 +29,11 @@ await s.goto(basis+'?werkstatt#rueckblick');
 
 /* 1. Jeder Name, jede Stufe, auf dem Boden jeder Gebietsart, in der er vorkommt */
 const erg=await s.evaluate(async()=>{
-  const {REGELN}=await import('./src/growth/katalog.js');
+  const {REGELN,KATALOGE}=await import('./src/growth/katalog.js');
   const Z=await import('./src/sprites/zeichner.js');
-  const listen=[['lichtung',REGELN[1]],...Object.entries(REGELN[2].themen)];
+  /* Seit Paket 11b auch alle Namen aus Regel 3 und aus den anderen Welten */
+  const listen=[['lichtung',REGELN[1]],...Object.entries(REGELN[2].themen),...Object.entries(REGELN[3].themen),
+    ...Object.entries(KATALOGE).filter(([w])=>w!=='standard').flatMap(([,k])=>Object.values(k).flatMap(r=>Object.entries(r.themen??{})))];
   const leer=[],platzhalter=new Set(),alle=new Set();let geprueft=0;
   for(const [gebietArt,t] of listen)for(const art of ['bauwerk','pflanze','tier','ueberraschung'])for(const d of t[art]){
     alle.add(`${art}:${d.name}`);if(!Z.hatGrafik(art,d.name))platzhalter.add(`${art}:${d.name}`);
