@@ -34,46 +34,65 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 11b: Fantasy-Welt fertig zeichnen** (großes Paket, lieber mehr als zu wenig)
+**Nachtschicht: Paket 11b fertig, danach 12, 13 und 14, ohne Rückfragen**
 
-Arbeitsmodus: Die App ist auf GitHub Pages (https://smt-esz.github.io/Lichtung/, von `main`) und ich benutze sie. Ich schicke laufend Verbesserungen und Ideen zu allem. Du entscheidest bei jeder Idee, ob sie jetzt in dieses Paket passt, ob du sie sammelst (Abschnitt "Wünsche nach der ersten Benutzung" in `PLAN.md`) oder ob sie groß genug für ein eigenes Paket ist, und passt den Bauplan entsprechend an. Sag mir jedes Mal in einem Satz, wie du entschieden hast.
+Ich schlafe, während du arbeitest. Stell mir keine Fragen und warte nicht auf mich. Arbeite, bis das Nutzungsvolumen zu Ende ist, und mach lieber zu viel als zu wenig. Jede Entscheidung triffst du selbst, nach den Vorgaben unten. Wo nichts steht, nimm die Lösung, die am besten zu `PLAN.md` passt, und schreib sie unter "Entschieden in der Nachtschicht" in `PLAN.md` mit einem Satz Begründung. Ich sehe mir morgen alles an und sage, was ich anders will.
 
-Ziel: Die Fantasy-Welt sieht aus wie eine eigene, große Fantasy-Welt. Stimmung nach meinen Vorbildern: Herr der Ringe (Auenland mit Hügelhäusern, Elfen, Zwergenhallen), Fourth Wing (Drachenreiter, Festung auf Klippen), Drachenwelten, die Eiswelt aus Game of Thrones (Eiswall, Wachtürme, Schattenwölfe), ACOTAR (Feenhöfe, Sternenhof, Nachtpalast). Nur als Anlehnung: keine Namen, Figuren oder Orte aus den Werken übernehmen.
+Wenn ich doch zwischendurch etwas schreibe: Arbeitsmodus aus `PLAN.md` (einordnen, in einem Satz sagen, wie du entschieden hast, weitermachen).
 
-Fertig, wenn: kein Fantasy-Ding mehr wie eine umgefärbte Standardgrafik aussieht, die Leitfiguren eigene Pixel-Grafiken haben, Zauberwald, Hexenmoor, Kristallberge, Feeninseln und Eiswall richtig gezeichnet sind, Fantasy für alle wählbar ist, alle Tests grün sind und ich es im Artefakt gesehen und freigegeben habe.
-
-Vorab:
-- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand": https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände zuerst dort, nach `main` nur nach meiner ausdrücklichen Freigabe.
-- Alles liegt auf dem Branch `claude/brave-galileo-csk02e`, nichts davon ist in `main`. Arbeite dort weiter (oder auf einem neuen Branch von dort, nicht von `main`). Frag mich am Anfang, ob 11a nach `main` darf.
-- Der erste Schub ist angefangen, siehe `PLAN.md`, Status 11b: Jedes Fantasy-Ding hat schon eine abgeleitete Grafik (`src/sprites/fantasyliste.js` und `src/sprites/fantasy.js`). Das ist nur der Boden. Diese Ableitungen sollen nach und nach durch eigene Grafiken ersetzt werden (Tabelle `NEU` in `fantasy.js` anlegen, die vor der Ableitung gilt). Zuerst ins Artefakt stellen und mir zeigen.
-- Lies in `PLAN.md` "Welten (entschieden in Paket 11a)" und unter "Stil" den Teil "Grafiken (entschieden in Paket 5)".
-- Farben der Oberfläche (Knöpfe, Pillen, auch der Standardwelt) gehören nicht hierher, sondern in Paket 15.
-
-Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen, gern noch mehr):
-1. **Leitfiguren neu zeichnen** (je in allen Stufen): Burg, Drachenreiter-Festung, Zauberturm, Hügelhaus mit runder Tür, Gasthaus am Hügel, Baumschloss, Elfenhaus am Wasserfall, Hexenhaus, Eiswall mit Wachturm, Eispalast, Sternenhof, Nachtpalast. Tiere: Drache, Kleiner Drache, Eisdrache, Einhorn, Greif, Schattenwolf, Eisriese, Fee, Zwerg. Ein Drache darf ab und zu über die Karte fliegen (Schatten wie die Vogelschatten).
-2. **Übrige Dinge** (Pflanzen, Überraschungen, kleinere Bauwerke): eigene Grafiken oder deutlich bessere Ableitungen, in Schüben zum Abnicken.
-3. **Boden der Merkmale** (heute vorläufig in `faerbeMerkmal`, `src/canvas/boden.js`): Zauberwald mit leuchtenden Pilzen und Lichtern, Hexenmoor mit Nebel und Tümpeln, Kristallberge mit Kristallen, Feeninseln mit langen Brücken übers Meer. Dazu neu ein **Eiswall** als Merkmal in den Kristallbergen (eine lange Mauer aus Eis auf der Karte) und **Drachenklippen** an den Drachenhügeln. Neue Merkmale ändern die Fantasy-Karte, das ist erlaubt, solange Fantasy nicht für alle wählbar ist.
-4. **Unerforschter Wald und Nebel** für Fantasy (zum Beispiel violetter Schimmer, ab und zu Irrlichter).
-5. **Katalog prüfen und ergänzen** nach den Vorbildern oben, dann einfrieren. Vorlieben in `VORLIEBE` (`src/canvas/plaetze.js`) für Fantasy-Namen gezielt setzen.
-6. **Musterbogen** in der Werkstatt um die Fantasy-Gebiete erweitern, `tests/grafiken.mjs` auch für die Fantasy-Namen (heute nur Standard).
-7. **Fantasy für alle wählbar**: `nurWerkstatt` in `src/welten.js` entfernen, Erzählung der Weltkarte im Onboarding anpassen.
-- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen.
-- Alle Tests: `node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` die Browser-Tests (`browser`, `eintragen`, `karte`, `grafiken`, `rueckblick`, `symbole`, `onboarding`, `vorschlag`, `jahreszeiten`, `feinschliff`, `alleswaechst`, `welten`).
-
-Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
-1. Darf 11a nach `main`? Vorschlag: ja, Fantasy bleibt dort bis zum Ende von 11b unsichtbar.
-2. Reihenfolge der Schübe? Vorschlag: Leitfiguren zuerst, dann Boden und Eiswall, dann der Rest.
-3. Soll ein Drache über die Karte fliegen? Vorschlag: ja, selten, nur als Schatten mit kurzem Flügelschlag.
-
-Noch offen und nicht in diesem Paket:
-- Paket 12 (Lebendige Karte), 13 (Urzeit-Welt mit Dinosauriern und Vulkanen), 14 (Meereswelt), 15 (Farben), Mix-and-Match der Stimmung, Onboarding-Text.
-- Prüfung am iPhone (meine Aufgabe): Streifen unter der Reiterleiste (wird parallel bearbeitet), Bildrate, Tagesspalten, Eintrag unter einer Minute.
-
-Wichtig:
-- Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat unverändert (`formatVersion` 2).
-- Die Standardwelt darf sich nicht ändern: `tests/welten.test.mjs` prüft feste Prüfsummen.
+### Regeln für die Nacht
+- Arbeite auf dem Branch `claude/brave-galileo-csk02e` (oder einem neuen Branch von dort, nicht von `main`). Nichts nach `main`, kein Pull Request. Paket 11a und alles danach bleibt auf dem Branch, bis ich es morgen freigebe.
+- Arbeite in Schüben. Nach jedem Schub: alle Tests grün, `VERSION` in `sw.js` erhöhen, `node tools/pruefe-cache.mjs`, Commit und Push, Status in `PLAN.md` nachtragen, den Stand ins Artefakt "Lichtung Arbeitsstand" stellen (https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG), `UEBERGABE.md` Teil B auf den nächsten offenen Schritt setzen und ins Übergabe-Artefakt bringen. So geht nichts verloren, wenn das Volumen mitten im Schub endet, und eine nächste Sitzung kann einfach weitermachen.
+- Alle Tests: `node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` die Browser-Tests (`browser`, `eintragen`, `karte`, `grafiken`, `rueckblick`, `symbole`, `onboarding`, `vorschlag`, `jahreszeiten`, `feinschliff`, `alleswaechst`, `welten`). Neue Dinge bekommen eigene Tests.
+- Sieh dir jede neue Grafik selbst als Screenshot an (Musterbogen in der Werkstatt) und bessere nach, bis sie im Stil der Standardgrafiken liegt. Leg für mich im Arbeitsstand-Artefakt eine Übersicht mit Vorher und Nachher an.
+- Die Standardwelt darf sich nicht ändern: `tests/welten.test.mjs` prüft feste Prüfsummen. Was nur eine andere Welt betrifft, darf deren Karte und Katalog ändern, solange diese Welt nicht in `main` ist.
+- Zieldatei abwärtskompatibel (`art: ziele`, `formatVersion` 1), Sicherungsformat unverändert (`formatVersion` 2).
 - Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien.
-- Kein Druck und keine Werbesprache. Texte in der Oberfläche ruhig, ohne Ausrufezeichen und ohne Gedankenstriche.
+- Texte in der Oberfläche ruhig, auf Deutsch, ohne Ausrufezeichen, ohne Gedankenstriche, ohne Werbesprache.
+- Keine Namen, Figuren oder Orte aus Büchern, Filmen oder Spielen. Die Vorbilder unten gelten nur als Stimmung.
+- Nicht in dieser Nacht: Paket 15 (Farben, dafür brauche ich meinen Geschmack), Änderungen an `main`, der Streifen unter der Reiterleiste (wird parallel bearbeitet).
+
+### Vorab
+- Lies `PLAN.md` ganz, besonders "Welten (entschieden in Paket 11a)", "Stil", "Arbeitsmodus" und den Status von 11a und 11b.
+- Der erste Schub von 11b ist angefangen: Jedes Fantasy-Ding hat eine abgeleitete Grafik (`src/sprites/fantasyliste.js`, `src/sprites/fantasy.js`). Das ist nur der Boden. Eigene Grafiken kommen in eine Tabelle `NEU` in `fantasy.js`, die vor der Ableitung gilt.
+
+### Schritt 1: Paket 11b, Fantasy-Welt fertig zeichnen
+Stimmung nach meinen Vorbildern: Herr der Ringe (Auenland mit Hügelhäusern, Elfen, Zwergenhallen), Fourth Wing (Drachenreiter, Festung auf Klippen), Drachenwelten, die Eiswelt aus Game of Thrones (Eiswall, Wachtürme, Schattenwölfe), ACOTAR (Feenhöfe, Sternenhof, Nachtpalast).
+
+Schon entschieden:
+- Reihenfolge: zuerst Leitfiguren, dann Boden und neue Merkmale, dann der Rest.
+- Ein Drache fliegt ab und zu über die Karte, selten, als Schatten wie die Vogelschatten, mit kurzem Flügelschlag.
+- Am Ende wird Fantasy für alle wählbar (`nurWerkstatt` in `src/welten.js` weg), auf dem Branch.
+
+Schübe:
+1. **Leitfiguren neu zeichnen**, je in allen Stufen: Burg, Drachenreiter-Festung, Zauberturm, Hügelhaus mit runder Tür, Gasthaus am Hügel, Baumschloss, Elfenhaus am Wasserfall, Hexenhaus, Eiswall mit Wachturm, Eispalast, Sternenhof, Nachtpalast. Tiere: Drache, Kleiner Drache, Eisdrache, Einhorn, Greif, Schattenwolf, Eisriese, Fee, Zwerg. Dazu der fliegende Drache.
+2. **Boden der Merkmale** (heute vorläufig in `faerbeMerkmal`, `src/canvas/boden.js`): Zauberwald mit leuchtenden Pilzen und Lichtern, Hexenmoor mit Nebel und Tümpeln, Kristallberge mit Kristallen, Feeninseln mit langen Brücken übers Meer. Neu als Merkmale: ein Eiswall in den Kristallbergen (eine lange Mauer aus Eis) und Drachenklippen an den Drachenhügeln. Karte danach wieder messen: etwa 60 bis 70 Prozent wie die Standardkarte.
+3. **Unerforschter Wald und Nebel** für Fantasy: violetter Schimmer, ab und zu Irrlichter.
+4. **Übrige Dinge** (Pflanzen, Überraschungen, kleinere Bauwerke): eigene Grafiken oder deutlich bessere Ableitungen. Keine darf mehr wie eine umgefärbte Standardgrafik aussehen.
+5. **Katalog** prüfen und nach den Vorbildern ergänzen, danach einfrieren. `VORLIEBE` (`src/canvas/plaetze.js`) für Fantasy-Namen gezielt setzen.
+6. **Musterbogen** in der Werkstatt um die Fantasy-Gebiete erweitern, `tests/grafiken.mjs` auch für Fantasy-Namen.
+7. **Fantasy für alle wählbar**, Erzählung der Weltkarte im Onboarding fertig schreiben.
+
+### Schritt 2: Paket 12, Lebendige Karte
+Siehe Pakettabelle in `PLAN.md`. Schon entschieden:
+- Antippen eines Dings oder Tiers: eine kleine Bewegung (Wackeln, Hüpfen, Tiere drehen sich) und eine kurze Sprechblase mit Geräusch oder Satz. Ein Tipp soll das Zoomen und Verschieben nicht stören (kurzer Tipp ohne Bewegung zählt, siehe "Karte: Zoomen und Verschieben").
+- Sprechblasen: Geräusche, kleine Witze und Rätsel pro Welt, ruhig und freundlich, kein Druck, kein Lob für Leistung. Je Welt mindestens 40 Sätze, die Auflösung eines Rätsels beim zweiten Tipp.
+- Truhen und Flaschenpost lassen sich öffnen und zeigen ein Fundstück: einen eigenen Gedanken aus einem früheren Eintrag, sonst einen ruhigen Satz. Fundstücke nur aus den lokalen Daten, nichts verlässt das Gerät.
+- Alles in allen Welten, die es gibt. Tests für Antippen, Sprechblase und Fundstück.
+
+### Schritt 3: Paket 13, Urzeit-Welt
+Schon entschieden: eigene Welt "Die Urzeit" mit Erzählung, Gebieten und Besonderheiten wie bei Fantasy, eigene Karte (etwa 60 bis 70 Prozent wie Standard) mit Vulkanen, Lavaflüssen, Farnwäldern, Teerseen, Sümpfen. Katalog mit Dinosauriern (groß und klein, Langhals, Gehörnte, Flugsaurier, Meeressaurier an der Küste), alten Pflanzen (Baumfarne, Schachtelhalme, Palmfarne), Höhlen und Steinzeichen statt Häusern. Grafiken gleich eigene, wo es geht, sonst Ableitungen wie bei Fantasy. Stimmungswörter und Farben der Welt vorläufig (Paket 15 macht sie neu). Für alle wählbar, auf dem Branch.
+
+### Schritt 4: Paket 14, Meereswelt
+Schon entschieden: eigene Welt "Das Meer" mit Inseln, Riffen, Lagunen, Tang-Wäldern, einem Leuchtturm und Schiffswracks. Wasser überwiegt, Inseln und Riffe sind die begehbaren Gebiete. Katalog mit Fischen, Walen, Schildkröten, Korallen, Muscheln, Pfahlhäusern und Stegen. Sonst wie bei der Urzeit.
+
+### Wenn noch Volumen übrig ist
+Aus "Wünsche nach der ersten Benutzung" in `PLAN.md` alles bauen, was klein ist und keine Geschmacksfrage. Sonst Grafiken der neuen Welten weiter verfeinern.
+
+### Am Ende
+Schreib mir ins Arbeitsstand-Artefakt eine kurze Zusammenfassung: was fertig ist, was ich mir zuerst ansehen soll, welche Entscheidungen du ohne mich getroffen hast, und was offen ist. Teil B der `UEBERGABE.md` zeigt auf den nächsten offenen Schritt.
+
+Noch offen und meine Aufgabe: Freigabe für `main`, Prüfung am iPhone (Streifen, Bildrate, Tagesspalten, Eintrag unter einer Minute), Paket 15 Farben.
 
 ---
 
