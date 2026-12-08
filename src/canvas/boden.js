@@ -10,7 +10,8 @@ import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
 import {gelaende,KB,KH} from '../growth/weltkarte.js';
 
-const UB=GEBIET_B/2, UH=GEBIET_H/2;   // 288 x 240 Einheiten
+const UB=GEBIET_B/2, UH=GEBIET_H/2;
+const BLUETEN=[[156,116,200],[244,241,230],[240,201,58],[200,162,224]];   // 288 x 240 Einheiten
 const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const PAL=Object.fromEntries(Object.entries({
   wiese:['#6f9b3d','#5c8833','#88b04c','#4b7329','#a9a752'],
@@ -60,18 +61,25 @@ export function erzeugeBoden(g,{sichtbar,wege=[]}){
       if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}continue}
     const G=gelaende(X,Y),a=G.art;
     let col,frei=false;
-    if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe;
+    if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
       col=e<.12?P[2]:e>.55?P[1]:P[0];if(n<.012||(Math.sin(UX*.21+UY*.9+vn(X,Y)*6)>.985&&e>.3))col=P[2];
+      /* Gischt am Strand, heller Rand am Ufer */
+      if(a==='meer'&&e<.07)col=n<.5?P[3]:P[2];else if(e<.05&&n<.35)col=P[3];
       if(n2<.02&&rand>schwelle)wasser.push([ux*2,uy*2])}
-    else if(a==='ufer')col=PAL.ufer[n<.55?0:1];
-    else if(a==='strand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=true}
-    else if(a==='fels'){const q=vn(X*3,Y*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(G.hoehe>.72&&vn(X*2.5+1,Y*2.5)>.55)col=PAL.schnee[0]}
-    else if(a==='feld'){col=((G.reihe*4)%1)<.5?PAL.feld[0]:PAL.feld[1];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3]}
+    else if(a==='ufer'){col=PAL.ufer[n<.55?0:1];if(n2<.06)col=PAL.fels[2];else if(n2>.95)col=PAL.wiese[3]}
+    else if(a==='strand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=true;
+      const nah=['meer','wasser'].includes(gelaende(X,Y+.3).art)||['meer','wasser'].includes(gelaende(X+.3,Y).art)||['meer','wasser'].includes(gelaende(X-.3,Y-.2).art);
+      if(nah)col=n<.7?PAL.sand[3]:PAL.sand[1];else if(n2<.006)col=PAL.fels[2];else if(n2>.997)col=[242,216,200]}
+    else if(a==='fels'){const q=vn(X*3,Y*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(Math.abs(vn(X*1.3+7,Y*4)-.5)<.025)col=[80,76,68];if(G.hoehe>.72&&vn(X*2.5+1,Y*2.5)>.55)col=PAL.schnee[0]}
+    else if(a==='feld'){col=((G.reihe*4)%1)<.5?PAL.feld[0]:PAL.feld[1];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3];
+      /* Rand der Parzelle: ein schmaler Grasstreifen, damit Felder nicht wie ausgeschnitten wirken */
+      const fx=((X/4)%1+1)%1,fy=((Y/3)%1+1)%1,rd=Math.min(fx,1-fx)*4,rh=Math.min(fy,1-fy)*3;if(Math.min(rd,rh)<.09)col=n<.5?PAL.wiese[3]:PAL.wiese[1];else if(Math.min(rd,rh)<.16&&n<.5)col=PAL.feld[3]}
     else if(a==='wald'){const P=G.hoehe>.68?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}
     else{const schnee=a==='schnee',grund=schnee?PAL.schnee:PAL.wiese,v=vn(X*.9,Y*.9);
       col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
-      if(!schnee){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];if(n2>.9985)gras.push([ux*2,uy*2])}
-      else if(n<.03)col=grund[3];
+      if(!schnee){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];if(n2>.9985)gras.push([ux*2,uy*2]);
+        if(a!=='huegel'&&n2>.9935&&n2<.998&&vn(X*.7+3,Y*.7)>.55)col=BLUETEN[Math.floor(n*BLUETEN.length)]}
+      else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
       if(a==='huegel'&&((G.hoehe*30)%1)<.12)col=grund[1];
       frei=true}
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */

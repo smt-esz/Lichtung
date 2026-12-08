@@ -158,3 +158,6 @@ export const BAUWERKE={
   'Steg am Fluss':STEG,
   'Holzbrücke':BRUECKE
 };
+
+/* Bausteine für die Bauwerke der anderen Gebiete (bauwerke2.js) */
+export {sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft};

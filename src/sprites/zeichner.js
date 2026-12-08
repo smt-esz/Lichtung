@@ -3,9 +3,13 @@
    Schnittstelle wie in Paket 4: ZEICHNER[art][stufe](c, x, y, info), Fußpunkt unten in der Mitte. */
 import * as PH from './platzhalter.js';
 import {BAUWERKE} from './bauwerke.js';
+import {BAUWERKE2} from './bauwerke2.js';
+import {TIER_GRAFIK} from './tiere.js';
+import {PFLANZEN_GRAFIK} from './pflanzen.js';
+import {UEBERRASCHUNG_GRAFIK} from './ueberraschungen.js';
 import {spriteBild,stempel} from './pinsel.js';
 
-const GRAFIK={bauwerk:BAUWERKE,pflanze:{},tier:{},ueberraschung:{}};
+const GRAFIK={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
 const MASS={bauwerk:{b:64,h:56,fuss:8},pflanze:{b:32,h:32,fuss:4},tier:{b:32,h:32,fuss:4},ueberraschung:{b:32,h:32,fuss:4}};
 
 export const grafikVon=(art,name)=>GRAFIK[art]?.[name]??null;
@@ -21,6 +25,16 @@ export const ZEICHNER=Object.fromEntries(Object.entries(PH.ZEICHNER).map(([art,l
   liste.map((platzhalter,stufe)=>platzhalter&&((c,x,y,info)=>{const b=bild(art,stufe,info);if(b)stempel(c,b,x,y);else platzhalter(c,x,y,info)}))]));
 
 export const TIER_FIGUR=PH.TIER_FIGUR;
+
+/* Tier in der bewegten Ebene: Stufe 2 (scheu) oder 3 (bleibt), bild 0 oder 1 für eine leise Bewegung.
+   Mit Grafik als vorgezeichnetes Bild, sonst der Platzhalter aus Paket 4. */
+export function zeichneTier(c,x,y,info,stufe,regung=0){
+  const g=grafikVon('tier',info.name);
+  if(!g){TIER_FIGUR(c,x,y,info,regung,stufe===2);return}
+  const winter=info.gebietArt==='berge';
+  const b=stufe===3&&regung?spriteBild(`tierbild|${info.name}|${winter?1:0}`,(o,u)=>g.figur(o,u,info,1),g.mass):bild('tier',stufe,info);
+  stempel(c,b,x,y);
+}
 export const farbeVon=PH.farbeVon;
 
 /* Halbe Breite in Pixeln, dort steht die Arbeitsfigur */
@@ -30,8 +44,9 @@ export const breiteVon=(art,name)=>(grafikVon(art,name)?.breite??13)*2;
 export function lichterVon(art,stufe,name,x,y,letzte){
   const g=grafikVon(art,name);
   if(!g)return PH.lichterVon(art,stufe,name,x,y,letzte);
-  if(stufe!==letzte||!g.lichter)return [];
-  return g.lichter.map(([lx,ly,r])=>({x:x+lx*2,y:y+ly*2,r:r*2,farbe:'255,205,130',flackern:.12}));
+  if(stufe!==letzte)return [];
+  if(g.licht){const [lx,ly,r,farbe='255,214,140']=g.licht;return [{x:x+lx*2,y:y+ly*2,r:r*2,farbe,flackern:.3}]}
+  return (g.lichter??[]).map(([lx,ly,r,farbe='255,205,130'])=>({x:x+lx*2,y:y+ly*2,r:r*2,farbe,flackern:.12}));
 }
 
 /* Wo fertig Rauch aufsteigt: {x, y} in Pixeln oder null */

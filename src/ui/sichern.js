@@ -113,7 +113,7 @@ export function erstelleSichern({werkstatt=false}={}){
     async heute(){
       const {tagesSchluessel}=await import('../data/modell.js');
       const t0=performance.now();
-      await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen'],gedanke:''});
+      await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen','yoga','gitarre'],gedanke:''});
       melde(`Heute gespeichert in ${Math.round(performance.now()-t0)} ms.`);
     },
     async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},

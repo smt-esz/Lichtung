@@ -1,6 +1,6 @@
 /* Browser-Test der Grafiken (Paket 5): Für jeden Namen in beiden Katalogen und jede Stufe gibt es eine Zeichnung,
    die Pixel setzt. Arbeitsfigur und Musterbogen laufen ohne Fehler in der Konsole.
-   Meldet außerdem, wie viele Namen noch einen Platzhalter haben (das ist kein Fehler, solange Paket 5 läuft).
+   Seit dem Ende von Paket 5 hat jeder Name eine eigene Grafik, der Platzhalter dient nur noch als Rückfall.
    Aufruf: NODE_PATH=$(npm root -g) node tests/grafiken.mjs */
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -37,7 +37,7 @@ const erg=await s.evaluate(async()=>{
     for(let stufe=0;stufe<d.stufen.length;stufe++){
       const cv=document.createElement('canvas');cv.width=160;cv.height=160;const c=cv.getContext('2d',{willReadFrequently:true});
       const info={name:d.name,gebietArt,farbe:Z.farbeVon(d.name)};
-      if(art==='tier'&&stufe>=2)Z.TIER_FIGUR(c,80,130,info,0,stufe===2);
+      if(art==='tier'&&stufe>=2){Z.zeichneTier(c,80,130,info,stufe,0);if(stufe===3)Z.zeichneTier(c,80,130,info,3,1)}
       else{const f=Z.ZEICHNER[art][stufe];if(!f){leer.push(`${art} ${d.name} Stufe ${stufe}: kein Zeichner`);continue}f(c,80,130,info)}
       const px=c.getImageData(0,0,160,160).data;let n=0;for(let i=3;i<px.length;i+=4)if(px[i])n++;
       if(n<6)leer.push(`${gebietArt} ${art} ${d.name} Stufe ${stufe}: ${n} Pixel`);
@@ -47,7 +47,7 @@ const erg=await s.evaluate(async()=>{
   return {leer,geprueft,namen:alle.size,platzhalter:[...platzhalter]};
 });
 pruefe(erg.leer.length===0,`${erg.geprueft} Zeichnungen für ${erg.namen} Namen und alle Stufen`+(erg.leer.length?': '+erg.leer.join(' | '):''));
-console.log(`     davon noch mit Platzhalter: ${erg.platzhalter.length} Namen`);
+pruefe(erg.platzhalter.length===0,`jeder Name hat eine eigene Grafik, kein Platzhalter mehr`+(erg.platzhalter.length?': '+erg.platzhalter.join(', '):''));
 
 /* 2. Arbeitsfigur in allen Bildern, auch still und im Schnee */
 const arbeit=await s.evaluate(async()=>{

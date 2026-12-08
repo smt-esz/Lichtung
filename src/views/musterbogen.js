@@ -1,7 +1,7 @@
 /* Musterbogen (Werkstatt, Paket 5): alle Dinge aus beiden Katalogen in allen Stufen nebeneinander, auf dem Boden ihrer Gebietsart.
    Nur zum Ansehen und Abnicken der Grafiken. Schrift gibt es hier, weil es ein Werkzeug ist, nicht die Landschaft. */
 import {REGELN} from '../growth/katalog.js';
-import {ZEICHNER,TIER_FIGUR,farbeVon,hatGrafik,breiteVon} from '../sprites/zeichner.js';
+import {ZEICHNER,zeichneTier,farbeVon,hatGrafik,breiteVon} from '../sprites/zeichner.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
 import {hash} from '../canvas/rauschen.js';
 
@@ -29,7 +29,7 @@ function zeile(art,gebietArt,dinge){
     c.fillText(zeileText.trim(),4,zy);
     if(!hatGrafik(art,d.name)){c.fillStyle='#9aa39a';c.fillText('Platzhalter',4,zy+11)}
     for(let s=0;s<n;s++){const x=70+s*zw+zw/2;
-      if(art==='tier'&&s>=2)TIER_FIGUR(c,x,y,info,0,s===2);else ZEICHNER[art][s]?.(c,x,y,info)}
+      if(art==='tier'&&s>=2)zeichneTier(c,x,y,info,s);else ZEICHNER[art][s]?.(c,x,y,info)}
   });
   return cv;
 }

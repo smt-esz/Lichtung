@@ -14,9 +14,9 @@
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
-import {lageDerWelt,zellenArt,KB,KH} from '../growth/weltkarte.js';
+import {lageDerWelt,zellenArt,gelaende,KB,KH} from '../growth/weltkarte.js';
 import {zeichneWeg} from '../sprites/weg.js';
-import {ZEICHNER,TIER_FIGUR,farbeVon,lichterVon,rauchVon,breiteVon} from '../sprites/zeichner.js';
+import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon} from '../sprites/zeichner.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
 import {zeichneLicht,TAGESZEIT} from './licht.js';
 import {verbindeGesten} from './gesten.js';
@@ -62,11 +62,12 @@ export function erstelleKarte(canvas){
     /* Wege zu den Nachbarn: ganz. Weg zum nächsten Gebiet (der Pfad, der gerade gebaut wird): Spur, dann bis zum Waldrand.
        Ein Weg ist eine Linie in der Welt, beide Gebiete zeichnen dieselbe Linie (sprites/weg.js). */
     const inPixel=p=>p.map(([x,y])=>[(x-g.gx*KB)*KACHEL,(y-g.gy*KH)*KACHEL]);
-    for(const [a,b2] of verbindungen)if((a===g||b2===g)&&b2!==naechstes)zeichneWeg(bc,inPixel(wegZwischen(a,b2)));
+    const wasserBei=(px,py)=>{const a=gelaende(g.gx*KB+px/KACHEL,g.gy*KH+py/KACHEL).art;return a==='wasser'||a==='meer'};
+    for(const [a,b2] of verbindungen)if((a===g||b2===g)&&b2!==naechstes)zeichneWeg(bc,inPixel(wegZwischen(a,b2)),1,false,'schotter',wasserBei);
     const pfadBau=welt.baustellen.find(x=>x.art==='pfad'&&x.gebiet===g.nr);
     if(pfadBau&&naechstes&&lage[naechstes.von]===g){
       const p=inPixel(wegZwischen(g,naechstes)),anteil=pfadBau.stufe==null?0:[.32,.5,.5][pfadBau.stufe];
-      if(pfadBau.stufe!=null){zeichneWeg(bc,p,anteil,pfadBau.stufe===0);gezeichnet.baustellen.push(pfadBau.id)}
+      if(pfadBau.stufe!=null){zeichneWeg(bc,p,anteil,pfadBau.stufe===0,'schotter',wasserBei);gezeichnet.baustellen.push(pfadBau.id)}
       const ende=p[Math.max(4,Math.round((p.length-1)*anteil))];
       if(pfadBau.inArbeit)arbeit.push({x:ox+ende[0]+10,y:oy+ende[1]+4,figur:true,winter,versatz:g.nr*1.3});
     }
@@ -90,10 +91,11 @@ export function erstelleKarte(canvas){
     for(const d of dinge){
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
       if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
-      if(d.stufe==null)continue;
       const info={name:d.name,gebietArt:g.art,farbe:farbeVon(d.name)};
+      /* Vorschau: Heute wird hier etwas begonnen. Die erste Stufe steht blass da, richtig sichtbar ist sie ab morgen früh. */
+      if(d.stufe==null){if(d.inArbeit){bc.globalAlpha=.45;ZEICHNER[d.art]?.[0]?.(bc,d.x,d.y,info);bc.globalAlpha=1}continue}
       (d.fertig?gezeichnet.fertig:gezeichnet.baustellen).push(d.id);
-      if(d.art==='tier'&&d.stufe>=2)tiere.push({x:ox+d.x,y:oy+d.y,info,scheu:d.stufe===2,phase:hash(nummer(d.id),g.nr,9)*6});
+      if(d.art==='tier'&&d.stufe>=2)tiere.push({x:ox+d.x,y:oy+d.y,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6});
       else ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info);
       for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
       const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
@@ -164,7 +166,7 @@ export function erstelleKarte(canvas){
     const T=TAGESZEIT[tod]??TAGESZEIT.tag,still=ruhig.matches;
     const z=still?2:zeit;
     /* Tiere */
-    for(const x of sichtbar)for(const a of x.tiere){const hop=!still&&Math.sin(z*1.3+a.phase)>.92?1:0;TIER_FIGUR(c,a.x,a.y,a.info,hop,a.scheu)}
+    for(const x of sichtbar)for(const a of x.tiere){const regung=!still&&Math.sin(z*.9+a.phase)>.55?1:0;zeichneTier(c,a.x,a.y,a.info,a.stufe,regung)}
     /* Feinheiten */
     if(!still){
       for(const x of sichtbar){
