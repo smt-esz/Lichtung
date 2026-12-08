@@ -1,7 +1,7 @@
 /* Grundstimmung: Waldgrün mit dezentem Nachtlila. Ein Akzent (Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
 :root{
   color-scheme:dark;
-  --shell:#0a0d0c;
+  --shell:#1c252b;   /* wie der untere Rand der Reiterleiste: wo unter ihr doch Seitenhintergrund durchkommt, sieht es aus wie die Leiste selbst */
   --bg:#111a17;--bg2:#1a2420;--bg3:#211f2c;
   --line:rgba(222,210,244,.22);
   --ink:#efe6d2;--mute:#b0b8ae;
@@ -14,8 +14,11 @@
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+html{background:var(--shell)}
 /* Fest an allen vier Rändern statt 100dvh (10c): Als Home-Bildschirm-App mit durchscheinender Statusleiste war die Höhe
-   auf dem iPhone um die Statusleiste zu kurz, unten blieb ein schwarzer Streifen (Vermutung, am iPhone zu prüfen) */
+   auf dem iPhone um die Statusleiste zu kurz, unten blieb ein schwarzer Streifen (Vermutung, am iPhone zu prüfen).
+   Nachtrag 10d: Der Streifen kam am iPhone wieder, in der Farbe von --shell (also Seitenhintergrund unter der App).
+   Ursache nicht geklärt. Absicherung: --shell hat jetzt die Farbe der Reiterleiste unten, html bekommt sie auch. */
 body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);position:fixed;inset:0;height:auto;overflow:hidden;-webkit-text-size-adjust:100%}
 #app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
