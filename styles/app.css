@@ -21,6 +21,11 @@ html{background:var(--shell)}
    Ursache nicht geklärt. --shell hat die Farbe der Reiterleiste unten. Eine Verlängerung der Leiste über den Rand hinaus
    wurde probiert und wieder entfernt (sah nach einem breiten Balken aus). Die Messzeile im Fach Sichern soll die Ursache zeigen. */
 body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);position:fixed;inset:0;height:auto;overflow:hidden;-webkit-text-size-adjust:100%}
+/* Ursache des Streifens (gemessen am iPhone mit der Messzeile, Nachtrag 10d): In der Home-App ist der Bildschirm 812 hoch,
+   die Seite aber nur 762 (innerHeight, svh, dvh). Es fehlen genau die 50 der Statusleiste oben, obwohl die App unter ihr
+   gezeichnet wird. lvh ist 812. Darum hängt body in der Home-App nur oben fest und ist 100lvh hoch. Im Browser bleibt es,
+   wie es war, dort würde lvh hinter die Werkzeugleiste reichen. Behebt iOS das später, sind lvh und innerHeight gleich. */
+html.eigenstaendig body{bottom:auto;height:100vh;height:100lvh}
 #app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
 .aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(150,120,220,.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(70,140,110,.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(120,100,200,.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
