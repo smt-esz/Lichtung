@@ -1,0 +1,110 @@
+/* Logik-Tests für Paket 8: Tagesvorschlag. Aufruf: node --test tests/vorschlag.test.mjs */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER} from '../src/growth/vorschlag.js';
+import {leererStand,neuerEintrag} from '../src/data/modell.js';
+import {logischerTag,tagPlus} from '../src/growth/tag.js';
+import {beispielStand} from '../src/data/beispiel.js';
+
+const mit=(eintraege)=>{
+  const s=leererStand();
+  for(const [tag,erledigt] of Object.entries(eintraege))s.eintraege[tag]={...neuerEintrag(tag),erledigt};
+  return s;
+};
+const id=a=>a?.id??null;
+
+test('Ohne Aktivitäten kein Vorschlag',()=>{
+  const s=mit({'2026-12-01':['yoga']});s.aktivitaeten=[];
+  assert.equal(tagesvorschlag(s,'2026-12-08'),null);
+});
+test('Ohne jeden Eintrag kein Vorschlag, auch nicht mit leerem Eintrag',()=>{
+  assert.equal(tagesvorschlag(leererStand(),'2026-12-08'),null);
+  const s=mit({'2026-12-07':[]});
+  assert.equal(tagesvorschlag(s,'2026-12-08'),null);
+});
+test('Die am längsten zurückliegende Aktivität kommt zuerst',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga'],'2026-12-03':['radfahren'],'2026-12-04':['lesen'],'2026-12-05':['putzen'],'2026-12-06':['bad-putzen'],'2026-12-07':['yoga']});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'gitarre');
+});
+test('Ein späterer Eintrag zählt, nicht der erste',()=>{
+  const s=mit({'2026-11-01':['gitarre'],'2026-12-06':['gitarre'],'2026-12-02':['yoga'],'2026-12-03':['radfahren','lesen','putzen','bad-putzen']});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'yoga');
+});
+test('Was heute schon eingetragen ist, wird nicht vorgeschlagen',()=>{
+  const s=mit({'2026-12-01':['gitarre','yoga','radfahren','lesen','putzen','bad-putzen'],'2026-12-08':['gitarre']});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'yoga');
+});
+test('Alles heute getan: nichts',()=>{
+  const s=mit({'2026-12-08':['gitarre','yoga','radfahren','lesen','putzen','bad-putzen']});
+  assert.equal(tagesvorschlag(s,'2026-12-08'),null);
+});
+test('Gleicher Abstand: Listenreihenfolge',()=>{
+  const s=mit({'2026-12-05':['lesen','yoga','gitarre','radfahren','putzen','bad-putzen']});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'gitarre');
+});
+test('Aktivitäten ohne je einen Eintrag kommen nach denen mit Eintrag',()=>{
+  const s=mit({'2026-12-01':['yoga','radfahren','lesen','putzen','bad-putzen']});   // gitarre noch nie
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'yoga');
+  // sind alle mit Eintrag heute dran gewesen, kommt die neue
+  const t=mit({'2026-12-01':['yoga','radfahren','lesen','putzen','bad-putzen'],'2026-12-08':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  assert.equal(id(tagesvorschlag(t,'2026-12-08')),'gitarre');
+});
+test('Ausgeblendete Aktivitäten und Nicht vergessen werden nie vorgeschlagen',()=>{
+  const s=mit({'2026-12-01':['gitarre','fruehstueck-vorbereiten'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  s.aktivitaeten.find(a=>a.id==='gitarre').aktiv=false;
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'yoga');    // gitarre wäre am längsten her, ist aber ausgeblendet
+  const t=mit({'2026-12-01':['fruehstueck-vorbereiten']});
+  assert.equal(tagesvorschlag(t,'2026-12-08')?.id??null,'gitarre');   // nur das Frühstück eingetragen: Aktivitäten ohne Eintrag, erste in der Liste
+  t.aktivitaeten.forEach(a=>{if(a.bereich==='aktivitaet')a.aktiv=false});
+  assert.equal(tagesvorschlag(t,'2026-12-08'),null);          // nur "Nicht vergessen" bleibt: nie vorschlagen
+});
+test('proWoche ändert nichts',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  const a=id(tagesvorschlag(s,'2026-12-08'));
+  s.aktivitaeten.find(x=>x.id==='yoga').proWoche=1;s.aktivitaeten.find(x=>x.id==='gitarre').proWoche=7;
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),a);
+});
+test('"Heute nicht" hält bis zum nächsten logischen Tag und zeigt keinen zweiten Kandidaten',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  const meta=merkerFuerHeuteNicht('2026-12-08');
+  assert.equal(meta[MERKER],'2026-12-09');
+  assert.equal(tagesvorschlag(s,'2026-12-08',meta),null);
+  assert.equal(id(tagesvorschlag(s,'2026-12-09',meta)),'gitarre');
+});
+test('Tagesgrenze: um 0:30 gilt noch der Vortag, ab 4 Uhr der neue',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  const nacht=logischerTag(new Date(2026,11,9,0,30));
+  assert.equal(nacht,'2026-12-08');
+  const meta=merkerFuerHeuteNicht(nacht);                      // um 0:30 "Heute nicht" getippt
+  assert.equal(tagesvorschlag(s,logischerTag(new Date(2026,11,9,3,59)),meta),null);
+  assert.equal(id(tagesvorschlag(s,logischerTag(new Date(2026,11,9,4,0)),meta)),'gitarre');
+});
+test('Ein Eintrag am logischen Tag nach Mitternacht gilt für den Vortag',()=>{
+  const s=mit({'2026-12-01':['gitarre','yoga','radfahren','lesen','putzen','bad-putzen'],'2026-12-08':['gitarre']});
+  assert.equal(id(tagesvorschlag(s,logischerTag(new Date(2026,11,9,0,30)))),'yoga');
+});
+test('Sätze: feste Wahl pro Tag, immer eine Frage, ohne Zahl, Ausrufezeichen und Gedankenstrich',()=>{
+  for(const t of SAETZE){
+    assert.match(t,/\?$/);assert.match(t,/\{name\}/);
+    assert.doesNotMatch(t,/[!–—\d]|\s-\s/);
+  }
+  assert.equal(vorschlagSatz('2026-12-08','Yoga'),vorschlagSatz('2026-12-08','Yoga'));
+  const benutzt=new Set();let t='2026-10-01';
+  for(let i=0;i<60;i++){benutzt.add(vorschlagSatz(t,'X'));t=tagPlus(t,1)}
+  assert.ok(benutzt.size>=6,'die Sätze wechseln: '+benutzt.size);
+  assert.match(vorschlagSatz('2026-12-08','Bad putzen'),/Bad putzen/);
+});
+test('60 simulierte Tage: immer höchstens ein Vorschlag, nie etwas, das heute schon getan ist',()=>{
+  const s=beispielStand({tage:60,bis:new Date(2026,11,8)});
+  let t=tagPlus('2026-12-08',-59),gesehen=new Set();
+  for(let i=0;i<60;i++){
+    const v=tagesvorschlag(s,t);
+    if(v){
+      gesehen.add(v.id);
+      assert.equal(v.bereich,'aktivitaet');assert.equal(v.aktiv,true);
+      assert.ok(!(s.eintraege[t]?.erledigt??[]).includes(v.id),`${t}: ${v.id} ist heute schon getan`);
+    }
+    t=tagPlus(t,1);
+  }
+  assert.ok(gesehen.size>=2,'mehrere verschiedene Aktivitäten kommen vor');
+});

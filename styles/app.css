@@ -258,6 +258,15 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .leerhinweis .leise{min-height:40px;font-size:14px}
 #ort .ortbody .leerhinweis{pointer-events:auto;margin-bottom:12px}
 
+/* Tagesvorschlag (Paket 8): eine ruhige Frage über dem Knopf "Eintragen" */
+.vorschlag{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:var(--r);margin-bottom:12px}
+.vorschlag[hidden]{display:none}
+#ort .ortbody .vorschlag{pointer-events:auto}
+.vorschlag .vsym{display:flex;flex:none}
+.vorschlag .symbol{width:24px;height:24px;opacity:.9}
+.vorschlag .vsatz{flex:1;min-width:0;margin:0;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+.vorschlag .leise{flex:none;min-height:44px;padding:0 12px;font-size:14px}
+
 /* Wochenzahl im Raster ("2 von 3") und in der Liste (Paket 7c) */
 .raster{grid-template-columns:96px repeat(7,minmax(0,1fr)) 42px}
 .raster .summe.ziel{font-weight:500;font-size:11.5px;line-height:1.1;text-align:right;color:var(--mute)}

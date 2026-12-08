@@ -1,0 +1,100 @@
+/* Browser-Test für Paket 8: Tagesvorschlag auf der Karte.
+   Aufruf: node tests/vorschlag.mjs   (Playwright global installiert, NODE_PATH wie bei browser.mjs) */
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {join,extname} from 'node:path';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+const wurzel=new URL('..',import.meta.url).pathname;
+const typen={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const server=createServer(async(q,a)=>{
+  const p=decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/^\/Lichtung\//,'/');
+  try{const d=await readFile(join(wurzel,p.endsWith('/')?p+'index.html':p));a.writeHead(200,{'content-type':typen[extname(p)]||'text/html'});a.end(d)}
+  catch{a.writeHead(404);a.end()}
+}).listen(0);
+const basis=`http://localhost:${server.address().port}/Lichtung/`;
+let fehler=0;
+const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
+
+const browser=await chromium.launch();
+const kontext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1});
+await kontext.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+const seite=await kontext.newPage();
+seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+/* Uhr: 9.12.2026, 10:00 */
+await seite.clock.install({time:new Date(2026,11,9,10,0)});
+await seite.goto(basis);
+await seite.waitForSelector('#ort[data-bereit]');
+const ort=seite.locator('#ort .vorschlag');
+
+pruefe(await ort.isHidden(),'Ohne Einträge steht kein Vorschlag da');
+
+/* Einträge: Gitarre am 1.12., die anderen am 5.12. */
+await seite.evaluate(async()=>{
+  const m=await import('./src/data/modell.js'),s=await import('./src/data/speicher.js');
+  await s.speichereEintrag({...m.neuerEintrag('2026-12-01'),erledigt:['gitarre']});
+  await s.speichereEintrag({...m.neuerEintrag('2026-12-05'),erledigt:['yoga','radfahren','lesen','putzen','bad-putzen']});
+});
+const neuLaden=async()=>{await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]')};
+await neuLaden();
+pruefe(await ort.isVisible(),'Mit Einträgen erscheint der Vorschlag');
+const satz=(await seite.textContent('#ort .vsatz')).trim();
+pruefe(/Gitarre/.test(satz)&&/\?$/.test(satz),'Der Satz nennt die Gitarre und ist eine Frage: '+satz);
+pruefe(!/[!–—\d]/.test(satz),'Keine Zahl, kein Ausrufezeichen, kein Gedankenstrich');
+pruefe(await seite.locator('#ort .vorschlag svg').count()>=1,'Symbol der Aktivität steht daneben');
+{
+  const v=await ort.boundingBox(),k=await seite.locator('#ort .primary').boundingBox(),t=await seite.locator('.tabs').boundingBox();
+  pruefe(v.y+v.height<=k.y,`Vorschlag liegt über dem Knopf Eintragen (${Math.round(v.y+v.height)} <= ${Math.round(k.y)})`);
+  pruefe(v.height<90,`Vorschlag ist flach (${Math.round(v.height)} px)`);
+  const b=await seite.locator('[data-heute-nicht]').boundingBox();
+  pruefe(b.height>=44,`"Heute nicht" ist mindestens 44 px hoch (${Math.round(b.height)})`);
+}
+pruefe(await seite.locator('#ort .vorschlag').count()===1,'Genau ein Vorschlag');
+
+/* Erst eintragen: verschwindet */
+await seite.goto(basis+'#eintragen');
+await seite.waitForSelector('#eintragen .chip');
+await seite.click('.chip[data-id=gitarre]');
+await seite.clock.runFor(300);
+await seite.goto(basis+'#ort');
+await seite.waitForSelector('#ort[data-bereit]');
+await seite.evaluate(()=>location.reload());
+await seite.waitForSelector('#ort[data-bereit]');
+pruefe(await ort.isVisible()===true&&!/Gitarre/.test(await seite.textContent('#ort .vsatz')),'Nach dem Eintragen kommt nicht mehr die Gitarre: '+(await seite.textContent('#ort .vsatz')).trim());
+
+/* Alle Aktivitäten heute getan: nichts */
+await seite.goto(basis+'#eintragen');
+await seite.waitForSelector('#eintragen .chip');
+for(const id of ['yoga','radfahren','lesen','putzen','bad-putzen'])await seite.click(`.chip[data-id=${id}]`);
+await seite.clock.runFor(300);
+await seite.evaluate(()=>location.reload());
+await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]');
+pruefe(await ort.isHidden(),'Alles heute getan: kein Vorschlag');
+
+/* Zurück auf "nicht eingetragen" und "Heute nicht" */
+for(const id of ['gitarre','yoga'])await (async()=>{await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip');await seite.click(`.chip[data-id=${id}]`);await seite.clock.runFor(300)})();
+await neuLaden();
+pruefe(await ort.isVisible(),'Nach dem Abwählen ist der Vorschlag wieder da');
+await seite.click('[data-heute-nicht]');
+pruefe(await ort.isHidden(),'"Heute nicht" blendet aus');
+pruefe(await seite.locator('#ort .vorschlag:visible').count()===0,'Es rückt kein zweiter Kandidat nach');
+await neuLaden();
+pruefe(await ort.isHidden(),'Nach Neuladen bleibt er aus');
+/* Heute um 23:59 noch aus, nach 4 Uhr am nächsten Morgen wieder da */
+await seite.clock.setSystemTime(new Date(2026,11,10,3,59));
+await neuLaden();
+pruefe(await ort.isHidden(),'Um 3:59 am nächsten Kalendertag gilt noch derselbe Tag, er bleibt aus');
+await seite.clock.setSystemTime(new Date(2026,11,10,4,0));
+await neuLaden();
+pruefe(await ort.isVisible(),'Ab 4:00 ist der Vorschlag wieder da');
+pruefe(!(await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()))).includes('vorschlagAusBis'),'Der Merker liegt nur in der Meta, nicht im Stand');
+
+/* Ohne Ziele (Später): kein Vorschlag, nur der Hinweis */
+await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.speichereAktivitaeten([])});
+await neuLaden();
+pruefe(await ort.isHidden()&&await seite.locator('#ort .leerhinweis').isVisible(),'Ohne Ziele steht nur der Hinweis da');
+
+await browser.close();server.close();
+console.log(fehler?`${fehler} Fehler`:'alles ok');
+process.exit(fehler?1:0);
