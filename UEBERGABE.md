@@ -33,28 +33,31 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 2: Daten**
+**Paket 3: Wachstumslogik**
 
-Ziel: Datenmodell, lokaler Speicher, Export und Import als JSON, Import einer Zieldatei (Aktivitäten).
+Ziel: Baustellen, Stufen, Tagesgrenze, Zufall, Nachtragen (Vorschlag machen), neue Gebiete öffnen. Nur Logik und Tests, noch keine Grafik.
 
-Fertig, wenn: Export, Löschen, Import denselben Stand ergibt.
+Fertig, wenn: Tests über 60 simulierte Tage laufen.
 
-Vorab, bevor du das Paket vorstellst:
-- Paket 1 ist als Code fertig, aber der Test auf dem iPhone steht noch aus. Frag mich kurz, ob GitHub Pages inzwischen aktiv ist und ob die App vom Home-Bildschirm im Flugmodus startet. Wenn nein, führ mich Schritt für Schritt durch Pages (Branch wählen, siehe Offene Fragen in Teil C) und den Offline-Test. Das kommt vor dem neuen Paket.
-- Vorschau der Oberfläche zum Vergleichen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG (Paket 1) und https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Stimmungsbild mit Eintragen und Rückblick, noch mit altem Bernstein-Akzent).
+Vorab:
+- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände von Paket 3 kommen dort hinein (siehe Regeln in Teil C), zum Beispiel eine schlichte Textansicht der Baustellen in der Werkstatt.
+- Arbeitsbranch für dieses Paket anlegen, mit der Paketnummer im Namen. Er startet von `main`. Am Ende in `main` übernehmen, der Arbeitsbranch bleibt stehen.
 
 Was dazugehört:
-- Datenmodell für: Einträge pro Tag (Stimmung 0 bis 4, gewählte Aktivitäten, "Nicht vergessen", optionaler Gedanke), Aktivitätenliste (Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen), spätere Wachstumsdaten (nur Platzhalterfeld für Paket 3). Daten gehören nach `src/data/`.
-- Speicher auf dem Gerät. Schlag mir vor, ob IndexedDB oder localStorage, mit Begründung, und prüf in der aktuellen Doku, was iOS bei Persistenz und Löschen macht (siehe Abschnitt "iOS und PWA" in Teil C). Ein Eintrag soll später unter einer Sekunde gespeichert sein.
-- Export als JSON-Datei und Import wieder zurück, mit Versionsnummer im Format, damit spätere Pakete Daten sicher umstellen können. Auf dem iPhone kann das Herunterladen und Teilen von Dateien anders laufen als am Desktop: prüf es und sag mir, was geht.
-- Import einer Zieldatei mit Aktivitäten. Frag mich, wie die Zieldatei aussieht (Spalten, Format), bevor du etwas baust. Rate nicht.
-- Tests mit Beispieldaten, die Export, Löschen und Import durchspielen. Keine echten persönlichen Daten ins Repository.
-- Ein Hinweis in der Oberfläche, wann ich zuletzt exportiert habe, ruhig formuliert und ohne Druck. Die Oberfläche selbst (Ansicht Eintragen) kommt erst in Paket 6, hier reicht ein kleiner Bereich, den wir später verschieben.
-- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen.
+- Regeln aus dem Abschnitt "Wachstum" in Teil C: immer 5 Baustellen (1 Bauwerk ca. 12 Schritte, 2 Pflanzen ca. 3, 1 Tier, 1 Überraschung), jede Aktivität bringt eine zufällige Baustelle einen Schritt weiter, höchstens 3 Schritte pro Tag, Ergebnis erst am nächsten Tag sichtbar, Fertiges bleibt, Neues rückt nach, neues Gebiet nach etwa 3 fertigen Bauwerken.
+- Code nach `src/growth/`, Tests nach `tests/`. Vanilla JavaScript, in Node testbar ohne Browser.
+- Anbindung an die Daten aus Paket 2: Das Feld `wachstum` im Stand ist bisher leer. Wenn sich das Format ändert, `FORMAT_VERSION` in `src/data/modell.js` erhöhen und in `src/data/format.js` einen Umstellschritt ergänzen, mit Test, dass eine alte Sicherung (Version 1) sauber umgestellt wird.
+- Schlag mir vor, ob das Wachstum gespeichert oder bei jedem Start aus den Einträgen neu berechnet wird. Neu berechnen hätte den Vorteil, dass eine Sicherung automatisch dieselbe Welt ergibt und Nachtragen einfach wird. Dafür muss der Zufall fest an Datum und Eintrag hängen (fester Startwert statt `Math.random`).
+- Tagesgrenze: Was gilt als "nächster Tag"? Mitternacht ist naheliegend, aber wer um 0:30 noch einträgt, meint meist den Vortag. Vorschlag machen.
+- Nachtragen: Offene Frage aus Teil C, ob nachgetragene Aktivitäten fürs Wachstum zählen. Mach einen Vorschlag mit Begründung und frag mich.
+- Was in den Baustellen konkret steht (welche Bauwerke, Pflanzen, Tiere, Überraschungen), braucht Namen und Stufen, aber noch keine Bilder. Die Grafik kommt in Paket 5. Schlag eine kleine erste Liste vor, passend zum Stiltest.
+- Tests: 60 simulierte Tage mit Lücken, Tagen ohne Aktivität, Tagen mit vielen Aktivitäten, Nachträgen und einem Gebietswechsel. Gleiche Eingabe ergibt gleiche Welt.
+- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Alle bisherigen Tests müssen weiter laufen.
 
 Wichtig:
+- Nichts stirbt, nichts verfällt bei Pausen. Kein Fortschrittsbalken, keine Zahlen in der Landschaft.
 - Bei Dingen, die zu einem späteren Paket gehören, sag mir, in welches, und beantworte es trotzdem kurz.
-- Eine Zweitmeinung zum Datenformat wäre sinnvoll, falls du unsicher bist.
+- Eine Zweitmeinung zur Zufallslogik (fester Startwert, Verteilung der Schritte) wäre sinnvoll, falls du unsicher bist.
 
 ---
 
@@ -69,7 +72,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Keine Punkte, Balken, Streaks, Schilder oder Schrift in der Landschaft.
 - Nichts stirbt oder verfällt bei Pausen.
 - Kein Server. Daten bleiben auf dem Gerät. Hosting über GitHub Pages.
-- Aktivitäten (antippen): Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen.
+- Aktivitäten (antippen): Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen. Die Liste lässt sich über eine Zieldatei ändern (siehe Daten).
 - "Nicht vergessen" (eigener Bereich): Frühstück vorbereiten.
 - Stimmung mit 5 Stufen, optional ein Gedanke. Stimmung verändert die Landschaft nicht.
 - Datum sichtbar.
@@ -104,9 +107,22 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Stimmungsbild der Oberfläche: https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Version 2, noch mit dem ersten Bernstein-Akzent)
 - Stiltest zum Nachsehen: https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn (Code in `stiltest/index.html`)
 
+## Daten (entschieden in Paket 2)
+- Speicher: IndexedDB, ein Datensatz pro Tag. Speichern eines Eintrags dauert im Test etwa 2 ms. Beim Start fragt die App einmal `navigator.storage.persist()` an, ob der Browser zustimmt, entscheidet er.
+- Ein Stand besteht aus `aktivitaeten` (id, name, bereich `aktivitaet` oder `nicht-vergessen`, aktiv, optional `proWoche`), `eintraege` (Schlüssel `JJJJ-MM-TT` im lokalen Kalender, Stimmung 0 bis 4 oder leer, Liste `erledigt` mit ids, Gedanke, Zeitpunkt der Änderung) und `wachstum` (noch leer, für Paket 3).
+- Aktivitäten werden nie gelöscht, nur ausgeblendet. Alte Einträge bleiben so lesbar.
+- Sicherung: JSON-Datei mit `app`, `art: sicherung`, `formatVersion` (jetzt 1) und `exportiertAm`. Ändert ein Paket das Format, wird `FORMAT_VERSION` in `src/data/modell.js` erhöht und in `src/data/format.js` ein Umstellschritt ergänzt.
+- Sicherung erstellen läuft auf dem iPhone über das Teilen-Menü ("In Dateien sichern", AirDrop, Mail), sonst als Download. Auf dem iPhone getestet am 2026-12-08: Teilen-Menü kommt, Einspielen klappt.
+- Zieldatei: JSON mit `art: ziele`. Ich spreche bei Claude ein, was ich will, Claude gibt den Textblock aus, ich füge ihn in der App unter "Ziele einspielen" ein (oder wähle eine Datei). Beispiel:
+  `{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Gitarre"},{"name":"Yoga","proWoche":3},{"name":"Frühstück vorbereiten","bereich":"nicht-vergessen"}]}`
+  Die Reihenfolge der Liste ist die Reihenfolge in der App. `proWoche` wird gespeichert, aber noch nicht benutzt.
+- Bereich "Sichern" sitzt vorerst unten im Rückblick, mit ruhigem Hinweis "Zuletzt gesichert vor 5 Tagen". Zieht in Paket 6 oder 7 um.
+- Werkstatt: Mit `?werkstatt` in der Adresse (nur in Safari, nicht in der Home-App) oder im Arbeitsstand-Artefakt erscheinen Testknöpfe (Beispieldaten, Heute eintragen, Alles löschen). Safari und Home-App haben getrennte Speicher, Testdaten landen also nicht in der echten App.
+
 ## iOS und PWA (Stand 2026-12-08, aus Sekundärquellen, vor Entscheidungen in der Doku von WebKit prüfen)
 - Seit iOS 26 öffnet Safari jede zum Home-Bildschirm hinzugefügte Seite standardmäßig als Web-App. Manifest, Icons und `display: standalone` bleiben sinnvoll.
-- Daten werden bei Seiten im normalen Safari nach etwa 7 Tagen ohne Besuch gelöscht. Für Home-Bildschirm-Apps gilt das laut Quellen nicht, Persistenz lässt sich aber nicht erzwingen. Deshalb in Paket 2: regelmäßig exportieren erinnern, Export einfach halten.
+- Daten werden bei Seiten im normalen Safari nach etwa 7 Tagen ohne Besuch gelöscht. Für Home-Bildschirm-Apps gilt das laut Quellen nicht, Persistenz lässt sich aber nicht erzwingen. Deshalb seit Paket 2: ruhiger Hinweis zur letzten Sicherung, Export mit einem Antippen.
+- WebKit gewährt `navigator.storage.persist()` nach eigenen Regeln, unter anderem wenn die Seite als Home-Bildschirm-App läuft (WebKit-Blog "Updates to Storage Policy", webkit.org/blog/14403, von 2023, für iOS 26 nicht geprüft). Meine bisherigen Web-Apps haben ihre Daten auch nach längeren Pausen behalten.
 - Die Angaben zur Speichergröße widersprechen sich (50 MB bis 60 Prozent des Speichers). Nicht darauf bauen, Datenmenge klein halten.
 - Service Worker laufen auf iOS, werden aber schneller beendet als am Desktop. Cache-first, kein Hintergrund-Sync.
 - Quellen: WebKit-Blog "WebKit Features in Safari 26.0" (webkit.org/blog/17333), MobiLoud und MagicBell zu PWA-Grenzen, jeweils nicht primär.
@@ -129,6 +145,9 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Fremde Grafiken nur mit geprüfter Lizenz, Quelle in CREDITS.md. Bevorzugt CC0.
 - Zum Ansehen auf dem Handy: Zwischenstände als privates Claude-Artefakt veröffentlichen und den Link geben. Ausnahme: Was einen Service Worker oder den Home-Bildschirm braucht, geht nur über GitHub Pages.
 - Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
+- Branches: `main` enthält nur fertigen Code, GitHub Pages veröffentlicht von `main`. Jedes Paket arbeitet auf einem eigenen Branch mit der Paketnummer im Namen und wird am Ende in `main` übernommen. Der Arbeitsbranch bleibt als Sicherung des Arbeitsstands stehen.
+- Ein Artefakt für alle Sitzungen: "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Jede Sitzung veröffentlicht ihren Zwischenstand dort hinein (Slug `343530b3-5b36-4c50-a56a-aee37f824751`, aus Dateien, `index.html` mit `data-werkstatt` am `<html>`), damit ich immer am selben Link den aktuellen Stand sehe. Eigene Artefakte nur für Dinge, die nicht in die App gehören (z. B. Übergabe, Stilvergleiche).
+- Tests: `node --test tests/daten.test.mjs` und `node tests/browser.mjs` (Chromium über Playwright). Neue Pakete ergänzen eigene Tests in `tests/`.
 - Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
@@ -154,19 +173,22 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 - Name der App.
 - Breitengrad für den Sonnenstand.
 - Zählen nachgetragene Aktivitäten fürs Wachstum?
-- Von welchem Branch veröffentlicht GitHub Pages? Das Repository hat kein `main`, der Standardbranch ist `claude/lichtung-bauplan-repo-rcvc27`. Entweder in den Pages-Einstellungen einen Branch wählen (ob Namen mit Schrägstrich dort funktionieren, prüfen) oder `main` anlegen.
+- Soll `proWoche` (z. B. Yoga 3x pro Woche) etwas bewirken? Am ehesten im Tagesvorschlag (Paket 8), nie als Druck.
+- Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
+- Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
 
 ## Status
 | Nr. | Stand | Notiz |
 |---|---|---|
 | 0 | fertig (2026-12-08) | 32 px, etwas steiler als im Test, Farben bleiben |
-| 1 | Code fertig (2026-12-08), Test auf dem iPhone offen | Offline in Chromium getestet (Service Worker, Cache, Schriften), Vorschau im Artefakt geprüft. Offen: GitHub Pages aktivieren, Seite auf dem iPhone zum Home-Bildschirm hinzufügen, Flugmodus-Test. Landschaft ist eine Skizze statt des Stiltests, Tageszeit nur grob nach Stunde (Platzhalter bis Paket 9). Baustelle sieht noch komisch aus (Paket 5). |
-| 2 | als Nächstes | |
+| 1 | fertig (2026-12-08) | Auf dem iPhone vom Home-Bildschirm im Flugmodus getestet. Landschaft ist eine Skizze statt des Stiltests, Tageszeit nur grob nach Stunde (Platzhalter bis Paket 9). Baustelle sieht noch komisch aus (Paket 5). |
+| 2 | fertig (2026-12-08) | 12 Logik-Tests und 13 Browser-Prüfungen grün, Export, Löschen, Import ergibt denselben Stand. Auf dem iPhone: Teilen-Menü und Einspielen klappen. Eingefügter Zieltext verträgt typografische Anführungszeichen und Codeblock-Zeichen. |
+| 3 | als Nächstes | |
 
-GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein.
+GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
-`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (Skizze, Rauschen, Tageszeit), `sprites/`, `ui/`, `data/` (Paket 2), `growth/` (Paket 3). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (Skizze, Rauschen, Tageszeit), `sprites/`, `ui/`, `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Paket 3). `tests/` mit Node- und Browser-Tests. Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
 
 
 ## Startprompt für die erste Sitzung (erledigt)
