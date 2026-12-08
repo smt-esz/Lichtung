@@ -1,0 +1,111 @@
+/* Browser-Test für Paket 6: ein ganzer Eintrag über die Oberfläche.
+   Aufruf: node tests/eintragen.mjs   (Playwright global installiert, NODE_PATH wie bei browser.mjs) */
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {join,extname} from 'node:path';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+const wurzel=new URL('..',import.meta.url).pathname;
+const typen={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const server=createServer(async(q,a)=>{
+  const p=decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/^\/Lichtung\//,'/');
+  try{const d=await readFile(join(wurzel,p.endsWith('/')?p+'index.html':p));a.writeHead(200,{'content-type':typen[extname(p)]||'text/html'});a.end(d)}
+  catch{a.writeHead(404);a.end()}
+}).listen(0);
+const basis=`http://localhost:${server.address().port}/Lichtung/`;
+let fehler=0;
+const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
+
+const browser=await chromium.launch();
+const kontext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2});
+const seite=await kontext.newPage();
+seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+/* Uhr: 9.12.2026, 0:30. Der logische Tag ist noch der 8.12. (Tagesgrenze 4 Uhr). */
+await seite.clock.install({time:new Date(2026,11,9,0,30)});
+await seite.goto(basis+'#eintragen');
+await seite.waitForSelector('#eintragen .chip');
+const ladeStand=()=>seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()));
+
+pruefe(/8\. Dezember/.test(await seite.textContent('#eintragen h2')),'Um 0:30 steht der Vortag: '+await seite.textContent('#eintragen h2'));
+pruefe(await seite.textContent('.tagname')==='Heute','Der gewählte Tag heißt "Heute"');
+pruefe(await seite.isDisabled('[data-tag="1"]'),'Vorwärts ist am logischen Tag gesperrt');
+pruefe(await seite.isHidden('[data-heute]'),'"Zu heute" ist am logischen Tag versteckt');
+pruefe((await ladeStand()).includes('"eintraege":{}'),'Ohne Eingabe wird nichts angelegt');
+pruefe(await seite.locator('#eintragen .chip').count()===7,'7 Tippflächen (6 Aktivitäten, 1 Nicht vergessen)');
+pruefe(await seite.locator('#eintragen [data-bereich=nicht-vergessen] .chip').count()===1,'Nicht vergessen ist ein eigener Bereich');
+
+/* Stimmung, wieder abwählen, neu wählen */
+await seite.click('.mondknopf[data-stimmung="3"]');
+pruefe(await seite.getAttribute('.mondknopf[data-stimmung="3"]','aria-pressed')==='true','Stimmung gewählt');
+await seite.click('.mondknopf[data-stimmung="3"]');
+pruefe(await seite.getAttribute('.mondknopf[data-stimmung="3"]','aria-pressed')==='false','Nochmal antippen wählt ab');
+await seite.click('.mondknopf[data-stimmung="3"]');
+
+/* Zwei Aktivitäten, Nicht vergessen, Gedanke */
+await seite.click('.chip[data-id=yoga]');
+await seite.click('.chip[data-id=gitarre]');
+await seite.click('.chip[data-id=lesen]');
+await seite.click('.chip[data-id=lesen]');   // wieder ab
+await seite.click('.chip[data-id=fruehstueck-vorbereiten]');
+pruefe(/Heute wird gebaut/.test(await seite.textContent('.zeichen')),'Ruhiger Satz erscheint: '+await seite.textContent('.zeichen'));
+await seite.fill('#eintragen textarea','Der Himmel war klar.');
+await seite.clock.runFor(1200);     // Pause nach dem Tippen, dann wird gespeichert
+await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-08']?.gedanke==='Der Himmel war klar.'});
+let stand=JSON.parse(await ladeStand());
+let e=stand.eintraege['2026-12-08'];
+pruefe(e&&e.stimmung===3,'Gespeichert: Stimmung 3');
+pruefe(JSON.stringify(e.erledigt)===JSON.stringify(['yoga','gitarre','fruehstueck-vorbereiten']),'Gespeichert: Aktivitäten '+JSON.stringify(e?.erledigt));
+pruefe(e.gedanke==='Der Himmel war klar.','Gespeichert: Gedanke (ohne Knopf, nach kurzer Pause)');
+
+/* Nachtrag für gestern */
+await seite.click('[data-tag="-1"]');
+pruefe(/7\. Dezember/.test(await seite.textContent('#eintragen h2'))&&await seite.textContent('.tagname')==='Gestern','Einen Tag zurück: '+await seite.textContent('#eintragen h2'));
+pruefe(await seite.isVisible('[data-heute]'),'"Zu heute" ist sichtbar');
+pruefe(await seite.getAttribute('.chip[data-id=yoga]','aria-pressed')==='false','Gestern ist leer, nichts übernommen');
+await seite.click('.mondknopf[data-stimmung="1"]');
+await seite.click('.chip[data-id=radfahren]');
+await seite.click('.chip[data-id=putzen]');
+await seite.fill('#eintragen textarea','Nachgetragen.');
+await seite.click('[data-tag="-1"]');          // Wechsel sichert den Gedanken, auch ohne Pause
+await seite.click('[data-tag="1"]');
+await seite.waitForSelector('.chip[data-id=radfahren][aria-pressed=true]');
+stand=JSON.parse(await ladeStand());
+const g=stand.eintraege['2026-12-07'];
+pruefe(g&&g.stimmung===1&&JSON.stringify(g.erledigt)===JSON.stringify(['radfahren','putzen'])&&g.gedanke==='Nachgetragen.','Nachtrag gespeichert: '+JSON.stringify(g));
+pruefe(!stand.eintraege['2026-12-06'],'Der Tag davor, nur angesehen, wurde nicht angelegt');
+pruefe(await seite.textContent('.tagname')==='Gestern','Ein Tag zurück und wieder vor: gestern, Nachtrag noch da');
+await seite.click('[data-heute]');
+pruefe(await seite.textContent('.tagname')==='Heute'&&await seite.getAttribute('.chip[data-id=yoga]','aria-pressed')==='true','"Zu heute" springt zurück, Eintrag von heute ist da');
+
+/* Wachstum zählt die Schritte: gestern 2, heute (noch in Arbeit, zählt erst morgen) */
+const welt=await seite.evaluate(async()=>{
+  const {ladeStand}=await import('./src/data/speicher.js');
+  const {berechneWelt}=await import('./src/growth/welt.js');
+  const w=berechneWelt(await ladeStand(),'2026-12-08');
+  return {schritte:w.schritteGesamt,inArbeit:w.inArbeit.length,heute:w.heute};
+});
+pruefe(welt.schritte===2&&welt.inArbeit===3,`Wachstum: ${welt.schritte} Schritte bis gestern, ${welt.inArbeit} Baustellen in Arbeit heute`);
+
+/* Gedanke leeren und Stimmung ändern bleibt erhalten nach Neuladen */
+await seite.reload();
+await seite.waitForSelector('#eintragen .chip');
+pruefe(await seite.getAttribute('.chip[data-id=yoga]','aria-pressed')==='true','Nach Neuladen: Yoga noch angehakt');
+pruefe(await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','Nach Neuladen: Gedanke noch da');
+
+/* Fertig: Lichtzeichen, dann die Karte */
+await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-eintragen.png'});
+await seite.click('[data-fertig]');
+pruefe(await seite.isVisible('.angekommen'),'Lichtzeichen erscheint');
+await seite.waitForTimeout(700);
+await seite.screenshot({path:(process.env.BILD||'/tmp/lichtung-eintragen.png').replace('.png','-fertig.png')});
+await seite.clock.runFor(2000);
+await seite.waitForFunction(()=>location.hash==='#ort');
+pruefe(await seite.isVisible('#ort canvas'),'Danach ist die Landschaft zu sehen');
+await seite.click('.tabs a[data-view=eintragen]');
+await seite.waitForSelector('#eintragen .chip');
+pruefe(await seite.textContent('.tagname')==='Heute','Beim nächsten Öffnen wieder heute');
+
+await browser.close();server.close();
+console.log(fehler?`${fehler} Fehler`:'alles ok');
+process.exit(fehler?1:0);

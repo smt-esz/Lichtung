@@ -62,3 +62,48 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .werkstatt{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px}
 .werkstatt p{width:100%;margin:0;color:var(--mute);font-size:13px}
 .werkstatt .stand,.werkstatt .welt{width:100%;margin:4px 0 0;white-space:pre-wrap;color:var(--mute);font:12px/1.5 ui-monospace,Menlo,monospace}
+
+/* Eintragen (Paket 6) */
+.tagwahl{display:flex;align-items:center;gap:8px;margin:0 20px 6px}
+.tagwahl .mitte{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;justify-content:center}
+.tagwahl .tagname{font:600 20px/1.1 var(--display);color:var(--ink)}
+.tagwahl .rund{width:44px;height:44px;border:0;border-radius:var(--rp);background:var(--bg2);color:var(--ink);font:600 26px/1 var(--body);box-shadow:var(--edge)}
+.tagwahl .rund:disabled{opacity:.35}
+.tagwahl .leise.klein{min-height:34px;padding:0 14px;font-size:14px}
+.tagwahl [hidden]{display:none}
+#eintragen .block{margin:10px 20px 0}
+#eintragen .block[hidden]{display:none}
+#eintragen h3{margin:0 0 6px;font:600 19px/1.2 var(--display);color:var(--mute)}
+.monde{display:flex;justify-content:space-between;gap:6px}
+.mondknopf{position:relative;flex:1;min-height:52px;border:0;border-radius:var(--r);background:var(--bg2);box-shadow:var(--edge);display:flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent;transition:box-shadow .25s,background .25s}
+.mond{width:34px;height:34px;display:block;overflow:visible}
+.mond .scheibe{fill:var(--bg);stroke:rgba(222,210,244,.55);stroke-width:1.4}
+.mond .hell{fill:var(--ink)}
+.mondknopf[aria-pressed=true]{background:linear-gradient(150deg,var(--bg3),var(--bg2));box-shadow:var(--edgeAcc)}
+.mondknopf[aria-pressed=true] .scheibe{stroke:var(--acc)}
+.mondknopf[aria-pressed=true] .hell{fill:var(--acc)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 14px;border:0;border-radius:var(--r);background:var(--bg2);color:var(--ink);font:600 16px/1.2 var(--body);text-align:left;box-shadow:var(--edge);-webkit-tap-highlight-color:transparent;transition:box-shadow .25s,background .25s}
+.chip .haken{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(222,210,244,.45);transition:background .25s,box-shadow .25s}
+.chip[aria-pressed=true]{background:linear-gradient(150deg,var(--bg3),var(--bg2));box-shadow:var(--edgeAcc)}
+.chip[aria-pressed=true] .haken{background:var(--acc);box-shadow:0 0 10px var(--glow)}
+.chip[aria-pressed=true] .haken::after{content:"";display:block;width:6px;height:11px;margin:3px 0 0 7px;border:solid var(--accInk);border-width:0 2px 2px 0;transform:rotate(40deg)}
+#eintragen textarea{width:100%;padding:12px 14px;border:0;border-radius:var(--r);background:var(--bg2);color:var(--ink);font:17px/1.4 var(--body);resize:none;box-shadow:var(--edge)}
+#eintragen textarea::placeholder{color:var(--mute);opacity:.7}
+#eintragen textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.zeichen{margin:10px 20px 0;min-height:1.4em;color:var(--acc);font:italic 500 18px/1.3 var(--display)}
+.zeichen.fehler{color:var(--ink);font:15px/1.4 var(--body)}
+#eintragen .fuss{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:14px 20px 12px;background:linear-gradient(to top,var(--bg) 62%,rgba(17,26,23,0))}
+
+/* Lichtpunkte: steigen von einem angetippten Element auf und verlöschen */
+.leuchtet{animation:leuchten .8s ease-out}
+@keyframes leuchten{0%{box-shadow:0 0 0 1px var(--acc),0 0 4px var(--glow)}35%{box-shadow:0 0 0 1px var(--acc),0 0 30px 4px var(--glow)}100%{box-shadow:0 0 0 1px var(--acc),0 0 18px var(--glow)}}
+.funke{position:absolute;left:var(--x);bottom:50%;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:var(--ink);box-shadow:0 0 8px 2px var(--glow);opacity:0;pointer-events:none;animation:aufsteigen 1s ease-out forwards}
+@keyframes aufsteigen{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),calc(var(--h) * -1)) scale(1)}}
+
+/* Fertig: Lichtzeichen, dann zurück zur Landschaft */
+.angekommen{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 70%,rgba(190,165,240,.34),rgba(17,26,23,.94) 70%);animation:erscheint .35s ease-out both;overflow:hidden}
+.angekommen p{margin:0;font:italic 600 32px/1.1 var(--display);color:var(--ink);opacity:0;animation:wort 1.2s .15s ease-out both}
+.angekommen .funke{bottom:8%;width:6px;height:6px;animation-duration:1.3s}
+@keyframes erscheint{from{opacity:0}to{opacity:1}}
+@keyframes wort{0%{opacity:0;transform:translateY(8px)}35%{opacity:1;transform:none}100%{opacity:1}}
