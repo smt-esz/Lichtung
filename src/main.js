@@ -1,0 +1,26 @@
+import {erstelleOrt} from './views/ort.js';
+import {erstelleEintragen} from './views/eintragen.js';
+import {erstelleRueckblick} from './views/rueckblick.js';
+
+const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};
+const box=document.getElementById('views');
+for(const [name,a] of Object.entries(ANSICHTEN)){a.el.hidden=true;box.append(a.el)}
+let aktuell=null;
+
+function zeige(name){
+  if(!ANSICHTEN[name])name='ort';
+  if(aktuell===name)return;
+  if(aktuell){ANSICHTEN[aktuell].verbergen();ANSICHTEN[aktuell].el.hidden=true}
+  aktuell=name;
+  ANSICHTEN[name].el.hidden=false;ANSICHTEN[name].zeigen();
+  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.view===name?'page':'false'));
+}
+const ausHash=()=>zeige(location.hash.slice(1));
+addEventListener('hashchange',ausHash);
+ausHash();
+/* Beim Zurückkehren in die App (z. B. vom Home-Bildschirm) Datum und Licht auffrischen */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&aktuell){ANSICHTEN[aktuell].zeigen()}else if(aktuell){ANSICHTEN[aktuell].verbergen()}});
+
+if('serviceWorker' in navigator){
+  addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{/* z. B. in Vorschauen ohne Service Worker, die App läuft trotzdem */})});
+}

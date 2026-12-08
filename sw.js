@@ -1,0 +1,28 @@
+/* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
+   Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
+const VERSION='v1';
+const CACHE='lichtung-'+VERSION;
+const DATEIEN=[
+  './','index.html','manifest.webmanifest',
+  'styles/app.css','styles/fonts.css',
+  'fonts/cormorant-garamond-latin-600-normal.woff2','fonts/cormorant-garamond-latin-700-normal.woff2',
+  'fonts/figtree-latin-400-normal.woff2','fonts/figtree-latin-600-normal.woff2',
+  'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
+  'src/main.js','src/ui/datum.js',
+  'src/views/ort.js','src/views/eintragen.js','src/views/rueckblick.js',
+  'src/canvas/skizze.js','src/canvas/rauschen.js','src/canvas/tageszeit.js',
+  'src/sprites/himmel.js'
+];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(DATEIEN)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('lichtung-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  e.respondWith(
+    caches.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).catch(()=>r.mode==='navigate'?caches.match('index.html'):Response.error()))
+  );
+});

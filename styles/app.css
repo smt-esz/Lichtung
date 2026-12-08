@@ -1,0 +1,45 @@
+/* Grundstimmung: Waldgrün mit dezentem Nachtlila. Ein Akzent (Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
+:root{
+  color-scheme:dark;
+  --shell:#0a0d0c;
+  --bg:#111a17;--bg2:#1a2420;--bg3:#211f2c;
+  --line:rgba(222,210,244,.22);
+  --ink:#efe6d2;--mute:#b0b8ae;
+  --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(190,165,240,.36);
+  --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r:18px;--rp:999px;
+  --edge:0 0 0 1px var(--line);
+  --edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);height:100dvh;overflow:hidden;-webkit-text-size-adjust:100%}
+#app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+#views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;position:relative}
+.view[hidden]{display:none}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.top{position:relative;z-index:2;padding:calc(18px + env(safe-area-inset-top)) 20px 14px}
+.date,h2{display:flex;align-items:center;gap:12px;font:700 32px/1.1 var(--display);margin:0;text-wrap:balance}
+.sub{margin:6px 0 0;color:var(--mute);font-size:15px}
+.glyph{width:32px;height:32px;image-rendering:pixelated;flex:none}
+
+/* Ort: Die Landschaft füllt den Bildschirm, Nebel läuft in den Text */
+#ort{overflow:hidden}
+#ort .scene{position:absolute;inset:0}
+#ort .scene canvas{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+#ort .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,var(--bg) 0,rgba(17,26,23,.2) 20%,rgba(17,26,23,0) 42%,rgba(17,26,23,.78) 74%,var(--bg) 96%)}
+#ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
+.primary{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:0;border-radius:var(--rp);background:var(--acc);color:var(--accInk);font:600 18px var(--body);text-decoration:none;box-shadow:var(--edgeAcc)}
+
+/* leere Seiten */
+.leer{margin:6px 20px 0;padding:18px 16px;background:linear-gradient(150deg,var(--bg2),var(--bg3));border-radius:var(--r);box-shadow:var(--edge);color:var(--mute)}
+.leer p{margin:0}
+
+/* Tabs */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg2);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 0 var(--line)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:58px;color:var(--mute);font:600 15px var(--body);text-decoration:none}
+.tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
