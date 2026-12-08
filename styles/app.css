@@ -143,7 +143,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .raster{margin:6px 20px 0;padding:10px 8px 8px;border-radius:var(--r);display:grid;grid-template-columns:108px repeat(7,minmax(0,1fr)) 30px;align-items:stretch;row-gap:2px}
 .raster .name{display:flex;align-items:center;gap:7px;padding-left:4px;min-height:40px;min-width:0;color:var(--ink);font:500 13px/1.15 var(--body)}
 .raster .name .symbol{width:20px;height:20px;flex:none}
-.raster .name .text{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.raster .name .text{min-width:0;overflow-wrap:normal;hyphens:manual}
 .raster .stimmungsname{color:var(--mute);font-size:12.5px}
 .raster .summe{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;color:var(--acc);font:600 13px/1 var(--body)}
 .zelle{display:flex;align-items:center;justify-content:center;min-height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;padding:0;-webkit-tap-highlight-color:transparent}
@@ -252,7 +252,7 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 
 /* Symbol auf den Tippflächen in Eintragen (Paket 7c): klein neben dem Namen, die Fläche bleibt gleich groß */
 .chip .symbol{flex:none;width:20px;height:20px;opacity:.88}
-.chip .name{min-width:0;overflow-wrap:anywhere}
+.chip .name{min-width:0;overflow-wrap:normal;hyphens:manual}
 .chip{gap:8px;padding:6px 12px}
 
 /* Hinweis, wenn noch keine Ziele da sind (nach "Später") */
@@ -267,7 +267,7 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 #ort .ortbody .vorschlag{pointer-events:auto}
 .vorschlag .vsym{display:flex;flex:none}
 .vorschlag .symbol{width:24px;height:24px;opacity:.9}
-.vorschlag .vsatz{flex:1;min-width:0;margin:0;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+.vorschlag .vsatz{flex:1;min-width:0;margin:0;color:var(--ink);font-size:16px;overflow-wrap:normal}
 .vorschlag .leise{flex:none;min-height:44px;padding:0 12px;font-size:14px}
 
 /* Wochenzahl im Raster ("2 von 3") und in der Liste (Paket 7c) */
@@ -320,3 +320,7 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 #ort .zeitfach .zeitknoepfe{display:flex;flex-wrap:wrap;gap:6px}
 #ort .zeitfach .zeitknoepfe button{min-height:34px;padding:4px 10px}
 #ort .zeitfach .zeitknoepfe button.an{box-shadow:0 0 0 1px var(--acc) inset}
+
+/* Namen von Zielen: nie mehr als zwei Zeilen (src/ui/passeein.js). Notanker, falls auch die kleinste Schrift nicht reicht. */
+.passe.gekuerzt{overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.aktzeile .text.passe{overflow-wrap:normal}

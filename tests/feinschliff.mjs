@@ -57,6 +57,33 @@ await seite.click('#rueckblick [data-tun="version"]');
 await seite.waitForFunction(()=>/keine Verbindung/.test(document.querySelector('#rueckblick .fach-sichern .meldung').textContent),null,{timeout:15000});
 pruefe(true,'Offline: '+await seite.locator('#rueckblick .fach-sichern .meldung').textContent());
 
+/* Namen von Zielen: nie mehr als zwei Zeilen, kein Umbruch mitten im Wort */
+for(const breite of [390,320]){
+  const k3=await browser.newContext({viewport:{width:breite,height:844}});
+  await k3.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  const p3=await k3.newPage();
+  p3.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+  await p3.goto(basis+'#eintragen');await p3.waitForSelector('#eintragen .chip');
+  await p3.evaluate(async()=>{const m=await import('./src/data/speicher.js');const st=await m.ladeStand();
+    const namen=['Frühstück vorbereiten','Gemüsebeet umgraben und danach gießen','Spazierengehen im Wald am Morgen','Donaudampfschifffahrtskapitänsmütze üben','Bad putzen'];
+    await m.speichereAktivitaeten(namen.map((n,i)=>({id:'t'+i,name:n,bereich:'aktivitaet',aktiv:true,symbol:i%2?'yoga':'gitarre'})))});
+  await p3.reload();await p3.waitForSelector('#eintragen .chip');await p3.goto(basis+'#eintragen');await p3.waitForSelector('#eintragen .chip');
+  await p3.waitForTimeout(400);
+  const messe=()=>p3.evaluate(()=>[...document.querySelectorAll('.passe')].filter(e=>e.offsetParent).map(e=>{const cs=getComputedStyle(e),px=parseFloat(cs.fontSize),lh=(parseFloat(cs.lineHeight)||px*1.2);
+    const gk=e.classList.contains('gekuerzt');const zeilen=Math.round(e.getBoundingClientRect().height/lh*10)/10;
+    return {text:e.textContent,zeilen,schrift:px,breit:!gk&&e.scrollWidth>e.clientWidth+1,gekuerzt:gk,lh}}));
+  let m=await messe();
+  pruefe(m.length>=5,`Eintragen ${breite}px: ${m.length} Namen gemessen`);
+  for(const x of m)pruefe(x.zeilen<=2.05&&!x.breit,`Eintragen ${breite}px: "${x.text.slice(0,24)}" ${x.zeilen} Zeile(n), Schrift ${x.schrift}px${x.gekuerzt?' (gekürzt)':''}`);
+  await p3.goto(basis+'#rueckblick');await p3.waitForSelector('#rueckblick .raster .name');await p3.waitForTimeout(400);
+  m=await messe();
+  for(const x of m)pruefe(x.zeilen<=2.05&&!x.breit,`Rückblick ${breite}px: "${x.text.slice(0,24)}" ${x.zeilen} Zeile(n), Schrift ${x.schrift}px${x.gekuerzt?' (gekürzt)':''}`);
+  await p3.click('#rueckblick .fach-ziele summary');await p3.waitForTimeout(400);
+  m=await messe();
+  for(const x of m)pruefe(x.zeilen<=2.05&&!x.breit,`Liste ${breite}px: "${x.text.slice(0,24)}" ${x.zeilen} Zeile(n), Schrift ${x.schrift}px${x.gekuerzt?' (gekürzt)':''}`);
+  await k3.close();
+}
+
 /* Vorschau-Weg: data-werkstatt am <html> zeigt die Werkstatt, auch ohne Merker */
 const k2=await browser.newContext({viewport:{width:390,height:844}});
 await k2.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));

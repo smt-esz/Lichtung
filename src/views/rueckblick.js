@@ -4,6 +4,7 @@
    Stimmung, Aktivitäten, und der Gedanke, den man dort ergänzen oder ändern kann (wird sofort gespeichert).
    Aktivitäten ändern geht über Eintragen. Darunter das Logbuch. Kein Balken, keine Serie, kein Ziel:
    eine leere Woche ist einfach eine Woche mit blassen Punkten. "Sichern" liegt als eingeklapptes Fach ganz unten. */
+import {passeSpaeter} from '../ui/passeein.js';
 import {istWerkstatt} from '../data/testhaken.js';
 import {erstelleSichern} from '../ui/sichern.js';
 import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
@@ -96,7 +97,7 @@ export function erstelleRueckblick(){
     box.append(el_('span','summe'));
     /* eine Zeile je Aktivität */
     for(const z of w.zeilen){
-      const n=el_('span','name');n.append(symbolMitName(z),el_('span','text',z.name));
+      const n=el_('span','name');n.append(symbolMitName(z),el_('span','text passe',z.name));
       box.append(n);
       w.tage.forEach((t,i)=>{
         const p=el_('i','punkt'+(z.tage[i]?' an':''));
@@ -108,6 +109,7 @@ export function erstelleRueckblick(){
       if(z.anzahl)sm.setAttribute('aria-label',mitZiel?`${z.anzahl} von ${z.proWoche} mal`:`${z.anzahl} mal`);
       box.append(sm);
     }
+    passeSpaeter();
   }
 
   /* ---------- Tagesfenster ---------- */

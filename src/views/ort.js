@@ -10,6 +10,7 @@ import {oeffneOnboarding} from './onboarding.js';
 import {logischerTag} from '../growth/tag.js';
 import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht} from '../growth/vorschlag.js';
 import {symbol} from '../ui/symbole.js';
+import {passeSpaeter} from '../ui/passeein.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -21,7 +22,7 @@ export function erstelleOrt(){
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick."></canvas></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
     ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
-    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz"></p><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
+    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const vorschlagEl=el.querySelector('.vorschlag');
   el.querySelector('[data-heute-nicht]').addEventListener('click',async()=>{
@@ -34,6 +35,7 @@ export function erstelleOrt(){
     if(!a)return;
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
     el.querySelector('.vsatz').textContent=vorschlagSatz(tag,a.name);
+    passeSpaeter();
   }
   const karte=erstelleKarte(el.querySelector('canvas'));
   if(werkstatt)verbindeZeitFach(el,()=>aktualisieren());

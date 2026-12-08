@@ -1,5 +1,6 @@
 /* "Aktivitäten und Symbole": ruhige Liste im Fach unten im Rückblick. Antippen öffnet das Auswahlfenster, die Wahl wird sofort gespeichert.
    Ausgeblendete Aktivitäten stehen darunter und behalten ihr Symbol. Dazu der Knopf, der alle Symbolschlüssel zum Kopieren ausgibt. */
+import {passeSpaeter} from './passeein.js';
 import {ladeStand,speichereAktivitaeten} from '../data/speicher.js';
 import {symbol,symbolVon,KEIN_SYMBOL} from './symbole.js';
 import {waehleSymbol} from './symbolwahl.js';
@@ -26,7 +27,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     const li=el_('li');
     const b=el_('button','aktzeile');b.type='button';b.dataset.id=a.id;
     b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
-    b.append(symbol(a.id,a.name,a.symbol),el_('span','text',a.name));
+    b.append(symbol(a.id,a.name,a.symbol),el_('span','text passe',a.name));
     /* Wochenzahl: freiwillig, wirkt nur auf die Anzeige im Rückblick ("2 von 3") */
     const w=el_('label','wochenziel');
     const sel=document.createElement('select');sel.dataset.id=a.id;sel.setAttribute('aria-label',`${a.name}, Zahl pro Woche`);
@@ -43,6 +44,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     q('.aktzeilen.aus').replaceChildren(...aus.map(zeile));
     q('.aktzeilen.aus').hidden=q('.ausgeblendet-titel').hidden=!aus.length;
     el.hidden=!stand.aktivitaeten.length;
+    passeSpaeter();
   }
 
   el.addEventListener('change',async e=>{

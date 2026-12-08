@@ -4,6 +4,7 @@
    "Fertig" ist nur der Weg zurück zur Landschaft, mit einem lila Schleier, der auf der Karte ausklingt.
    Kein Zähler, keine Serie, kein "noch nicht eingetragen". */
 import {datumText} from '../ui/datum.js';
+import {passeSpaeter} from '../ui/passeein.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
@@ -90,10 +91,11 @@ export function erstelleEintragen(){
         const an=eintrag.erledigt.includes(a.id);
         b.setAttribute('aria-pressed',an);
         const haken=document.createElement('span');haken.className='haken';haken.setAttribute('aria-hidden','true');
-        const name=document.createElement('span');name.className='name';name.textContent=a.name;
+        const name=document.createElement('span');name.className='name passe';name.textContent=a.name;
         const sym=symbol(a.id,a.name,a.symbol);                 // klein neben dem Namen, ruhig
         b.append(haken,sym,name);box.append(b);
       }
+      passeSpaeter();
     }
   }
   function zeichne(){

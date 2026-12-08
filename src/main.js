@@ -2,6 +2,7 @@ import {erstelleOrt} from './views/ort.js';
 import {erstelleEintragen} from './views/eintragen.js';
 import {erstelleRueckblick} from './views/rueckblick.js';
 import {bitteUmDauerhaft} from './data/speicher.js';
+import {passeSpaeter} from './ui/passeein.js';
 import {pruefeErststart} from './views/onboarding.js';
 
 const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};
@@ -14,7 +15,7 @@ function zeige(name){
   if(aktuell===name)return;
   if(aktuell){ANSICHTEN[aktuell].verbergen();ANSICHTEN[aktuell].el.hidden=true}
   aktuell=name;
-  ANSICHTEN[name].el.hidden=false;ANSICHTEN[name].zeigen();
+  ANSICHTEN[name].el.hidden=false;ANSICHTEN[name].zeigen();passeSpaeter();
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.view===name?'page':'false'));
 }
 const ausHash=()=>zeige(location.hash.slice(1));
