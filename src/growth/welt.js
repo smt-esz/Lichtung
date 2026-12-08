@@ -16,6 +16,7 @@
 import {regel,stufeAus,AKTUELLE_REGEL_VERSION} from './katalog.js';
 import {zahlAus,mische,nachGewicht} from './zufall.js';
 import {logischerTag,naechsterTag} from './tag.js';
+import {lageDerWelt} from './weltkarte.js';
 
 /* Runde r einer festen Mischung. Fängt eine Runde mit dem an, womit die vorige aufhörte, werden die ersten zwei getauscht,
    damit nicht zweimal dasselbe direkt hintereinander kommt. */
@@ -39,6 +40,7 @@ export function dingAufPlatz(R,platz,j){
 
 export function gebietNr(R,nr){
   if(nr===0)return {...R.erstesGebiet};
+  if(R.karte){const art=lageDerWelt(nr+1)[nr].art;return {art,name:R.gebiete.find(g=>g.art===art)?.name??art}}
   const i=nr-1, n=R.gebiete.length;
   return {...runde(R.gebiete,'gebiete',Math.floor(i/n))[i%n]};
 }

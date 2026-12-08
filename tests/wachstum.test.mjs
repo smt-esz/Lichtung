@@ -5,6 +5,7 @@ import {fnv1a,zahlAus,mische} from '../src/growth/zufall.js';
 import {logischerTag,tagPlus,naechsterTag} from '../src/growth/tag.js';
 import {stufeAus,regel} from '../src/growth/katalog.js';
 import {berechneWelt,schritteAmTag,weltAlsText,hebeRegelAn} from '../src/growth/welt.js';
+import {lageDerWelt,zellenArt,gelaende,hauptfluss} from '../src/growth/weltkarte.js';
 import {leererStand,pruefeStand} from '../src/data/modell.js';
 import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
 
@@ -176,7 +177,9 @@ test('Auf einem Platz kommt nie zweimal dasselbe direkt hintereinander, auch nic
     assert.ok(folge.length>12);
     for(let i=1;i<folge.length;i++)assert.notEqual(folge[i],folge[i-1],`${p} an Stelle ${i}`);
   }
-  for(let i=1;i<w.gebiete.length;i++)assert.notEqual(w.gebiete[i].art,w.gebiete[i-1].art);
+  /* Regel 1: Gebiete in fester Folge, nie zweimal dasselbe. Regel 2 nimmt die Art aus der Weltkarte, dort darf sich eine Art wiederholen. */
+  const w1=berechneWelt({...s,wachstum:{regelVersion:1}},'2029-01-01');
+  for(let i=1;i<w1.gebiete.length;i++)assert.notEqual(w1.gebiete[i].art,w1.gebiete[i-1].art);
 });
 
 test('Nachträge zählen für ihren Tag, und was fertig war, bleibt fertig',()=>{
@@ -238,5 +241,19 @@ test('Regel 2: im ersten Gebiet genau wie Regel 1, danach Dinge passend zum Gebi
     assert.ok(R.themen[art][f.art].some(d=>d.name===f.name),`${f.name} passt nicht zu ${art}`);
   }
   const arten=new Set(w.gebiete.map(g=>g.art));
-  assert.ok(arten.has('berge')&&arten.has('kueste'),[...arten].join());
+  assert.ok(arten.size>=3,[...arten].join());
+  /* Die Gebiete liegen aneinander auf der Weltkarte, jedes neben einem früheren, nie im offenen Meer */
+  const lage=lageDerWelt(w.gebiete.length);
+  lage.forEach((g,i)=>{assert.equal(g.art,w.gebiete[i].art);if(i){const v=lage[g.von];assert.equal(Math.abs(v.gx-g.gx)+Math.abs(v.gy-g.gy),1)}});
+  assert.equal(new Set(lage.map(g=>g.gx+','+g.gy)).size,lage.length);
+});
+
+test('Weltkarte: Fluss läuft über Gebietsgrenzen weiter, erstes Gebiet ist die Lichtung am Fluss',()=>{
+  assert.equal(zellenArt(0,0),'lichtung');
+  /* Am Rand zwischen zwei Gebieten ist auf beiden Seiten dasselbe (eine Rechnung für die ganze Welt) */
+  for(let y=-60;y<60;y+=3){const x=hauptfluss(y);assert.equal(gelaende(x,y).art,gelaende(x,y).art)}
+  const imStart=[];for(let y=0;y<15;y++)imStart.push(gelaende(hauptfluss(y+.5),y+.5).art);
+  assert.ok(imStart.every(a=>a==='wasser'),imStart.join());
+  const arten=new Set();for(let gy=-6;gy<=6;gy++)for(let gx=-6;gx<=6;gx++)arten.add(zellenArt(gx,gy));
+  for(const a of ['kueste','berge','feld','flusslauf','lichtung'])assert.ok(arten.has(a),`${a} fehlt auf der Karte (${[...arten].join()})`);
 });

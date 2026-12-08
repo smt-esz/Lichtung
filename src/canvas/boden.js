@@ -1,13 +1,14 @@
-/* Boden eines Gebiets (Paket 4): Wiese, Wasser, Sand, Schnee, Fels und der Waldrand mit Nebel.
-   Jede Gebietsart bringt eigene Landschaftszüge mit. Gezeichnet wird in Einheiten von 2 Pixeln (16 Einheiten pro Kachel),
-   wie im Stiltest bei 32-px-Kacheln. Das Ergebnis wird einmal berechnet und als Bild gemerkt.
+/* Boden eines Gebiets (Paket 4): ein Ausschnitt der festen Weltkarte (growth/weltkarte.js).
+   Weil alles aus derselben Rechnung für die ganze Welt kommt, passen benachbarte Gebiete nahtlos aneinander.
+   Zu noch nicht entdeckten Gebieten hin wird der Rand weich durchsichtig: darunter liegt der Wald mit Nebel.
+   Gezeichnet wird in Einheiten von 2 Pixeln (16 Einheiten pro Kachel), wie im Stiltest bei 32-px-Kacheln.
 
    Liefert außerdem, wo gebaut werden kann: drei Bauplätze für Bauwerke, eine Reihe kleiner Plätze für Pflanzen,
    Tiere und Überraschungen, und Punkte für die Feinheiten (Glitzern auf dem Wasser, Gras im Wind, Glühwürmchen). */
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
-import {zeichneWeg} from '../sprites/weg.js';
+import {gelaende,KB,KH} from '../growth/weltkarte.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;   // 288 x 240 Einheiten
 const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -27,118 +28,84 @@ const PAL=Object.fromEntries(Object.entries({
   nebel:['#c8c4d8']
 }).map(([k,v])=>[k,v.map(hx)]));
 
-/* Linie des Pfads von der Mitte zu einer Seite, in Kacheln */
-const MITTE=[KACHELN_B/2,KACHELN_H/2];
-export function pfadPunkte(seite){
-  const ziel={n:[MITTE[0],-1.5],s:[MITTE[0],KACHELN_H+1.5],w:[-1.5,MITTE[1]],o:[KACHELN_B+1.5,MITTE[1]]}[seite];
-  const p=[];for(let i=0;i<=24;i++){const t=i/24,x=MITTE[0]+(ziel[0]-MITTE[0])*t,y=MITTE[1]+(ziel[1]-MITTE[1])*t,
-    w=Math.sin(t*Math.PI*2+seite.charCodeAt(0))*0.7*Math.sin(t*Math.PI);
-    p.push(seite==='n'||seite==='s'?[x+w,y]:[x,y+w])}
+/* Weg zwischen den Mitten zweier Gebiete, in Kacheln der Welt. Gleiche Rechnung für beide Seiten. */
+export function wegZwischen(a,b){
+  const ax=a.gx*KB+KB/2,ay=a.gy*KH+KH/2,bx=b.gx*KB+KB/2,by=b.gy*KH+KH/2,nx=-(by-ay),ny=bx-ax,l=Math.hypot(nx,ny);
+  const s=hash(Math.min(a.gx,b.gx)*7+Math.max(a.gx,b.gx),Math.min(a.gy,b.gy)*7+Math.max(a.gy,b.gy),31)<.5?1:-1,p=[];
+  for(let i=0;i<=30;i++){const t=i/30,w=Math.sin(t*Math.PI*2)*1.1*s;p.push([ax+(bx-ax)*t+nx/l*w,ay+(by-ay)*t+ny/l*w])}
   return p;
 }
 const abstandZuLinie=(x,y,pts)=>{let m=Infinity;for(let i=1;i<pts.length;i++){const [ax,ay]=pts[i-1],[bx,by]=pts[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;
   const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),ex=ax+dx*t-x,ey=ay+dy*t-y;m=Math.min(m,ex*ex+ey*ey)}return Math.sqrt(m)};
 
-/* Landschaftszüge je Art. Gibt für einen Punkt (in Kacheln) die Klasse zurück, oder null für "Wiese bzw. Wald wie üblich" */
-function landschaft(g){
-  const a=g.art;
-  if(a==='lichtung'){const rx=ty=>12.8+1.4*Math.sin(ty*.45+.3);
-    return (tx,ty)=>{const d=Math.abs(tx-rx(ty)),w=.95+.15*Math.sin(ty*.9+1);return d<w?['wasser',d/w]:d<w+.22?['ufer']:null}}
-  if(a==='flusslauf'){const rx=ty=>3+ty*.75+1.6*Math.sin(ty*.55+1);
-    return (tx,ty)=>{const d=Math.abs(tx-rx(ty)),w=1.45+.25*Math.sin(ty*.7);
-      if(d<w)return ['wasser',d/w];if(d<w+.3)return ['ufer'];if(d<w+.9&&vn(tx*1.5,ty*1.5)>.62)return ['sand'];return null}}
-  if(a==='seeufer'){return (tx,ty)=>{const e=((tx-12.3)/4.3)**2+((ty-6)/3.3)**2+(vn(tx*.9,ty*.9)-.5)*.35;
-    if(e<1)return ['wasser',Math.sqrt(Math.max(0,e))];if(e<1.28)return ['sand'];return null}}
-  if(a==='huegel'){return (tx,ty)=>{const h=vn(tx*.32+3,ty*.32+3)*1.3+vn(tx*.8,ty*.8)*.25;
-    if(h>1.12&&vn(tx*2,ty*2)>.45)return ['fels'];
-    const f=(h*5)%1;return f<.07?['hang']:null}}
-  if(a==='feld'){const r=mulberry32(fnv1a(`feld|${g.nr}`)),felder=[];
-    for(let i=0;i<3;i++)felder.push({x:2+r()*11,y:1.5+r()*9,w:3+r()*3,h:2+r()*2.2,quer:r()<.5});
-    return (tx,ty)=>{for(const f of felder)if(tx>f.x&&tx<f.x+f.w&&ty>f.y&&ty<f.y+f.h){const k=f.quer?ty:tx;return ((k*4)%1)<.5?['feld',0]:['feld',1]}return null}}
-  if(a==='kueste'){const seite=g.meer??'s';
-    const tiefe=(tx,ty)=>({n:ty,s:KACHELN_H-ty,w:tx,o:KACHELN_B-tx})[seite];
-    return (tx,ty)=>{const e=tiefe(tx,ty)-(vn(tx*.5,ty*.5)-.5)*1.4;
-      if(e<4)return ['meer',e/4];if(e<5.4)return ['sand'];return null}}
-  if(a==='berge'){return (tx,ty)=>{const h=vn(tx*.4+7,ty*.4+1);
-    if(h>.7&&vn(tx*1.7,ty*1.7)>.35)return ['fels'];
-    const e=((tx-5)/2.2)**2+((ty-10.5)/1.4)**2;if(e<1)return ['eis'];
-    return null}}
-  return ()=>null;
-}
-
-/* g: Eintrag aus lageDerGebiete. Ergebnis: {bild, bauplaetze, plaetze, wasser, gras, licht, rand} */
-export function erzeugeBoden(g){
+/* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen (oder sichtbares Meer) ist. wege: Linien in Kacheln der Welt, die hier freizuhalten sind.
+   Ergebnis: {bild, bauplaetze, plaetze, wasser, gras, fluege} (Pixel im Gebiet) */
+export function erzeugeBoden(g,{sichtbar,wege=[]}){
+  const RANDU=10,W=UB+RANDU*2,H=UH+RANDU*2;   // mit Rand, damit Baumkronen über die Grenze hinweg gleich aussehen
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
   const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data;
-  const zug=landschaft(g),winter=g.art==='berge';
-  const grund=winter?PAL.schnee:PAL.wiese;
-  const pfade=[g.eingang,g.ausgang,...(g.ausgaengeSpaeter??[])].filter(Boolean).map(pfadPunkte);
-  const meerSeite=g.art==='kueste'?(g.meer??'s'):null,eingang=g.eingang?pfadPunkte(g.eingang):null;
-  /* Wie weit ein Punkt im Wald liegt: unter 1 Lichtung, darüber Wald */
-  const waldMass=(tx,ty)=>{let dx=(tx-9)/7.7,dy=(ty-7.5)/6.4;
-    if(meerSeite==='n'&&dy<0||meerSeite==='s'&&dy>0)dy*=.55;if(meerSeite==='w'&&dx<0||meerSeite==='o'&&dx>0)dx*=.55;
-    return dx*dx+dy*dy+(vn(tx*.7+g.nr*13,ty*.7)-.5)*.45};
-  const nebel=new Float32Array(UB*UH),kronenPunkte=[];
-  const klasse=new Array(KACHELN_B*KACHELN_H).fill(0).map(()=>({frei:0,n:0}));
-  const wasser=[],gras=[];
-  for(let uy=0;uy<UH;uy++)for(let ux=0;ux<UB;ux++){
-    const tx=ux/16,ty=uy/16,n=hash(ux+g.nr*977,uy,1),n2=hash(ux,uy+g.nr*331,2);
-    const z=zug(tx,ty),wm=waldMass(tx,ty),wald=wm>=1;
+  const x0=g.gx*KB,y0=g.gy*KH;
+  /* Abstand (in Kacheln) zum nächsten nicht entdeckten Nachbarn */
+  const zu=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&!sichtbar(g.gx+dx,g.gy+dy))zu.push([dx,dy]);
+  const abstandZu=(tx,ty)=>{let m=Infinity;for(const [dx,dy] of zu){
+    const ax=dx<0?tx:dx>0?KB-tx:Infinity,ay=dy<0?ty:dy>0?KH-ty:Infinity;
+    m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
+  const nebel=new Float32Array(UB*UH),kronenPunkte=[],klasse=Array.from({length:KB*KH},()=>({frei:0,n:0})),wasser=[],gras=[];
+  for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
+    const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
+    const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
+    const rand=abstandZu(tx,ty),schwelle=.8+1.6*vn(X*.35,Y*.35);
+    const n=hash(UX,UY,1),n2=hash(UX,UY,2);
+    if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
+      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}continue}
+    const G=gelaende(X,Y),a=G.art;
     let col,frei=false;
-    if(z&&(z[0]==='wasser'||z[0]==='meer')){const P=PAL[z[0]],e=z[1];
-      col=e>.88?P[2]:e<.45?P[1]:P[0];if(n<.012||(Math.sin(ux*.21+uy*.9+vn(tx,ty)*6)>.985&&e>.3))col=P[2];
-      if(!wald&&n2<.02)wasser.push([ux*2,uy*2]);}
-    else if(wald){const P=winter?PAL.waldSchnee:PAL.wald,q=vn(tx*1.6,ty*1.6),q2=vn(tx*3.3+5,ty*3.3);
-      col=q>.62?P[2]:q<.36?P[1]:P[0];if(q2>.7)col=P[4];if(n<.04)col=P[3];
-}
-    else if(z&&z[0]==='ufer')col=PAL.ufer[n<.55?0:1];
-    else if(z&&z[0]==='sand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=!!meerSeite}
-    else if(z&&z[0]==='fels'){const q=vn(tx*3,ty*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(winter&&vn(tx*2.5+1,ty*2.5)>.55)col=PAL.schnee[0]}
-    else if(z&&z[0]==='eis')col=PAL.eis[n<.15?1:n>.9?2:0];
-    else if(z&&z[0]==='feld'){col=z[1]?PAL.feld[1]:PAL.feld[0];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3]}
-    else{const v=vn(tx*.9+g.nr*3,ty*.9);col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
-      if(!winter){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4]}
+    if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe;
+      col=e<.12?P[2]:e>.55?P[1]:P[0];if(n<.012||(Math.sin(UX*.21+UY*.9+vn(X,Y)*6)>.985&&e>.3))col=P[2];
+      if(n2<.02&&rand>schwelle)wasser.push([ux*2,uy*2])}
+    else if(a==='ufer')col=PAL.ufer[n<.55?0:1];
+    else if(a==='strand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=true}
+    else if(a==='fels'){const q=vn(X*3,Y*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(G.hoehe>.72&&vn(X*2.5+1,Y*2.5)>.55)col=PAL.schnee[0]}
+    else if(a==='feld'){col=((G.reihe*4)%1)<.5?PAL.feld[0]:PAL.feld[1];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3]}
+    else if(a==='wald'){const P=G.hoehe>.68?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}
+    else{const schnee=a==='schnee',grund=schnee?PAL.schnee:PAL.wiese,v=vn(X*.9,Y*.9);
+      col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
+      if(!schnee){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];if(n2>.9985)gras.push([ux*2,uy*2])}
       else if(n<.03)col=grund[3];
-      if(z&&z[0]==='hang')col=winter?grund[3]:grund[1];
-      frei=true;
-      if(!winter&&n2>.9985&&wm<.8)gras.push([ux*2,uy*2]);}
-    /* Pfade (Eingang immer, Ausgang zeichnet die Baustelle selbst, deshalb hier nur freihalten) */
-    let aufPfad=false;
-    for(const p of pfade){if(abstandZuLinie(tx,ty,p)<.95){aufPfad=true;break}}
-    /* Nebel am Waldrand */
-    const fk=Math.min(1,Math.max(0,(wm-.62)*1.5))*(1-Math.min(.7,Math.max(0,(wm-1.25)*1.1)))*(.35+.65*vn(tx*.45+5,ty*.45))*.38;
-    /* Wald ist durchsichtig: darunter liegt der durchgehende Wald der ganzen Karte. So gibt es keine Kanten zwischen den Gebieten.
-       Nur ein schmaler Gürtel Baumkronen am Lichtungsrand gehört zum Gebiet (im Schnee verschneit). */
-    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=wald?0:255;nebel[uy*UB+ux]=wald||z&&z[0]==='meer'?0:fk;
-    if(wald&&!aufPfad&&n<.035&&wm<1.32)kronenPunkte.push([ux,uy]);
-    const k=klasse[Math.floor(ty)*KACHELN_B+Math.floor(tx)];k.n++;if(frei&&!aufPfad&&wm<.86)k.frei++;
+      if(a==='huegel'&&((G.hoehe*30)%1)<.12)col=grund[1];
+      frei=true}
+    /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
+    const durch=rand<schwelle;
+    if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY]);
+    const fk=Math.max(0,1-(rand-schwelle)/3)*.35;
+    let aufWeg=false;for(const p of wege)if(abstandZuLinie(X,Y,p)<.95){aufWeg=true;break}
+    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:255;nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
+    const k=klasse[Math.floor(ty)*KB+Math.floor(tx)];k.n++;if(frei&&!aufWeg&&rand>schwelle+1.2)k.frei++;
   }
   c.putImageData(img,0,0);
-  kronen(c,kronenPunkte,winter,false);
+  kronen(c,kronenPunkte.filter(p=>!p[2]),false,false);
+  kronen(c,kronenPunkte.filter(p=>p[2]),true,false);
   vernebeln(c,nebel);
-  const bild=document.createElement('canvas');bild.width=GEBIET_B;bild.height=GEBIET_H;
-  const b=bild.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(cv,0,0,GEBIET_B,GEBIET_H);
-  if(eingang)zeichneWeg(b,eingang.map(([x,y])=>[x*KACHEL,y*KACHEL]));
+  const bild=alsBild(cv);
 
-  const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KACHELN_B&&ty<KACHELN_H&&klasse[ty*KACHELN_B+tx].frei>=klasse[ty*KACHELN_B+tx].n*.8;
-  const r=mulberry32(fnv1a(`plaetze|${g.nr}|${g.art}`));
+  const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&klasse[ty*KB+tx].frei>=klasse[ty*KB+tx].n*.8;
+  const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
   /* Bauplätze: 3 Kacheln breit und 2 hoch frei (das Dach darf in die Reihe darüber ragen), mit Abstand zueinander */
-  const kand=[];for(let ty=2;ty<KACHELN_H-1;ty++)for(let tx=1;tx<KACHELN_B-1;tx++){let ok=true;
+  const kand=[];for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=true;
     for(let y=-1;y<=0&&ok;y++)for(let x=-1;x<=1&&ok;x++)ok=frei(tx+x,ty+y);if(ok)kand.push([tx,ty,r()])}
   kand.sort((a,b)=>a[2]-b[2]);
   let bauplaetze=[];
   for(const abstand of [5,4,3.2,0]){bauplaetze=[];
     for(const [tx,ty] of kand){if(bauplaetze.every(([x,y])=>Math.hypot(x-tx,y-ty)>=abstand))bauplaetze.push([tx,ty]);if(bauplaetze.length===3)break}
     if(bauplaetze.length===3)break}
-  while(bauplaetze.length<3)bauplaetze.push([[5,6],[8,10],[11,5]][bauplaetze.length]);
+  while(bauplaetze.length<3)bauplaetze.push([[5,6],[8,10],[12,5]][bauplaetze.length]);
   /* Kleine Plätze: einzelne freie Kacheln, nicht zu nah an Bauplätzen und aneinander */
   const plaetze=[],einzel=[];
-  for(let ty=0;ty<KACHELN_H;ty++)for(let tx=0;tx<KACHELN_B;tx++)if(frei(tx,ty)&&bauplaetze.every(([x,y])=>Math.abs(x-tx)>1.5||ty<y-2||ty>y))einzel.push([tx,ty,r()]);
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&bauplaetze.every(([x,y])=>Math.abs(x-tx)>1.5||ty<y-2||ty>y))einzel.push([tx,ty,r()]);
   einzel.sort((a,b)=>a[2]-b[2]);
   for(const [tx,ty] of einzel)if(plaetze.every(([x,y])=>Math.hypot(x-tx,y-ty)>=1))plaetze.push([tx,ty]);
   const px=([tx,ty])=>[(tx+.5)*KACHEL,(ty+.5)*KACHEL];
-  return {bild,bauplaetze:bauplaetze.map(([tx,ty])=>[(tx+.5)*KACHEL,(ty+1)*KACHEL-4]),plaetze:plaetze.map(px),wasser,gras,
-    fluege:einzel.slice(0,24).map(px)};
+  return {bild,bauplaetze:bauplaetze.map(([tx,ty])=>[(tx+.5)*KACHEL,(ty+1)*KACHEL-4]),plaetze:plaetze.map(px),wasser,gras,fluege:einzel.slice(0,24).map(px)};
 }
 
 /* Baumkronen von oben: dunkler Rand, Fläche, Licht oben links. Punkte in Einheiten, von oben nach unten gezeichnet.
@@ -146,8 +113,8 @@ export function erzeugeBoden(g){
 function kronen(c,punkte,winter,kacheln){
   const P=winter?['#16302a','#22403a','#3a5a54','#dfe8ee']:['#0f2416','#1b3a24','#2a5230','#3f6e3a'];
   punkte.sort((a,b)=>a[1]-b[1]);
-  for(const [x0,y0] of punkte){
-    const r=4+Math.floor(hash(x0,y0,3)*4);
+  for(const [x0,y0,,wx,wy] of punkte){
+    const r=4+Math.floor(hash(wx??x0,wy??y0,3)*4);
     const lagen=kacheln?[[0,0],[UB,0],[-UB,0],[0,UH],[0,-UH],[UB,UH],[-UB,-UH],[UB,-UH],[-UB,UH]]:[[0,0]];
     for(const [dx,dy] of lagen){const x=x0+dx,y=y0+dy;
       if(x<-r||y<-r||x>UB+r||y>UH+r)continue;
@@ -197,16 +164,3 @@ export function erzeugeNebel(){
   return cv;   // klein, wird weich auf 4-fache Größe gestreckt
 }
 
-/* Meer jenseits einer Küste. seite: wo die Küste liegt (von dieser Zelle aus gesehen).
-   Das Meer schließt dort an und läuft zu den anderen Seiten weich in den Wald aus (dort durchsichtig). */
-export function erzeugeMeer(seite){
-  const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
-  const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data,P=PAL.meer;
-  for(let uy=0;uy<UH;uy++)for(let ux=0;ux<UB;ux++){const tx=ux/16,ty=uy/16,n=hash(ux,uy,9);
-    const tiefe={n:ty,s:KACHELN_H-ty,w:tx,o:KACHELN_B-tx}[seite],breit=1+tiefe*.09,quer=seite==='n'||seite==='s'?(tx-9)/(4.8*breit):(ty-7.5)/(4.8*breit);
-    const m=quer*quer+(tiefe/11)**2+(vn(tx*.6,ty*.6)-.5)*.5*Math.min(1,tiefe/3);
-    let col=P[1];if(n<.006)col=P[2];else if(hash(ux>>3,uy>>2,4)<.04&&n<.5)col=P[0];
-    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=m<1?255:0}
-  c.putImageData(img,0,0);
-  return alsBild(cv);
-}

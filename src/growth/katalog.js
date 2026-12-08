@@ -46,6 +46,7 @@ const REGEL_1=Object.freeze({
 });
 
 /* Regel 2 (Paket 4): Jedes Gebiet bringt eigene Landschaftszüge mit, und was dort entsteht, passt dazu.
+   Die Gebiete liegen auf einer festen Weltkarte (weltkarte.js), ihre Art kommt aus der Landschaft an dieser Stelle.
    Im ersten Gebiet (Lichtung am Fluss) ist alles genau wie in Regel 1: gleiche Dinge, gleiche Reihenfolge.
    Eine Welt, die noch im ersten Gebiet ist, kann deshalb ohne sichtbare Änderung auf Regel 2 wechseln (hebeRegelAn in welt.js).
    Kleine Dinge (Pflanzen, Tiere, Überraschungen) richten sich nach dem Gebiet, in dem sie begonnen werden.
@@ -64,7 +65,10 @@ const REGEL_2=Object.freeze({
   /* Für das erste Gebiet und als Rückfall: die Listen aus Regel 1 */
   bauwerk:REGEL_1.bauwerk,pflanze:REGEL_1.pflanze,tier:REGEL_1.tier,ueberraschung:REGEL_1.ueberraschung,
   erstesGebiet:REGEL_1.erstesGebiet,
+  /* Gebiete kommen aus der festen Weltkarte (weltkarte.js), nicht aus einer Folge. Hier nur die Namen je Art. */
+  karte:true,
   gebiete:[
+    {art:'lichtung',name:'Lichtung'},
     {art:'flusslauf',name:'Flusslauf'},
     {art:'seeufer',name:'Seeufer'},
     {art:'huegel',name:'Hügel'},

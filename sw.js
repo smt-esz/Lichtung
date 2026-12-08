@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v12';
+const VERSION='v13';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',
@@ -14,7 +14,7 @@ const DATEIEN=[
   'src/canvas/rauschen.js','src/canvas/tageszeit.js',
   'src/sprites/himmel.js','src/sprites/platzhalter.js','src/sprites/weg.js','src/ui/sichern.js',
   'src/data/modell.js','src/data/format.js','src/data/ziele.js','src/data/speicher.js','src/data/teilen.js','src/data/beispiel.js',
-  'src/growth/zufall.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js'
+  'src/growth/zufall.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js','src/growth/weltkarte.js'
 ];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(DATEIEN)).then(()=>self.skipWaiting()));

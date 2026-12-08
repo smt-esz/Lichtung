@@ -11,15 +11,14 @@
    Scharfe Pixel: Die Zeichenfläche hat so viele Pixel, wie Kartenpixel zu sehen sind (bei ganzzahligem Zoom),
    und wird per CSS mit image-rendering: pixelated hochskaliert. Das spart auf dem iPhone viel Arbeit.
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
-import {lageDerGebiete,flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
+import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,pfadPunkte} from './boden.js';
+import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
+import {lageDerWelt,zellenArt,KB,KH} from '../growth/weltkarte.js';
 import {zeichneWeg} from '../sprites/weg.js';
 import {ZEICHNER,TIER_FIGUR,farbeVon,lichterVon} from '../sprites/platzhalter.js';
 import {zeichneLicht,TAGESZEIT} from './licht.js';
 import {verbindeGesten} from './gesten.js';
-import {regel} from '../growth/katalog.js';
-import {gebietNr} from '../growth/welt.js';
 import {hash} from './rauschen.js';
 
 const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung'];
@@ -31,7 +30,7 @@ export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
   let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,nebelBild=null;
-  const meerZellen=new Map(),meerBilder=new Map();
+  const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
@@ -42,29 +41,34 @@ export function erstelleKarte(canvas){
   const zelle=new Map();   // "gx,gy" -> Gebietsnummer
 
   /* ---------- Gebiet als Bild: Boden plus Dinge ---------- */
+  const sichtbarZelle=(gx,gy)=>zelle.has(`${gx},${gy}`)||meerZellen.has(`${gx},${gy}`);
+  /* Boden einer Zelle: hängt nur an der Lage, den sichtbaren Nachbarn und den Wegen dort, deshalb gemerkt */
+  function boden(g,wege){
+    let nb='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)nb+=sichtbarZelle(g.gx+dx,g.gy+dy)?1:0;
+    const schluessel=`${g.gx},${g.gy}|${nb}|${wege.length}`;
+    let b=bodenMerk.get(schluessel);if(!b){b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege});bodenMerk.set(schluessel,b)}
+    return b;
+  }
+  /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
+  const wegeVon=g=>verbindungen.filter(([a,b])=>a===g||b===g).map(([a,b])=>wegZwischen(a,b));
+  let verbindungen=[],naechstes=null;
   function baueGebiet(g){
-    const schluessel=`${g.nr}|${g.art}|${g.eingang}|${g.ausgang}|${g.meer}|${(g.ausgaengeSpaeter??[]).join()}`;
-    let b=bodenMerk.get(schluessel);if(!b){b=erzeugeBoden(g);bodenMerk.set(schluessel,b)}
+    const b=boden(g,wegeVon(g));
     const bild=document.createElement('canvas');bild.width=GEBIET_B;bild.height=GEBIET_H;
     const bc=bild.getContext('2d');bc.imageSmoothingEnabled=false;bc.drawImage(b.bild,0,0);
     const ox=g.gx*GEBIET_B,oy=g.gy*GEBIET_H,tiere=[],lichter=[],arbeit=[];
 
-    /* Pfad zum nächsten Gebiet: Spur (Steine), Pfad, ganz (wenn das nächste Gebiet offen ist) */
-    const pfadFertig=welt.fertig.some(f=>f.art==='pfad'&&f.gebiet===g.nr);
+    /* Wege zu den Nachbarn: ganz. Weg zum nächsten Gebiet (der Pfad, der gerade gebaut wird): Spur, dann bis zum Waldrand.
+       Ein Weg ist eine Linie in der Welt, beide Gebiete zeichnen dieselbe Linie (sprites/weg.js). */
+    const inPixel=p=>p.map(([x,y])=>[(x-g.gx*KB)*KACHEL,(y-g.gy*KH)*KACHEL]);
+    for(const [a,b2] of verbindungen)if((a===g||b2===g)&&b2!==naechstes)zeichneWeg(bc,inPixel(wegZwischen(a,b2)));
     const pfadBau=welt.baustellen.find(x=>x.art==='pfad'&&x.gebiet===g.nr);
-    /* Gleiche Funktion wie der Eingang im nächsten Gebiet (sprites/weg.js), damit der Weg über die Grenze gleich aussieht */
-    const zeichnePfad=(seite,anteil,nurSteine)=>{
-      const p=pfadPunkte(seite).map(([x,y])=>[x*KACHEL,y*KACHEL]);
-      zeichneWeg(bc,p,anteil,nurSteine);
-      return p[Math.min(p.length-1,Math.round((p.length-1)*anteil))];
-    };
-    if(g.ausgang&&pfadFertig)zeichnePfad(g.ausgang,1,false);
-    else if(g.ausgang&&pfadBau){
-      const ende=pfadBau.stufe==null?pfadPunkte(g.ausgang)[3].map(v=>v*KACHEL):zeichnePfad(g.ausgang,[.5,1,1][pfadBau.stufe],pfadBau.stufe===0);
-      if(pfadBau.stufe!=null)gezeichnet.baustellen.push(pfadBau.id);
+    if(pfadBau&&naechstes&&lage[naechstes.von]===g){
+      const p=inPixel(wegZwischen(g,naechstes)),anteil=pfadBau.stufe==null?0:[.32,.5,.5][pfadBau.stufe];
+      if(pfadBau.stufe!=null){zeichneWeg(bc,p,anteil,pfadBau.stufe===0);gezeichnet.baustellen.push(pfadBau.id)}
+      const ende=p[Math.max(4,Math.round((p.length-1)*anteil))];
       if(pfadBau.inArbeit)arbeit.push({x:ox+ende[0],y:oy+ende[1]});
     }
-    for(const s of g.ausgaengeSpaeter??[])zeichnePfad(s,1,false);
 
     /* Alles andere: Bauwerke auf Bauplätzen, kleine Dinge auf ihren Plätzen */
     const dinge=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art!=='pfad').map(f=>({...f,stufe:LETZTE[f.art],fertig:true})),
@@ -101,13 +105,16 @@ export function erstelleKarte(canvas){
   /* ---------- Welt übernehmen ---------- */
   function setWelt(w){
     welt=w;offen=w.gebiete.length;
-    const R=regel(w.regelVersion);
-    const arten=[...w.gebiete.map(x=>x.art),gebietNr(R,offen).art];
-    lage=lageDerGebiete(arten);
+    /* Lage aus der festen Weltkarte, dazu das nächste Gebiet (dorthin führt der Pfad) */
+    const alle=lageDerWelt(offen+1);lage=alle.slice(0,offen);naechstes=alle[offen];
     zelle.clear();meerZellen.clear();
-    const gegen={n:'s',s:'n',o:'w',w:'o'};
-    for(const g of lage.slice(0,offen)){zelle.set(`${g.gx},${g.gy}`,g.nr);if(g.meerZelle)meerZellen.set(g.meerZelle.join(),gegen[g.meer])}
-    for(const seite of meerZellen.values())if(!meerBilder.has(seite))meerBilder.set(seite,erzeugeMeer(seite));
+    for(const g of lage)zelle.set(`${g.gx},${g.gy}`,g.nr);
+    /* Meer neben offenen Gebieten ist zu sehen (es wird nie ein Gebiet, also auch nie Wald) */
+    for(const g of lage)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=g.gx+dx,y=g.gy+dy;
+      if(!zelle.has(`${x},${y}`)&&zellenArt(x,y)==null)meerZellen.set(`${x},${y}`,{gx:x,gy:y})}
+    verbindungen=[...lage.slice(1).map(g=>[lage[g.von],g]),...(naechstes?[[lage[naechstes.von],naechstes]]:[])];
+    for(const [key,m] of meerZellen)meerZellen.set(key,{...m,bild:null});
+    for(const m of meerZellen.values())m.bild=boden(m,[]).bild;
     gezeichnet={fertig:[],baustellen:[],arbeit:[]};
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
@@ -149,7 +156,7 @@ export function erstelleKarte(canvas){
       for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
         const nr=zelle.get(`${gx},${gy}`),m=meerZellen.get(`${gx},${gy}`);
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
-        else if(m)c.drawImage(meerBilder.get(m),gx*GEBIET_B,gy*GEBIET_H);
+        else if(m)c.drawImage(m.bild,gx*GEBIET_B,gy*GEBIET_H);
       }
     const T=TAGESZEIT[tod]??TAGESZEIT.tag,still=ruhig.matches;
     const z=still?2:zeit;
@@ -245,7 +252,7 @@ export function erstelleKarte(canvas){
     /* Für Tests und die Werkstatt */
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
       return {kamera:{...k},stufen:{...st},grenze:{...grenze},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
-        naechstes:lage[offen]&&{art:lage[offen].art,gx:lage[offen].gx,gy:lage[offen].gy},gezeichnet:structuredClone(gezeichnet),ms,fps,leinwand:[canvas.width,canvas.height]}},
+        naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},gezeichnet:structuredClone(gezeichnet),ms,fps,leinwand:[canvas.width,canvas.height]}},
     /* Nur für Tests: Kamera direkt setzen (wird wie ein Finger begrenzt) */
     setzeKamera(neu){const {vw,vh}=groesse();k=begrenze({...k,...neu},vw,vh,grenze,st);bitteZeichnen()}
   };
