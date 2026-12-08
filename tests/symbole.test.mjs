@@ -95,3 +95,8 @@ test('Schlüsseltext zum Kopieren: eine Zeile pro Symbol', () => {
   for(const s of SYMBOLE)assert.ok(zeilen.some(z=>z.startsWith(s.k+': ')),s.k);
   assert.match(zeilen[0],/Lichtung/);
 });
+
+test('Zweitmeinung 10b: neue Stichwörter und Symbole greifen', () => {
+  const erwartet={'Fenster putzen':'putzen','Wäsche aufhängen':'waschen','Mama anrufen':'telefonieren','Tanken':'tanken','Rechnung bezahlen':'ueberweisen','Zuhause ankommen':'heimkommen','Französisch lernen':'sprachen','Zeitung lesen':'lesen','Aufräumen':'ordnen'};
+  for(const [name,schluessel] of Object.entries(erwartet))assert.equal(schlageVor(name)[0],schluessel,name);
+});
