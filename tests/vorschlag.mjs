@@ -28,7 +28,8 @@ await seite.goto(basis);
 await seite.waitForSelector('#ort[data-bereit]');
 const ort=seite.locator('#ort .vorschlag');
 
-pruefe(await ort.isHidden(),'Ohne Einträge steht kein Vorschlag da');
+/* Seit 10d: Nicht vergessen kommt zuerst, auch ohne Einträge. Eine Aktivität erst, wenn es Haken gibt. */
+pruefe(await ort.isVisible()&&(await seite.textContent('#ort .vsatz')).trim()==='Nicht vergessen: Frühstück vorbereiten','Ohne Einträge steht nur die Erinnerung da');
 
 /* Einträge: Gitarre am 1.12., die anderen am 5.12. */
 await seite.evaluate(async()=>{
@@ -38,7 +39,11 @@ await seite.evaluate(async()=>{
 });
 const neuLaden=async()=>{await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]')};
 await neuLaden();
-pruefe(await ort.isVisible(),'Mit Einträgen erscheint der Vorschlag');
+pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Mit Einträgen kommt zuerst noch die Erinnerung');
+await seite.click('[data-heute-nicht]');
+await seite.waitForFunction(()=>/Gitarre/.test(document.querySelector('#ort .vsatz').textContent));
+pruefe(await ort.isVisible(),'Nach "Heute nicht" bei der Erinnerung erscheint der Vorschlag');
+await seite.waitForTimeout(300);
 const satz=(await seite.textContent('#ort .vsatz')).trim();
 pruefe(/Gitarre/.test(satz)&&/\?$/.test(satz),'Der Satz nennt die Gitarre und ist eine Frage: '+satz);
 pruefe(!/[!–—\d]/.test(satz),'Keine Zahl, kein Ausrufezeichen, kein Gedankenstrich');
@@ -77,7 +82,7 @@ await seite.goto(basis+'#ort');
 await seite.waitForSelector('#ort[data-bereit]');
 await seite.evaluate(()=>location.reload());
 await seite.waitForSelector('#ort[data-bereit]');
-pruefe(await ort.isVisible()===true&&!/Gitarre/.test(await seite.textContent('#ort .vsatz')),'Nach dem Eintragen kommt nicht mehr die Gitarre: '+(await seite.textContent('#ort .vsatz')).trim());
+pruefe(await ort.isHidden(),'Nach dem Abhaken des Vorschlags kommt kein zweiter');
 
 /* Alle Aktivitäten heute getan: nichts */
 await seite.goto(basis+'#eintragen');

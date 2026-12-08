@@ -1,27 +1,43 @@
-/* Tagesvorschlag (Paket 8): genau eine ruhige Frage pro Tag, reine Funktionen ohne DOM.
+/* Tagesvorschlag (Paket 8, Reihenfolge seit 10d): ruhige Fragen auf der Karte, reine Funktionen ohne DOM.
 
    Regel:
-   - Es zählen nur aktive Aktivitäten im Bereich "aktivitaet" ("Nicht vergessen" ist Erinnerung, kein Ziel).
-   - Vorgeschlagen wird die Aktivität, die am längsten her ist und am gewählten Tag noch nicht eingetragen wurde.
-   - Aktivitäten ohne je einen Eintrag kommen erst nach denen mit Eintrag. Bei gleichem Abstand gilt die Listenreihenfolge.
-   - Solange es noch gar keinen eingetragenen Haken gibt, wird nichts vorgeschlagen (kein Drängen am ersten Tag).
-   - "Heute nicht" merkt sich in der Meta den nächsten logischen Tag (vorschlagAusBis). Davor bleibt es still,
-     und es rückt kein zweiter Kandidat nach.
+   - Zuerst kommt "Nicht vergessen": jede aktive Erinnerung, die am gewählten Tag noch nicht abgehakt ist, in Listenreihenfolge.
+     "Heute nicht" bei einer Erinnerung legt nur diese für den Tag weg (erinnerungAus), dann kommt die nächste.
+   - Danach genau eine Aktivität am Tag. Gewählt wird die, die am längsten her ist und heute noch nicht eingetragen wurde.
+     Aktivitäten ohne je einen Eintrag kommen nach denen mit Eintrag. Bei gleichem Abstand gilt die Listenreihenfolge.
+   - Die einmal gezeigte Aktivität merkt sich die Meta (vorschlagHeute). Ist sie abgehakt, kommt an dem Tag nichts mehr,
+     es rückt also kein zweiter Kandidat nach.
+   - Solange es noch gar keinen eingetragenen Haken gibt, wird keine Aktivität vorgeschlagen (kein Drängen am ersten Tag).
+   - "Heute nicht" bei der Aktivität merkt sich den nächsten logischen Tag (vorschlagAusBis). Davor bleibt alles still.
    - proWoche wirkt nicht auf den Vorschlag. */
 import {zahlAus} from './zufall.js';
 import {naechsterTag} from './tag.js';
 
 export const MERKER='vorschlagAusBis';
+export const MERKER_HEUTE='vorschlagHeute';
+export const MERKER_ERINNERUNG='erinnerungAus';
+
+export const istErinnerung=a=>a?.bereich==='nicht-vergessen';
 
 export function tagesvorschlag(stand,tag,meta={}){
   const bis=meta?.[MERKER];
   if(typeof bis==='string'&&tag<bis)return null;
-  const kandidaten=(stand?.aktivitaeten??[]).filter(a=>a.aktiv&&a.bereich==='aktivitaet');
+  const eintraege=stand?.eintraege??{};
+  const heute=eintraege[tag]?.erledigt??[];
+  const aktive=(stand?.aktivitaeten??[]).filter(a=>a.aktiv);
+  const aus=meta?.[MERKER_ERINNERUNG];
+  const weg=aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[];
+  const erinnerung=aktive.find(a=>istErinnerung(a)&&!heute.includes(a.id)&&!weg.includes(a.id));
+  if(erinnerung)return erinnerung;
+  const kandidaten=aktive.filter(a=>a.bereich==='aktivitaet');
   if(!kandidaten.length)return null;
-  const eintraege=stand.eintraege??{};
+  const gemerkt=meta?.[MERKER_HEUTE];
+  if(gemerkt?.tag===tag){
+    const a=kandidaten.find(x=>x.id===gemerkt.id);
+    if(a)return heute.includes(a.id)?null:a;
+  }
   const tage=Object.keys(eintraege).filter(k=>k<=tag).sort();
   if(!tage.some(k=>eintraege[k].erledigt?.length))return null;
-  const heute=eintraege[tag]?.erledigt??[];
   const zuletzt=id=>{for(let i=tage.length-1;i>=0;i--)if(eintraege[tage[i]].erledigt?.includes(id))return tage[i];return null};
   const offen=kandidaten.map((a,i)=>({a,i,z:zuletzt(a.id)})).filter(x=>!heute.includes(x.a.id));
   if(!offen.length)return null;
@@ -33,6 +49,17 @@ export function tagesvorschlag(stand,tag,meta={}){
   });
   return offen[0].a;
 }
+
+/* Meta, wenn eine Aktivität gezeigt wird: sie bleibt für den Tag die einzige */
+export const merkerVorschlagHeute=(tag,id)=>({[MERKER_HEUTE]:{tag,id}});
+/* Meta, wenn bei einer Erinnerung "Heute nicht" getippt wird: nur diese ruht bis morgen */
+export function merkerErinnerungWeg(tag,id,meta={}){
+  const aus=meta?.[MERKER_ERINNERUNG];
+  const ids=aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[];
+  return {[MERKER_ERINNERUNG]:{tag,ids:ids.includes(id)?ids:[...ids,id]}};
+}
+/* Satz bei einer Erinnerung: wie die Überschrift in Eintragen, der Name wird nicht gebeugt */
+export const erinnerungSatz=name=>`Nicht vergessen: ${name}`;
 
 /* Beschriftung des Knopfes, der den Vorschlag annimmt: wechselt nach Datum wie die Sätze */
 export const JA_WOERTER=['Ja','Gern','Mach ich'];

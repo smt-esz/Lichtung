@@ -12,7 +12,7 @@ import {waehleStart} from '../growth/weltkarte.js';
 
 /* Echter Zufall für den Startpunkt der eigenen Welt (einmal pro Person, danach gespeichert) */
 const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort} from '../growth/vorschlag.js';
+import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,MERKER_HEUTE} from '../growth/vorschlag.js';
 import {merkeAktivitaet} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
@@ -30,23 +30,30 @@ export function erstelleOrt(){
     <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="ja" data-ja>Ja</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const vorschlagEl=el.querySelector('.vorschlag');
+  /* "Heute nicht": bei einer Erinnerung ruht nur diese, dann kommt die nächste Frage. Bei der Aktivität bleibt es bis morgen still. */
+  let vorgeschlagen=null;
   el.querySelector('[data-heute-nicht]').addEventListener('click',async()=>{
     vorschlagEl.hidden=true;
-    try{await setzeMeta(merkerFuerHeuteNicht(logischerTag()))}catch(f){console.warn('Vorschlag:',f.message)}
+    const a=vorgeschlagen,tag=logischerTag();
+    try{
+      if(istErinnerung(a)){await setzeMeta(merkerErinnerungWeg(tag,a.id,await ladeMeta()));const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);zeigeVorschlag(stand,meta)}
+      else await setzeMeta(merkerFuerHeuteNicht(tag));
+    }catch(f){console.warn('Vorschlag:',f.message)}
   });
-  let vorgeschlagen=null;
   el.querySelector('[data-ja]').addEventListener('click',()=>{
     if(!vorgeschlagen)return;
-    merkeAktivitaet(vorgeschlagen);location.hash='#eintragen';
+    merkeAktivitaet(vorgeschlagen.id);location.hash='#eintragen';
   });
   function zeigeVorschlag(stand,meta){
     const tag=logischerTag(),a=tagesvorschlag(stand,tag,meta);
     vorschlagEl.hidden=!a;
-    vorgeschlagen=a?a.id:null;
+    vorgeschlagen=a;
     if(!a)return;
+    /* Die Aktivität des Tages festhalten, damit nach dem Abhaken keine zweite nachrückt */
+    if(!istErinnerung(a)&&meta?.[MERKER_HEUTE]?.tag!==tag)setzeMeta(merkerVorschlagHeute(tag,a.id)).catch(f=>console.warn('Vorschlag:',f.message));
     el.querySelector('[data-ja]').textContent=jaWort(tag);
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
-    el.querySelector('.vsatz').textContent=vorschlagSatz(tag,a.name);
+    el.querySelector('.vsatz').textContent=istErinnerung(a)?erinnerungSatz(a.name):vorschlagSatz(tag,a.name);
     passeSpaeter();
   }
   const karte=erstelleKarte(el.querySelector('canvas'));

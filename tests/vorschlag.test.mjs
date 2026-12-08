@@ -1,13 +1,15 @@
 /* Logik-Tests für Paket 8: Tagesvorschlag. Aufruf: node --test tests/vorschlag.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER} from '../src/growth/vorschlag.js';
+import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER,merkerVorschlagHeute,merkerErinnerungWeg,erinnerungSatz} from '../src/growth/vorschlag.js';
 import {leererStand,neuerEintrag} from '../src/data/modell.js';
 import {logischerTag,tagPlus} from '../src/growth/tag.js';
 import {beispielStand} from '../src/data/beispiel.js';
 
-const mit=(eintraege)=>{
+/* Die meisten Tests prüfen nur die Aktivität, deshalb ist "Frühstück vorbereiten" (Nicht vergessen) hier ausgeblendet */
+const mit=(eintraege,{erinnerung=false}={})=>{
   const s=leererStand();
+  if(!erinnerung)s.aktivitaeten.find(a=>a.bereich==='nicht-vergessen').aktiv=false;
   for(const [tag,erledigt] of Object.entries(eintraege))s.eintraege[tag]={...neuerEintrag(tag),erledigt};
   return s;
 };
@@ -18,7 +20,7 @@ test('Ohne Aktivitäten kein Vorschlag',()=>{
   assert.equal(tagesvorschlag(s,'2026-12-08'),null);
 });
 test('Ohne jeden Eintrag kein Vorschlag, auch nicht mit leerem Eintrag',()=>{
-  assert.equal(tagesvorschlag(leererStand(),'2026-12-08'),null);
+  assert.equal(tagesvorschlag(mit({}),'2026-12-08'),null);
   const s=mit({'2026-12-07':[]});
   assert.equal(tagesvorschlag(s,'2026-12-08'),null);
 });
@@ -49,14 +51,47 @@ test('Aktivitäten ohne je einen Eintrag kommen nach denen mit Eintrag',()=>{
   const t=mit({'2026-12-01':['yoga','radfahren','lesen','putzen','bad-putzen'],'2026-12-08':['yoga','radfahren','lesen','putzen','bad-putzen']});
   assert.equal(id(tagesvorschlag(t,'2026-12-08')),'gitarre');
 });
-test('Ausgeblendete Aktivitäten und Nicht vergessen werden nie vorgeschlagen',()=>{
+test('Ausgeblendete Aktivitäten werden nie vorgeschlagen',()=>{
   const s=mit({'2026-12-01':['gitarre','fruehstueck-vorbereiten'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
   s.aktivitaeten.find(a=>a.id==='gitarre').aktiv=false;
   assert.equal(id(tagesvorschlag(s,'2026-12-08')),'yoga');    // gitarre wäre am längsten her, ist aber ausgeblendet
   const t=mit({'2026-12-01':['fruehstueck-vorbereiten']});
-  assert.equal(tagesvorschlag(t,'2026-12-08')?.id??null,'gitarre');   // nur das Frühstück eingetragen: Aktivitäten ohne Eintrag, erste in der Liste
+  assert.equal(id(tagesvorschlag(t,'2026-12-08')),'gitarre');   // nur das Frühstück eingetragen: Aktivitäten ohne Eintrag, erste in der Liste
   t.aktivitaeten.forEach(a=>{if(a.bereich==='aktivitaet')a.aktiv=false});
-  assert.equal(tagesvorschlag(t,'2026-12-08'),null);          // nur "Nicht vergessen" bleibt: nie vorschlagen
+  assert.equal(tagesvorschlag(t,'2026-12-08'),null);
+});
+test('Nicht vergessen kommt zuerst, bis es heute abgehakt ist',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'fruehstueck-vorbereiten');
+  s.eintraege['2026-12-08']={...neuerEintrag('2026-12-08'),erledigt:['fruehstueck-vorbereiten']};
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'gitarre');
+  assert.equal(erinnerungSatz('Frühstück vorbereiten'),'Nicht vergessen: Frühstück vorbereiten');
+});
+test('Nicht vergessen auch am ersten Tag, ausgeblendete Erinnerungen nie',()=>{
+  const s=leererStand();
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'fruehstueck-vorbereiten');
+  s.aktivitaeten.find(a=>a.bereich==='nicht-vergessen').aktiv=false;
+  assert.equal(tagesvorschlag(s,'2026-12-08'),null);
+});
+test('Heute nicht bei einer Erinnerung legt nur diese weg, morgen ist sie wieder da',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true});
+  s.aktivitaeten.push({id:'blumen',name:'Blumen gießen',bereich:'nicht-vergessen',aktiv:true});
+  let meta=merkerErinnerungWeg('2026-12-08','fruehstueck-vorbereiten');
+  assert.equal(id(tagesvorschlag(s,'2026-12-08',meta)),'blumen');
+  meta=merkerErinnerungWeg('2026-12-08','blumen',meta);
+  assert.deepEqual(meta.erinnerungAus.ids,['fruehstueck-vorbereiten','blumen']);
+  assert.equal(id(tagesvorschlag(s,'2026-12-08',meta)),'gitarre');
+  assert.equal(id(tagesvorschlag(s,'2026-12-09',meta)),'fruehstueck-vorbereiten');
+});
+test('Eine Aktivität am Tag: abgehakt heißt, es kommt keine zweite',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'gitarre');
+  const meta=merkerVorschlagHeute('2026-12-08','gitarre');
+  s.eintraege['2026-12-08']={...neuerEintrag('2026-12-08'),erledigt:['yoga']};
+  assert.equal(id(tagesvorschlag(s,'2026-12-08',meta)),'gitarre');   // etwas anderes abgehakt: der Vorschlag bleibt
+  s.eintraege['2026-12-08'].erledigt.push('gitarre');
+  assert.equal(tagesvorschlag(s,'2026-12-08',meta),null);             // der Vorschlag ist abgehakt: Ruhe
+  assert.equal(id(tagesvorschlag(s,'2026-12-09',meta)),'radfahren');  // am nächsten Tag gilt der Merker nicht mehr
 });
 test('proWoche ändert nichts',()=>{
   const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
@@ -101,7 +136,7 @@ test('60 simulierte Tage: immer höchstens ein Vorschlag, nie etwas, das heute s
     const v=tagesvorschlag(s,t);
     if(v){
       gesehen.add(v.id);
-      assert.equal(v.bereich,'aktivitaet');assert.equal(v.aktiv,true);
+      assert.ok(['aktivitaet','nicht-vergessen'].includes(v.bereich));assert.equal(v.aktiv,true);
       assert.ok(!(s.eintraege[t]?.erledigt??[]).includes(v.id),`${t}: ${v.id} ist heute schon getan`);
     }
     t=tagPlus(t,1);
