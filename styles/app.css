@@ -46,8 +46,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
    wenn sie sich bewegte (das Bild dahinter blieb stehen). So scheint die Karte immer live durch. */
 #ort .top .date.glas,#ort .primary.glasknopf,#ort .ortbody .glas{background:linear-gradient(145deg,rgba(150,130,200,.30),rgba(60,50,95,.24));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.38),0 4px 14px rgba(0,0,0,.18)}
 #ort .top .date.glas .txt,#ort .primary.glasknopf,#ort .ortbody .glas p{text-shadow:0 1px 3px rgba(10,14,20,.8)}
-/* Der Tagesvorschlag trägt mehr Text, darum etwas deckender (10c) */
-#ort .ortbody .glas{background:linear-gradient(145deg,rgba(78,66,112,.62),rgba(34,30,56,.56))}
+/* Tagesvorschlag und Knopf Eintragen etwas deckender und gleich getönt (10c) */
+#ort .ortbody .glas,#ort .primary.glasknopf{background:linear-gradient(145deg,rgba(78,66,112,.62),rgba(34,30,56,.56))}
 #ort .messung{position:absolute;z-index:3;right:12px;top:calc(84px + env(safe-area-inset-top));margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.45);color:var(--mute);font:12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none}
 .primary{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:0;border-radius:var(--rp);background:var(--acc);color:var(--accInk);font:600 18px var(--body);text-decoration:none;box-shadow:var(--edgeAcc)}
 /* Glas-Knopf auf der Karte: lila getönt, heller Lichtrand, die Karte scheint durch */
@@ -330,7 +330,8 @@ div.zelle{cursor:default}
 .zfneu:empty{display:none}
 
 /* Tagesvorschlag: "Ja" und die hervorgehobene Aktivität in Eintragen (Paket 10b) */
-.vorschlag .ja{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);color:var(--accInk);background:var(--acc);font:600 15px var(--body);box-shadow:0 0 14px rgba(190,165,240,.35);-webkit-tap-highlight-color:transparent}
+/* Beide Antworten gleich leise (10c): Ja soll nicht nahelegen, dass man es tun sollte */
+.vorschlag .ja{flex:none;min-height:44px;padding:0 10px;border:0;border-radius:var(--rp);background:transparent;color:var(--ink);font:600 13px var(--body);box-shadow:var(--edge);-webkit-tap-highlight-color:transparent}
 .vorschlag .leise{padding:0 10px;font-size:13px}
 .chip.vor{background:linear-gradient(145deg,rgba(205,187,240,.36),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.75),0 0 18px rgba(190,165,240,.36);animation:vorAtmen 3.2s ease-in-out infinite}
 /* Außen atmet nur der Schein. Innen glimmen ein paar kleine Funken an festen Stellen leise auf, in zwei Gruppen versetzt (10c). */
