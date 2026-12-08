@@ -1,6 +1,6 @@
 /* Bereich "Sichern": Sicherung erstellen und einspielen, Ziele einspielen, ruhiger Hinweis zur letzten Sicherung.
    Sitzt seit Paket 7 als eingeklapptes Fach ganz unten im Rückblick, der Hinweis steht schon in der Kopfzeile des Fachs (`beiHinweis`). */
-import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicherArt,loescheAlles,speichereEintrag} from '../data/speicher.js';
+import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicherArt,loescheAlles,speichereEintrag,speichereWachstum} from '../data/speicher.js';
 import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
 import {leseZiele,wendeZieleAn} from '../data/ziele.js';
 import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
@@ -12,6 +12,8 @@ import {pruefeAufNeueVersion,zeigeVersion} from './aktualisieren.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {erstelleZielfeld} from './zielfeld.js';
 import {oeffneOnboarding} from '../views/onboarding.js';
+import {waehleStart} from '../growth/weltkarte.js';
+import {zeigeMessung} from './messung.js';
 
 const TAG=86400000;
 const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
@@ -40,7 +42,9 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
     ${sicher?`<div class="version"><p class="hinweis" data-version aria-live="polite"></p>
-      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>`:''}
+      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>
+    <div class="knoepfe neubeginn"><button type="button" class="leise" data-tun="neubeginn">Welt neu beginnen</button></div>
+    <p class="messzeile" aria-label="Messwerte des Bildschirms"></p>`:''}
     ${sicher&&werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
@@ -54,6 +58,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
   const melde=(t,fehler=false)=>{const m=$('.meldung');m.textContent=t;m.classList.toggle('fehler',fehler)};
 
   async function auffrischen(){
+    messNeu?.();
     const [stand,meta,art]=await Promise.all([ladeStand(),ladeMeta(),speicherArt()]);
     const z=meta.zuletztExportiert;
     const neu=Object.values(stand.eintraege).filter(e=>!z||e.geaendert>z).length;
@@ -163,6 +168,16 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen','yoga','gitarre'],gedanke:''});
       melde(`Heute gespeichert in ${Math.round(performance.now()-t0)} ms.`);
     },
+    /* Neuer Ort nach Regel 3: Einträge und Ziele bleiben, die Landschaft wächst an der neuen Stelle aus ihnen, der Wald lichtet sich einmal */
+    async neubeginn(){
+      if(!await frage('Welt neu beginnen? Deine Einträge und Ziele bleiben. Die Landschaft wächst an einem neuen Ort noch einmal aus ihnen. Die alte Landschaft kommt nur über eine Sicherung zurück.','Neu beginnen'))return;
+      const stand=await ladeStand();
+      const zufall=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+      await speichereWachstum({regelVersion:Math.max(3,stand.wachstum?.regelVersion??3),start:waehleStart(zufall)});
+      await setzeMeta({waldGelichtet:false,neuBegonnen:true});
+      melde('Die Welt beginnt neu. Auf der Karte lichtet sich der Wald.');
+      setTimeout(()=>{location.hash='#ort'},900);
+    },
     async onboarding(){await setzeMeta({onboardingFertig:false});oeffneOnboarding()},
     async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},
     async loeschen(){if(await frage('Alles löschen? Nur zum Testen.','Löschen')){await loescheAlles();melde('Alles gelöscht.')}}
@@ -174,6 +189,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     try{await aktionen[tun]()}catch(f){melde(f?.message||'Das hat nicht geklappt.',true)}
     finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen();beiAenderung?.()}
   });
+  const messNeu=sicher?zeigeMessung($('.messzeile')):null;
   if(sicher)zeigeVersion().then(v=>{if(v)$('[data-version]').textContent=`Version ${v}`}).catch(()=>{});
   return {el,auffrischen};
 }

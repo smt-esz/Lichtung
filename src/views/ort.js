@@ -78,10 +78,11 @@ export function erstelleOrt(){
          nur in einer leeren Welt.
          Bei reduzierter Bewegung liegt die Wiese einfach da. */
       if(w.regelVersion>=3&&meta.onboardingFertig&&!meta.waldGelichtet){
-        await setzeMeta({waldGelichtet:true});
+        await setzeMeta({waldGelichtet:true,neuBegonnen:false});
         /* Nur eine Welt, in der noch nichts gewachsen ist, beginnt mit dem Lichten. Wer schon Einträge hat, sieht seine Welt wie gewohnt. */
         const leer=w.schritteGesamt===0&&!w.inArbeit.length;
-        if(leer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200)}
+        /* Nach "Welt neu beginnen" (Fach Sichern) lichtet er sich auch über einer Welt mit Einträgen, einmal */
+        if((leer||meta.neuBegonnen)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200)}
       }
     }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
   }
