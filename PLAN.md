@@ -20,13 +20,24 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Sofort sichtbar: dort wird gearbeitet. Ergebnis: erst am nächsten Tag.
 - Fertiges bleibt und lebt weiter, Neues rückt nach.
 - Jahreszeit folgt dem Kalender.
-- Die Welt wächst über den Rand hinaus: Ist ein Gebiet voll, öffnet sich daneben ein neues. Alte Gebiete bleiben und sind erreichbar. Details siehe Offene Fragen.
+- Die Welt wächst über den Rand hinaus, in Gebieten so groß wie die Stiltest-Szene:
+  - Ein neues Gebiet öffnet sich, wenn das aktuelle voll ist (Richtwert: 3 fertige Bauwerke).
+  - Vorher ist der Rand dichter Wald mit Nebel. Ein Pfad wächst hinein, am nächsten Morgen ist die neue Lichtung offen.
+  - Neue Gebiete dürfen anders aussehen: Fluss geht weiter, Seeufer, Hügel, Feld.
+  - Alte Gebiete bleiben. Die Ansicht startet immer dort, wo gerade gebaut wird. Herauszoomen und Wischen führt zu den alten.
+
+## Tageszeit
+- Keine Uhrzeit sichtbar. Das Licht folgt der Gerätezeit.
+- Sonnenaufgang, Tag mit wandernden Schatten, Sonnenuntergang, Dämmerung, Nacht (Fenster leuchten, Sterne oder Mond, Glühwürmchen im Sommer).
+- Sonnenstand aus Datum und Uhrzeit berechnet, mit einem festen Breitengrad als Einstellung. Kein GPS. Die Formel vor dem Einbau prüfen und die Quelle nennen.
 
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
 - Farben und Stimmung wie im Stiltest.
 - Grafiken selbst als Pixel im Code gezeichnet, keine fremden Dateien.
+- Die Bedienoberfläche ist eher mystisch und passt zur Landschaft: dunkel, warm, etwas märchenhaft, nichts Technisches. Vor dem Bau 2 Varianten zeigen.
+- Stiltest zum Nachsehen: https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn (Code in `stiltest/index.html`)
 
 ## Ansichten
 1. Ort: Landschaft, Datum, ein Knopf zum Eintragen, ein Tagesvorschlag.
@@ -43,6 +54,9 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Nach jedem Paket testen, committen, kurz notieren, was offen ist.
 - Keine persönlichen Daten oder Exportdateien ins Repository.
 - Fremde Grafiken nur mit geprüfter Lizenz, Quelle in CREDITS.md. Bevorzugt CC0.
+- Zum Ansehen auf dem Handy: Zwischenstände als privates Claude-Artefakt veröffentlichen und den Link geben. Ausnahme: Was einen Service Worker oder den Home-Bildschirm braucht, geht nur über GitHub Pages.
+- Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
+- Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
 Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höher gehen.
@@ -53,20 +67,28 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 1 | Grundgerüst | Dateistruktur, Manifest, Service Worker, 3 leere Ansichten | Sonnet 5.5 | die App vom Home-Bildschirm offline startet |
 | 2 | Daten | Datenmodell, lokaler Speicher, Export und Import als JSON, Import einer Zieldatei (Aktivitäten) | Opus 5.5 | Export, Löschen, Import denselben Stand ergibt |
 | 3 | Wachstumslogik | Baustellen, Stufen, Tagesgrenze, Zufall, Nachtragen (Vorschlag machen), neue Gebiete öffnen | Opus 5.5 | Tests über 60 simulierte Tage laufen |
-| 4 | Zeichenfläche | Canvas, Ebenen, Sprite-Animationen, scharfe Skalierung, Verschieben und Zoomen über mehrere Gebiete | Opus 5.5 | die Szene auf dem iPhone flüssig läuft |
+| 4 | Zeichenfläche | Canvas, Ebenen (auch eine Lichtebene für später), Sprite-Animationen, scharfe Skalierung, Verschieben und Zoomen über mehrere Gebiete | Opus 5.5 | die Szene auf dem iPhone flüssig läuft |
 | 5 | Grafiken | Sprites in kleinen Schüben: Pflanzen, Tiere, Bauwerke in Stufen, Arbeitsanimationen | Opus 5.5 | jeder Schub von mir abgenickt ist |
 | 6 | Eintragen | Ansicht 2 mit Datum | Sonnet 5.5 | ein Eintrag unter 1 Minute dauert |
 | 7 | Rückblick | Beide Wochenansichten, Nachtragen | Sonnet 5.5 | Zahlen mit Testdaten stimmen |
 | 8 | Tagesvorschlag | Regel und Formulierungen | Sonnet 5.5, Texte Haiku 5.5 | Regel mit Tests abgedeckt ist |
-| 9 | Jahreszeiten | Farbwechsel, Abendlicht, fallende Blätter, Schnee | Sonnet 5.5 | alle 4 Jahreszeiten testbar sind |
+| 9 | Jahreszeiten und Tageszeit | Farbwechsel, fallende Blätter, Schnee, Sonnenstand, Schatten, Dämmerung, Nacht | Opus 5.5 | alle 4 Jahreszeiten und alle Tageszeiten testbar sind |
 | 10 | Veröffentlichen | GitHub Pages, Test auf dem iPhone, Kurzanleitung | Sonnet 5.5 | ich sie eine Woche benutzt habe |
 
 Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch wenn die Grafik noch grob ist.
 
 ## Offene Fragen
 - Name der App.
-- Neue Gebiete: Wann öffnet sich eins, wie sieht der Rand vorher aus, wo startet die Ansicht?
+- Breitengrad für den Sonnenstand.
 - Zählen nachgetragene Aktivitäten fürs Wachstum?
 
-## Startprompt für die erste Sitzung
+## Status
+| Nr. | Stand | Notiz |
+|---|---|---|
+| 0 | fertig (2026-12-08) | 32 px, etwas steiler als im Test, Farben bleiben |
+| 1 | als Nächstes | |
+
+Offen außerhalb der Pakete: Push zu GitHub scheitert mit Fehler 403 (Claude GitHub App fehlt vermutlich auf der Organisation). Ohne Push startet die nächste Sitzung ohne diese Dateien.
+
+## Startprompt für die erste Sitzung (erledigt)
 > Lies PLAN.md. Wir machen nur Arbeitspaket 0. Beschreibe mir zuerst in wenigen Sätzen, wie du den Stiltest bauen willst, und warte auf mein Okay.
