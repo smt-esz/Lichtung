@@ -37,6 +37,13 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
   - Tempo laut Simulation: Bei 2 Aktivitäten am Tag steht etwa alle 16 Tage ein Bauwerk und alle 45 Tage öffnet sich ein Gebiet, bei 1 am Tag etwa alle 3 Monate. Pro Gebiet entstehen dabei rund 20 kleine Dinge (Pflanzen, Tiere, Überraschungen).
   - Erste Liste: Bauwerke Hütte mit Kamin, Steg am Fluss, Brunnen, Holzbrücke, Laube, Laternenturm (Stufen Grund, Wände, Dach, fertig). Pflanzen Sonnenblumen, Lavendel, Farn, Seerosen, Fingerhut, Holunder (Keim, jung, blüht). Tiere Reh, Fuchs, Igel, Ente, Eule, Hase (Spuren, Unterschlupf, scheu, bleibt). Überraschungen Pilzring, Glühwürmchen, Steinkreis, Laterne am Weg, Vogelhaus, Bienenstock (Hinweis, da).
   - Der Katalog ist eingefroren, sobald er benutzt wird. Neue Dinge (z. B. in Paket 5) kommen in eine neue Regelversion, sonst ordnet sich eine bestehende Welt still um.
+- **Entschieden in Paket 4: Regel 2 und die Weltkarte** (Code in `src/growth/weltkarte.js` und `katalog.js`):
+  - Die Welt ist eine einzige große, feste Karte, die Gebiet für Gebiet aufgeht. Flüsse, Seen, Meer, Strand, Hügel, Schneeberge, Felder und Waldstücke kommen aus Rechnungen über die ganze Welt. Deshalb läuft ein Fluss über die Grenze zweier Gebiete einfach weiter.
+  - Ein Gebiet ist eine Zelle von 18 x 15 Kacheln. Seine Art ergibt sich aus dem, was darin liegt: Lichtung, Flusslauf, Seeufer, Hügel, Feld, Küste, Schneeberge. Fast reines Meer wird nie ein Gebiet. Das erste Gebiet ist immer die Lichtung am Fluss.
+  - Lage: Jedes neue Gebiet schließt an das vorige an, auf einer freien Seite, die der feste Zufall wählt. Ich muss nicht wissen, was als Nächstes kommt.
+  - Jede Gebietsart hat eigene Dinge, schlicht und ein bisschen verspielt. Küste: Leuchtturm, Robbe, Möwen, Strandkorb. Schneeberge: Iglu, Berghütte, Yeti, Pinguine, Schneemann, Nordlicht. Feld: Scheune, Bienenhaus, Kuh, Vogelscheuche. Dazu Flusslauf, Seeufer und Hügel (volle Liste in `katalog.js`). Die Lichtung behält die Dinge aus Regel 1.
+  - Regel 2 ist bis zum zweiten Gebiet gleich wie Regel 1. Eine Welt nach Regel 1, die noch im ersten Gebiet ist, wird beim Start still auf Regel 2 umgestellt (`hebeRegelAn`). Welten, die schon weiter sind, bleiben bei Regel 1. Die Regel "nie zweimal dieselbe Gebietsart hintereinander" gilt nur in Regel 1, in Regel 2 bestimmt die Karte die Art.
+  - Wunsch für später (aus Paket 4): Mehr Überraschung in der Landschaft, z. B. eine Vulkanlandschaft oder hinter neuem Wald ein Schneegebiet, das sich weiter erstreckt. Neue Landschaftsarten ändern die Weltkarte und brauchen deshalb eine neue Regelversion. Passt am ehesten zu Paket 5 oder einem eigenen Paket danach.
 
 ## Eintragen (entschieden in Paket 6)
 - Code in `src/views/eintragen.js`, Test in `tests/eintragen.mjs`.
@@ -64,13 +71,14 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Kleine Feinheiten in der Landschaft sind ausdrücklich gewollt und dürfen mitwachsen: Glühwürmchen, Nebelbänke, wandernde Lichtflecken, Tau am Morgen, Glitzern auf dem Wasser, Seerosen, Schilf, Pilze, Blumengruppen, Gras im Wind, Vogelschatten am Tag, flackernde Laterne.
 - **Kontrast (Wunsch aus Paket 4, gilt für Paket 5):** Dinge, Tiere und Bauwerke brauchen genug Kontrast zum Boden, und die Gebiete müssen sich klar voneinander unterscheiden (Wiese, Sand, Schnee, Wasser, Fels). Die Platzhalter aus Paket 4 sind dafür nicht der Maßstab.
 - **Wege (entschieden in Paket 4):** Die Wegart gehört zur Verbindung, nicht zum Gebiet. Ein Weg sieht auf beiden Seiten einer Gebietsgrenze gleich aus und geht nahtlos weiter (`src/sprites/weg.js`). Vorerst eine Art (Schotterweg), weitere Arten (z. B. Pflaster) gelten dann für die ganze Verbindung.
-- **Wald und Nebel (entschieden in Paket 4):** Unter der ganzen Karte liegt ein durchgehender Wald, über allem eine weiche Nebelschicht, die langsam zieht. Gebiete sind am Rand durchsichtig, so gibt es keine harten Kanten. Das aktive Gebiet wird nicht hervorgehoben, Doppeltippen im Überblick führt dorthin zurück.
+- **Wald und Nebel (entschieden in Paket 4):** Wo ich noch nicht war, ist dichter Wald mit Nebel. Zwischen zwei offenen Gebieten gibt es keinen Waldstreifen und keine Kante, die Karte geht einfach weiter. Am Übergang zum Unerforschten liegt ein weicher, unregelmäßiger Saum aus Baumkronen. Über allem zieht langsam eine Nebelschicht. Meer neben einem offenen Gebiet ist zu sehen, weil es nie Wald wird. Das aktive Gebiet wird nicht hervorgehoben, Doppeltippen führt dorthin zurück.
+- **Polieren (Wunsch aus Paket 4, für Paket 5 und später):** Alles auf der Karte ist noch grob und darf deutlich schöner werden: Wege, Felder, Wasser, Strand, Schnee, Waldsaum, dazu alle Dinge und Tiere. Wo ein Weg einen Fluss kreuzt, liegt er bisher nur als Streifen über dem Wasser. Eine echte Brücke wäre schöner.
 - Stimmungsbild der Oberfläche: https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Version 2, noch mit dem ersten Bernstein-Akzent)
 - Stiltest zum Nachsehen: https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn (Code in `stiltest/index.html`)
 
 ## Daten (entschieden in Paket 2)
 - Speicher: IndexedDB, ein Datensatz pro Tag. Speichern eines Eintrags dauert im Test etwa 2 ms. Beim Start fragt die App einmal `navigator.storage.persist()` an, ob der Browser zustimmt, entscheidet er.
-- Ein Stand besteht aus `aktivitaeten` (id, name, bereich `aktivitaet` oder `nicht-vergessen`, aktiv, optional `proWoche`), `eintraege` (Schlüssel `JJJJ-MM-TT` im lokalen Kalender, Stimmung 0 bis 4 oder leer, Liste `erledigt` mit ids, Gedanke, Zeitpunkt der Änderung) und `wachstum` (seit Paket 3 nur `{regelVersion: 1}`, die Welt selbst wird berechnet).
+- Ein Stand besteht aus `aktivitaeten` (id, name, bereich `aktivitaet` oder `nicht-vergessen`, aktiv, optional `proWoche`), `eintraege` (Schlüssel `JJJJ-MM-TT` im lokalen Kalender, Stimmung 0 bis 4 oder leer, Liste `erledigt` mit ids, Gedanke, Zeitpunkt der Änderung) und `wachstum` (seit Paket 3 nur `{regelVersion}`, neue Welten seit Paket 4 mit Regel 2, die Welt selbst wird berechnet).
 - Aktivitäten werden nie gelöscht, nur ausgeblendet. Alte Einträge bleiben so lesbar.
 - Sicherung: JSON-Datei mit `app`, `art: sicherung`, `formatVersion` (seit Paket 3: 2) und `exportiertAm`. Sicherungen der Version 1 werden beim Einspielen umgestellt (wachstum bekommt Regel 1). Ändert ein Paket das Format, wird `FORMAT_VERSION` in `src/data/modell.js` erhöht und in `src/data/format.js` ein Umstellschritt ergänzt.
 - Sicherung erstellen läuft auf dem iPhone über das Teilen-Menü ("In Dateien sichern", AirDrop, Mail), sonst als Download. Auf dem iPhone getestet am 2026-12-08: Teilen-Menü kommt, Einspielen klappt.
@@ -97,6 +105,14 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Alle bisher erschlossenen Gebiete bleiben sichtbar und liegen im Zoomfeld.
 - Kein Endlos-Zoom: Zoomen und Verschieben sind begrenzt auf die Fläche aller erschlossenen Gebiete plus 25 Prozent Rand. Öffnet sich ein neues Gebiet, wächst die Grenze mit.
 - Die Ansicht startet dort, wo gerade gebaut wird.
+- **Gebaut in Paket 4** (Code in `src/canvas/`, Test in `tests/karte.mjs`):
+  - Ein Finger verschiebt (mit sanftem Auslaufen), zwei Finger zoomen, Doppeltippen springt zwischen Überblick und Nahansicht der heutigen Baustelle. Am Rechner Mausrad und Ziehen. Nach dem Loslassen rastet der Zoom auf ganze Pixelstufen ein, damit die Pixel scharf bleiben.
+  - Zoomstufen: kleinste Stufe zeigt alle Gebiete, Nahansicht ist 1 Kartenpixel pro Bildschirmpunkt, die größte das Doppelte.
+  - Ebenen von unten nach oben: Wald, Boden der Gebiete (am Rand zum Unerforschten durchsichtig), Wege, Dinge, Tiere, Feinheiten (Glitzern, Gras, Glühwürmchen, Vogelschatten), Nebel, Arbeitsschein an den heutigen Baustellen, Lichtebene (`src/canvas/licht.js`, Hook für Paket 9).
+  - Platzhalter pro Art und Stufe in `src/sprites/platzhalter.js` (`ZEICHNER[art][stufe]`). Paket 5 tauscht dort einzelne Zeichner aus, der Rest bleibt.
+  - Höchstens 30 Bilder pro Sekunde. Bei reduzierter Bewegung wird nur bei Berührung neu gezeichnet. Kein Text und keine Zahlen in der Landschaft.
+  - Auf dem iPhone geprüft am 2026-12-08: 25 bis 30 Bilder pro Sekunde, konstant. Zwei Finger zoomen nur die Karte, nicht die Seite. Die Anzeige der Bildrate gibt es nur in der Werkstatt.
+  - Kleine Dinge pro Gebiet: Mit Beispieldaten entstehen 17 bis 25. Sie passen. Was keinen eigenen freien Platz mehr findet, rückt als kleine Gruppe dicht zusammen. Keine neue Regelversion nötig.
 
 ## Tagesvorschlag
 Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist und heute noch nicht eingetragen wurde. "Heute nicht" blendet ihn bis morgen aus. Freundlich formuliert, kein Vorwurf.
@@ -113,7 +129,7 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
 - Branches: `main` enthält nur fertigen Code, GitHub Pages veröffentlicht von `main`. Jedes Paket arbeitet auf einem eigenen Branch mit der Paketnummer im Namen und wird am Ende in `main` übernommen. Der Arbeitsbranch bleibt als Sicherung des Arbeitsstands stehen.
 - Ein Artefakt für alle Sitzungen: "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Jede Sitzung veröffentlicht ihren Zwischenstand dort hinein (Slug `343530b3-5b36-4c50-a56a-aee37f824751`, aus Dateien, `index.html` mit `data-werkstatt` am `<html>`), damit ich immer am selben Link den aktuellen Stand sehe. Eigene Artefakte nur für Dinge, die nicht in die App gehören (z. B. Übergabe, Stilvergleiche).
-- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs`, `node tests/browser.mjs` und `node tests/eintragen.mjs` (Chromium über Playwright). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
+- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs` und `node tests/karte.mjs` (Chromium über Playwright). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
 - Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
@@ -138,11 +154,12 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 ## Offene Fragen
 - Name der App.
 - Breitengrad für den Sonnenstand.
-- Rund 20 kleine Dinge pro Gebiet: Passt das auf eine Fläche wie im Stiltest, oder werden Pflanzen zu Gruppen zusammengefasst? Klären in Paket 4 und 5. Notfalls Gewichte oder Schritte in einer neuen Regelversion anpassen.
 - Soll `proWoche` (z. B. Yoga 3x pro Woche) etwas bewirken? Am ehesten im Tagesvorschlag (Paket 8), nie als Druck.
 - Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
 - Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
-- Läuft das Glas (Unschärfe) auf dem iPhone auch auf längeren Seiten und mit der animierten Karte flüssig? Zu prüfen in Paket 4. Sonst Unschärfe verringern.
+- Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
+- Die Angaben zu Touch und Seitenzoom auf dem iPhone (`touch-action`, `gesturestart`) konnte ich in Paket 4 nicht in der Doku von WebKit nachlesen, die Seite war nicht erreichbar. Auf dem iPhone funktioniert es. Beim nächsten iOS-Update kurz prüfen.
+- Welche weiteren Landschaftsarten (z. B. Vulkan) und wann? Braucht eine neue Regelversion.
 - Sollen die Aktivitäten-Symbole auch auf den Tippflächen beim Eintragen stehen oder nur im Logbuch? Vorschlag: erst nur im Logbuch (Paket 7).
 - Soll der Knopf "Fertig" auch Glas werden? Er ist bewusst voll lila.
 - Paket 6 ist noch nicht auf dem iPhone gegen die Uhr geprüft ("ein Eintrag unter 1 Minute"). Das ist deine Prüfung in der echten Nutzung.
@@ -155,12 +172,13 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 | 2 | fertig (2026-12-08) | 12 Logik-Tests und 13 Browser-Prüfungen grün, Export, Löschen, Import ergibt denselben Stand. Auf dem iPhone: Teilen-Menü und Einspielen klappen. Eingefügter Zieltext verträgt typografische Anführungszeichen und Codeblock-Zeichen. |
 | 3 | fertig (2026-12-08) | 13 neue Logik-Tests, darunter 60 simulierte Tage mit Lücke, leeren und vollen Tagen, Nachträgen und Gebietswechsel. Gleiche Eingabe ergibt gleiche Welt, auch nach Sicherung und aus einer alten Sicherung (Version 1). Insgesamt 26 Logik-Tests und 14 Browser-Prüfungen grün. Werkstatt zeigt das Wachstum als Text. |
 | 6 | fertig (2026-12-08) | Ansicht 2 mit Tageswechsel, Mondphasen mit Wörtern, sofortigem Speichern, Glas-Optik, Schleier-Übergang. 26 Logik-Tests, Browser-Prüfungen und 30 Prüfungen in `tests/eintragen.mjs` grün. Optik und Ablauf auf dem iPhone angesehen und gut befunden, die Minutenprobe steht in der Nutzung aus. |
-| 4 | als Nächstes | |
+| 4 | fertig (2026-12-08) | Karte als eine große Weltkarte, die Gebiet für Gebiet aufgeht, mit Regel 2 (Gebietsarten aus der Karte, eigene Dinge pro Art). Wald mit Nebel am Unerforschten, Glas auf Kopfzeile und Knopf. 28 Logik-Tests, Browser-Prüfungen, 30 Prüfungen in `tests/eintragen.mjs` und 18 in `tests/karte.mjs` grün, bei 4-fach gedrosselter CPU etwa 27 Bilder pro Sekunde. Auf dem iPhone 25 bis 30 Bilder pro Sekunde, Pinch zoomt nur die Karte. Alles Sichtbare ist Platzhalter und soll in Paket 5 poliert werden. |
+| 5 | als Nächstes | |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
-`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (Skizze, Rauschen, Tageszeit), `sprites/`, `ui/` (datum, sichern), `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Zufall, Tagesgrenze, Katalog, Welt). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel), `ui/` (datum, sichern), `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
 
 
 ## Startprompt für die erste Sitzung (erledigt)

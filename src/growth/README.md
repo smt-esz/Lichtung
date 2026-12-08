@@ -2,8 +2,9 @@ Paket 3: Wachstumslogik. Nur Logik, keine Grafik. In Node testbar ohne Browser.
 
 - `zufall.js`: fester Zufall (FNV-1a als Startwert, mulberry32), feste Mischung, Auswahl nach Gewicht. Kein `Math.random`.
 - `tag.js`: Tagesgrenze 4 Uhr (`logischerTag`), Tage weiterzählen im lokalen Kalender.
-- `katalog.js`: Regel 1 mit den fünf Plätzen, Gewichten, Dingen, Schritten und Stufen. Eingefroren, Änderungen nur als neue Regelversion.
-- `welt.js`: `berechneWelt(stand, heute)` rechnet die Welt aus den Einträgen. `weltAlsText` für die Werkstatt.
+- `katalog.js`: Regel 1 mit den fünf Plätzen, Gewichten, Dingen, Schritten und Stufen. Seit Paket 4 dazu Regel 2 mit eigenen Dingen pro Gebietsart (Küste, Schneeberge, Feld usw.). Eingefroren, Änderungen nur als neue Regelversion.
+- `weltkarte.js` (Paket 4, Teil von Regel 2): die feste Weltkarte. `gelaende(x, y)` sagt, was an einem Punkt liegt (Fluss, See, Meer, Schnee, Feld, Wald ...), `zellenArt(gx, gy)` gibt die Art eines Gebiets, `lageDerWelt(n)` die Lage der ersten n Gebiete. Wer daran rechnet, ordnet bestehende Welten um: nur als neue Regelversion.
+- `welt.js`: `berechneWelt(stand, heute)` rechnet die Welt aus den Einträgen. `weltAlsText` für die Werkstatt. `hebeRegelAn` stellt eine Welt nach Regel 1, die noch im ersten Gebiet ist, auf Regel 2 um (dort sind beide gleich).
 
 Ergebnis von `berechneWelt`:
 `{heute, regelVersion, gebiete:[{nr, art, name, geoeffnetAm}], aktuellesGebiet, baustellen:[5 x {id, platz, art, name, gebiet, schritte, noetig, stufe, stufeName, begonnenAm, inArbeit}], fertig:[{id, platz, art, name, gebiet, begonnenAm, fertigAm}], inArbeit:[platz], schritteGesamt}`
