@@ -1,1 +1,10 @@
-Paket 2: Datenmodell, lokaler Speicher, Export und Import als JSON.
+Paket 2: Daten.
+
+- `modell.js`: Aufbau eines Stands (Aktivitäten, Einträge pro Tag, Platzhalter `wachstum`), Prüfung.
+- `speicher.js`: IndexedDB auf dem Gerät, ein Datensatz pro Tag.
+- `format.js`: Sicherungsdatei mit `formatVersion` und Umstellschritten für spätere Versionen.
+- `ziele.js`: Zieldatei (welche Aktivitäten die App anbietet), Format steht oben in der Datei.
+- `teilen.js`: Sicherung über das Teilen-Menü oder als Download herausgeben, Datei wählen.
+- `beispiel.js`: erfundene Beispieldaten für Tests und die Werkstatt.
+
+Tests: `node --test tests/daten.test.mjs` und `node tests/browser.mjs` (Chromium über Playwright).

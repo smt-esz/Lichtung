@@ -1,0 +1,124 @@
+/* Bereich "Sichern": Sicherung erstellen und einspielen, Ziele einspielen, ruhiger Hinweis zur letzten Sicherung.
+   Sitzt vorerst im Rückblick und zieht später um (Paket 6 oder 7). */
+import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicherArt,loescheAlles,speichereEintrag} from '../data/speicher.js';
+import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
+import {leseZiele,wendeZieleAn} from '../data/ziele.js';
+import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
+import {beispielStand} from '../data/beispiel.js';
+
+const TAG=86400000;
+const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+
+export function hinweisText(zuletzt,anzahlNeu,jetzt=new Date()){
+  if(!zuletzt)return anzahlNeu?'Noch keine Sicherung. Ein Antippen reicht.':'Noch nichts zu sichern.';
+  const tage=Math.round((tagesbeginn(jetzt)-tagesbeginn(new Date(zuletzt)))/TAG);
+  const wann=tage<=0?'heute':tage===1?'gestern':`vor ${tage} Tagen`;
+  const seit=anzahlNeu===0?'':anzahlNeu===1?' Seitdem ist ein Tag dazugekommen.':` Seitdem sind ${anzahlNeu} Tage dazugekommen.`;
+  return `Zuletzt gesichert ${wann}.${seit}`;
+}
+
+const datumKurz=iso=>new Date(iso).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+
+export function erstelleSichern({werkstatt=false}={}){
+  const el=document.createElement('section');
+  el.className='sichern';el.setAttribute('aria-label','Sichern');
+  el.innerHTML=`<h3>Sichern</h3>
+    <p class="hinweis" aria-live="polite"></p>
+    <div class="knoepfe">
+      <button type="button" class="leise" data-tun="export">Sicherung erstellen</button>
+      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>
+      <button type="button" class="leise" data-tun="ziele">Ziele einspielen</button>
+    </div>
+    <div class="frage" hidden></div>
+    <p class="meldung" aria-live="polite"></p>
+    ${werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
+      <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
+      <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
+      <button type="button" class="leise" data-tun="loeschen">Alles löschen</button>
+      <pre class="stand"></pre></div>`:''}`;
+  const $=s=>el.querySelector(s);
+  const melde=(t,fehler=false)=>{const m=$('.meldung');m.textContent=t;m.classList.toggle('fehler',fehler)};
+
+  async function auffrischen(){
+    const [stand,meta,art]=await Promise.all([ladeStand(),ladeMeta(),speicherArt()]);
+    const z=meta.zuletztExportiert;
+    const neu=Object.values(stand.eintraege).filter(e=>!z||e.geaendert>z).length;
+    $('.hinweis').textContent=hinweisText(z,neu)+(art==='fluechtig'?' (In dieser Vorschau bleibt nichts gespeichert.)':'');
+    if(werkstatt){
+      const n=Object.keys(stand.eintraege).length;
+      $('.stand').textContent=`${n} Tage, ${stand.aktivitaeten.filter(a=>a.aktiv).length} aktive Aktivitäten\n`+
+        stand.aktivitaeten.map(a=>`${a.aktiv?'·':'×'} ${a.name}${a.bereich==='nicht-vergessen'?' (nicht vergessen)':''}${a.proWoche?`, ${a.proWoche}x pro Woche`:''}`).join('\n')+
+        ($('.stand').dataset.export?`\n\nLetzte Sicherung als Text (Anfang):\n${$('.stand').dataset.export.slice(0,600)}…`:'');
+    }
+  }
+
+  /* Eine Rückfrage im Bereich selbst statt eines Systemfensters */
+  function frage(text,ja,nein='Abbrechen',extra=''){
+    const f=$('.frage');
+    f.innerHTML=`<p></p>${extra}<div class="knoepfe"><button type="button" class="primary klein" data-a="ja"></button><button type="button" class="leise" data-a="nein"></button></div>`;
+    f.querySelector('p').textContent=text;
+    f.querySelector('[data-a=ja]').textContent=ja;
+    f.querySelector('[data-a=nein]').textContent=nein;
+    f.hidden=false;
+    return new Promise(res=>{
+      const klick=async e=>{
+        const a=e.target.closest('[data-a]')?.dataset.a;
+        if(a==='datei'){const t=await waehleDatei();if(t!=null)f.querySelector('textarea').value=t;return}
+        if(a!=='ja'&&a!=='nein')return;
+        f.removeEventListener('click',klick);f.hidden=true;res(a==='ja'?f:null);
+      };
+      f.addEventListener('click',klick);
+    });
+  }
+
+  const aktionen={
+    async export(){
+      const jetzt=new Date();
+      const text=sicherungAlsText(await ladeStand(),jetzt);
+      if(werkstatt)$('.stand').dataset.export=text;
+      const ergebnis=await gibDateiHeraus(text,dateiName(jetzt));
+      if(ergebnis==='abgebrochen')return melde('');
+      await setzeMeta({zuletztExportiert:jetzt.toISOString()});
+      melde(ergebnis==='geteilt'?'Sicherung weitergegeben.':'Sicherung heruntergeladen.');
+    },
+    async import(){
+      const text=await waehleDatei();if(text==null)return;
+      const {stand,exportiertAm}=leseSicherung(text);
+      const n=Object.keys(stand.eintraege).length;
+      const von=exportiertAm?` vom ${datumKurz(exportiertAm)}`:'';
+      if(!await frage(`Sicherung${von} mit ${n} ${n===1?'Tag':'Tagen'}. Sie ersetzt alles, was gerade in der App ist.`,'Einspielen'))return melde('');
+      await ersetzeStand(stand);
+      if(exportiertAm)await setzeMeta({zuletztExportiert:exportiertAm});
+      melde('Sicherung eingespielt.');
+    },
+    async ziele(){
+      const extra=`<textarea rows="6" placeholder="Hier den Text von Claude einfügen" aria-label="Zieldatei als Text"></textarea>
+        <button type="button" class="leise" data-a="datei">Oder aus einer Datei</button>`;
+      const ok=await frage('Ziele einfügen. Was nicht mehr drinsteht, wird nur ausgeblendet, deine Einträge bleiben.','Weiter','Abbrechen',extra);
+      if(!ok)return melde('');
+      const ziele=leseZiele(ok.querySelector('textarea').value);
+      const stand=await ladeStand();
+      const {aktivitaeten,uebersicht:u}=wendeZieleAn(stand.aktivitaeten,ziele);
+      const teile=[u.neu.length&&`Neu: ${u.neu.join(', ')}.`,u.ausgeblendet.length&&`Ausgeblendet: ${u.ausgeblendet.join(', ')}.`].filter(Boolean);
+      if(!await frage(teile.length?teile.join(' '):'Keine Änderung an der Liste.','Übernehmen'))return melde('');
+      await speichereAktivitaeten(aktivitaeten);
+      melde('Ziele übernommen.');
+    },
+    async beispiel(){await ersetzeStand(beispielStand());melde('Beispieldaten angelegt.')},
+    async heute(){
+      const {tagesSchluessel}=await import('../data/modell.js');
+      const t0=performance.now();
+      await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen'],gedanke:''});
+      melde(`Heute gespeichert in ${Math.round(performance.now()-t0)} ms.`);
+    },
+    async loeschen(){if(await frage('Alles löschen? Nur zum Testen.','Löschen')){await loescheAlles();melde('Alles gelöscht.')}}
+  };
+
+  el.addEventListener('click',async e=>{
+    const tun=e.target.closest('[data-tun]')?.dataset.tun;if(!tun)return;
+    el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=true);
+    try{await aktionen[tun]()}catch(f){melde(f?.message||'Das hat nicht geklappt.',true)}
+    finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen()}
+  });
+  return {el,auffrischen};
+}

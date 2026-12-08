@@ -1,0 +1,103 @@
+/* Test im echten Browser (Chromium über Playwright): IndexedDB, Export, Löschen, Import, Oberfläche.
+   Aufruf: node tests/browser.mjs   (startet selbst einen kleinen Server) */
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {join,extname} from 'node:path';
+import {createRequire} from 'node:module';
+/* Playwright ist global installiert, nicht im Projekt. require findet es über den globalen Pfad. */
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+const wurzel=new URL('..',import.meta.url).pathname;
+const typen={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.woff2':'font/woff2'};
+const server=createServer(async(q,a)=>{
+  const p=decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/^\/Lichtung\//,'/');
+  try{const d=await readFile(join(wurzel,p.endsWith('/')?p+'index.html':p));a.writeHead(200,{'content-type':typen[extname(p)]||'text/html'});a.end(d)}
+  catch{a.writeHead(404);a.end()}
+}).listen(0);
+const basis=`http://localhost:${server.address().port}/Lichtung/`;
+
+let fehler=0;
+const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
+
+const browser=await chromium.launch();
+const seite=await (await browser.newContext({acceptDownloads:true})).newPage();
+seite.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+await seite.goto(basis+'?werkstatt#rueckblick');
+
+/* 1. Rundlauf direkt über die Module */
+const r=await seite.evaluate(async()=>{
+  const sp=await import('./src/data/speicher.js');
+  const fo=await import('./src/data/format.js');
+  const {beispielStand}=await import('./src/data/beispiel.js');
+  const {wendeZieleAn,leseZiele}=await import('./src/data/ziele.js');
+  const art=await sp.speicherArt();
+  const s=beispielStand({tage:120});
+  s.aktivitaeten=wendeZieleAn(s.aktivitaeten,leseZiele('[{"name":"Yoga","proWoche":3},"Gitarre","Töpfern"]')).aktivitaeten;
+  await sp.ersetzeStand(s);
+  const vorher=await sp.ladeStand();
+  const text=fo.sicherungAlsText(vorher);
+  await sp.loescheAlles();
+  const leer=await sp.ladeStand();
+  await sp.ersetzeStand(fo.leseSicherung(text).stand);
+  const nachher=await sp.ladeStand();
+  const t0=performance.now();
+  await sp.speichereEintrag({datum:'2026-12-09',stimmung:4,erledigt:['yoga'],gedanke:'Test'});
+  const dauer=performance.now()-t0;
+  return {art,gleich:JSON.stringify(vorher)===JSON.stringify(nachher),tage:Object.keys(vorher.eintraege).length,
+    leerTage:Object.keys(leer.eintraege).length,leerAkt:leer.aktivitaeten.length,dauer,
+    toepfern:nachher.aktivitaeten.find(a=>a.name==='Töpfern')?.id};
+});
+pruefe(r.art==='geraet','IndexedDB wird benutzt');
+pruefe(r.leerTage===0&&r.leerAkt===7,'Löschen leert alles, danach gilt die Standardliste');
+pruefe(r.gleich,`Export, Löschen, Import ergibt denselben Stand (${r.tage} Tage)`);
+pruefe(r.toepfern==='toepfern','Neue Aktivität aus Zieldatei bekommt lesbare id');
+pruefe(r.dauer<1000,`Ein Eintrag ist in ${r.dauer.toFixed(1)} ms gespeichert`);
+
+/* 2. Stand übersteht Neuladen */
+await seite.reload();
+const nachReload=await seite.evaluate(async()=>Object.keys((await (await import('./src/data/speicher.js')).ladeStand()).eintraege).length);
+pruefe(nachReload===r.tage+1,'Daten bleiben nach dem Neuladen');
+
+/* 3. Über die Oberfläche: Sicherung erstellen (in Chromium ohne Teilen-Menü: Download) */
+await seite.waitForSelector('.sichern .hinweis:not(:empty)');
+pruefe(/Noch keine Sicherung/.test(await seite.textContent('.sichern .hinweis')),'Hinweis ohne Sicherung: '+await seite.textContent('.sichern .hinweis'));
+const [download]=await Promise.all([seite.waitForEvent('download'),seite.click('[data-tun=export]')]);
+const pfad=await download.path();
+const datei=await readFile(pfad,'utf8');
+pruefe(download.suggestedFilename().startsWith('lichtung-sicherung-'),'Dateiname '+download.suggestedFilename());
+await seite.waitForFunction(()=>/Zuletzt gesichert heute/.test(document.querySelector('.sichern .hinweis').textContent));
+pruefe(true,'Hinweis danach: '+await seite.textContent('.sichern .hinweis'));
+
+/* 4. Löschen und über die Oberfläche einspielen */
+await seite.click('[data-tun=loeschen]');await seite.click('.frage [data-a=ja]');
+await seite.waitForFunction(()=>/^0 Tage/.test(document.querySelector('.stand').textContent));
+const [wahl]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);
+await wahl.setFiles({name:'s.json',mimeType:'application/json',buffer:Buffer.from(datei)});
+await seite.waitForSelector('.frage:not([hidden])');
+console.log('      Rückfrage: '+await seite.textContent('.frage p'));
+await seite.click('.frage [data-a=ja]');
+await seite.waitForFunction(()=>/Sicherung eingespielt/.test(document.querySelector('.meldung').textContent));
+const wieder=await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()));
+const ausDatei=await seite.evaluate(async t=>JSON.stringify((await import('./src/data/format.js')).leseSicherung(t).stand),datei);
+pruefe(wieder===ausDatei,'Über die Oberfläche: Export, Löschen, Import ergibt denselben Stand');
+
+/* 5. Ziele einfügen über die Oberfläche */
+await seite.click('[data-tun=ziele]');
+await seite.fill('.frage textarea','{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Gitarre"},{"name":"Spazieren gehen"}]}');
+await seite.click('.frage [data-a=ja]');
+await seite.waitForSelector('.frage:not([hidden])');
+console.log('      Übersicht: '+await seite.textContent('.frage p'));
+await seite.click('.frage [data-a=ja]');
+await seite.waitForFunction(()=>/Ziele übernommen/.test(document.querySelector('.meldung').textContent));
+pruefe(/· Spazieren gehen/.test(await seite.textContent('.stand')),'Ziele übernommen');
+
+/* 6. Falsche Datei wird ruhig abgelehnt */
+const [w2]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);
+await w2.setFiles({name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"hallo":1}')});
+await seite.waitForFunction(()=>document.querySelector('.meldung.fehler'));
+pruefe(true,'Fehlermeldung: '+await seite.textContent('.meldung'));
+
+await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-sichern.png',fullPage:true});
+await browser.close();server.close();
+console.log(fehler?`${fehler} Fehler`:'alles ok');
+process.exit(fehler?1:0);

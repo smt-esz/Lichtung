@@ -1,0 +1,88 @@
+/* Datenmodell von Lichtung.
+   Ein "Stand" ist alles, was die App über dich weiß. Er lässt sich komplett exportieren und wieder einspielen.
+
+   stand = {
+     formatVersion: 1,
+     aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl} ],
+     eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', geaendert: ISO-Zeit} },
+     wachstum:     null   // Platzhalter für Paket 3
+   }
+
+   Aktivitäten werden nie gelöscht, nur auf aktiv:false gesetzt. So bleiben alte Einträge lesbar. */
+
+export const FORMAT_VERSION=1;
+export const BEREICHE=['aktivitaet','nicht-vergessen'];
+
+export const STANDARD_AKTIVITAETEN=[
+  {id:'gitarre',name:'Gitarre',bereich:'aktivitaet',aktiv:true},
+  {id:'yoga',name:'Yoga',bereich:'aktivitaet',aktiv:true},
+  {id:'radfahren',name:'Radfahren',bereich:'aktivitaet',aktiv:true},
+  {id:'lesen',name:'Lesen',bereich:'aktivitaet',aktiv:true},
+  {id:'putzen',name:'Putzen',bereich:'aktivitaet',aktiv:true},
+  {id:'bad-putzen',name:'Bad putzen',bereich:'aktivitaet',aktiv:true},
+  {id:'fruehstueck-vorbereiten',name:'Frühstück vorbereiten',bereich:'nicht-vergessen',aktiv:true}
+];
+
+export function leererStand(){
+  return {formatVersion:FORMAT_VERSION,aktivitaeten:STANDARD_AKTIVITAETEN.map(a=>({...a})),eintraege:{},wachstum:null};
+}
+
+/* Datum als Schlüssel im lokalen Kalender, nicht in UTC (sonst springt der Tag nachts um eins). */
+export function tagesSchluessel(d=new Date()){
+  const z=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;
+}
+export const istTagesSchluessel=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s+'T12:00:00'));
+
+/* Aus einem Namen eine stabile, lesbare id machen: "Bad putzen" -> "bad-putzen" */
+export function idAusName(name){
+  return name.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'aktivitaet';
+}
+
+export function neuerEintrag(datum){
+  return {datum,stimmung:null,erledigt:[],gedanke:'',geaendert:new Date().toISOString()};
+}
+
+/* Prüft einen Eintrag und gibt eine saubere Kopie zurück. Wirft einen Fehler mit lesbarer Meldung. */
+export function pruefeEintrag(e,schluessel){
+  if(!e||typeof e!=='object')throw new Error(`Der Eintrag ${schluessel} ist leer oder kaputt.`);
+  const datum=e.datum??schluessel;
+  if(!istTagesSchluessel(datum))throw new Error(`Ein Eintrag hat kein gültiges Datum (${datum}).`);
+  if(schluessel&&datum!==schluessel)throw new Error(`Beim Eintrag ${schluessel} passt das Datum nicht.`);
+  const s=e.stimmung??null;
+  if(s!==null&&!(Number.isInteger(s)&&s>=0&&s<=4))throw new Error(`Die Stimmung am ${datum} liegt nicht zwischen 0 und 4.`);
+  const erledigt=e.erledigt??[];
+  if(!Array.isArray(erledigt)||erledigt.some(x=>typeof x!=='string'))throw new Error(`Die Aktivitäten am ${datum} sind nicht lesbar.`);
+  const gedanke=e.gedanke??'';
+  if(typeof gedanke!=='string')throw new Error(`Der Gedanke am ${datum} ist kein Text.`);
+  return {datum,stimmung:s,erledigt:[...new Set(erledigt)],gedanke,geaendert:typeof e.geaendert==='string'?e.geaendert:new Date().toISOString()};
+}
+
+export function pruefeAktivitaet(a){
+  if(!a||typeof a.id!=='string'||!a.id||typeof a.name!=='string'||!a.name.trim())throw new Error('Eine Aktivität hat keinen Namen.');
+  if(!BEREICHE.includes(a.bereich))throw new Error(`Die Aktivität "${a.name}" hat einen unbekannten Bereich.`);
+  const r={id:a.id,name:a.name.trim(),bereich:a.bereich,aktiv:a.aktiv!==false};
+  if(a.proWoche!=null){
+    if(!(Number.isInteger(a.proWoche)&&a.proWoche>=1&&a.proWoche<=7))throw new Error(`Bei "${a.name}" ist "proWoche" keine Zahl von 1 bis 7.`);
+    r.proWoche=a.proWoche;
+  }
+  return r;
+}
+
+/* Prüft einen ganzen Stand. Unbekannte Aktivitäten in Einträgen werden als ausgeblendete Aktivität ergänzt, statt Daten zu verwerfen. */
+export function pruefeStand(s){
+  if(!s||typeof s!=='object')throw new Error('Die Daten sind leer.');
+  if(!Array.isArray(s.aktivitaeten))throw new Error('Die Liste der Aktivitäten fehlt.');
+  const aktivitaeten=s.aktivitaeten.map(pruefeAktivitaet);
+  const ids=new Set();
+  for(const a of aktivitaeten){if(ids.has(a.id))throw new Error(`Die Aktivität "${a.name}" steht doppelt drin.`);ids.add(a.id)}
+  if(!s.eintraege||typeof s.eintraege!=='object'||Array.isArray(s.eintraege))throw new Error('Die Einträge fehlen.');
+  const eintraege={};
+  for(const k of Object.keys(s.eintraege).sort()){
+    const e=pruefeEintrag(s.eintraege[k],k);
+    for(const id of e.erledigt)if(!ids.has(id)){aktivitaeten.push({id,name:id,bereich:'aktivitaet',aktiv:false});ids.add(id)}
+    eintraege[k]=e;
+  }
+  return {formatVersion:FORMAT_VERSION,aktivitaeten,eintraege,wachstum:s.wachstum??null};
+}

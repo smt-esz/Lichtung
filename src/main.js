@@ -1,6 +1,7 @@
 import {erstelleOrt} from './views/ort.js';
 import {erstelleEintragen} from './views/eintragen.js';
 import {erstelleRueckblick} from './views/rueckblick.js';
+import {bitteUmDauerhaft} from './data/speicher.js';
 
 const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};
 const box=document.getElementById('views');
@@ -24,3 +25,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if('serviceWorker' in navigator){
   addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{/* z. B. in Vorschauen ohne Service Worker, die App läuft trotzdem */})});
 }
+
+/* Den Browser einmal bitten, die Daten nicht von selbst zu löschen. Ob er zustimmt, entscheidet er. */
+bitteUmDauerhaft();

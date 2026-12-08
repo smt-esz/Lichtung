@@ -1,0 +1,119 @@
+/* Speicher auf dem Gerät: IndexedDB.
+   Zwei Ablagen: "eintraege" (ein Datensatz pro Tag, Schlüssel = Datum) und "werte" (Aktivitäten, Wachstum, Meta).
+   Ein Eintrag wird einzeln geschrieben, das geht schnell, auch wenn sich über Jahre viel ansammelt.
+   Gibt es kein IndexedDB (z. B. in manchen Vorschauen), läuft alles im Arbeitsspeicher und ist nach dem Schließen weg.
+   Das meldet speicherArt() als 'fluechtig'. */
+import {leererStand,pruefeEintrag,pruefeStand,pruefeAktivitaet} from './modell.js';
+
+const DB_NAME='lichtung',DB_VERSION=1;
+let dbVersprechen=null,art=null,fluechtig=null;
+
+function oeffne(){
+  if(dbVersprechen)return dbVersprechen;
+  dbVersprechen=new Promise(res=>{
+    let anfrage;
+    try{anfrage=globalThis.indexedDB?.open(DB_NAME,DB_VERSION)}catch{anfrage=null}
+    if(!anfrage){art='fluechtig';return res(null)}
+    anfrage.onupgradeneeded=()=>{
+      const db=anfrage.result;
+      if(!db.objectStoreNames.contains('eintraege'))db.createObjectStore('eintraege',{keyPath:'datum'});
+      if(!db.objectStoreNames.contains('werte'))db.createObjectStore('werte');
+    };
+    anfrage.onsuccess=()=>{art='geraet';res(anfrage.result)};
+    anfrage.onerror=()=>{art='fluechtig';res(null)};
+    anfrage.onblocked=()=>{/* alte Version noch offen in anderem Fenster, wartet */};
+  });
+  return dbVersprechen;
+}
+
+const fertig=tx=>new Promise((res,rej)=>{tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Speichern abgebrochen'))});
+const ergebnis=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+
+function speicherFluechtig(){
+  if(!fluechtig){const s=leererStand();fluechtig={eintraege:{},werte:{aktivitaeten:s.aktivitaeten,wachstum:null,meta:{}}}}
+  return fluechtig;
+}
+
+export async function speicherArt(){await oeffne();return art}
+
+/* Bittet den Browser, die Daten nicht von selbst zu löschen. Ob er zustimmt, entscheidet er. Gibt true/false/null (unbekannt) zurück. */
+export async function bitteUmDauerhaft(){
+  try{
+    if(!navigator.storage?.persist)return null;
+    if(await navigator.storage.persisted())return true;
+    return await navigator.storage.persist();
+  }catch{return null}
+}
+
+export async function ladeStand(){
+  const db=await oeffne();
+  if(!db){const f=speicherFluechtig();return pruefeStand({aktivitaeten:f.werte.aktivitaeten,eintraege:structuredClone(f.eintraege),wachstum:f.werte.wachstum})}
+  const tx=db.transaction(['eintraege','werte'],'readonly');
+  const [liste,aktivitaeten,wachstum]=await Promise.all([
+    ergebnis(tx.objectStore('eintraege').getAll()),
+    ergebnis(tx.objectStore('werte').get('aktivitaeten')),
+    ergebnis(tx.objectStore('werte').get('wachstum'))
+  ]);
+  const eintraege={};for(const e of liste)eintraege[e.datum]=e;
+  return pruefeStand({aktivitaeten:aktivitaeten??leererStand().aktivitaeten,eintraege,wachstum:wachstum??null});
+}
+
+export async function speichereEintrag(e){
+  const sauber=pruefeEintrag({...e,geaendert:new Date().toISOString()},e.datum);
+  const db=await oeffne();
+  if(!db){speicherFluechtig().eintraege[sauber.datum]=structuredClone(sauber);return sauber}
+  const tx=db.transaction('eintraege','readwrite');
+  tx.objectStore('eintraege').put(sauber);
+  await fertig(tx);return sauber;
+}
+
+export async function speichereAktivitaeten(liste){
+  const sauber=liste.map(pruefeAktivitaet);
+  const db=await oeffne();
+  if(!db){speicherFluechtig().werte.aktivitaeten=structuredClone(sauber);return}
+  const tx=db.transaction('werte','readwrite');
+  tx.objectStore('werte').put(sauber,'aktivitaeten');
+  await fertig(tx);
+}
+
+/* Ersetzt alles auf einmal. Entweder klappt alles, oder es bleibt der alte Stand (eine Transaktion). */
+export async function ersetzeStand(stand){
+  const s=pruefeStand(stand);
+  const db=await oeffne();
+  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);return}
+  const tx=db.transaction(['eintraege','werte'],'readwrite');
+  const ein=tx.objectStore('eintraege'),werte=tx.objectStore('werte');
+  ein.clear();
+  for(const e of Object.values(s.eintraege))ein.put(e);
+  werte.put(s.aktivitaeten,'aktivitaeten');
+  werte.put(s.wachstum,'wachstum');
+  await fertig(tx);
+}
+
+/* Löscht Einträge, Aktivitäten und Wachstum. Meta (z. B. letzte Sicherung) bleibt. Danach gilt wieder die Standardliste. */
+export async function loescheAlles(){
+  const db=await oeffne();
+  if(!db){const f=speicherFluechtig();f.eintraege={};f.werte.aktivitaeten=leererStand().aktivitaeten;f.werte.wachstum=null;return}
+  const tx=db.transaction(['eintraege','werte'],'readwrite');
+  tx.objectStore('eintraege').clear();
+  tx.objectStore('werte').delete('aktivitaeten');
+  tx.objectStore('werte').delete('wachstum');
+  await fertig(tx);
+}
+
+export async function ladeMeta(){
+  const db=await oeffne();
+  if(!db)return {...speicherFluechtig().werte.meta};
+  const tx=db.transaction('werte','readonly');
+  return (await ergebnis(tx.objectStore('werte').get('meta')))??{};
+}
+export async function setzeMeta(teil){
+  const db=await oeffne();
+  if(!db){Object.assign(speicherFluechtig().werte.meta,teil);return}
+  const tx=db.transaction('werte','readwrite');
+  const st=tx.objectStore('werte');
+  /* Lesen und Schreiben im selben Rückruf, damit die Transaktion dazwischen nicht schließt */
+  const r=st.get('meta');
+  r.onsuccess=()=>st.put({...(r.result??{}),...teil},'meta');
+  await fertig(tx);
+}
