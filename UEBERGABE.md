@@ -33,35 +33,38 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 7: Rückblick**
+**Paket 7b: Symbol-Bibliothek**
 
-Ziel: Ansicht 3 wird ein ruhiger Blick zurück. Eine Woche, umschaltbar nach Tagen oder nach Aktivität mit Anzahl, dazu ein Logbuch mit allen Einträgen. Nachtragen ist von hier aus möglich. Der Bereich "Sichern" bekommt einen festen Platz.
+Ziel: Jede Aktivität bekommt ein passendes Symbol aus einer mitgelieferten Bibliothek. Die App macht aus dem Namen einen Vorschlag, und man kann selbst ein Symbol aus der Sammlung wählen. Damit funktioniert die App auch für Menschen mit ganz anderen Zielen als meinen.
 
-Fertig, wenn: die Zahlen mit Testdaten stimmen.
+Fertig, wenn: die Vorschläge für die sieben Standard-Aktivitäten und mindestens ein Dutzend weitere Namen sinnvoll treffen, die Auswahl ein Symbol setzt, das Symbol Sicherung und Zieldatei übersteht und im Rückblick erscheint.
 
 Vorab:
-- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände von Paket 7 kommen dort hinein (siehe Regeln in Teil C). In der Werkstatt (Rückblick, ganz unten) lassen sich Beispieldaten für 90 Tage laden (`beispielStand` in `src/data/beispiel.js`).
-- Arbeitsbranch für dieses Paket anlegen, mit der Paketnummer im Namen. Er startet von `main`. Am Ende in `main` übernehmen, der Arbeitsbranch bleibt stehen.
-- Der Rückblick ist bisher fast leer: `src/views/rueckblick.js` zeigt eine Überschrift und darunter den Bereich "Sichern" aus `src/ui/sichern.js` (mit Werkstatt-Knöpfen und dem Hinweis zur letzten Sicherung).
-- Datenmodell und Tagesgrenze stehen in Teil C (Abschnitte "Daten" und "Wachstum"). Die Woche und das Logbuch rechnen mit dem logischen Tag (Tagesgrenze 4 Uhr, `logischerTag` in `src/growth/tag.js`, `logischesDatumText` in `src/ui/datum.js`).
-- Eintragen für einen anderen Tag gibt es schon in Ansicht 2 (Wechsel mit ‹ und ›). Nachtragen aus dem Rückblick kann dorthin springen, statt eine zweite Eingabe zu bauen. Ein Nachtrag fügt nur Schritte hinzu (siehe "Nachträge" in Teil C).
+- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände von Paket 7b kommen dort hinein (Regeln in Teil C). In der Werkstatt (Rückblick, ganz unten im Fach "Sichern") lassen sich Beispieldaten für 90 Tage laden.
+- Arbeitsbranch für dieses Paket anlegen, mit der Paketnummer im Namen (z. B. `claude/paket-7b-symbole`). Er startet von `main`. Am Ende in `main` übernehmen, der Arbeitsbranch bleibt stehen.
+- Paket 7 ist fertig und in `main`. Das Datenfeld `symbol` an Aktivitäten gibt es schon (Schlüssel aus `[a-z0-9-]`, höchstens 40 Zeichen, bleibt in Sicherung und Zieldatei erhalten, siehe `pruefeAktivitaet` in `src/data/modell.js` und `src/data/ziele.js`). Gezeichnet wird in `src/ui/symbole.js` mit `symbol(id, name, schluessel)`: erst nach Schlüssel, dann nach `id`, sonst Anfangsbuchstabe im Ring. Die sieben vorhandenen Symbole sind eigene Linienzeichnungen im Code (24 x 24, Linienstärke 1,6).
+- Beschreibung des Rückblicks (Raster, Tagesfenster, Logbuch) steht in Teil C unter "Rückblick (entschieden in Paket 7)".
 
 Was dazugehört:
-- Woche nach Tagen: sieben Tage, je Tag Mondphase und erledigte Aktivitäten. Die Mondphasen gibt es als kleine SVGs in `src/views/eintragen.js`, wiederverwenden statt neu zeichnen.
-- Woche nach Aktivität: jede Aktivität mit Anzahl in dieser Woche. Ruhig darstellen, keine Balken, keine Streaks, kein Vergleich mit Zielen. `proWoche` bleibt ungenutzt (offene Frage in Teil C).
-- Wochenwechsel zurück (nie in die Zukunft).
-- Logbuch: alle Einträge, neueste zuerst, mit Datum, Mondphase, Aktivitäten als kleine Symbole und dem Gedanken in Kurzform. Symbole für Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen, Frühstück im Code zeichnen, für neue Aktivitäten ein neutrales Ersatzsymbol, etwa der Anfangsbuchstabe. Bei vielen Einträgen nicht alles auf einmal bauen.
-- Ausgeblendete Aktivitäten: In alten Einträgen bleiben sie sichtbar, sie werden nie gelöscht.
-- Bereich "Sichern" umziehen: Schlag einen Ort vor (z. B. ein ruhiger Eintrag ganz unten im Rückblick oder ein kleines Menü). Der Hinweis "Zuletzt gesichert vor ..." soll weiter auffindbar sein, die Werkstatt-Knöpfe ebenso.
-- Optik: Glas-Optik und Farben wie in Teil C ("Oberfläche" und "Glas-Optik"), passend zu Eintragen.
-- Tests: Alle bisherigen Tests müssen weiter laufen (`node --test tests/daten.test.mjs tests/wachstum.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, `node tests/grafiken.mjs`). Neu: ein Test, der mit festen Testdaten die Zahlen der Woche (nach Tagen und nach Aktivität) und die Reihenfolge im Logbuch prüft, auch über die Tagesgrenze um 4 Uhr und einen Monatswechsel.
+- **Lizenz zuerst klären, nichts aus dem Gedächtnis nachzeichnen.** In Frage kommen Sammlungen im Linienstil wie Lucide, Tabler Icons oder Phosphor. Ich glaube, dass sie freie Lizenzen haben (ISC bzw. MIT), das ist nicht geprüft. Lies den Lizenztext der gewählten Sammlung selbst, nenne mir die Quelle und die Lizenz, und trag beides in `CREDITS.md` ein. Wenn die Sammlung aus dieser Umgebung nicht erreichbar ist, sag es mir, statt Symbole zu erfinden und sie der Sammlung zuzuschreiben. Schlag mir vor der Auswahl zwei Kandidaten mit Lizenz und Stil vor.
+- **Mitgeliefert, kein Abruf zur Laufzeit.** Die App läuft offline, und im Artefakt sind fremde Hosts gesperrt. Etwa 150 Symbole in einer einzigen Datei (z. B. `src/ui/bibliothek.js`, Schlüssel zu SVG-Pfaden, 24 x 24, Linienstil wie `symbole.js`), keine tausende. Die Datei soll klein bleiben (Richtwert unter etwa 60 KB). Gruppiert nach Kategorien, etwa Bewegung, Musik und Kreatives, Haushalt, Essen und Trinken, Lernen und Lesen, Gesundheit und Ruhe, Natur, Soziales, Arbeit.
+- **Deutsche Stichwörter.** Zu jedem Symbol Stichwörter auf Deutsch, die wir selbst schreiben (z. B. Gitarre: Gitarre, Musik, Instrument, Saiten). Daraus macht `schlageVor(name)` bis zu drei Vorschläge. Es normalisiert (Groß und klein, ä zu ae, ß zu ss), findet Teilwörter und einfache Endungen (Gitarrenübung, Laufen, Läufe) und gibt eine leere Liste zurück, wenn nichts passt. Es wird nie alles treffen. Dann bleibt die Auswahl von Hand und, ganz zuletzt, der Anfangsbuchstabe.
+- **Auswahlfenster.** Eine eigene Funktion, die später auch das Onboarding nutzen kann, etwa `waehleSymbol(name, aktuell)` mit dem Ergebnis Schlüssel oder nichts. Glas-Fenster wie in Teil C ("Glas-Optik"): oben die Vorschläge, darunter ein Suchfeld und die Kategorien als Raster, große Tippflächen. Kein Druck, kein Zwang: "Kein Symbol" ist erlaubt und bedeutet Anfangsbuchstabe.
+- **Wo man es benutzt.**
+  - Beim Einspielen einer Zieldatei: Für jede neue Aktivität ohne `symbol` zeigt die App den Vorschlag, man kann ihn übernehmen oder ändern.
+  - Später ändern: Mein Vorschlag ist eine ruhige Liste "Aktivitäten und Symbole" im Fach "Sichern" ganz unten im Rückblick. Sag mir, wenn dir ein besserer Ort einfällt.
+  - Ausgeblendete Aktivitäten behalten ihr Symbol.
+- **Zieldatei.** `symbol` ist dort schon freiwillig. Prüf, ob eine Zieldatei mit einem unbekannten Schlüssel freundlich behandelt wird (Hinweis, Ersatzsymbol), nicht mit einem Absturz. Überleg mit mir, ob die App eine Liste aller Schlüssel zum Kopieren ausgeben soll, damit ich Claude beim Einsprechen meiner Ziele die passenden Schlüssel nennen lassen kann.
+- **Tests.** Alle bisherigen Tests müssen weiter laufen (`node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, `node tests/grafiken.mjs`, `node tests/rueckblick.mjs`). Neu: ein Logik-Test für `schlageVor` (die sieben Standard-Aktivitäten, mindestens ein Dutzend weitere Namen, Namen ohne Treffer, Normalisierung), ein Test, dass jeder Schlüssel der Bibliothek gültig und eindeutig ist und ein sichtbares Symbol zeichnet, und ein Browser-Test: Auswahl setzt das Symbol, es steht im Raster, es übersteht Sicherung und Einspielen.
 - Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Neue Dateien gehören in die Liste `DATEIEN`.
 
 Wichtig:
-- Kein Druck: keine Punkte, Balken, Streaks oder Vorwürfe. Eine leere Woche ist einfach eine leere Woche.
-- Keine persönlichen Daten oder Exportdateien ins Repository. Testdaten nur aus `beispielStand` oder fest im Test.
-- Bei Dingen, die zu einem späteren Paket gehören, sag mir, in welches, und beantworte es trotzdem kurz. Der Tagesvorschlag ist zum Beispiel Paket 8. Der Wunsch "Antippen von Tieren und Gebäuden" aus Paket 5 hat noch kein Paket (siehe Offene Fragen in Teil C).
-- Für den Test auf dem iPhone reicht das Artefakt.
+- Das Onboarding beim ersten Start ist ein eigenes Paket (7c, Vorschlag in Teil C). Bau die Bausteine (Vorschlag, Auswahlfenster) so, dass das Onboarding sie später ohne Umbau benutzen kann, aber bau das Onboarding jetzt nicht.
+- Kein Druck und keine Werbesprache. Die Texte in der Oberfläche bleiben ruhig, ohne Ausrufezeichen und ohne Gedankenstriche.
+- Das Repository ist öffentlich. Keine persönlichen Daten, keine Exportdateien. Testdaten nur aus `beispielStand` oder fest im Test.
+- Bei Dingen, die zu einem späteren Paket gehören, sag mir, in welches, und beantworte es trotzdem kurz. Der Tagesvorschlag ist zum Beispiel Paket 8. Die Frage, ob Symbole auch auf die Tippflächen in Eintragen sollen, ist offen (Teil C, Offene Fragen), das entscheiden wir nach diesem Paket.
+- Für den Test auf dem iPhone reicht das Artefakt. Prüf dort auch noch einmal das Wochenraster aus Paket 7: Sind die schmalen Tagesspalten (etwa 28 px) gut antippbar? Wenn nicht, sag mir, was du ändern würdest.
+- Eine Zweitmeinung einer anderen KI wäre hier hilfreich für die deutsche Stichwortliste (z. B. 150 Aktivitäten, die Menschen tracken, mit passenden Stichwörtern). Schreib mir dafür gern eine fertige Frage zum Kopieren.
 
 ---
 
@@ -124,6 +127,17 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - "Fertig" ist nur der Weg zur Karte: ein durchscheinender lila Schleier steigt auf, bleibt beim Wechsel stehen und löst sich auf der Karte auf (insgesamt etwa 2 Sekunden). Kein Text. Bei reduzierter Bewegung nur der Sprung.
 - Ein fester Satz ("Heute wird gebaut ...") wurde ausprobiert und wieder entfernt. Das Wachstum ist bis Paket 4 und 5 nur in der Werkstatt als Text zu sehen.
 
+## Rückblick (entschieden in Paket 7)
+- Code: Rechenkern `src/growth/rueckblick.js` (`wochenStart`, `woche`, `fruehesterWochenStart`, `logbuch`, `kurz`, reine Funktionen ohne DOM), Ansicht `src/views/rueckblick.js`, Symbole `src/ui/symbole.js`, Mondphasen gemeinsam mit Eintragen in `src/ui/mond.js`, Datumstexte in `src/ui/datum.js`. Tests: `tests/rueckblick.test.mjs` (Rechenkern), `tests/rueckblick.mjs` (Oberfläche), feste erfundene Daten in `tests/testdaten-rueckblick.mjs`.
+- Woche von Montag bis Sonntag. Einträge liegen schon unter dem logischen Tag (Tagesgrenze 4 Uhr), der Rückblick liest nur. Um 3:59 gilt noch die alte Woche, ab 4:00 die neue. Titel "Diese Woche", "Letzte Woche", sonst "Woche vom 23. November". Wochenwechsel mit ‹ und ›, nie in die Zukunft, zurück nur bis zur Woche des ältesten Eintrags.
+- **Raster statt zwei Modi** (aus dem Stimmungsbild übernommen, auf Wunsch aus der Sitzung): Spalten sind die sieben Tage, Zeilen die Aktivitäten mit Symbol und Name. Ein lila leuchtender Punkt heißt "an dem Tag getan", sonst ein blasser. Rechts die Summe ("2×"). Ganz oben pro Tag die Mondphase. Es gibt keine Balken, keine Serien, keine Ziele. Der erste Entwurf mit Umschalter Tage und Aktivität wurde verworfen.
+- Zeilen im Raster: alle aktiven Aktivitäten, auch ohne Eintrag in der Woche (damit die Plätze gleich bleiben und eine leere Woche einfach blasse Punkte zeigt). Ausgeblendete Aktivitäten nur in Wochen, in denen sie vorkamen. Tage nach heute sind gedimmt und nicht antippbar.
+- **Tagesfenster:** Ein Tag antippen (Kopf, Mond oder Punkt) klappt darunter sein Fenster auf, nochmal antippen schließt es. Es zeigt Stimmung, Aktivitäten und den Gedanken als Textfeld. Der Gedanke lässt sich ergänzen oder ändern, gespeichert wird sofort wie in Eintragen (nach etwa 0,9 Sekunden Tippruhe und beim Verlassen des Feldes). Ein Tag ohne Eintrag wird nur angelegt, wenn Text drinsteht. Aktivitäten ändern geht über "In Eintragen öffnen", es gibt keine zweite Eingabe. Der Tag wird per Merker in `src/ui/wunsch.js` übergeben, nicht über die Adresse, weil im Artefakt nur ein einfaches `#name` durchgeht.
+- **Logbuch:** Alle Einträge mit Inhalt, neueste zuerst, 30 auf einmal, dann "Ältere zeigen". Datum mit Wochentag, Mondphase, Aktivitäten als kleine Symbole, Gedanke in Kurzform (etwa 90 Zeichen, am Wortende gekürzt). Antippen springt in die Woche des Tages und öffnet sein Fenster.
+- **Symbole:** Sieben Linienzeichnungen im Code (Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen, Frühstück), 24 x 24, Linienstärke 1,6, Farbe folgt der Schrift. Gezeichnet wird nach dem Schlüssel `symbol` der Aktivität, sonst nach der `id`. Fehlt beides, steht der Anfangsbuchstabe in einem Ring. Das Yoga-Symbol ist das schwächste. Symbole stehen im Rückblick (Raster, Tagesfenster, Logbuch), nicht auf den Tippflächen in Eintragen.
+- **Fach "Sichern":** eingeklapptes `details` ganz unten im Rückblick. Änderungen darin (Beispieldaten, Einspielen, Löschen) laden die Woche sofort neu. Das war in der ersten Fassung ein Fehler: die Woche blieb leer stehen, bis man die Ansicht wechselte.
+- Glas-Optik wie bei Eintragen. Das Raster hat schmale Tagesspalten (etwa 28 px). Ob das Antippen auf dem iPhone angenehm ist, ist offen.
+
 ## Tageszeit
 - Keine Uhrzeit sichtbar. Das Licht folgt der Gerätezeit.
 - Sonnenaufgang, Tag mit wandernden Schatten, Sonnenuntergang, Dämmerung, Nacht (Fenster leuchten, Sterne oder Mond, Glühwürmchen im Sommer).
@@ -159,14 +173,15 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 
 ## Daten (entschieden in Paket 2)
 - Speicher: IndexedDB, ein Datensatz pro Tag. Speichern eines Eintrags dauert im Test etwa 2 ms. Beim Start fragt die App einmal `navigator.storage.persist()` an, ob der Browser zustimmt, entscheidet er.
-- Ein Stand besteht aus `aktivitaeten` (id, name, bereich `aktivitaet` oder `nicht-vergessen`, aktiv, optional `proWoche`), `eintraege` (Schlüssel `JJJJ-MM-TT` im lokalen Kalender, Stimmung 0 bis 4 oder leer, Liste `erledigt` mit ids, Gedanke, Zeitpunkt der Änderung) und `wachstum` (seit Paket 3 nur `{regelVersion}`, neue Welten seit Paket 4 mit Regel 2, die Welt selbst wird berechnet).
+- Ein Stand besteht aus `aktivitaeten` (id, name, bereich `aktivitaet` oder `nicht-vergessen`, aktiv, optional `proWoche`, seit Paket 7 optional `symbol`), `eintraege` (Schlüssel `JJJJ-MM-TT` im lokalen Kalender, Stimmung 0 bis 4 oder leer, Liste `erledigt` mit ids, Gedanke, Zeitpunkt der Änderung) und `wachstum` (seit Paket 3 nur `{regelVersion}`, neue Welten seit Paket 4 mit Regel 2, die Welt selbst wird berechnet).
 - Aktivitäten werden nie gelöscht, nur ausgeblendet. Alte Einträge bleiben so lesbar.
+- Das Feld `symbol` (Paket 7) ist freiwillig, ein Schlüssel aus `[a-z0-9-]`, höchstens 40 Zeichen. Es ändert das Sicherungsformat nicht (`formatVersion` bleibt 2): Sicherungen ohne das Feld gelten unverändert.
 - Sicherung: JSON-Datei mit `app`, `art: sicherung`, `formatVersion` (seit Paket 3: 2) und `exportiertAm`. Sicherungen der Version 1 werden beim Einspielen umgestellt (wachstum bekommt Regel 1). Ändert ein Paket das Format, wird `FORMAT_VERSION` in `src/data/modell.js` erhöht und in `src/data/format.js` ein Umstellschritt ergänzt.
 - Sicherung erstellen läuft auf dem iPhone über das Teilen-Menü ("In Dateien sichern", AirDrop, Mail), sonst als Download. Auf dem iPhone getestet am 2026-12-08: Teilen-Menü kommt, Einspielen klappt.
 - Zieldatei: JSON mit `art: ziele`. Ich spreche bei Claude ein, was ich will, Claude gibt den Textblock aus, ich füge ihn in der App unter "Ziele einspielen" ein (oder wähle eine Datei). Beispiel:
   `{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Gitarre"},{"name":"Yoga","proWoche":3},{"name":"Frühstück vorbereiten","bereich":"nicht-vergessen"}]}`
-  Die Reihenfolge der Liste ist die Reihenfolge in der App. `proWoche` wird gespeichert, aber noch nicht benutzt.
-- Bereich "Sichern" sitzt vorerst unten im Rückblick, mit ruhigem Hinweis "Zuletzt gesichert vor 5 Tagen". Zieht in Paket 7 um.
+  Die Reihenfolge der Liste ist die Reihenfolge in der App. `proWoche` wird gespeichert, aber noch nicht benutzt. Seit Paket 7 darf ein Eintrag auch `"symbol":"schluessel"` tragen (siehe Rückblick). Beim erneuten Einspielen bleibt ein vorhandenes Symbol erhalten, wenn die Zieldatei keins nennt.
+- Bereich "Sichern" sitzt seit Paket 7 als eingeklapptes Fach ganz unten im Rückblick. Die Kopfzeile zeigt den ruhigen Hinweis "Zuletzt gesichert vor 5 Tagen", aufgeklappt erscheinen die Knöpfe und in der Werkstatt die Testknöpfe.
 - Werkstatt: Mit `?werkstatt` in der Adresse (nur in Safari, nicht in der Home-App) oder im Arbeitsstand-Artefakt erscheinen Testknöpfe (Beispieldaten für 90 Tage, Heute eintragen, Alles löschen) und seit Paket 3 eine schlichte Textansicht des Wachstums. Safari und Home-App haben getrennte Speicher, Testdaten landen also nicht in der echten App.
 
 ## iOS und PWA (Stand 2026-12-08, aus Sekundärquellen, vor Entscheidungen in der Doku von WebKit prüfen)
@@ -180,7 +195,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Ansichten
 1. Ort: Landschaft (füllt den Bildschirm, Nebel läuft in den Text), Datum mit kleinem Zeichen für Morgen, Tag, Abend oder Nacht, ein Knopf zum Eintragen, ein Tagesvorschlag.
 2. Eintragen: Stimmung, Aktivitäten, Nicht vergessen, Gedanke.
-3. Rückblick: Woche, umschaltbar nach Tagen oder nach Aktivität mit Anzahl. Nachtragen möglich. Dazu (Wunsch aus Paket 6) ein Logbuch: alle Einträge, neueste zuerst, mit Datum, Mondphase, Aktivitäten als kleine Symbole und dem Gedanken in Kurzform. Die Symbole (Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen, Frühstück) werden im Code gezeichnet, für neue Aktivitäten gibt es ein neutrales Ersatzsymbol, etwa den Anfangsbuchstaben.
+3. Rückblick: Wochenraster mit leuchtenden Punkten, aufklappbarer Tag mit Gedanke und Nachtrag, Logbuch, Fach "Sichern" (entschieden in Paket 7, siehe Abschnitt Rückblick).
 
 ## Karte: Zoomen und Verschieben (entschieden in Paket 6, gebaut in Paket 4)
 - Alle bisher erschlossenen Gebiete bleiben sichtbar und liegen im Zoomfeld.
@@ -210,7 +225,7 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
 - Branches: `main` enthält nur fertigen Code, GitHub Pages veröffentlicht von `main`. Jedes Paket arbeitet auf einem eigenen Branch mit der Paketnummer im Namen und wird am Ende in `main` übernommen. Der Arbeitsbranch bleibt als Sicherung des Arbeitsstands stehen.
 - Ein Artefakt für alle Sitzungen: "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Jede Sitzung veröffentlicht ihren Zwischenstand dort hinein (Slug `343530b3-5b36-4c50-a56a-aee37f824751`, aus Dateien, `index.html` mit `data-werkstatt` am `<html>`), damit ich immer am selben Link den aktuellen Stand sehe. Eigene Artefakte nur für Dinge, die nicht in die App gehören (z. B. Übergabe, Stilvergleiche).
-- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs` und seit Paket 5 `node tests/grafiken.mjs` (Chromium über Playwright). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
+- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, seit Paket 5 `node tests/grafiken.mjs` und seit Paket 7 `node tests/rueckblick.mjs` (Chromium über Playwright). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
 - Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
@@ -225,12 +240,14 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 4 | Zeichenfläche | Canvas, Ebenen (auch eine Lichtebene für später), Sprite-Animationen, scharfe Skalierung, Verschieben und Zoomen über mehrere Gebiete (begrenzt auf erschlossene Fläche plus 25 Prozent), Glas-Optik für Kopfzeile und Knopf auf der Karte, Anbindung an `berechneWelt` | Opus 5.5 | die Szene auf dem iPhone flüssig läuft |
 | 5 | Grafiken | Sprites in kleinen Schüben: Pflanzen, Tiere, Bauwerke in Stufen, Arbeitsanimationen | Opus 5.5 | jeder Schub von mir abgenickt ist |
 | 6 | Eintragen | Ansicht 2 mit Datum | Sonnet 5.5 | ein Eintrag unter 1 Minute dauert |
-| 7 | Rückblick | Beide Wochenansichten, Logbuch mit Symbolen, Nachtragen, Bereich Sichern umziehen | Sonnet 5.5 | Zahlen mit Testdaten stimmen |
+| 7 | Rückblick | Wochenraster mit leuchtenden Punkten, aufklappbarer Tag mit Gedanke und Nachtrag, Logbuch mit Symbolen, Bereich Sichern umziehen, Feld `symbol` im Datenmodell | Sonnet 5.5 | Zahlen mit Testdaten stimmen |
+| 7b | Symbol-Bibliothek | Mitgelieferte Symbolsammlung mit geprüfter Lizenz, deutsche Stichwörter, automatischer Vorschlag, Auswahlfenster, Symbol je Aktivität ändern | Sonnet 5.5, bei Haken Opus 5.5 | Vorschläge und Auswahl getestet sind, das Symbol Sicherung und Zieldatei übersteht |
+| 7c | Onboarding (Vorschlag) | Erster Start: Ziele wählen, Symbole zuordnen, damit die App auch für andere nutzbar ist | Sonnet 5.5 | ein neuer Nutzer ohne Hilfe seine Ziele und Symbole einrichten kann |
 | 8 | Tagesvorschlag | Regel und Formulierungen | Sonnet 5.5, Texte Haiku 5.5 | Regel mit Tests abgedeckt ist |
 | 9 | Jahreszeiten und Tageszeit | Farbwechsel, fallende Blätter, Schnee, Sonnenstand, Schatten, Dämmerung, Nacht | Opus 5.5 | alle 4 Jahreszeiten und alle Tageszeiten testbar sind |
 | 10 | Veröffentlichen | GitHub Pages, Test auf dem iPhone, Kurzanleitung | Sonnet 5.5 | ich sie eine Woche benutzt habe |
 
-Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch wenn die Grafik noch grob ist.
+Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 8, 9, 10. Das Onboarding (7c) ist ein Vorschlag und gehört spätestens vor Paket 10. So kann ich früh eintragen, auch wenn die Grafik noch grob ist.
 
 ## Offene Fragen
 - Name der App.
@@ -241,10 +258,15 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 - Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
 - Die Angaben zu Touch und Seitenzoom auf dem iPhone (`touch-action`, `gesturestart`) konnte ich in Paket 4 nicht in der Doku von WebKit nachlesen, die Seite war nicht erreichbar. Auf dem iPhone funktioniert es. Beim nächsten iOS-Update kurz prüfen.
 - Welche weiteren Landschaftsarten (z. B. Vulkan) und wann? Braucht eine neue Regelversion.
-- Sollen die Aktivitäten-Symbole auch auf den Tippflächen beim Eintragen stehen oder nur im Logbuch? Vorschlag: erst nur im Logbuch (Paket 7).
+- Sollen die Aktivitäten-Symbole auch auf den Tippflächen beim Eintragen stehen? Seit Paket 7 stehen sie im Rückblick (Raster, Tagesfenster, Logbuch). Vorschlag: Tippflächen erst nach 7b entscheiden.
 - Soll der Knopf "Fertig" auch Glas werden? Er ist bewusst voll lila.
 - Antippen von Tieren, Bauwerken und Dingen (Wunsch aus Paket 5): Wann und in welchem Paket? Vorschlag: ein eigenes Paket nach Paket 9, und vorher klären, ob Geräusche als Bild statt als Text erscheinen, ob die Infotafel eine Glasfläche über der Karte wird und ob Rätsel doch in Version 1 sollen. Bewegungen beim Antippen wären der einfachste Anfang.
 - Paket 5: Die Bildrate mit dem neuen Nebel und den Grafiken ist auf dem iPhone noch nicht gemessen (im Test bei 4-fach gedrosselter CPU etwa 27 bis 28 Bilder pro Sekunde).
+- Paket 7: Sind die schmalen Tagesspalten im Raster (etwa 28 px) auf dem iPhone gut antippbar? Falls nicht, Spalten breiter und Namen kürzer. Das Yoga-Symbol ist schwach.
+- Paket 7b: Welche Symbolsammlung? In Frage kommen Sammlungen im Linienstil wie Lucide, Tabler Icons oder Phosphor. Ich glaube, dass sie freie Lizenzen haben (ISC bzw. MIT), das ist nicht geprüft. Lizenztext vor dem Einbau lesen, Quelle in `CREDITS.md`. Die Symbole müssen mitgeliefert werden, kein Abruf zur Laufzeit (offline, im Artefakt sind fremde Hosts gesperrt). Etwa 150 Stück, keine tausende.
+- Paket 7b: Wo ändert man das Symbol einer Aktivität später? Vorschlag: eine ruhige Liste "Aktivitäten und Symbole" im Fach unter Sichern.
+- Paket 7b: Sollen die sieben selbst gezeichneten Symbole bleiben oder durch die Bibliothek ersetzt werden? Vorschlag: bleiben, sie sind eigene Zeichnungen, und der Schlüssel bleibt derselbe.
+- Onboarding (Vorschlag 7c): Beim ersten Start Ziele wählen und Symbole zuordnen. Die App ist für das eigene iPhone gebaut, andere nutzen sie mit einer eigenen Installation und eigenen Daten. Geteilt wird nur über die Zieldatei.
 - Paket 6 ist noch nicht auf dem iPhone gegen die Uhr geprüft ("ein Eintrag unter 1 Minute"). Das ist deine Prüfung in der echten Nutzung.
 
 ## Status
@@ -257,12 +279,13 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 | 6 | fertig (2026-12-08) | Ansicht 2 mit Tageswechsel, Mondphasen mit Wörtern, sofortigem Speichern, Glas-Optik, Schleier-Übergang. 26 Logik-Tests, Browser-Prüfungen und 30 Prüfungen in `tests/eintragen.mjs` grün. Optik und Ablauf auf dem iPhone angesehen und gut befunden, die Minutenprobe steht in der Nutzung aus. |
 | 4 | fertig (2026-12-08) | Karte als eine große Weltkarte, die Gebiet für Gebiet aufgeht, mit Regel 2 (Gebietsarten aus der Karte, eigene Dinge pro Art). Wald mit Nebel am Unerforschten, Glas auf Kopfzeile und Knopf. 28 Logik-Tests, Browser-Prüfungen, 30 Prüfungen in `tests/eintragen.mjs` und 18 in `tests/karte.mjs` grün, bei 4-fach gedrosselter CPU etwa 27 Bilder pro Sekunde. Auf dem iPhone 25 bis 30 Bilder pro Sekunde, Pinch zoomt nur die Karte. Alles Sichtbare ist Platzhalter und soll in Paket 5 poliert werden. |
 | 5 | fertig (2026-12-08) | Alle 112 Namen in allen Stufen als Pixel-Grafik mit Kontur, Arbeitsfigur, Vorschau der ersten Stufe, Brücken, kräftige Spuren, Nebel nur über dem Unerforschten mit weichem Übergang, Musterbogen in der Werkstatt. 28 Logik-Tests, Browser-Prüfungen, `tests/eintragen.mjs`, `tests/karte.mjs` und neu `tests/grafiken.mjs` (472 Zeichnungen, kein Platzhalter mehr, keine Konsolenfehler) grün. Bei 4-fach gedrosselter CPU etwa 27 bis 28 Bilder pro Sekunde. Auf dem iPhone im Artefakt angesehen, Bildrate dort nicht gemessen. Feinschliff später. |
-| 7 | als Nächstes | |
+| 7 | fertig (2026-12-08) | Wochenraster mit leuchtenden Punkten, Tagesfenster mit änderbarem Gedanken, Logbuch, sieben gezeichnete Symbole, Sichern als Fach, Feld `symbol`. 40 Logik-Tests, davon 11 für den Rückblick, dazu `tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs` und neu `rueckblick.mjs` grün. Der erste Entwurf (Umschalter, große Tagesliste) gefiel nicht und wurde durch das Raster ersetzt, dabei wurde ein Aktualisierungsfehler beim Laden von Beispieldaten behoben. Optik nur in Chromium am Desktop gesehen. Das Raster auf dem iPhone ist noch nicht geprüft. |
+| 7b | als Nächstes | |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
-`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick, seit Paket 5 musterbogen), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel, seit Paket 5: Pinsel, Farben, Bauwerke, Bauwerke2, Pflanzen, Tiere, Überraschungen, Arbeit, Zeichner), `ui/` (datum, sichern), `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`, `grafiken`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick, seit Paket 5 musterbogen), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel, seit Paket 5: Pinsel, Farben, Bauwerke, Bauwerke2, Pflanzen, Tiere, Überraschungen, Arbeit, Zeichner), `ui/` (datum, sichern, seit Paket 7 mond, symbole, wunsch), `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte, seit Paket 7 Rückblick). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`, `grafiken`, seit Paket 7 `rueckblick` mit `testdaten-rueckblick`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
 
 
 ## Startprompt für die erste Sitzung (erledigt)
