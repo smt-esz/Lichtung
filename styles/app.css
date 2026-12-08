@@ -42,9 +42,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
 #ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
 #ort .ortbody a{pointer-events:auto}
-/* Glas auf der Karte (10c): weniger Unschärfe und leicht lila getönt, damit die Landschaft dahinter zu erkennen bleibt */
-#ort .top .date.glas,#ort .primary.glasknopf{background:linear-gradient(145deg,rgba(205,187,240,.13),rgba(140,110,215,.04));-webkit-backdrop-filter:blur(3px) saturate(1.25);backdrop-filter:blur(3px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.34),0 4px 14px rgba(0,0,0,.18)}
-#ort .top .date.glas .txt,#ort .primary.glasknopf{text-shadow:0 1px 3px rgba(10,14,20,.75)}
+/* Glas auf der Karte (10c): ohne Unschärfe, nur leicht lila getönt. Safari zog die Unschärfe über der Karte nicht mit,
+   wenn sie sich bewegte (das Bild dahinter blieb stehen). So scheint die Karte immer live durch. */
+#ort .top .date.glas,#ort .primary.glasknopf,#ort .ortbody .glas{background:linear-gradient(145deg,rgba(150,130,200,.30),rgba(60,50,95,.24));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.38),0 4px 14px rgba(0,0,0,.18)}
+#ort .top .date.glas .txt,#ort .primary.glasknopf,#ort .ortbody .glas p{text-shadow:0 1px 3px rgba(10,14,20,.8)}
 #ort .messung{position:absolute;z-index:3;right:12px;top:calc(84px + env(safe-area-inset-top));margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.45);color:var(--mute);font:12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none}
 .primary{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:0;border-radius:var(--rp);background:var(--acc);color:var(--accInk);font:600 18px var(--body);text-decoration:none;box-shadow:var(--edgeAcc)}
 /* Glas-Knopf auf der Karte: lila getönt, heller Lichtrand, die Karte scheint durch */
