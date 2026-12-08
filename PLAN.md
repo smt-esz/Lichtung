@@ -273,6 +273,7 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 
 | 10 | begonnen (2026-12-08) | `ANLEITUNG.md` geschrieben, Cache-Prüfung (67 Dateien) und alle Tests grün (90 Logik-Tests, 9 Browser-Tests). Update-Weg geprüft im Code: `skipWaiting` und `clients.claim`, neuer Stand beim nächsten Start, Daten liegen in IndexedDB und bleiben. Pages aus der Sitzung nicht erreichbar (Proxy), Prüfung am iPhone steht aus. |
 | 10b | fertig auf dem Arbeitsbranch (2026-12-08) | Datum mittig, Tageszeit-Zeichen mit Kontur und Pfeilen für Morgen und Abend, Knopf "Auf neue Version prüfen" im Fach Sichern (`src/ui/aktualisieren.js`, Service Worker nennt `VERSION` auf Anfrage). Neu `tests/feinschliff.mjs`. Der Fall "neue Version gefunden" ist nur im Code, nicht im Test geprüft. |
+| 10b+ | Arbeitsbranch (2026-12-08) | Eintragen-Knopf durchsichtiger. Rückblick hat zwei getrennte Fächer: "Ziele" (Liste Aktivitäten und Symbole, Ziele einspielen) und "Sichern" (Sicherung, Version). `erstelleSichern` hat dafür `modus` ('sichern' oder 'ziele'). Tests nutzen `.fach-ziele` und `.fach-sichern`. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 

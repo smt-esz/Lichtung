@@ -51,7 +51,8 @@ export function erstelleRueckblick(){
     <p class="rasterhinweis">Tipp auf einen Tag, um ihn zu öffnen.</p>
     <div class="tagfenster glas" hidden></div>
     <section class="logbuch" aria-label="Logbuch"><h3>Logbuch</h3><div class="eintraege"></div><button type="button" class="leise mehr" hidden>Ältere zeigen</button></section>
-    <details class="fach"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
+    <details class="fach fach-ziele"><summary><span class="fachname">Ziele</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
+    <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
   const q=s=>el.querySelector(s);
 
   let stand=null, start=null, gewaehlt=null, anzahl=SEITE, verborgenSeit=0, ladeNr=0, kette=Promise.resolve(), timer=null, feld=null;
@@ -61,8 +62,11 @@ export function erstelleRueckblick(){
   const werkstatt=istWerkstatt();
   /* Nach Beispieldaten, Einspielen oder Löschen muss die Woche neu gelesen werden, sonst bleibt sie veraltet stehen */
   const aktListe=erstelleAktivitaetenListe({beiAenderung:()=>{gewaehlt=null;lade()}});
-  const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();aktListe.auffrischen()}});
-  q('.fach').append(aktListe.el,sichern.el);
+  const nachAenderung=()=>{gewaehlt=null;lade();aktListe.auffrischen();sichern.auffrischen()};
+  const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fach-sichern .fachhinweis').textContent=t},beiAenderung:nachAenderung});
+  const zieleEin=erstelleSichern({modus:'ziele',beiAenderung:nachAenderung});
+  q('.fach-ziele').append(aktListe.el,zieleEin.el);
+  q('.fach-sichern').append(sichern.el);
 
   function wochenTitel(h){
     const n=Math.round((alsDatum(wochenStart(h))-alsDatum(start))/(7*864e5));

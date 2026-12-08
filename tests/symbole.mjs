@@ -66,7 +66,7 @@ const spalte=await seite.$$eval('#rueckblick .raster .punktzelle',z=>z.map(c=>c.
 pruefe(spalte.length>0,`Tagesspalten im Raster (390 px Breite): ${Math.round(Math.min(...spalte.map(r=>r.width)))} x ${Math.round(Math.min(...spalte.map(r=>r.height)))} px kleinste Tippfläche`);
 
 /* 3. Liste im Fach: Auswahl setzt das Symbol */
-await seite.click('#rueckblick .fach summary');
+await seite.click('#rueckblick .fach-ziele summary');
 await seite.waitForSelector('#rueckblick .aktliste .aktzeile');
 const namen=await seite.$$eval('#rueckblick .aktzeilen:not(.aus) .aktzeile .text',z=>z.map(x=>x.textContent));
 pruefe(namen.join()==='Gitarre,Yoga,Radfahren,Lesen,Putzen,Bad putzen,Frühstück vorbereiten','Liste: alle aktiven Aktivitäten');

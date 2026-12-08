@@ -43,19 +43,19 @@ await seite.evaluate(()=>navigator.serviceWorker.ready);
 await seite.reload();
 await seite.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:10000});
 await seite.goto(basis+'#rueckblick');
-await seite.click('#rueckblick .fach summary');
+await seite.click('#rueckblick .fach-sichern summary');
 const hinweis=seite.locator('#rueckblick [data-version]');
 await seite.waitForFunction(()=>/Version v\d+/.test(document.querySelector('#rueckblick [data-version]').textContent),null,{timeout:5000});
 pruefe(true,'Versionsnummer steht im Fach: '+await hinweis.textContent());
 await seite.click('#rueckblick [data-tun="version"]');
-await seite.waitForFunction(()=>/aktuelle Version/.test(document.querySelector('#rueckblick .sichern .meldung').textContent),null,{timeout:15000});
-pruefe(true,'Meldung: '+await seite.locator('#rueckblick .sichern .meldung').textContent());
+await seite.waitForFunction(()=>/aktuelle Version/.test(document.querySelector('#rueckblick .fach-sichern .meldung').textContent),null,{timeout:15000});
+pruefe(true,'Meldung: '+await seite.locator('#rueckblick .fach-sichern .meldung').textContent());
 
 /* Offline: ruhige Meldung statt Fehler */
 await kontext.setOffline(true);
 await seite.click('#rueckblick [data-tun="version"]');
-await seite.waitForFunction(()=>/keine Verbindung/.test(document.querySelector('#rueckblick .sichern .meldung').textContent),null,{timeout:15000});
-pruefe(true,'Offline: '+await seite.locator('#rueckblick .sichern .meldung').textContent());
+await seite.waitForFunction(()=>/keine Verbindung/.test(document.querySelector('#rueckblick .fach-sichern .meldung').textContent),null,{timeout:15000});
+pruefe(true,'Offline: '+await seite.locator('#rueckblick .fach-sichern .meldung').textContent());
 
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles ok');process.exit(fehler?1:0);

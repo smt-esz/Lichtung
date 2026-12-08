@@ -133,7 +133,7 @@ await w2.clock.install({time:new Date(2026,11,13,10,0)});   // Sonntag: die Woch
 await w2.goto(basis+'?werkstatt#rueckblick');
 await w2.waitForSelector('#rueckblick .raster .punkt');
 pruefe(await w2.locator('#rueckblick .raster .punkt.an').count()===0,'Frische App: kein Punkt leuchtet');
-await w2.click('#rueckblick .fach summary');
+await w2.click('#rueckblick .fach-sichern summary');
 await w2.click('[data-tun="beispiel"]');
 await w2.waitForFunction(()=>document.querySelectorAll('#rueckblick .raster .punkt.an').length>0,null,{timeout:5000});
 pruefe(true,'Nach "Beispieldaten anlegen" leuchten Punkte, ohne Wechsel der Ansicht: '+await w2.locator('#rueckblick .raster .punkt.an').count());
@@ -142,10 +142,10 @@ await k2.close();
 
 /* Sichern: eingeklappt, Hinweis in der Kopfzeile, Knöpfe nach dem Aufklappen */
 await seite.evaluate(()=>{const v=document.querySelector('#rueckblick');v.scrollTop=v.scrollHeight});
-pruefe(await seite.isHidden('#rueckblick .fach [data-tun="export"]'),'Sichern: Knöpfe eingeklappt');
-pruefe(/Noch keine Sicherung/.test(await t('#rueckblick .fachhinweis')),'Hinweis in der Kopfzeile: '+await t('#rueckblick .fachhinweis'));
-await seite.click('#rueckblick .fach summary');
-pruefe(await seite.isVisible('#rueckblick .fach [data-tun="export"]'),'Sichern: Knöpfe nach dem Aufklappen');
+pruefe(await seite.isHidden('#rueckblick .fach-sichern [data-tun="export"]'),'Sichern: Knöpfe eingeklappt');
+pruefe(/Noch keine Sicherung/.test(await t('#rueckblick .fach-sichern .fachhinweis')),'Hinweis in der Kopfzeile: '+await t('#rueckblick .fach-sichern .fachhinweis'));
+await seite.click('#rueckblick .fach-sichern summary');
+pruefe(await seite.isVisible('#rueckblick .fach-sichern [data-tun="export"]'),'Sichern: Knöpfe nach dem Aufklappen');
 await seite.evaluate(()=>{const v=document.querySelector('#rueckblick');v.scrollTop=v.scrollHeight});
 
 await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-rueckblick.png'});

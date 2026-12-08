@@ -26,21 +26,22 @@ export function hinweisText(zuletzt,anzahlNeu,jetzt=new Date()){
 
 const datumKurz=iso=>new Date(iso).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
 
-export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=null}={}){
+/* modus 'sichern': Sicherung, Version und Werkstatt. modus 'ziele': nur das Einspielen einer Zieldatei (seit Paket 10b eigenes Fach). */
+export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null,beiAenderung=null}={}){
+  const sicher=modus==='sichern';
   const el=document.createElement('section');
   el.className='sichern';el.setAttribute('aria-label','Sichern');
   el.innerHTML=`<h3>Sichern</h3>
     <p class="hinweis" aria-live="polite"></p>
     <div class="knoepfe">
-      <button type="button" class="leise" data-tun="export">Sicherung erstellen</button>
-      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>
-      <button type="button" class="leise" data-tun="ziele">Ziele einspielen</button>
+      ${sicher?`<button type="button" class="leise" data-tun="export">Sicherung erstellen</button>
+      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>`:`<button type="button" class="leise" data-tun="ziele">Ziele einspielen</button>`}
     </div>
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
-    <div class="version"><p class="hinweis" data-version aria-live="polite"></p>
-      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>
-    ${werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
+    ${sicher?`<div class="version"><p class="hinweis" data-version aria-live="polite"></p>
+      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>`:''}
+    ${sicher&&werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
       <button type="button" class="leise" data-tun="loeschen">Alles löschen</button>
@@ -58,7 +59,7 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
     const neu=Object.values(stand.eintraege).filter(e=>!z||e.geaendert>z).length;
     const text=hinweisText(z,neu)+(art==='fluechtig'?' (In dieser Vorschau bleibt nichts gespeichert.)':'');
     $('.hinweis').textContent=text;beiHinweis?.(text);
-    if(werkstatt){
+    if(sicher&&werkstatt){
       const n=Object.keys(stand.eintraege).length;
       $('.stand').textContent=`${n} Tage, ${stand.aktivitaeten.filter(a=>a.aktiv).length} aktive Aktivitäten\n`+
         stand.aktivitaeten.map(a=>`${a.aktiv?'·':'×'} ${a.name}${a.bereich==='nicht-vergessen'?' (nicht vergessen)':''}${a.proWoche?`, ${a.proWoche}x pro Woche`:''}`).join('\n')+
@@ -173,6 +174,6 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
     try{await aktionen[tun]()}catch(f){melde(f?.message||'Das hat nicht geklappt.',true)}
     finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen();beiAenderung?.()}
   });
-  zeigeVersion().then(v=>{if(v)$('[data-version]').textContent=`Version ${v}`}).catch(()=>{});
+  if(sicher)zeigeVersion().then(v=>{if(v)$('[data-version]').textContent=`Version ${v}`}).catch(()=>{});
   return {el,auffrischen};
 }
