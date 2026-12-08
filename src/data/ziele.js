@@ -21,9 +21,17 @@ import {BEREICHE,idAusName,pruefeAktivitaet} from './modell.js';
 export const ZIELE_VERSION=1;
 
 /* Liest den Text einer Zieldatei. Nimmt zur Not auch eine nackte Liste. Gibt geprüfte Ziele zurück. */
+/* Macht eingefügten Text lesbar: typografische Anführungszeichen (iPhone-Tastatur, Notizen),
+   Codeblock-Zäune und Text vor oder nach dem JSON. */
+export function saeubereText(text){
+  let t=String(text??'').replace(/[\u201C\u201D\u201E\u201F\u2033]/g,'"').replace(/[\u2018\u2019\u201A\u201B]/g,"'").replace(/\u00A0/g,' ');
+  const a=t.search(/[\[{]/),z=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
+  return a>=0&&z>a?t.slice(a,z+1):t.trim();
+}
+
 export function leseZiele(text){
   let roh;
-  try{roh=JSON.parse(text)}catch{throw new Error('Der Text lässt sich nicht lesen. Am besten den ganzen Block von Claude kopieren.')}
+  try{roh=JSON.parse(saeubereText(text))}catch{throw new Error('Der Text lässt sich nicht lesen. Am besten den ganzen Block von Claude kopieren.')}
   const liste=Array.isArray(roh)?roh:roh?.aktivitaeten;
   if(!Array.isArray(roh)){
     if(roh?.art==='sicherung')throw new Error('Das ist eine Sicherung. Die gehört zu "Sicherung einspielen".');

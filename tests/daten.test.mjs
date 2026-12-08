@@ -100,3 +100,8 @@ test('Hinweis zur letzten Sicherung ist ruhig',()=>{
   assert.equal(hinweisText(new Date(2026,11,7,22).toISOString(),1,jetzt),'Zuletzt gesichert gestern. Seitdem ist ein Tag dazugekommen.');
   assert.equal(hinweisText(new Date(2026,11,1).toISOString(),4,jetzt),'Zuletzt gesichert vor 7 Tagen. Seitdem sind 4 Tage dazugekommen.');
 });
+
+test('Zieldatei: eingefügter Text mit iPhone-Anführungszeichen und Codeblock geht',()=>{
+  const t='Hier deine Ziele:\n```json\n{\u201Capp\u201D:\u201Clichtung\u201D,\u201Cart\u201D:\u201Cziele\u201D,\u201CformatVersion\u201D:1,\u201Caktivitaeten\u201D:[{\u201Cname\u201D:\u201CGitarre\u201D}]}\n```';
+  assert.deepEqual(leseZiele(t),[{name:'Gitarre',bereich:'aktivitaet'}]);
+});
