@@ -51,6 +51,22 @@ pruefe(await seite.locator('#ort .vorschlag svg').count()>=1,'Symbol der Aktivit
   pruefe(b.height>=44,`"Heute nicht" ist mindestens 44 px hoch (${Math.round(b.height)})`);
 }
 pruefe(await seite.locator('#ort .vorschlag').count()===1,'Genau ein Vorschlag');
+{
+  const ja=seite.locator('#ort [data-ja]');
+  const jb=await ja.boundingBox();
+  pruefe(['Ja','Jo','Mach ich'].includes((await ja.textContent()).trim())&&jb.height>=44,`"Ja" ist da und mindestens 44 px hoch: "${(await ja.textContent()).trim()}" (${Math.round(jb.height)})`);
+  await ja.click();
+  await seite.waitForSelector('#eintragen .chip');
+  pruefe(await seite.evaluate(()=>location.hash)==='#eintragen','"Ja" führt nach Eintragen');
+  pruefe(await seite.locator('.chip[data-id=gitarre].vor').count()===1,'Die Gitarre ist hervorgehoben');
+  pruefe(await seite.getAttribute('.chip[data-id=gitarre]','aria-pressed')==='false','Sie ist nicht abgehakt');
+  pruefe(await seite.locator('.chip.vor').count()===1,'Nur eine ist hervorgehoben');
+  await seite.click('.chip[data-id=gitarre]');
+  pruefe(await seite.locator('.chip.vor').count()===0,'Nach dem Antippen leuchtet nichts mehr');
+  await seite.click('.chip[data-id=gitarre]');
+  await seite.clock.runFor(300);
+  await seite.goto(basis+'#ort');await seite.waitForSelector('#ort[data-bereit]');
+}
 
 /* Erst eintragen: verschwindet */
 await seite.goto(basis+'#eintragen');

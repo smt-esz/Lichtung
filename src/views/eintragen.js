@@ -9,7 +9,7 @@ import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {MONDE,mondSvg} from '../ui/mond.js';
-import {nimmWunsch} from '../ui/wunsch.js';
+import {nimmWunsch,nimmAktivitaet} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
 
@@ -52,7 +52,7 @@ export function erstelleEintragen(){
 
   const q=s=>el.querySelector(s);
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
-  let stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
+  let vorId=null, stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   MONDE.forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.className='mondknopf';b.dataset.stimmung=i;
@@ -90,6 +90,7 @@ export function erstelleEintragen(){
         const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.id=a.id;
         const an=eintrag.erledigt.includes(a.id);
         b.setAttribute('aria-pressed',an);
+        if(a.id===vorId&&!an&&tag===heute())b.classList.add('vor')
         const haken=document.createElement('span');haken.className='haken';haken.setAttribute('aria-hidden','true');
         const name=document.createElement('span');name.className='name passe';name.textContent=a.name;
         const sym=symbol(a.id,a.name,a.symbol);                 // klein neben dem Namen, ruhig
@@ -132,6 +133,7 @@ export function erstelleEintragen(){
     }
     if(t.classList.contains('chip')){
       const id=t.dataset.id, an=eintrag.erledigt.includes(id);
+      if(id===vorId){vorId=null;t.classList.remove('vor')}
       eintrag.erledigt=an?eintrag.erledigt.filter(x=>x!==id):[...eintrag.erledigt,id];
       sichere();
       t.setAttribute('aria-pressed',String(!an));
@@ -189,7 +191,7 @@ export function erstelleEintragen(){
   return {
     el,
     /* Ein Tag, den der Rückblick vorgemerkt hat (src/ui/wunsch.js) */
-    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(!stand)q('h2').textContent=datumText();lade()},
+    zeigen(){vorId=nimmAktivitaet();const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(!stand)q('h2').textContent=datumText();lade()},
     verbergen(){gedankeSichern();verborgenSeit=Date.now()},
     /* nur für Tests */
     _tag:()=>tag

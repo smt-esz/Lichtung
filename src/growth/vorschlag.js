@@ -34,6 +34,10 @@ export function tagesvorschlag(stand,tag,meta={}){
   return offen[0].a;
 }
 
+/* Beschriftung des Knopfes, der den Vorschlag annimmt: wechselt nach Datum wie die Sätze */
+export const JA_WOERTER=['Ja','Jo','Mach ich'];
+export const jaWort=tag=>JA_WOERTER[Math.floor(zahlAus('ja|'+tag)*JA_WOERTER.length)];
+
 /* Wert für die Meta, wenn jemand "Heute nicht" tippt */
 export const merkerFuerHeuteNicht=tag=>({[MERKER]:naechsterTag(tag)});
 
@@ -42,10 +46,10 @@ export const SAETZE=[
   'Heute {name}?',
   'Wie wäre es mit {name}?',
   'Lust auf {name}?',
-  'Zeit für {name}?',
+  'Magst du heute {name}?',
   'Passt heute {name}?',
-  'Und heute {name}?',
-  'Wäre {name} heute etwas?',
+  'Willst du heute noch {name}?',
+  'Hättest du heute Lust auf {name}?',
   'Heute mal {name}?'
 ];
 

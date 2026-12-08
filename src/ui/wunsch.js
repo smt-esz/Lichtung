@@ -3,3 +3,8 @@
 let tag=null;
 export const wuensche=t=>{tag=t};
 export const nimmWunsch=()=>{const t=tag;tag=null;return t};
+
+/* Der Tagesvorschlag sagt Eintragen, welche Aktivität er hervorheben soll (nur hervorheben, nicht abhaken) */
+let aktivitaet=null;
+export const merkeAktivitaet=id=>{aktivitaet=id};
+export const nimmAktivitaet=()=>{const a=aktivitaet;aktivitaet=null;return a};

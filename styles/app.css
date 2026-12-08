@@ -333,3 +333,10 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .zielfenster .swblatt{overflow:hidden}
 .zielfenster .swinhalt{gap:12px;padding-bottom:4px}
 .zfneu:empty{display:none}
+
+/* Tagesvorschlag: "Ja" und die hervorgehobene Aktivität in Eintragen (Paket 10b) */
+.vorschlag .ja{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);color:var(--accInk);background:var(--acc);font:600 15px var(--body);box-shadow:0 0 14px rgba(190,165,240,.35);-webkit-tap-highlight-color:transparent}
+.vorschlag .leise{padding:0 10px;font-size:13px}
+.chip.vor{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.75),0 0 18px rgba(190,165,240,.35);animation:vorAtmen 3.2s ease-in-out infinite}
+@keyframes vorAtmen{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.45),0 0 8px rgba(190,165,240,.15)}}
+@media (prefers-reduced-motion:reduce){.chip.vor{animation:none}}
