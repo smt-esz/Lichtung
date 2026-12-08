@@ -36,6 +36,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(17,26,23,.55) 0,rgba(17,26,23,0) 22%,rgba(17,26,23,0) 70%,rgba(17,26,23,.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}
+#ort .top{display:flex;justify-content:center}
 #ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
 #ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
 #ort .ortbody a{pointer-events:auto}

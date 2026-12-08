@@ -8,6 +8,7 @@ import {beispielStand} from '../data/beispiel.js';
 import {berechneWelt,weltAlsText} from '../growth/welt.js';
 import {symbol,HAT_SYMBOL,loeseSchluessel,KEIN_SYMBOL} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
+import {pruefeAufNeueVersion,zeigeVersion} from './aktualisieren.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {erstelleZielfeld} from './zielfeld.js';
 import {oeffneOnboarding} from '../views/onboarding.js';
@@ -37,6 +38,8 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
     </div>
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
+    <div class="version"><p class="hinweis" data-version aria-live="polite"></p>
+      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>
     ${werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
@@ -84,6 +87,7 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
   }
 
   const aktionen={
+    async version(){melde('Ich prüfe, ob es eine neue Version gibt ...');const r=await pruefeAufNeueVersion();melde(r.text,r.art==='offline')},
     async export(){
       const jetzt=new Date();
       const text=sicherungAlsText(await ladeStand(),jetzt);
@@ -169,5 +173,6 @@ export function erstelleSichern({werkstatt=false,beiHinweis=null,beiAenderung=nu
     try{await aktionen[tun]()}catch(f){melde(f?.message||'Das hat nicht geklappt.',true)}
     finally{el.querySelectorAll('[data-tun]').forEach(b=>b.disabled=false);auffrischen();beiAenderung?.()}
   });
+  zeigeVersion().then(v=>{if(v)$('[data-version]').textContent=`Version ${v}`}).catch(()=>{});
   return {el,auffrischen};
 }

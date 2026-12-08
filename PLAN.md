@@ -229,6 +229,12 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 
 Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
 
+## Wünsche nach der ersten Benutzung (2026-12-08, noch nicht gebaut)
+- **Paket 10c, Platzierung (braucht Regel 3):** Tiere stehen nicht neben Brücken und Wegen, sie passen zu ihrem Platz. Wege führen nie über Felder, nur über Grasflächen und an Feldern vorbei. Es gibt noch keinen Bestand, also kann Regel 3 die Welt ohne Rücksicht umordnen.
+- **Paket 12, Lebendige Karte:** Tiere bewegen sich im Gebiet (nur Darstellung, keine Datenänderung). Antippen: Sprechblase mit Geräusch ("Muh"), Pflanzen erzählen Witze, Truhen und Flaschenpost enthalten Rätsel oder Fundstücke. Die festen Entscheidungen "keine Schrift in der Landschaft" und "Rätsel nicht in Version 1" sind für Antippen und Fundstücke aufgehoben. Fundstücke aus den eigenen Einträgen ("Damals schriebst du ...", "An diesem Tag hast du Yoga gemacht") bleiben auf dem Gerät. Witze und Rätsel sind feste Texte im Code, von Claude geschrieben (ein paar Dutzend am Anfang).
+- **Paket 11, Welten, geschärft:** Das Gerüst (Symbole, Eintragen, Rückblick, Ablauf) bleibt für alle Welten gleich. Eine Welt ist ein Thema darüber: eigene Stimmungsmarker, Gebietsarten, Bauwerke, Tiere, Pflanzen, Überraschungen und eigene Farbgebung für Knöpfe und Pillen.
+- **Werkstatt:** Für Benutzer entfernt. Nur noch ein Testhaken in `src/data/testhaken.js`.
+
 ## Offene Fragen
 - Name der App.
 - Sonnenformel (Paket 9): Zweitmeinung offen. Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026, die im Test stehen? Warum weicht Spencer bis 0,45 Grad ab? Die Frage zum Kopieren steht in der Übergabe von Paket 10.
@@ -266,6 +272,7 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 | 9 | fertig (2026-12-08) | Sonnenstand nach NOAA/Meeus für 51 Grad Nord, fließende Tageszeit, wandernde Schatten, Nacht mit Mond und Sternen im Wasser, Jahreszeiten nach Kalender mit Übergängen, Natur und Schnee nach und nach, fallende Blätter, Schneefall, Werkstatt-Fach mit Datum, Uhrzeit und Zeitraffer. 90 Logik-Tests (13 neu) und alle Browser-Tests grün, neu `tests/jahreszeiten.mjs`, `pruefe-cache` ok. Bei 4-fach gedrosselter CPU 26 bis 27 Bilder pro Sekunde. Im Arbeitsstand-Artefakt angesehen und gut befunden, Bildrate auf dem iPhone noch nicht gemessen. Ein Wettlauf in `tests/vorschlag.mjs` (Neuladen vor dem Speichern) behoben. |
 
 | 10 | begonnen (2026-12-08) | `ANLEITUNG.md` geschrieben, Cache-Prüfung (67 Dateien) und alle Tests grün (90 Logik-Tests, 9 Browser-Tests). Update-Weg geprüft im Code: `skipWaiting` und `clients.claim`, neuer Stand beim nächsten Start, Daten liegen in IndexedDB und bleiben. Pages aus der Sitzung nicht erreichbar (Proxy), Prüfung am iPhone steht aus. |
+| 10b | fertig auf dem Arbeitsbranch (2026-12-08) | Datum mittig, Tageszeit-Zeichen mit Kontur und Pfeilen für Morgen und Abend, Knopf "Auf neue Version prüfen" im Fach Sichern (`src/ui/aktualisieren.js`, Service Worker nennt `VERSION` auf Anfrage). Neu `tests/feinschliff.mjs`. Der Fall "neue Version gefunden" ist nur im Code, nicht im Test geprüft. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
