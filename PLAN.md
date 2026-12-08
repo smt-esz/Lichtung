@@ -84,7 +84,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
   - Tierspuren sind kräftig und gut sichtbar, auf Gras, Sand und Schnee in eigenen Farben.
   - Werkstatt: "Grafiken ansehen" zeigt alle Dinge pro Gebietsart in allen Stufen auf ihrem Boden, mit Arbeitsfigur (`src/views/musterbogen.js`).
   - Landschaft poliert: Blüten in der Wiese, Schaum und helle Kante am Ufer, Kiesel, nasser Sand am Wasser, Risse im Fels, Grasstreifen zwischen Feldparzellen, Glitzern im Schnee, Rauch aus Kaminen.
-- **Wunsch für später (aus Paket 5): Antippen.** Beim Antippen von Tieren, Bauwerken und Dingen soll etwas passieren, z. B. eine Sprechblase mit Geräusch, eine Infotafel zum Gebäude oder mal ein Rätsel. Achtung, zwei feste Entscheidungen berühren das: "keine Schrift in der Landschaft" (eine Sprechblase mit Text wäre Schrift, ein Geräusch als kleines Bild oder Notenzeichen nicht) und "Nicht in Version 1: Rätsel". Eine Infotafel könnte als Glasfläche über der Karte erscheinen statt in der Landschaft. Noch keinem Paket zugeordnet, siehe Offene Fragen.
+- **Wunsch für später (aus Paket 5): Antippen.** Beim Antippen von Tieren, Bauwerken und Dingen soll etwas passieren, z. B. eine kleine Bewegung (das Reh hebt den Kopf, der Hase hoppelt ein Stück, eine Tür geht auf, Rauch pufft), eine Sprechblase mit Geräusch, eine Infotafel zum Gebäude oder mal ein Rätsel. Eine Bewegung passt ohne Weiteres zu den festen Entscheidungen. Achtung, zwei feste Entscheidungen berühren das: "keine Schrift in der Landschaft" (eine Sprechblase mit Text wäre Schrift, ein Geräusch als kleines Bild oder Notenzeichen nicht) und "Nicht in Version 1: Rätsel". Eine Infotafel könnte als Glasfläche über der Karte erscheinen statt in der Landschaft. Noch keinem Paket zugeordnet, siehe Offene Fragen.
 - Stimmungsbild der Oberfläche: https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Version 2, noch mit dem ersten Bernstein-Akzent)
 - Stiltest zum Nachsehen: https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn (Code in `stiltest/index.html`)
 
@@ -174,7 +174,7 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 - Welche weiteren Landschaftsarten (z. B. Vulkan) und wann? Braucht eine neue Regelversion.
 - Sollen die Aktivitäten-Symbole auch auf den Tippflächen beim Eintragen stehen oder nur im Logbuch? Vorschlag: erst nur im Logbuch (Paket 7).
 - Soll der Knopf "Fertig" auch Glas werden? Er ist bewusst voll lila.
-- Antippen von Tieren, Bauwerken und Dingen (Wunsch aus Paket 5): Wann und in welchem Paket? Vorschlag: ein eigenes Paket nach Paket 9, und vorher klären, ob Geräusche als Bild statt als Text erscheinen, ob die Infotafel eine Glasfläche über der Karte wird und ob Rätsel doch in Version 1 sollen.
+- Antippen von Tieren, Bauwerken und Dingen (Wunsch aus Paket 5): Wann und in welchem Paket? Vorschlag: ein eigenes Paket nach Paket 9, und vorher klären, ob Geräusche als Bild statt als Text erscheinen, ob die Infotafel eine Glasfläche über der Karte wird und ob Rätsel doch in Version 1 sollen. Bewegungen beim Antippen wären der einfachste Anfang.
 - Paket 5: Die Bildrate mit dem neuen Nebel und den Grafiken ist auf dem iPhone noch nicht gemessen (im Test bei 4-fach gedrosselter CPU etwa 27 bis 28 Bilder pro Sekunde).
 - Paket 6 ist noch nicht auf dem iPhone gegen die Uhr geprüft ("ein Eintrag unter 1 Minute"). Das ist deine Prüfung in der echten Nutzung.
 
