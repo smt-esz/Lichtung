@@ -75,13 +75,17 @@ test('Kleine Dinge halten Abstand zum Weg, Tiere mehr',()=>{
   assert.deepEqual(fehler.slice(0,5),[],`${fehler.length} zu nah am Weg`);
 });
 
-test('Vorlieben: Dinge am Wasser stehen meist am Wasser, Waldtiere am Waldrand',()=>{
-  const z={wasser:[0,0],waldrand:[0,0],feld:[0,0]};
-  for(const {g,plan} of plaene().values()){
+test('Vorlieben: Wer Wasser, Waldrand oder Feld mag, bekommt so einen Platz, solange einer frei ist',()=>{
+  const z={wasser:[0,0],waldrand:[0,0],feld:[0,0]},fehler=[];
+  for(const [k,{g,plan}] of plaene()){
     const d=dingeFuer(g).sort((a,b)=>rang(a)-rang(b)),lage=stelleDinge(plan,d,nummer);
-    const gibt=v=>plan.plaetze.some(p=>p[v]);
-    for(const x of d){const v=VORLIEBE[x.name];if(!z[v]||!gibt(v))continue;const p=lage.get(x.id).platz;z[v][1]++;if(p&&p[v])z[v][0]++}}
-  for(const [v,[ja,alle]] of Object.entries(z)){if(!alle)continue;assert.ok(ja/alle>.6,`${v}: ${ja} von ${alle}`)}
+    const benutzt=new Set(d.map(x=>lage.get(x.id).platz).filter(Boolean));
+    for(const x of d){const v=VORLIEBE[x.name];if(!z[v])continue;const p=lage.get(x.id).platz;z[v][1]++;
+      if(p&&p[v]){z[v][0]++;continue}
+      const min=x.art==='tier'?ABSTAND_TIER:ABSTAND_KLEIN;
+      if(plan.plaetze.some(q=>q[v]&&!q.reserve&&q.weg>=min&&!benutzt.has(q)))fehler.push(`${k} ${x.name}`)}}
+  console.log('# Vorlieben erfüllt: '+Object.entries(z).map(([v,[j,a]])=>`${v} ${j} von ${a}`).join(', '));
+  assert.deepEqual(fehler.slice(0,5),[],`${fehler.length} Dinge ohne passenden Platz, obwohl einer frei war`);
 });
 
 test('Tiere rasten nie am Weg, laufen an Land nicht durchs Wasser, Schwimmer bleiben im Wasser',()=>{

@@ -8,13 +8,15 @@
   --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(190,165,240,.36);
   --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
-  --r:18px;--rp:999px;--tabsH:calc(58px + env(safe-area-inset-bottom));
+  --r:18px;--rp:999px;--tabsH:calc(52px + env(safe-area-inset-bottom) * .35);
   --edge:0 0 0 1px var(--line);
   --edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow);
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);height:100dvh;overflow:hidden;-webkit-text-size-adjust:100%}
+/* Fest an allen vier Rändern statt 100dvh (10c): Als Home-Bildschirm-App mit durchscheinender Statusleiste war die Höhe
+   auf dem iPhone um die Statusleiste zu kurz, unten blieb ein schwarzer Streifen (Vermutung, am iPhone zu prüfen) */
+body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);position:fixed;inset:0;height:auto;overflow:hidden;-webkit-text-size-adjust:100%}
 #app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
 .aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(150,120,220,.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(70,140,110,.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(120,100,200,.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
@@ -40,6 +42,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
 #ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
 #ort .ortbody a{pointer-events:auto}
+/* Glas auf der Karte (10c): weniger Unschärfe und leicht lila getönt, damit die Landschaft dahinter zu erkennen bleibt */
+#ort .top .date.glas,#ort .primary.glasknopf{background:linear-gradient(145deg,rgba(205,187,240,.13),rgba(140,110,215,.04));-webkit-backdrop-filter:blur(3px) saturate(1.25);backdrop-filter:blur(3px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(205,187,240,.34),0 4px 14px rgba(0,0,0,.18)}
+#ort .top .date.glas .txt,#ort .primary.glasknopf{text-shadow:0 1px 3px rgba(10,14,20,.75)}
 #ort .messung{position:absolute;z-index:3;right:12px;top:calc(84px + env(safe-area-inset-top));margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.45);color:var(--mute);font:12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none}
 .primary{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:0;border-radius:var(--rp);background:var(--acc);color:var(--accInk);font:600 18px var(--body);text-decoration:none;box-shadow:var(--edgeAcc)}
 /* Glas-Knopf auf der Karte: lila getönt, heller Lichtrand, die Karte scheint durch */
@@ -50,8 +55,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .leer p{margin:0}
 
 /* Tabs */
-.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(to top,rgba(20,28,26,.62),rgba(26,36,32,.34));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
-.tabs a{display:flex;align-items:center;justify-content:center;min-height:58px;color:var(--mute);font:600 15px var(--body);text-decoration:none}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:calc(env(safe-area-inset-bottom) * .35);background:linear-gradient(to top,rgba(20,28,26,.62),rgba(26,36,32,.34));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:52px;color:var(--mute);font:600 15px var(--body);text-decoration:none}
 .tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 

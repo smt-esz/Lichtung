@@ -154,7 +154,7 @@ export function planeGebiet(g,{sichtbar,wege=[]}){
   const nah=(tx,ty,r,pruef)=>{for(let y=ty-r;y<=ty+r;y++)for(let x=tx-r;x<=tx+r;x++){const X=x0+x,Y=y0+y;if(pruef(artenIn(X,Y),x,y))return true}return false};
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];if(!k.frei)continue;
     k.wasser=nah(tx,ty,1,s=>s.has('wasser')||s.has('meer'));
-    k.wald=k.rand<2.2||nah(tx,ty,2,s=>s.has('wald'));
+    k.waldrand=k.rand<2.2||nah(tx,ty,2,s=>s.has("wald"));
     k.feld=nah(tx,ty,1,s=>s.has('feld'));
     k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
@@ -174,6 +174,14 @@ export function planeGebiet(g,{sichtbar,wege=[]}){
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&FREI_ART.has(kacheln[ty*KB+tx].art)&&kacheln[ty*KB+tx].weg>=ABSTAND_KLEIN&&!unterHaus(tx,ty))einzel.push([tx,ty,r()]);
   einzel.sort((a,b)=>a[2]-b[2]);
   const plaetze=einzel.map(([tx,ty])=>({tx,ty,...kacheln[ty*KB+tx]}));
+  /* Sehr volle Feldgebiete haben kaum freie Wiese: dann dürfen kleine Dinge auch am Rand eines Ackers stehen,
+     und wenn auch das nicht reicht, auf jeder Kachel an Land, die nicht am Weg liegt */
+  const reserve=(pruef)=>{const r2=mulberry32(fnv1a(`reserve|${g.gx}|${g.gy}`)),l=[];
+    for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
+      if(k.frei||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||k.rand<1.5||!pruef(k))continue;l.push([tx,ty,r2()])}
+    l.sort((a,b)=>a[2]-b[2]);for(const [tx,ty] of l)plaetze.push({tx,ty,...kacheln[ty*KB+tx],feld:true,reserve:true})};
+  if(plaetze.length<12)reserve(k=>k.art==='feld');
+  if(plaetze.length<6)reserve(k=>['huegel','schnee','strand','wiese','fels','ufer'].includes(k.art)&&!k.arten.has('wasser'));
   return {g,kacheln,bauplaetze,plaetze,wege,unterHaus,frei};
 }
 
@@ -190,7 +198,8 @@ export function stelleDinge(plan,dinge,nummer){
     if(d.platz==='bauwerk'){const [tx,ty]=bauplatz[nummer(d.id)%4]??bauplatz[0];lage.set(d.id,{x:(tx+.5)*KACHEL,y:(ty+1)*KACHEL-4});continue}
     const tier=d.art==='tier',v=VORLIEBE[d.name],min=tier?ABSTAND_TIER:ABSTAND_KLEIN;
     const offen=plan.plaetze.filter((p,i)=>!belegt.has(i)&&p.weg>=min);
-    let wahl=offen.find(p=>passt(p,v))??offen[0];
+    /* Wer keine Vorliebe hat, lässt die Plätze am Wasser frei: davon gibt es wenige */
+    let wahl=v?offen.find(p=>passt(p,v)&&!p.reserve)??offen.find(p=>!p.reserve)??offen[0]:offen.find(p=>!p.wasser&&!p.reserve)??offen.find(p=>!p.reserve)??offen[0];
     if(wahl){belegt.add(plan.plaetze.indexOf(wahl));const [x,y]=px(wahl);lage.set(d.id,{x,y,platz:wahl});klein.push(d.id);continue}
     /* Alle Plätze belegt: als kleine Gruppe neben ein früheres Ding, nie näher an den Weg als erlaubt */
     const i=klein.length,r=Math.floor(i/Math.max(1,plan.plaetze.length));
@@ -203,7 +212,7 @@ export function stelleDinge(plan,dinge,nummer){
     /* Notfalls ein Platz mit kleinerem Abstand (nur in sehr vollen, engen Gebieten) */
     if(!gesetzt){const p=plan.plaetze.filter((p,j)=>!belegt.has(j)).sort((a,b)=>b.weg-a.weg)[0];
       if(p){belegt.add(plan.plaetze.indexOf(p));const [x,y]=px(p);gesetzt={x,y,platz:p}}}
-    if(!gesetzt){const basis=klein.length?lage.get(klein[i%klein.length]):{x:KB*KACHEL/2,y:KH*KACHEL/2};gesetzt={x:basis.x,y:basis.y}}
+    if(!gesetzt){const p=plan.plaetze.slice().sort((a,b)=>b.weg-a.weg)[0],basis=klein.length?lage.get(klein[i%klein.length]):p?{x:(p.tx+.5)*KACHEL,y:(p.ty+.5)*KACHEL}:{x:KB*KACHEL/2,y:KH*KACHEL/2};gesetzt={x:basis.x,y:basis.y}}
     lage.set(d.id,gesetzt);klein.push(d.id);
   }
   return lage;
