@@ -1,7 +1,7 @@
 /* Grundstimmung: Waldgrün mit dezentem Nachtlila. Ein Akzent (Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
 :root{
   color-scheme:dark;
-  --stand:'v50';   /* nur für die Messzeile: zeigt, welcher CSS-Stand wirklich geladen ist. Mit VERSION in sw.js mitziehen. */
+  --stand:'v51';   /* nur für die Messzeile: zeigt, welcher CSS-Stand wirklich geladen ist. Mit VERSION in sw.js mitziehen. */
   --shell:#1c252b;   /* wie der untere Rand der Reiterleiste: wo unter ihr doch Seitenhintergrund durchkommt, sieht es aus wie die Leiste selbst */
   --bg:#111a17;--bg2:#1a2420;--bg3:#211f2c;
   --line:rgba(222,210,244,.22);
@@ -9,7 +9,7 @@
   --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(190,165,240,.36);
   --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
-  --r:18px;--rp:999px;--unten:0px;--tabsH:calc(56px + max(env(safe-area-inset-bottom) * .35, var(--unten)));
+  --r:18px;--rp:999px;--tabsH:calc(50px + env(safe-area-inset-bottom) * .2);
   --edge:0 0 0 1px var(--line);
   --edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow);
 }
@@ -23,14 +23,10 @@ html{background:var(--shell)}
    wurde probiert und wieder entfernt (sah nach einem breiten Balken aus). Die Messzeile im Fach Sichern soll die Ursache zeigen. */
 body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);position:fixed;inset:0;height:auto;overflow:hidden;-webkit-text-size-adjust:100%}
 /* Ursache des Streifens (gemessen am iPhone mit der Messzeile, Nachtrag 10d): In der Home-App ist der Bildschirm 812 hoch,
-   die Seite aber nur 762 (innerHeight, svh, dvh). Es fehlen genau die 50 der Statusleiste oben, obwohl die App unter ihr
-   gezeichnet wird. lvh ist 812. Darum hängt body in der Home-App nur oben fest und ist 100lvh hoch. Im Browser bleibt es,
-   wie es war, dort würde lvh hinter die Werkzeugleiste reichen. Behebt iOS das später, sind lvh und innerHeight gleich. */
-html.eigenstaendig body{bottom:auto;height:100vh;height:100lvh}
-/* Die unteren 50 werden in der Home-App zwar gezeichnet, nehmen aber keine Berührung an, und die Schrift der Leiste
-   verschwand dort (am iPhone gesehen, v49). --unten ist diese tote Zone (lvh minus dvh). Leiste, Blätter und der Fuß des Onboardings
-   halten ihre Knöpfe darüber, darunter liegt nur ihr Hintergrund. Behebt iOS das, wird --unten 0. */
-html.eigenstaendig{--unten:max(0px,calc(100lvh - 100dvh))}
+   die Seite aber nur 762 (innerHeight, svh, dvh), es fehlen genau die 50 der Statusleiste. Versuche mit 100lvh (v48 bis v50)
+   zeigten: iOS zeichnet unterhalb von 762 nichts von der App, dort erscheint nur der Seitenhintergrund (html), und Berührungen
+   kommen dort nicht an. Darum bleibt die App, wie sie ist, und die Reiterleiste läuft unten deckend in genau die Farbe
+   von --shell aus. Leiste und Streifen sehen so aus wie eine Fläche. */
 #app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
 .aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(150,120,220,.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(70,140,110,.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(120,100,200,.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
@@ -72,8 +68,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .leer p{margin:0}
 
 /* Tabs */
-.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:max(env(safe-area-inset-bottom) * .35, var(--unten));background:linear-gradient(to top,rgba(20,28,26,.62),rgba(26,36,32,.34));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
-.tabs a{display:flex;align-items:center;justify-content:center;min-height:56px;color:var(--mute);font:600 16px var(--body);text-decoration:none}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:calc(env(safe-area-inset-bottom) * .2);background:linear-gradient(to top,var(--shell),rgba(28,37,43,.86) 38%,rgba(26,36,32,.4));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:50px;color:var(--mute);font:600 16px var(--body);text-decoration:none}
 .tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
@@ -221,7 +217,7 @@ div.zelle{cursor:default}
 .symbolwahl{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,10,.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
 .symbolwahl.zu{opacity:0;transition:opacity .16s}
 @keyframes swEin{from{opacity:0}to{opacity:1}}
-.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + max(env(safe-area-inset-bottom), var(--unten)));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(60,52,86,.78),rgba(22,32,28,.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(222,210,244,.16),0 -10px 40px rgba(0,0,0,.4)}
+.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(60,52,86,.78),rgba(22,32,28,.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(222,210,244,.16),0 -10px 40px rgba(0,0,0,.4)}
 .swkopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .swtitel{display:flex;flex-direction:column;min-width:0}
 .swklein{color:var(--mute);font-size:13px}
@@ -293,7 +289,7 @@ div.zelle{cursor:default}
 .obinhalt h2{outline:none;margin:0 0 12px;font-size:36px}
 .obtext{margin:0 0 14px;color:var(--ink);font-size:17px;line-height:1.5}
 .obtext.klein{font-size:15px;color:var(--mute)}
-.obfuss{display:flex;align-items:center;gap:8px;padding:12px 20px calc(14px + max(env(safe-area-inset-bottom), var(--unten)));background:linear-gradient(to top,rgba(17,26,23,.92) 60%,rgba(17,26,23,0))}
+.obfuss{display:flex;align-items:center;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(17,26,23,.92) 60%,rgba(17,26,23,0))}
 .obfuss .primary{margin-left:auto}
 .obfuss [hidden]{display:none}
 .zielzeilen{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
