@@ -104,6 +104,12 @@ for(const breite of [390,320]){
   await p4.fill('.zielfenster .obname','tanzen');
   await p4.click('.zielfenster [data-hinzu]');
   pruefe(/schon in der Liste/.test(await p4.textContent('.zielfenster .obmeldung')),'Doppelter Name wird abgewiesen');
+  await p4.fill('.zielfenster .obname','Gemüsebeet umgraben und danach gießen');
+  pruefe(await p4.isVisible('.zielfenster .kuerzhilfe')&&await p4.isVisible('.zielfenster [data-kuerzen]'),'Langer Name: Kürzen-Hilfe erscheint');
+  await p4.click('.zielfenster [data-kuerzen]');
+  pruefe(await p4.inputValue('.zielfenster .obname')==='Gemüsebeet umgraben','Kürzen: "Gemüsebeet umgraben"');
+  pruefe(await p4.isHidden('.zielfenster .kuerzhilfe'),'Danach ist die Hilfe wieder weg');
+  await p4.fill('.zielfenster .obname','');
   await p4.click('.zielfenster .weg[data-weg=text]');
   await p4.fill('.zielfenster textarea','{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Singen"},{"name":"Schwimmen","proWoche":1}]}');
   await p4.click('.zielfenster .textweg .primary');

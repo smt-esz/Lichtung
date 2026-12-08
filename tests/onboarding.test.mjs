@@ -96,3 +96,18 @@ test('fuegeZielHinzu: ergänzt, ohne etwas auszublenden, und holt einen ausgeble
   assert.equal(b.find(x=>x.id==='toepfern').aktiv,true);
   assert.equal(b.filter(x=>x.name.toLowerCase()==='töpfern').length,1);
 });
+
+test('kuerze: schneidet am Trennwort, sonst am Wortende, und lässt Kurzes in Ruhe',async()=>{
+  const {kuerze,kuerzHilfe,LAENGE_HINWEIS}=await import('../src/ui/kuerzen.js');
+  assert.equal(kuerze('Gemüsebeet umgraben und danach gießen'),'Gemüsebeet umgraben');
+  assert.equal(kuerze('Yoga'),'Yoga');
+  assert.equal(kuerze('Spazieren, Luft schnappen, Beine vertreten, Kopf freibekommen'),'Spazieren');
+  assert.equal(kuerze('Frühstück vorbereiten'),'Frühstück vorbereiten');
+  assert.ok(kuerze('Sehr lange Aufgabe ohne jedes Trennwort in der Mitte').length<=LAENGE_HINWEIS);
+  assert.equal(kuerze('Sehr lange Aufgabe ohne jedes Trennwort in der Mitte'),'Sehr lange Aufgabe ohne');
+  assert.ok(kuerze('Donaudampfschifffahrtskapitänsmütze üben').length<=LAENGE_HINWEIS);
+  assert.equal(kuerzHilfe('Yoga'),null);
+  assert.deepEqual(kuerzHilfe('Gemüsebeet umgraben und danach gießen'),{vorschlag:'Gemüsebeet umgraben'});
+  assert.equal(kuerzHilfe('Donaudampfschifffahrtskapitänsmütze üben').vorschlag!==undefined,true);
+  assert.ok(/höchstens 25 Zeichen/.test(zielPrompt()),'der Prompt nennt die Grenze');
+});

@@ -9,6 +9,7 @@ import {waehleSymbol} from './symbolwahl.js';
 import {erstelleZielfeld} from './zielfeld.js';
 import {zielPrompt} from './zielprompt.js';
 import {kopiere} from './kopieren.js';
+import {kuerzHilfe} from './kuerzen.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -33,6 +34,7 @@ export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand'}={}){
   function handWeg(){
     const box=el_('div','handweg glas');
     box.innerHTML=`<label class="feldname">Name<input type="text" class="obname" maxlength="60" autocomplete="off" autocapitalize="sentences" placeholder="Zum Beispiel Spazieren"></label>
+      <p class="kuerzhilfe" hidden><span class="kuerztext">Kürzer passt besser in die Fläche.</span> <button type="button" class="leise klein" data-kuerzen hidden>Kürzen</button></p>
       <div class="handzeile"><button type="button" class="zielsymbol gross" aria-label="Symbol wählen"></button>
         <label class="feldname klein">Bereich<select class="obbereich"><option value="aktivitaet">Aktivität</option><option value="nicht-vergessen">Nicht vergessen</option></select></label>
         <label class="feldname klein">Pro Woche<select class="obwoche"><option value="">ohne</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n} mal</option>`).join('')}</select></label></div>
@@ -43,7 +45,16 @@ export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand'}={}){
     const aktuellesSymbol=()=>gewaehlt!==undefined?gewaehlt:schlageVor(name.value)[0];
     const zeichneSymbol=()=>sb.replaceChildren(symbol(idAusName(name.value||'x'),name.value||'?',aktuellesSymbol()));
     zeichneSymbol();
-    name.addEventListener('input',()=>{meld.textContent='';zeichneSymbol()});
+    const hilfe=box.querySelector('.kuerzhilfe'),kuerzKnopf=box.querySelector('[data-kuerzen]');
+    let vorschlag=null;
+    const pruefeLaenge=()=>{
+      const h=kuerzHilfe(name.value);
+      hilfe.hidden=!h;vorschlag=h?h.vorschlag:null;
+      kuerzKnopf.hidden=!vorschlag;
+      if(vorschlag)kuerzKnopf.setAttribute('aria-label',`Kürzen zu ${vorschlag}`);
+    };
+    kuerzKnopf.addEventListener('click',()=>{if(!vorschlag)return;name.value=vorschlag;zeichneSymbol();pruefeLaenge();name.focus()});
+    name.addEventListener('input',()=>{meld.textContent='';zeichneSymbol();pruefeLaenge()});
     sb.addEventListener('click',async()=>{
       const w=await waehleSymbol(name.value.trim(),aktuellesSymbol()||null);
       if(w===undefined)return;
@@ -57,7 +68,7 @@ export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand'}={}){
       const s=aktuellesSymbol();
       beiNeu({name:n,bereich:box.querySelector('.obbereich').value,...(pw?{proWoche:pw}:{}),...(s?{symbol:s}:{})});
       
-      name.value='';gewaehlt=undefined;box.querySelector('.obwoche').value='';zeichneSymbol();meld.textContent='';name.focus();
+      name.value='';pruefeLaenge();gewaehlt=undefined;box.querySelector('.obwoche').value='';zeichneSymbol();meld.textContent='';name.focus();
     };
     box.querySelector('[data-hinzu]').addEventListener('click',hinzu);
     name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hinzu()}});
