@@ -1,7 +1,7 @@
 # Übergabe: Lichtung, nächste Sitzung
 
 Diesen ganzen Text als erste Nachricht in eine neue Claude-Code-Sitzung im Repository `smt-esz/Lichtung` kopieren.
-Empfohlenes Modell für dieses Paket: **Sonnet 5.5**
+Empfohlenes Modell für dieses Paket: **Opus 5.5**
 
 ---
 
@@ -33,23 +33,28 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 1: Grundgerüst**
+**Paket 2: Daten**
 
-Ziel: Das leere Haus der App. Dateistruktur, Web-App-Manifest, Service Worker, die 3 Ansichten (Ort, Eintragen, Rückblick) als leere, aber schon stimmige Seiten mit Wechsel zwischen ihnen.
+Ziel: Datenmodell, lokaler Speicher, Export und Import als JSON, Import einer Zieldatei (Aktivitäten).
 
-Fertig, wenn: die App vom Home-Bildschirm des iPhones offline startet.
+Fertig, wenn: Export, Löschen, Import denselben Stand ergibt.
+
+Vorab, bevor du das Paket vorstellst:
+- Paket 1 ist als Code fertig, aber der Test auf dem iPhone steht noch aus. Frag mich kurz, ob GitHub Pages inzwischen aktiv ist und ob die App vom Home-Bildschirm im Flugmodus startet. Wenn nein, führ mich Schritt für Schritt durch Pages (Branch wählen, siehe Offene Fragen in Teil C) und den Offline-Test. Das kommt vor dem neuen Paket.
+- Vorschau der Oberfläche zum Vergleichen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG (Paket 1) und https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Stimmungsbild mit Eintragen und Rückblick, noch mit altem Bernstein-Akzent).
 
 Was dazugehört:
-- Vanilla JavaScript, ES-Module, kein Build-Schritt. Saubere Ordnerstruktur, die für die späteren Pakete trägt (Daten, Wachstum, Zeichenfläche, Grafiken).
-- Die Grundstimmung der Oberfläche: eher mystisch, dunkel, warm, passend zur Pixel-Landschaft. Zeig mir vorher **2 Varianten** als Artefakt und lass mich wählen.
-- In der Ort-Ansicht darf vorerst die Stiltest-Szene (`stiltest/index.html`) als Platzhalter laufen. Fehlt die Datei im Repository, lies den Code aus dem Artefakt https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn und lege ihn an.
-- Datum sichtbar, keine Uhrzeit.
-- App-Icon und Name "Lichtung" (Arbeitstitel), als Platzhalter.
-- Kurz prüfen und mir sagen, was iOS bei PWAs gerade kann und was nicht (Offline, Home-Bildschirm, Speicher). Das kann sich geändert haben, also in aktueller Doku nachsehen.
+- Datenmodell für: Einträge pro Tag (Stimmung 0 bis 4, gewählte Aktivitäten, "Nicht vergessen", optionaler Gedanke), Aktivitätenliste (Gitarre, Yoga, Radfahren, Lesen, Putzen, Bad putzen), spätere Wachstumsdaten (nur Platzhalterfeld für Paket 3). Daten gehören nach `src/data/`.
+- Speicher auf dem Gerät. Schlag mir vor, ob IndexedDB oder localStorage, mit Begründung, und prüf in der aktuellen Doku, was iOS bei Persistenz und Löschen macht (siehe Abschnitt "iOS und PWA" in Teil C). Ein Eintrag soll später unter einer Sekunde gespeichert sein.
+- Export als JSON-Datei und Import wieder zurück, mit Versionsnummer im Format, damit spätere Pakete Daten sicher umstellen können. Auf dem iPhone kann das Herunterladen und Teilen von Dateien anders laufen als am Desktop: prüf es und sag mir, was geht.
+- Import einer Zieldatei mit Aktivitäten. Frag mich, wie die Zieldatei aussieht (Spalten, Format), bevor du etwas baust. Rate nicht.
+- Tests mit Beispieldaten, die Export, Löschen und Import durchspielen. Keine echten persönlichen Daten ins Repository.
+- Ein Hinweis in der Oberfläche, wann ich zuletzt exportiert habe, ruhig formuliert und ohne Druck. Die Oberfläche selbst (Ansicht Eintragen) kommt erst in Paket 6, hier reicht ein kleiner Bereich, den wir später verschieben.
+- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen.
 
-Wichtig vorab:
-- Den Offline-Test vom Home-Bildschirm gibt es nur mit GitHub Pages, weil Artefakte keine Service Worker erlauben. Pushen funktioniert inzwischen. Prüf trotzdem kurz am Anfang, ob es noch geht.
-- Wenn GitHub Pages aktiviert werden muss, sag mir Schritt für Schritt, wo ich klicke.
+Wichtig:
+- Bei Dingen, die zu einem späteren Paket gehören, sag mir, in welches, und beantworte es trotzdem kurz.
+- Eine Zweitmeinung zum Datenformat wäre sinnvoll, falls du unsicher bist.
 
 ---
 
@@ -93,11 +98,21 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
 - Farben und Stimmung wie im Stiltest.
 - Grafiken selbst als Pixel im Code gezeichnet, keine fremden Dateien.
-- Die Bedienoberfläche ist eher mystisch und passt zur Landschaft: dunkel, warm, etwas märchenhaft, nichts Technisches. Vor dem Bau 2 Varianten zeigen.
+- Die Bedienoberfläche ist eher mystisch und passt zur Landschaft: dunkel, warm, etwas märchenhaft, nichts Technisches.
+- **Oberfläche (entschieden in Paket 1):** Mischung aus Variante A (Dämmerwald) und B (Mondlaterne). Waldgrün als Grund, dezentes Nachtlila in Flächen, Linien und Nebel, ein einziger Akzent in Perlflieder (Knöpfe, gewählte Zustände, aktiver Tab). Das Warme steckt in der Schriftfarbe und im Licht der Landschaft, nicht in Bernstein-Knöpfen (das wirkte neben dem Lila uneinheitlich). Schriften: Cormorant Garamond (Überschriften, Datum) und Figtree (Text), selbst eingebunden, kein Abruf von Google. Weiche runde Formen, kein Pixelrahmen. Stimmung später als fünf Mondphasen.
+- Kleine Feinheiten in der Landschaft sind ausdrücklich gewollt und dürfen mitwachsen: Glühwürmchen, Nebelbänke, wandernde Lichtflecken, Tau am Morgen, Glitzern auf dem Wasser, Seerosen, Schilf, Pilze, Blumengruppen, Gras im Wind, Vogelschatten am Tag, flackernde Laterne.
+- Stimmungsbild der Oberfläche: https://claude.ai/artifact/R6MmosJWiWFiMz7FVbDb75 (Version 2, noch mit dem ersten Bernstein-Akzent)
 - Stiltest zum Nachsehen: https://claude.ai/artifact/1eoh6u3L1qe7dTmsY5TcCn (Code in `stiltest/index.html`)
 
+## iOS und PWA (Stand 2026-12-08, aus Sekundärquellen, vor Entscheidungen in der Doku von WebKit prüfen)
+- Seit iOS 26 öffnet Safari jede zum Home-Bildschirm hinzugefügte Seite standardmäßig als Web-App. Manifest, Icons und `display: standalone` bleiben sinnvoll.
+- Daten werden bei Seiten im normalen Safari nach etwa 7 Tagen ohne Besuch gelöscht. Für Home-Bildschirm-Apps gilt das laut Quellen nicht, Persistenz lässt sich aber nicht erzwingen. Deshalb in Paket 2: regelmäßig exportieren erinnern, Export einfach halten.
+- Die Angaben zur Speichergröße widersprechen sich (50 MB bis 60 Prozent des Speichers). Nicht darauf bauen, Datenmenge klein halten.
+- Service Worker laufen auf iOS, werden aber schneller beendet als am Desktop. Cache-first, kein Hintergrund-Sync.
+- Quellen: WebKit-Blog "WebKit Features in Safari 26.0" (webkit.org/blog/17333), MobiLoud und MagicBell zu PWA-Grenzen, jeweils nicht primär.
+
 ## Ansichten
-1. Ort: Landschaft, Datum, ein Knopf zum Eintragen, ein Tagesvorschlag.
+1. Ort: Landschaft (füllt den Bildschirm, Nebel läuft in den Text), Datum mit kleinem Zeichen für Morgen, Tag, Abend oder Nacht, ein Knopf zum Eintragen, ein Tagesvorschlag.
 2. Eintragen: Stimmung, Aktivitäten, Nicht vergessen, Gedanke.
 3. Rückblick: Woche, umschaltbar nach Tagen oder nach Aktivität mit Anzahl. Nachtragen möglich.
 
@@ -105,6 +120,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist und heute noch nicht eingetragen wurde. "Heute nicht" blendet ihn bis morgen aus. Freundlich formuliert, kein Vorwurf.
 
 ## Regeln für jede Sitzung
+- Wenn ich etwas klären will, das zu einem späteren Paket gehört, weist Claude darauf hin, in welches Paket es gehört, und beantwortet es trotzdem kurz, statt es mit "kommt noch" abzutun.
 - Ein Arbeitspaket pro Sitzung. Erst Vorschlag zeigen, nach meinem Okay bauen.
 - Vanilla JavaScript, ES-Module, kein Build-Schritt.
 - Keine erfundenen Funktionen oder APIs. Bei Unsicherheit in der Doku prüfen und es sagen.
@@ -138,14 +154,20 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 8, 9, 10. So kann ich früh eintragen, auch
 - Name der App.
 - Breitengrad für den Sonnenstand.
 - Zählen nachgetragene Aktivitäten fürs Wachstum?
+- Von welchem Branch veröffentlicht GitHub Pages? Das Repository hat kein `main`, der Standardbranch ist `claude/lichtung-bauplan-repo-rcvc27`. Entweder in den Pages-Einstellungen einen Branch wählen (ob Namen mit Schrägstrich dort funktionieren, prüfen) oder `main` anlegen.
 
 ## Status
 | Nr. | Stand | Notiz |
 |---|---|---|
 | 0 | fertig (2026-12-08) | 32 px, etwas steiler als im Test, Farben bleiben |
-| 1 | als Nächstes | |
+| 1 | Code fertig (2026-12-08), Test auf dem iPhone offen | Offline in Chromium getestet (Service Worker, Cache, Schriften), Vorschau im Artefakt geprüft. Offen: GitHub Pages aktivieren, Seite auf dem iPhone zum Home-Bildschirm hinzufügen, Flugmodus-Test. Landschaft ist eine Skizze statt des Stiltests, Tageszeit nur grob nach Stunde (Platzhalter bis Paket 9). Baustelle sieht noch komisch aus (Paket 5). |
+| 2 | als Nächstes | |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein.
+
+## Dateistruktur (seit Paket 1)
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick), `canvas/` (Skizze, Rauschen, Tageszeit), `sprites/`, `ui/`, `data/` (Paket 2), `growth/` (Paket 3). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften und Lizenzen.
+
 
 ## Startprompt für die erste Sitzung (erledigt)
 > Lies PLAN.md. Wir machen nur Arbeitspaket 0. Beschreibe mir zuerst in wenigen Sätzen, wie du den Stiltest bauen willst, und warte auf mein Okay.
