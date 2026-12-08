@@ -42,6 +42,8 @@ await seite.click('.mondknopf[data-stimmung="3"]');
 pruefe(await seite.getAttribute('.mondknopf[data-stimmung="3"]','aria-pressed')==='false','Nochmal antippen wählt ab');
 await seite.click('.mondknopf[data-stimmung="3"]');
 
+pruefe((await seite.locator('.mondknopf .wort').allTextContents()).join(',')==='schwer,zäh,still,leicht,hell','Wörter unter den Mondphasen: schwer, zäh, still, leicht, hell');
+
 /* Zwei Aktivitäten, Nicht vergessen, Gedanke */
 await seite.click('.chip[data-id=yoga]');
 await seite.click('.chip[data-id=gitarre]');
@@ -49,6 +51,10 @@ await seite.click('.chip[data-id=lesen]');
 await seite.click('.chip[data-id=lesen]');   // wieder ab
 await seite.click('.chip[data-id=fruehstueck-vorbereiten]');
 pruefe(/Heute wird gebaut/.test(await seite.textContent('.zeichen')),'Ruhiger Satz erscheint: '+await seite.textContent('.zeichen'));
+{
+  const z=await seite.locator('.zeichen').boundingBox(), f=await seite.locator('[data-fertig]').boundingBox(), t=await seite.locator('.tabs').boundingBox();
+  pruefe(z.y+z.height<=f.y+1&&f.y+f.height<=t.y+1&&z.y>0,`Satz sichtbar über dem Knopf, Knopf über den Tabs (Satz bis ${Math.round(z.y+z.height)}, Knopf ${Math.round(f.y)} bis ${Math.round(f.y+f.height)}, Tabs ab ${Math.round(t.y)})`);
+}
 await seite.fill('#eintragen textarea','Der Himmel war klar.');
 await seite.clock.runFor(1200);     // Pause nach dem Tippen, dann wird gespeichert
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-08']?.gedanke==='Der Himmel war klar.'});
@@ -96,7 +102,7 @@ pruefe(await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','N
 /* Fertig: Lichtzeichen, dann die Karte */
 await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-eintragen.png'});
 await seite.click('[data-fertig]');
-pruefe(await seite.isVisible('.angekommen'),'Lichtzeichen erscheint');
+pruefe(await seite.isVisible('.lichtschleier')&&!/Angekommen/.test(await seite.textContent('#views')),'Lichtschleier erscheint, ohne Text');
 await seite.waitForTimeout(700);
 await seite.screenshot({path:(process.env.BILD||'/tmp/lichtung-eintragen.png').replace('.png','-fertig.png')});
 await seite.clock.runFor(2000);

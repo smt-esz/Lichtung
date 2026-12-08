@@ -10,7 +10,7 @@ import {logischerTag,tagPlus} from '../growth/tag.js';
 import {berechneWelt} from '../growth/welt.js';
 
 const MONDE=[
-  {name:'Neumond',f:0},{name:'Sichel',f:.25},{name:'Halbmond',f:.5},{name:'Fast voll',f:.75},{name:'Vollmond',f:1}
+  {name:'schwer',f:0},{name:'zäh',f:.25},{name:'still',f:.5},{name:'leicht',f:.75},{name:'hell',f:1}
 ];
 const NS='http://www.w3.org/2000/svg';
 
@@ -42,13 +42,13 @@ function tagLabel(tag,heute){
 const istLeer=e=>e.stimmung==null&&!e.erledigt.length&&!e.gedanke.trim();
 
 /* Kleine Lichtpunkte, die von einem Element aufsteigen. Reine Dekoration. */
-function funken(host,n=6){
+function funken(host,n=4){
   for(let i=0;i<n;i++){
     const f=document.createElement('span');f.className='funke';f.setAttribute('aria-hidden','true');
     f.style.setProperty('--x',`${Math.round(Math.random()*100)}%`);
     f.style.setProperty('--dx',`${Math.round(Math.random()*36-18)}px`);
-    f.style.setProperty('--h',`${34+Math.round(Math.random()*34)}px`);
-    f.style.animationDelay=`${Math.round(Math.random()*220)}ms`;
+    f.style.setProperty('--h',`${22+Math.round(Math.random()*22)}px`);
+    f.style.animationDelay=`${Math.round(Math.random()*400)}ms`;
     f.addEventListener('animationend',()=>f.remove());
     host.append(f);
   }
@@ -68,8 +68,7 @@ export function erstelleEintragen(){
     <div class="block" data-bereich="aktivitaet"><h3>Was du getan hast</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block"><h3>Gedanke</h3><textarea rows="2" maxlength="2000" placeholder="Wenn du magst" aria-label="Gedanke"></textarea></div>
-    <p class="zeichen" aria-live="polite"></p>
-    <div class="fuss"><button type="button" class="primary" data-fertig>Fertig</button></div>`;
+    <div class="fuss"><p class="zeichen" aria-live="polite"></p><button type="button" class="primary" data-fertig>Fertig</button></div>`;
 
   const q=s=>el.querySelector(s);
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
@@ -77,8 +76,9 @@ export function erstelleEintragen(){
 
   MONDE.forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.className='mondknopf';b.dataset.stimmung=i;
-    b.setAttribute('aria-label',m.name);b.setAttribute('aria-pressed','false');
-    b.append(mondSvg(m.f));monde.append(b);
+    b.setAttribute('aria-pressed','false');
+    const wort=document.createElement('span');wort.className='wort';wort.textContent=m.name;
+    b.append(mondSvg(m.f),wort);monde.append(b);
   });
 
   const heute=()=>logischerTag();
@@ -152,7 +152,7 @@ export function erstelleEintragen(){
       const i=+t.dataset.stimmung;
       eintrag.stimmung=eintrag.stimmung===i?null:i;       // nochmal antippen wählt ab
       sichere();zeichne();
-      if(eintrag.stimmung!=null){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
+      if(eintrag.stimmung!=null){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,3)}
       return;
     }
     if(t.classList.contains('chip')){
@@ -161,7 +161,7 @@ export function erstelleEintragen(){
       sichere();
       t.setAttribute('aria-pressed',String(!an));
       satz();
-      if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,6)}
+      if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
       return;
     }
     if('fertig' in t.dataset)fertig();
@@ -174,14 +174,12 @@ export function erstelleEintragen(){
     gedankeSichern();
     try{await kette}catch{}
     if(zeichen.classList.contains('fehler'))return;      // Fehler stehen lassen, nicht wegblenden
-    const lauf=document.createElement('div');lauf.className='angekommen';
-    lauf.innerHTML='<p>Angekommen.</p>';
-    const n=18;
-    for(let i=0;i<n;i++){
+    const lauf=document.createElement('div');lauf.className='lichtschleier';
+    for(let i=0;i<10;i++){
       const f=document.createElement('span');f.className='funke gross';f.setAttribute('aria-hidden','true');
-      f.style.setProperty('--x',`${8+Math.round(Math.random()*84)}%`);
-      f.style.setProperty('--dx',`${Math.round(Math.random()*60-30)}px`);
-      f.style.setProperty('--h',`${90+Math.round(Math.random()*160)}px`);
+      f.style.setProperty('--x',`${10+Math.round(Math.random()*80)}%`);
+      f.style.setProperty('--dx',`${Math.round(Math.random()*50-25)}px`);
+      f.style.setProperty('--h',`${120+Math.round(Math.random()*220)}px`);
       f.style.animationDelay=`${Math.round(Math.random()*500)}ms`;
       lauf.append(f);
     }
@@ -189,7 +187,7 @@ export function erstelleEintragen(){
     let weg=false;
     const los=()=>{if(weg)return;weg=true;lauf.remove();tag=null;location.hash='#ort'};
     lauf.addEventListener('click',los);
-    setTimeout(los,matchMedia('(prefers-reduced-motion: reduce)').matches?250:1500);
+    setTimeout(los,matchMedia('(prefers-reduced-motion: reduce)').matches?250:1100);
   }
 
   async function lade(){
@@ -205,7 +203,7 @@ export function erstelleEintragen(){
 
   return {
     el,
-    zeigen(){document.querySelector('.angekommen')?.remove();if(!stand)q('h2').textContent=datumText();lade()},
+    zeigen(){document.querySelector('.lichtschleier')?.remove();if(!stand)q('h2').textContent=datumText();lade()},
     verbergen(){gedankeSichern();verborgenSeit=Date.now()},
     /* nur für Tests */
     _tag:()=>tag
