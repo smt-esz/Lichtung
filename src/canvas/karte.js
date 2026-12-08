@@ -150,7 +150,7 @@ export function erstelleKarte(canvas){
   function waldAnwenden(){
     waldRoh??=erzeugeWald();
     const key=jahreszeitSchluessel(jz);if(wald&&waldKey===key)return;
-    waldKey=key;wald=jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75}):waldRoh;
+    waldKey=key;wald=jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75,kronenSchnee:true}):waldRoh;
   }
 
   /* ---------- Welt übernehmen ---------- */
@@ -277,7 +277,7 @@ export function erstelleKarte(canvas){
       if(nebelFlaeche.width!==nw||nebelFlaeche.height!==nh){nebelFlaeche.width=nw;nebelFlaeche.height=nh}
       const n=nebelFlaeche.getContext('2d');
       n.setTransform(1,0,0,1,0,0);n.clearRect(0,0,nw,nh);n.setTransform(s/NF,0,0,s/NF,ox/NF,oy/NF);n.imageSmoothingEnabled=true;
-      const [nr,ng,nb]=T.nebel;n.fillStyle=`rgba(${nr},${ng},${nb},.42)`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
+      const sn=J?.schnee??0,[nr,ng,nb]=T.nebel.map((v,i)=>v+([236,242,248][i]-v)*sn*.45);   // im Winter weißern.fillStyle=`rgba(${nr},${ng},${nb},.42)`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
       for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)n.drawImage(nebelBild,x,y,NB+1,NH+1);
       if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;

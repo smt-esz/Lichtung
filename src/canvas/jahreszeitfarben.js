@@ -46,7 +46,7 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
       let R=r,G=g,B=b;
       /* Dunkles Grün im Boden sind Baumkronen am Waldrand: wie Laub färben, ohne Schnee in Flecken */
       if(gw&&L<78){[R,G,B]=laub(r,g,b,gw,ux,uy,n,N,.8);
-        if(sn>.01&&hash(ux,uy,45)<.25*sn){const s=SCHNEE[0];R=s[0];G=s[1];B=s[2]}
+        if(sn>.01&&(L>56?vn(ux*.3+3,uy*.3)<.15+.8*sn:hash(ux,uy,45)<.08*sn)){const s=SCHNEE[L>56&&n<.35?1:0];R=s[0];G=s[1];B=s[2]}
         d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);continue}
       if(gw){
         const z=vn(ux*.05+11,uy*.05)*.7+n*.3;
@@ -82,7 +82,7 @@ function laub(r,g,b,gw,ux,uy,n,N,anteil){
 }
 
 /* Laub der Dinge und des Waldes. schneeOben: Schnee auf den oberen Kanten (Dächer, Kronen). anteil: wie stark der Herbst färbt. */
-export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1}={}){
+export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1,kronenSchnee=false}={}){
   const N=jz.natur,sn=jz.schnee??0;
   return bearbeite(quelle,(d,W,H)=>{
     const deckt=i=>d[i*4+3]>200;
@@ -95,6 +95,8 @@ export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1}={}){
       if(oben[y*W+x]){const s=SCHNEE[hash(x,y,44)<.3?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b);if(!gw)continue;
       const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,42);
+      /* Wald (eine geschlossene Fläche): Schnee liegt auf der beleuchteten Seite der Kronen, mehr, je mehr Schnee liegt */
+      if(kronenSchnee&&sn>.01&&lum(r,g,b)>56&&vn(ux*.3+3,uy*.3)<.15+.8*sn){const s=SCHNEE[hash(x,y,44)<.35?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       let [R,G,B]=laub(r,g,b,gw,ux,uy,n,N,anteil);
       /* Blüten an Büschen und Bäumen */
       if(gw>.5&&n<.03*N.bluete){const p=n<.015*N.bluete?[248,214,230]:[252,248,240];R=p[0];G=p[1];B=p[2]}
