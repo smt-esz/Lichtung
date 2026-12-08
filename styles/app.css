@@ -238,7 +238,9 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .aktzeilen{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
 .aktzeile{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--ink);text-align:left;font:16px var(--body);background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(222,210,244,.14);-webkit-tap-highlight-color:transparent}
 .aktzeile .symbol{width:26px;height:26px}
-.aktzeile .text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aktzeile .text{flex:1;min-width:0;line-height:1.2}
+.aktzeilen li{display:flex;align-items:stretch;gap:6px}
+.aktzeilen li .aktzeile{flex:1;min-width:0;width:auto}
 .aktzeile .aendern{color:var(--mute);font-size:13px}
 .aktzeilen.aus .aktzeile{opacity:.62}
 .ausgeblendet-titel{margin:10px 0 6px;color:var(--mute);font-size:13px}
@@ -271,8 +273,8 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 /* Wochenzahl im Raster ("2 von 3") und in der Liste (Paket 7c) */
 .raster{grid-template-columns:96px repeat(7,minmax(0,1fr)) 42px}
 .raster .summe.ziel{font-weight:500;font-size:11.5px;line-height:1.1;text-align:right;color:var(--mute)}
-.wochenziel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 0;padding:0 12px;color:var(--mute);font-size:13px}
-.wochenziel select{min-height:34px;padding:0 10px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:14px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.wochenziel{display:flex;align-items:center;flex:none;margin:0}
+.wochenziel select{min-height:48px;width:118px;padding:0 8px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mute);font:13px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
 
 /* Onboarding (Paket 7c): eine Schicht über der App, Glas wie Eintragen */
 .onboarding{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);

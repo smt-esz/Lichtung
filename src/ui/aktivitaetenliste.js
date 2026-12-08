@@ -12,7 +12,7 @@ const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.cl
 export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
   el.innerHTML=`<h3>Aktivitäten und Symbole</h3>
-    <p class="akthinweis">Antippen, um das Symbol zu ändern. Eine Zahl pro Woche ist freiwillig und erscheint nur im Rückblick.</p>
+    <p class="akthinweis">Auf den Namen tippen für ein anderes Symbol. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
     <ul class="aktzeilen aus" hidden></ul>
@@ -26,13 +26,13 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     const li=el_('li');
     const b=el_('button','aktzeile');b.type='button';b.dataset.id=a.id;
     b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
-    b.append(symbol(a.id,a.name,a.symbol),el_('span','text',a.name),el_('span','aendern','Ändern'));
+    b.append(symbol(a.id,a.name,a.symbol),el_('span','text',a.name));
     /* Wochenzahl: freiwillig, wirkt nur auf die Anzeige im Rückblick ("2 von 3") */
     const w=el_('label','wochenziel');
     const sel=document.createElement('select');sel.dataset.id=a.id;sel.setAttribute('aria-label',`${a.name}, Zahl pro Woche`);
-    sel.innerHTML=`<option value="">ohne</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n} mal</option>`).join('')}`;
+    sel.innerHTML=`<option value="">Ohne Ziel</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}× pro Woche</option>`).join('')}`;
     sel.value=a.proWoche!=null?String(a.proWoche):'';
-    w.append(el_('span',null,'Pro Woche'),sel);
+    w.append(sel);
     li.append(b,w);return li;
   };
 
