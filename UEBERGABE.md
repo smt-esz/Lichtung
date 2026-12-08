@@ -1,7 +1,7 @@
 # Übergabe: Lichtung, nächste Sitzung
 
 Diesen ganzen Text als erste Nachricht in eine neue Claude-Code-Sitzung im Repository `smt-esz/Lichtung` kopieren.
-Empfohlenes Modell für dieses Paket: **Sonnet 5.5** (die Texte der Formulierungen alternativ Haiku 5.5)
+Empfohlenes Modell für dieses Paket: **Opus 5.5**
 
 ---
 
@@ -29,46 +29,46 @@ Du arbeitest mit mir an "Lichtung", einer persönlichen Pixel-Landschafts-PWA f�
 
 Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen, keine Werbesprache.
 
----
 
 ---
 
 ## Teil B: Dieses Paket
 
-**Paket 8: Tagesvorschlag**
+**Paket 9: Jahreszeiten und Tageszeit**
 
-Ziel: Auf der Karte steht den ganzen Tag genau ein ruhiger Vorschlag: die Aktivität, die am längsten her ist und heute noch nicht eingetragen wurde. "Heute nicht" blendet ihn bis morgen aus. Freundlich formuliert, kein Vorwurf, nichts in der Landschaft.
+Ziel: Die Landschaft bekommt Jahreszeit und Tageszeit. Die Jahreszeit folgt dem Kalender (Farbwechsel, fallende Blätter, Schnee im Winter), die Tageszeit der Gerätezeit (Sonnenaufgang, Tag mit wandernden Schatten, Sonnenuntergang, Dämmerung, Nacht mit leuchtenden Fenstern, Sternen oder Mond, im Sommer Glühwürmchen). Keine Uhrzeit sichtbar. Ruhig, nichts, was Druck macht.
 
-Fertig, wenn: die Regel mit Tests abgedeckt ist (auch Grenzfälle: keine Aktivitäten, alles heute getan, Tagesgrenze 4 Uhr, ausgeblendete Aktivitäten, Aktivitäten ohne je einen Eintrag), "Heute nicht" bis zum nächsten logischen Tag hält und die Formulierungen mir gefallen.
+Fertig, wenn: alle 4 Jahreszeiten und alle Tageszeiten testbar sind (z. B. über Werkstatt oder Test mit fester Uhr), die Sonnenformel geprüft und die Quelle genannt ist, und das Ganze auf dem iPhone flüssig bleibt (bisher 25 bis 30 Bilder pro Sekunde).
 
 Vorab:
-- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände kommen dort hinein (Regeln in Teil C). Im Artefakt erscheint beim ersten Öffnen das Onboarding (kein Eintrag, kein Merker). Mit "Später" oder über die Werkstatt (Rückblick, ganz unten im Fach "Sichern", Beispieldaten für 90 Tage laden) kommst du daran vorbei.
+- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände kommen dort hinein (Regeln in Teil C). Im Artefakt erscheint beim ersten Öffnen das Onboarding. Mit "Später" oder über die Werkstatt (Rückblick, ganz unten im Fach "Sichern", Beispieldaten für 90 Tage laden) kommst du daran vorbei.
 - Der lokale Checkout kann hinter `main` zurückliegen. Zuerst `git fetch origin main` und den Arbeitsbranch auf `main` vorziehen (`git merge --ff-only origin/main`), bevor du etwas liest oder baust.
-- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer im Namen anlegen (z. B. `claude/paket-8-tagesvorschlag`), Start von `main`. Die Übernahme in `main` gebe ich am Ende ausdrücklich frei, GitHub Pages veröffentlicht von `main`. Der Arbeitsbranch bleibt stehen.
-- Paket 7c ist fertig (Branch `claude/zealous-euler-8lbhxf`, Übernahme in `main` je nach Stand). Beschreibung steht in Teil C unter "Onboarding, Teil Ziele".
+- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer im Namen anlegen (z. B. `claude/paket-9-jahreszeiten`), Start von `main`. Die Übernahme in `main` gebe ich am Ende ausdrücklich frei, GitHub Pages veröffentlicht von `main`. Der Arbeitsbranch bleibt stehen.
+- Paket 8 ist fertig, Beschreibung steht in Teil C unter "Tagesvorschlag (entschieden in Paket 8)".
 
-Was dazugehört:
-- **Regel als reine Funktion** ohne DOM, z. B. in `src/growth/vorschlag.js`: Eingabe Stand, logischer Tag (`logischerTag` in `src/growth/tag.js`) und der Merker "Heute nicht", Ausgabe die Aktivität oder nichts. Bereich "Nicht vergessen" gehört nicht dazu (er ist kein Ziel, sondern Erinnerung). Mein Vorschlag: nur aktive Aktivitäten im Bereich `aktivitaet`.
-- **Gleichstand und neue Aktivitäten:** Bei gleichem Abstand und bei Aktivitäten ohne je einen Eintrag braucht es eine feste Reihenfolge (Listenreihenfolge der App). Mein Vorschlag: Aktivitäten, die noch nie eingetragen wurden, kommen erst nach denen mit Eintrag, damit ein neuer Nutzer am ersten Tag nicht sofort gedrängt wird. Sag mir, wenn dir eine bessere Regel einfällt, und frag mich vorher kurz.
-- **`proWoche` und der Vorschlag:** Entscheidet zusammen mit mir (siehe Rückfragen). Sie wird nie als Druck benutzt. Mein Vorschlag: `proWoche` beeinflusst den Vorschlag nicht.
-- **"Heute nicht":** Ein Merker in der Meta (`ladeMeta`, `setzeMeta` in `src/data/speicher.js`) mit dem logischen Tag, bis zu dem ausgeblendet wird. Er ändert das Sicherungsformat nicht (`formatVersion` bleibt 2). Ein Vorschlag, der abgelehnt wurde, kommt am nächsten logischen Tag wieder, und es wird nicht automatisch der nächste Kandidat gezeigt (sonst wäre es Druck).
-- **Anzeige auf der Karte** (`src/views/ort.js`): ein ruhiges Glas-Element über dem Knopf "Eintragen", mit dem Symbol der Aktivität (`symbol(id, name, a.symbol)`), einem kurzen Satz und dem Knopf "Heute nicht". Es verschwindet, sobald die Aktivität heute eingetragen ist. Wenn nichts vorzuschlagen ist (oder keine Ziele da sind, dann steht dort schon der Hinweis aus 7c), steht nichts da. Keine Zahl, kein "seit 9 Tagen nicht".
-- **Formulierungen:** Mehrere kurze, freundliche Sätze, die ohne Vorwurf auskommen und rotieren (fester Zufall nach Datum, wie beim Wachstum, nicht `Math.random`). Keine Ausrufezeichen, keine Gedankenstriche, keine Zahl der Tage. Zeig mir die Sätze vor dem Einbau. Wenn es hilft, schlägst du Haiku 5.5 für Textvarianten vor und schreibst mir die fertige Frage.
-- **Tests:** Logik-Test der Regel (Grenzfälle oben, 60 simulierte Tage, Tagesgrenze mit der Uhr auf 0:30 wie in `tests/eintragen.mjs`), Browser-Test: Vorschlag erscheint, "Heute nicht" blendet aus und bleibt nach Neuladen aus, nach der Tagesgrenze ist er wieder da, Eintragen lässt ihn verschwinden. Alle bisherigen Tests müssen weiter laufen (`node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs tests/symbole.test.mjs tests/onboarding.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, `node tests/grafiken.mjs`, `node tests/rueckblick.mjs`, `node tests/symbole.mjs`, `node tests/onboarding.mjs`). Neue Browser-Tests setzen wie die anderen `localStorage['lichtung-ohne-onboarding']='1'` per `addInitScript`.
+Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen):
+- **Haken, die schon da sind:** `src/canvas/tageszeit.js` ist ein Platzhalter (vier Stufen nach Stunde), `src/canvas/licht.js` hat die Lichtebene mit `TAGESZEIT` (Tönung, Stärke der Lichter, Feinheiten wie Glühwürmchen, Glitzern, Tau, Vogelschatten, Nebel). Die Schnittstelle `zeichneLicht(c, sicht, tod, lichter, zeit)` soll bleiben. `src/sprites/himmel.js` zeichnet das kleine Zeichen im Datum.
+- **Sonnenstand:** aus Datum und Uhrzeit berechnet, mit einem festen Breitengrad als Einstellung. Kein GPS. Die Formel vor dem Einbau prüfen und die Quelle nennen, keine erfundene Formel. Übergänge fließend statt in vier Stufen.
+- **Schatten:** wandernde Schatten am Tag, Länge und Richtung aus dem Sonnenstand. Wenn es hilft, erst nur eine Richtung und Länge pro Tageszeit, dann fein.
+- **Jahreszeit:** folgt dem Kalender. Sie ändert die Farben des Bodens und der Pflanzen, dazu fallende Blätter im Herbst und Schnee im Winter. Die Weltkarte und die Regelversion bleiben unberührt (Jahreszeit ist Anzeige, nicht Teil der Welt). Gebiete mit Schnee (Schneeberge) bleiben als Gebietsart bestehen.
+- **Nacht:** Fenster leuchten, Sterne oder Mond, Glühwürmchen im Sommer. Die Lichter (`lichterVon`) gibt es schon.
+- **Testbarkeit:** Ein Werkstatt-Schalter oder ein Test-Parameter für Datum und Uhrzeit, damit alle 4 Jahreszeiten und alle Tageszeiten ohne Warten zu sehen sind. Test mit fester Uhr (wie in `tests/eintragen.mjs` mit `seite.clock.install`).
+- **Bildrate:** Auf dem iPhone messen (Werkstatt zeigt die Bildrate). Wenn es ruckelt, zuerst Unschärfe und Feinheiten zurücknehmen.
 - Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Neue Dateien gehören in die Liste `DATEIEN`.
+- Alle bisherigen Tests müssen weiter laufen (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs`, `rueckblick.mjs`, `symbole.mjs`, `onboarding.mjs`, `vorschlag.mjs`). Neue Browser-Tests setzen wie die anderen `localStorage['lichtung-ohne-onboarding']='1'` per `addInitScript`.
 
 Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
-1. Soll `proWoche` den Vorschlag beeinflussen (z. B. keinen Vorschlag für ein Ziel, das diese Woche schon erreicht ist)? Mein Vorschlag steht oben: nein.
-2. Wie fängt ein neuer Nutzer an (Tag 1 ohne Einträge)? Vorschlag: nichts vorschlagen, bis es mindestens einen Eintrag gibt.
-3. Wo genau steht der Vorschlag auf der Karte, ohne die Landschaft zu verdecken?
+1. Welcher Breitengrad als Standard, und wo ändere ich ihn (Werkstatt, später Einstellung)? Vorschlag: ein fester Wert für Mitteleuropa im Code, änderbar in einer Konstante.
+2. Wie stark darf der Winter die Landschaft verändern (nur Farbe und Schnee auf dem Boden, oder auch kahle Bäume)? Vorschlag: erst Farbe und leichter Schnee, dann sehen wir weiter.
+3. Soll die Tageszeit der Gerätezeit folgen oder lässt sie sich in der Werkstatt überschreiben? Vorschlag: nur in der Werkstatt.
 
 Wichtig:
-- Antippen von Tieren und Bauwerken in der Landschaft, Jahreszeiten und Tageszeit gehören zu späteren Paketen (Antippen: noch keinem zugeordnet, Jahreszeiten und Tageszeit: Paket 9). Beantworte Fragen dazu trotzdem kurz.
+- Antippen von Tieren und Bauwerken in der Landschaft gehört nicht zu diesem Paket (noch keinem zugeordnet). Beantworte Fragen dazu trotzdem kurz.
 - Die Weltwahl und die Fantasy-Welt sind Paket 11. Richtung steht in Teil C unter "Onboarding und Welten".
 - Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat bleibt unverändert (`formatVersion` 2).
 - Die App ist für das eigene iPhone gebaut, andere nutzen sie mit einer eigenen Installation und eigenen Daten. Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien. Testdaten nur aus `beispielStand` oder fest im Test.
 - Kein Druck und keine Werbesprache. Texte in der Oberfläche ruhig, ohne Ausrufezeichen und ohne Gedankenstriche.
-- Noch offen für die Nutzung auf dem iPhone (meine Prüfung): Tagesspalten im Wochenraster (28 x 40 px) gut antippbar? "Frühstück vorbereiten" in der schmaleren Namensspalte (96 px) lesbar? Symbole (Gewicht light) bei 20 px auf den Tippflächen klar genug? Wirkt das Onboarding auf dem Handy ruhig?
+- Noch offen für die Nutzung auf dem iPhone (meine Prüfung): Tagesspalten im Wochenraster (28 x 40 px) gut antippbar? "Frühstück vorbereiten" in der schmaleren Namensspalte (96 px) lesbar? Symbole bei 20 px klar genug? Wirkt das Onboarding ruhig? Ist der Tagesvorschlag (Fläche 56 px, "Heute nicht" 44 px) gut zu treffen, und klingen die Fragen bei meinen Zielen gut?
 - Offen und nicht aus diesem Paket: Der Prompt für die KI (7c) ist nur im Test geprüft. Zweitmeinung und Probelauf mit einer echten KI stehen aus.
 
 ---
@@ -244,8 +244,14 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
   - Auf dem iPhone geprüft am 2026-12-08: 25 bis 30 Bilder pro Sekunde, konstant. Zwei Finger zoomen nur die Karte, nicht die Seite. Die Anzeige der Bildrate gibt es nur in der Werkstatt.
   - Kleine Dinge pro Gebiet: Mit Beispieldaten entstehen 17 bis 25. Sie passen. Was keinen eigenen freien Platz mehr findet, rückt als kleine Gruppe dicht zusammen. Keine neue Regelversion nötig.
 
-## Tagesvorschlag
+## Tagesvorschlag (entschieden in Paket 8)
 Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist und heute noch nicht eingetragen wurde. "Heute nicht" blendet ihn bis morgen aus. Freundlich formuliert, kein Vorwurf.
+- Code: Regel in `src/growth/vorschlag.js` (`tagesvorschlag(stand, tag, meta)`, `merkerFuerHeuteNicht`, `vorschlagSatz`, `SAETZE`, reine Funktionen ohne DOM), Anzeige in `src/views/ort.js` (`.vorschlag` über dem Knopf "Eintragen", Stil in `styles/app.css`). Tests: `tests/vorschlag.test.mjs` (15 Logik-Tests), `tests/vorschlag.mjs` (Oberfläche). Nicht verwechseln mit `src/ui/vorschlag.js` (Symbolvorschlag aus 7b).
+- **Regel:** Es zählen nur aktive Aktivitäten im Bereich `aktivitaet` ("Nicht vergessen" nicht). Vorgeschlagen wird die mit dem ältesten letzten Eintrag, die am gewählten logischen Tag noch nicht angehakt ist. Aktivitäten ohne je einen Eintrag kommen erst nach denen mit Eintrag, bei gleichem Abstand gilt die Listenreihenfolge. Solange noch kein einziger Haken eingetragen ist, wird nichts vorgeschlagen (kein Drängen am ersten Tag). Sind alle Aktivitäten heute getan, steht nichts da.
+- **`proWoche` beeinflusst den Vorschlag nicht** (Entscheidung mit dem Nutzer).
+- **"Heute nicht":** Merker `vorschlagAusBis` in der Meta (nächster logischer Tag, `ladeMeta`/`setzeMeta`). Vorher bleibt es still, und es rückt kein zweiter Kandidat nach. Er ändert das Sicherungsformat nicht (bleibt 2). Tagesgrenze 4 Uhr gilt: Um 3:59 ist es noch derselbe Tag, ab 4:00 kommt der Vorschlag wieder.
+- **Anzeige:** Glas-Fläche (56 px hoch) über dem Knopf "Eintragen", Symbol der Aktivität, eine kurze Frage, "Heute nicht" als leiser Knopf (44 px). Keine Zahl, kein "seit 9 Tagen nicht". Ohne Ziele steht dort nur der Hinweis aus 7c.
+- **Sätze:** Immer Fragen, kurz, ohne Bedingung und ohne Vorwurf ("wenn dir danach ist" wollte der Nutzer ausdrücklich nicht). Acht Varianten, Wahl per festem Zufall nach Datum (`zahlAus`), bleibt den ganzen Tag gleich: "Heute {name}?", "Wie wäre es mit {name}?", "Lust auf {name}?", "Zeit für {name}?", "Passt heute {name}?", "Und heute {name}?", "Wäre {name} heute etwas?", "Heute mal {name}?". Der Name wird nie gebeugt, steht so, wie er in der Liste steht.
 
 ## Regeln für jede Sitzung
 - Wenn ich etwas klären will, das zu einem späteren Paket gehört, weist Claude darauf hin, in welches Paket es gehört, und beantwortet es trotzdem kurz, statt es mit "kommt noch" abzutun.
@@ -259,7 +265,7 @@ Den ganzen Tag sichtbar. Genau einer: die Aktivität, die am längsten her ist u
 - Wenn eine Zweitmeinung einer anderen KI sinnvoll ist (z. B. Sonnenformel, Pixel-Grafik, iPhone-Eigenheiten), schlägt Claude das vor und schreibt eine fertige Frage zum Kopieren.
 - Branches: `main` enthält nur fertigen Code, GitHub Pages veröffentlicht von `main`. Jedes Paket arbeitet auf einem eigenen Branch mit der Paketnummer im Namen und wird am Ende in `main` übernommen. Der Arbeitsbranch bleibt als Sicherung des Arbeitsstands stehen.
 - Ein Artefakt für alle Sitzungen: "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Jede Sitzung veröffentlicht ihren Zwischenstand dort hinein (Slug `343530b3-5b36-4c50-a56a-aee37f824751`, aus Dateien, `index.html` mit `data-werkstatt` am `<html>`), damit ich immer am selben Link den aktuellen Stand sehe. Eigene Artefakte nur für Dinge, die nicht in die App gehören (z. B. Übergabe, Stilvergleiche).
-- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs tests/symbole.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, seit Paket 5 `node tests/grafiken.mjs`, seit Paket 7 `node tests/rueckblick.mjs` und seit Paket 7b `node tests/symbole.mjs` (Chromium über Playwright), dazu `tests/symbole.test.mjs` bei den Logik-Tests, seit Paket 7c `node tests/onboarding.mjs` und `tests/onboarding.test.mjs`. Alle Browser-Tests setzen mit `addInitScript` den Merker `localStorage['lichtung-ohne-onboarding']='1'`, sonst läge das Onboarding über der leeren App (nur `tests/onboarding.mjs` lässt es weg). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
+- Tests: `node --test tests/daten.test.mjs tests/wachstum.test.mjs tests/rueckblick.test.mjs tests/symbole.test.mjs`, `node tests/browser.mjs`, `node tests/eintragen.mjs`, `node tests/karte.mjs`, seit Paket 5 `node tests/grafiken.mjs`, seit Paket 7 `node tests/rueckblick.mjs` und seit Paket 7b `node tests/symbole.mjs` (Chromium über Playwright), dazu `tests/symbole.test.mjs` bei den Logik-Tests, seit Paket 7c `node tests/onboarding.mjs` und `tests/onboarding.test.mjs`, seit Paket 8 `node tests/vorschlag.mjs` und `tests/vorschlag.test.mjs`. Alle Browser-Tests setzen mit `addInitScript` den Merker `localStorage['lichtung-ohne-onboarding']='1'`, sonst läge das Onboarding über der leeren App (nur `tests/onboarding.mjs` lässt es weg). Playwright ist global installiert, die Browser-Tests brauchen `NODE_PATH=$(npm root -g)`. `tests/eintragen.mjs` stellt die Uhr auf 0:30 (Tagesgrenze). Neue Pakete ergänzen eigene Tests in `tests/`.
 - Am Ende jeder Sitzung: Status unten aktualisieren und `UEBERGABE.md` für das nächste Paket neu schreiben (Ablauf steht in `UEBERGABE.md`, Teil A).
 
 ## Arbeitspakete
@@ -287,7 +293,6 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 ## Offene Fragen
 - Name der App.
 - Breitengrad für den Sonnenstand.
-- Soll `proWoche` (z. B. Yoga 3x pro Woche) etwas bewirken? Am ehesten im Tagesvorschlag (Paket 8), nie als Druck.
 - Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
 - Werkstatt-Knöpfe vor Paket 10 entfernen oder behalten?
 - Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
@@ -300,7 +305,7 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 - Symbole: Die Stichwortliste (148 Symbole, deutsch und englisch) ist von mir geschrieben und nicht von einer zweiten Person gegengelesen. Eine Zweitmeinung einer anderen KI (fehlende Aktivitäten, bessere Stichwörter) wäre sinnvoll. Neue Symbole kommen hinten in `symbolliste.js`, dann `tools/baue-bibliothek.mjs`.
 - Prompt für die eigene KI (7c): Ob er mit ChatGPT, Gemini und anderen so funktioniert, dass das Ergebnis ohne Nacharbeit eingespielt wird, ist nur im Test mit dem Beispiel geprüft, nicht mit einer echten KI. Zweitmeinung und ein Probelauf stehen aus. Die Symbolliste im Prompt ist die Kurzform (Schlüssel und drei Stichwörter, etwa 6 KB).
 - Onboarding (7c) auf dem iPhone: Optik nur in Chromium am Desktop gesehen. Im Arbeitsstand-Artefakt erscheint das Onboarding beim ersten Öffnen, weil dort kein Eintrag und kein Merker da ist (wer es nicht braucht, tippt "Später"). Die Tagesspalten im Raster blieben bei 28 px, dafür ist die Namensspalte auf 96 px und die Summenspalte auf 42 px geändert (wegen "2 von 3"). Ob "Frühstück vorbereiten" in 96 px gut lesbar bleibt, ist am Handy zu prüfen.
-- `proWoche` im Tagesvorschlag (Paket 8): ja oder nein, und wenn ja, wie ruhig. Im Tagesfenster und in Eintragen steht es bewusst nicht.
+- Paket 8 auf dem iPhone: Ist die Fläche (56 px) und der Knopf "Heute nicht" (44 px) gut zu treffen? Klingen die Fragen bei den eigenen Zielen gut (z. B. "Heute Lesen?" mit großem L)? Wirkt der Vorschlag über dem Knopf ruhig und verdeckt die Landschaft nicht zu stark?
 - Welten (11): Wechsel der Welt später möglich oder nur beim ersten Start? Vorschlag: nur beim ersten Start, ein Wechsel wäre ein Neuanfang mit eigener Sicherung. Was gehört in die Fantasy-Welt (Landschaftsarten, Bauwerke, Tiere, Pflanzen, Überraschungen), und gibt es Landschaftsarten, die nur dort vorkommen (Wolkeninsel, Zauberwald, Vulkan mit Drache)? Braucht eine eigene Regelversion und einen eigenen Katalog.
 - Paket 6 ist noch nicht auf dem iPhone gegen die Uhr geprüft ("ein Eintrag unter 1 Minute"). Das ist deine Prüfung in der echten Nutzung.
 
@@ -317,11 +322,12 @@ Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 11. Das Onboarding ist in
 | 7 | fertig (2026-12-08) | Wochenraster mit leuchtenden Punkten, Tagesfenster mit änderbarem Gedanken, Logbuch, sieben gezeichnete Symbole, Sichern als Fach, Feld `symbol`. 40 Logik-Tests, davon 11 für den Rückblick, dazu `tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs` und neu `rueckblick.mjs` grün. Der erste Entwurf (Umschalter, große Tagesliste) gefiel nicht und wurde durch das Raster ersetzt, dabei wurde ein Aktualisierungsfehler beim Laden von Beispieldaten behoben. Optik nur in Chromium am Desktop gesehen. Das Raster auf dem iPhone ist noch nicht geprüft. |
 | 7b | fertig (2026-12-08) | Phosphor Icons (MIT) als Bibliothek, 148 Symbole in 10 Kategorien mit deutschen und englischen Stichwörtern, `schlageVor`, Auswahlfenster `waehleSymbol`, Liste "Aktivitäten und Symbole", Vorschlag beim Einspielen einer Zieldatei, Knopf "Symbolschlüssel kopieren", reservierter Schlüssel `keins`. 51 Logik-Tests (11 neu), Browser-Tests `browser`, `eintragen`, `karte`, `grafiken`, `rueckblick` und neu `symbole` (31 Prüfungen) grün, `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen, auf dem iPhone noch nicht. `bibliothek.js` hat etwa 75 KB (Richtwert 60 KB überschritten). Seit dem Abschluss in `main` übernommen. Symbole auf den Tippflächen in Eintragen sind entschieden, kommen in 7c. |
 | 7c | fertig (2026-12-08) | Onboarding als Schicht über der App mit Schrittliste (Begrüßung, Ziele, Fertig), drei Wege für Ziele (von Hand mit Symbolvorschlag und Wochenzahl, Text einfügen, Prompt kopieren), "Später" lässt die Liste leer mit ruhigem Hinweis auf Karte und Eintragen. Erkennung über Merker `onboardingFertig` in der Meta und fehlende Einträge. Symbole klein in Eintragen, "2 von 3" im Rückblick, Wochenzahl in der Liste änderbar. 62 Logik-Tests (11 neu) und alle Browser-Tests grün, neu `tests/onboarding.mjs` (52 Prüfungen), `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
+| 8 | fertig (2026-12-08) | Regel als reine Funktion, "Heute nicht" per Merker in der Meta, acht kurze Fragen nach festem Zufall, Glas-Fläche auf der Karte über dem Knopf. 15 neue Logik-Tests (insgesamt 77) und neu `tests/vorschlag.mjs` (19 Prüfungen), alle Browser-Tests grün, `pruefe-cache` ok. Optik nur in Chromium am Desktop gesehen. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
 ## Dateistruktur (seit Paket 1)
-`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick, seit Paket 5 musterbogen), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel, seit Paket 5: Pinsel, Farben, Bauwerke, Bauwerke2, Pflanzen, Tiere, Überraschungen, Arbeit, Zeichner), `ui/` (datum, sichern, seit Paket 7 mond, symbole, wunsch, seit Paket 7b bibliothek, symbolliste, vorschlag, symbolwahl, aktivitaetenliste, seit Paket 7c zielprompt, zielfeld, kopieren), `views/` zusätzlich seit Paket 7c `onboarding`, `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten, seit Paket 7c Erststart), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte, seit Paket 7 Rückblick). `tools/` (`pruefe-cache.mjs`, seit Paket 7b `baue-bibliothek.mjs`). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`, `grafiken`, seit Paket 7 `rueckblick` mit `testdaten-rueckblick`, seit Paket 7b `symbole`, seit Paket 7c `onboarding`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften, Symbole und Lizenzen.
+`index.html`, `manifest.webmanifest`, `sw.js` (Versionsnummer `VERSION` bei jeder Dateiänderung erhöhen, Liste `DATEIEN` pflegen, Prüfung mit `node tools/pruefe-cache.mjs`), `styles/`, `fonts/`, `icons/`, `src/` mit `main.js`, `views/` (ort, eintragen, rueckblick, seit Paket 5 musterbogen), `canvas/` (seit Paket 4: Karte, Lage, Kamera, Boden, Gesten, Licht, dazu Rauschen und Tageszeit), `sprites/` (seit Paket 4: Platzhalter, Weg, Himmel, seit Paket 5: Pinsel, Farben, Bauwerke, Bauwerke2, Pflanzen, Tiere, Überraschungen, Arbeit, Zeichner), `ui/` (datum, sichern, seit Paket 7 mond, symbole, wunsch, seit Paket 7b bibliothek, symbolliste, vorschlag, symbolwahl, aktivitaetenliste, seit Paket 7c zielprompt, zielfeld, kopieren), `views/` zusätzlich seit Paket 7c `onboarding`, `data/` (Modell, Speicher, Sicherung, Zieldatei, Teilen, Beispieldaten, seit Paket 7c Erststart), `growth/` (Zufall, Tagesgrenze, Katalog, Welt, seit Paket 4 Weltkarte, seit Paket 7 Rückblick, seit Paket 8 Vorschlag). `tools/` (`pruefe-cache.mjs`, seit Paket 7b `baue-bibliothek.mjs`). `tests/` mit Node- und Browser-Tests (`daten`, `wachstum`, `browser`, `eintragen`, `karte`, `grafiken`, seit Paket 7 `rueckblick` mit `testdaten-rueckblick`, seit Paket 7b `symbole`, seit Paket 7c `onboarding`, seit Paket 8 `vorschlag`). Nur relative Pfade, damit die App unter jedem Unterpfad läuft (GitHub Pages: `/Lichtung/`). `CREDITS.md` führt Schriften, Symbole und Lizenzen.
 
 
 ## Startprompt für die erste Sitzung (erledigt)
