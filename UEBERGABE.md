@@ -34,44 +34,41 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 11a: Welten, Gerüst**
+**Paket 11b: Fantasy-Grafiken** (dazu Beginn von Paket 12, falls in der Nacht nach 11a schon etwas entstanden ist: in `PLAN.md` unter Status nachsehen)
 
-Arbeitsmodus: Die App ist auf GitHub Pages (https://smt-esz.github.io/Lichtung/, von `main`) und ich benutze sie. Ich schicke laufend Verbesserungen und Ideen zu allem. Du entscheidest bei jeder Idee, ob sie jetzt in dieses Paket passt, ob du sie sammelst (Abschnitt "Wünsche nach der ersten Benutzung" in `PLAN.md`) oder ob sie groß genug für ein eigenes Paket ist, und passt den Bauplan entsprechend an. Sag mir jedes Mal in einem Satz, wie du entschieden hast. Ausprobieren und Nachbessern ist ausdrücklich gewollt.
+Arbeitsmodus: Die App ist auf GitHub Pages (https://smt-esz.github.io/Lichtung/, von `main`) und ich benutze sie. Ich schicke laufend Verbesserungen und Ideen zu allem. Du entscheidest bei jeder Idee, ob sie jetzt in dieses Paket passt, ob du sie sammelst (Abschnitt "Wünsche nach der ersten Benutzung" in `PLAN.md`) oder ob sie groß genug für ein eigenes Paket ist, und passt den Bauplan entsprechend an. Sag mir jedes Mal in einem Satz, wie du entschieden hast.
 
-Ziel: Eine Welt ist ein Thema über dem gleichen Gerüst. Symbole, Eintragen, Rückblick und Ablauf bleiben für alle Welten gleich. Eine Welt bringt eigene Stimmungsmarker, Gebietsarten, Bauwerke, Tiere, Pflanzen, Überraschungen und eine eigene Farbgebung für Knöpfe und Pillen mit. In 11a entsteht nur das Gerüst: die Welt im Datenmodell, Katalog und Farben pro Welt, die Weltwahl im Onboarding. Die Grafiken der Fantasy-Welt kommen in 11b.
+Ziel: Die Fantasy-Welt zeigt keinen Platzhalter mehr. Jedes Ding aus dem Fantasy-Katalog (`regel(1,'fantasy')` in `src/growth/katalog.js`) hat eine eigene Pixel-Grafik in allen Stufen, der Boden von Zauberwald, Hexenmoor, Kristallbergen und Feeninseln ist richtig gezeichnet (heute vorläufig in `faerbeMerkmal`, `src/canvas/boden.js`). Danach wird Fantasy für alle wählbar (`nurWerkstatt` in `src/welten.js` entfernen), und Katalog und Landschaft sind ab dann eingefroren.
 
-Fertig, wenn: eine Welt im Stand steht (fehlt sie, gilt `standard`), Katalog und Farben pro Welt gewählt werden, ich beim ersten Start eine Welt wählen kann, die Standardwelt genau so weiterwächst wie jetzt, eine Sicherung die Welt übersteht, Tests das abdecken und ich es im Artefakt gesehen und freigegeben habe.
+Fertig, wenn: `tests/grafiken.mjs` auch für die Fantasy-Namen keinen Platzhalter findet, der Musterbogen in der Werkstatt die Fantasy-Gebiete zeigt, alle Tests grün sind und ich es im Artefakt gesehen und freigegeben habe.
 
 Vorab:
-- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand" zu sehen: https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände kommen zuerst dort hinein, erst nach meiner ausdrücklichen Freigabe in `main`. Nur im Artefakt gibt es die Werkstatt (Testknöpfe, Beispieldaten für 90 Tage, Uhr), sie ist für echte Nutzer nicht in der App (`data-werkstatt` im Artefakt, Testhaken in `src/data/testhaken.js`).
-- Der lokale Checkout kann hinter `main` zurückliegen. Zuerst `git fetch origin main` und den Arbeitsbranch auf `main` vorziehen, bevor du etwas liest oder baust.
-- Arbeitsbranch: Wenn die Umgebung einen Branch vorgibt, arbeite dort und sag mir das. Sonst einen Branch mit der Paketnummer anlegen (z. B. `claude/paket-11a-welten`), Start von `main`. Kein Pull Request, außer ich bitte darum.
-- Stand: Paket 10d (Regel 3: zufälliger Start, Wald lichten, Felder an Bauwerken, Wege durch Einträge) ist fertig und in `main`, siehe Teil C, Abschnitt "Alles wächst". Neue Welten starten nach Regel 3. Welten nach Regel 1 und 2 müssen weiter laden.
-- Am iPhone noch nicht bestätigt: Ist der schwarze Streifen unter der Reiterleiste in der Home-App weg? Frag mich am Anfang danach.
+- Der aktuelle Stand ist am Link "Lichtung Arbeitsstand": https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände zuerst dort, nach `main` nur nach meiner ausdrücklichen Freigabe.
+- Paket 11a liegt auf dem Branch `claude/brave-galileo-csk02e` und ist noch nicht in `main`. Frag mich zuerst, ob 11a nach `main` darf. Arbeite auf diesem Branch weiter oder starte einen neuen Branch von ihm, nicht von `main`.
+- Lies in `PLAN.md` den Abschnitt "Welten (entschieden in Paket 11a)" und unter "Stil" den Teil "Grafiken (entschieden in Paket 5)": 2-px-Einheiten, dunkle Kontur, `ZEICHNER`, `spriteBild` und `stempel`.
+- Die Farben (Knöpfe, Pillen, auch der Standardwelt) gehen wir später in Paket 15 an. Nicht in diesem Paket.
 
 Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen):
-- **Erst prüfen, dann bauen:** Wo hängt heute etwas an der einen Welt? Katalog und Regelversionen in `src/growth/katalog.js`, Gebietsarten aus der Weltkarte in `src/growth/weltkarte.js`, Grafiken in `src/sprites/`, Farben in `styles/app.css` (`--acc` und die lila Tönungen), Stimmungswörter und Mondphasen in Eintragen und Rückblick. Beschreibe mir kurz, was eine Welt austauschen muss und was gleich bleibt.
-- **Welt im Stand:** Ein freiwilliges Feld `welt` (fehlt es, gilt `standard`), in der Sicherung gespeichert. Das Sicherungsformat soll möglichst bei `formatVersion` 2 bleiben. Eine bestehende Welt bleibt unberührt.
-- **Katalog pro Welt:** Regelversion und Welt zusammen bestimmen den Katalog. Neue Welten brauchen eine eigene Regelversion oder einen eigenen Katalogschlüssel. Bitte prüfen, was sauberer ist, und mir sagen.
-- **Farben pro Welt:** Die Farbgebung für Knöpfe und Pillen über CSS-Variablen, gesetzt nach der Welt.
-- **Stimmungs-Set:** Jede Welt bringt ein Standard-Set aus Symbolen und Wörtern mit (Standardwelt: die fünf Mondphasen mit schwer, zäh, still, leicht, hell). Das Zusammenstellen nach Mix-and-Match (siehe Teil C, Wünsche) kann ein eigener Schritt sein. Die Stufe 0 bis 4 in den Einträgen bleibt gleich.
-- **Weltwahl im Onboarding:** Als erster Eintrag in `SCHRITTE` (`src/views/onboarding.js`). Solange die Fantasy-Welt keine Grafiken hat, nur in der Werkstatt wählbar oder mit Platzhaltern.
-- **Tests:** Reine Funktionen mit `node --test`. Welt fehlt ergibt `standard`, die Standardwelt wächst unverändert (gleiche Eingabe, gleiche Welt), die Welt übersteht Export und Import.
-- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen. Neue Dateien gehören in die Liste `DATEIEN`.
-- Alle bisherigen Tests müssen weiter laufen (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)`: `node tests/browser.mjs`, `eintragen.mjs`, `karte.mjs`, `grafiken.mjs`, `rueckblick.mjs`, `symbole.mjs`, `onboarding.mjs`, `vorschlag.mjs`, `jahreszeiten.mjs`, `feinschliff.mjs`, `alleswaechst.mjs`).
+- Grafiken in Schüben, jeder Schub im Artefakt zum Abnicken: Leitfiguren (Burg, Zauberturm, Hexenhaus, Pilzhaus, Baumschloss, Einhorn, Drache, Fee), dann die übrigen Bauwerke, Pflanzen, Tiere, Überraschungen.
+- Boden der Merkmale: Zauberwald, Hexenmoor, Kristall, Feeninsel. Dazu Brücken übers Meer.
+- Unerforschter Wald und Nebel für Fantasy (zum Beispiel violetter Schimmer).
+- Platzierung: `VORLIEBE` in `src/canvas/plaetze.js` für Fantasy-Namen ergänzen (Nixe am Wasser, Moorgeist im Moor ...). Eigene Nummer `PLATZIERUNG` beachten.
+- Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen.
+- Alle Tests: `node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` die Browser-Tests (`browser`, `eintragen`, `karte`, `grafiken`, `rueckblick`, `symbole`, `onboarding`, `vorschlag`, `jahreszeiten`, `feinschliff`, `alleswaechst`, `welten`).
 
 Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
-1. Kann man die Welt später wechseln? Vorschlag: nur beim ersten Start, ein Wechsel wäre ein Neuanfang mit eigener Sicherung.
-2. Was gehört in die Fantasy-Welt (Gebietsarten, Bauwerke, Tiere, Pflanzen, Überraschungen), und gibt es Landschaften nur dort (Wolkeninsel, Zauberwald, Vulkan mit Drache)? Vorschlag: eine Liste als Entwurf, du streichst und ergänzt.
-3. Welche Farben hat die Fantasy-Welt? Vorschlag: zwei, drei Entwürfe im Artefakt nebeneinander.
+1. Darf 11a nach `main`? Vorschlag: ja, Fantasy bleibt dort bis 11b unsichtbar.
+2. Stimmt die Liste der Fantasy-Dinge? Vorschlag: so lassen, nach den Leitfiguren nochmal ansehen.
+3. Eigene Zeichen für die Stimmung in Fantasy (statt Mondphasen)? Vorschlag: erst nach Paket 15 (Farben).
 
 Noch offen und nicht in diesem Paket:
-- Prüfung am iPhone (meine Aufgabe): Streifen unter der Reiterleiste, Bildrate mit Jahreszeiten, Schatten, Schnee und laufenden Tieren, Lichten des Waldes, Tagesspalten im Wochenraster, ein Eintrag unter einer Minute.
-- Paket 11b (Fantasy-Grafiken), Paket 12 (Lebendige Karte: Antippen mit Sprechblase, Witze, Rätsel, Truhen und Flaschenpost, Fundstücke aus den eigenen Einträgen), Onboarding-Text (ich nenne dir Wünsche).
+- Paket 12 (Lebendige Karte), 13 (Urzeit-Welt), 14 (Meereswelt), 15 (Farben), Mix-and-Match der Stimmung, Onboarding-Text.
+- Prüfung am iPhone (meine Aufgabe): Streifen unter der Reiterleiste (wird parallel bearbeitet), Bildrate, Tagesspalten, Eintrag unter einer Minute.
 
 Wichtig:
-- Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat möglichst unverändert (`formatVersion` 2).
-- Die App ist für mein iPhone gebaut. Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien. Testdaten nur aus `beispielStand` oder fest im Test.
+- Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat unverändert (`formatVersion` 2).
+- Die Standardwelt darf sich nicht ändern: `tests/welten.test.mjs` prüft feste Prüfsummen.
+- Das Repository ist öffentlich: keine persönlichen Daten, keine Exportdateien.
 - Kein Druck und keine Werbesprache. Texte in der Oberfläche ruhig, ohne Ausrufezeichen und ohne Gedankenstriche.
 
 ---
@@ -229,6 +226,19 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Tests: `tests/regel3.test.mjs` (10 Logik-Tests), `tests/alleswaechst.mjs` (19 Prüfungen im Browser).
 - **Nachträge aus der Benutzung (10d):** Der Reiter "Ort" heißt "Karte" (die Adresse bleibt `#ort`). Die Reiterleiste hängt fest am Bildschirm statt in der App, ist 60 px hoch und reicht mit `::after` 160 px über den unteren Rand hinaus, damit keine Lücke unter ihr frei bleibt. Das vorgeschlagene Ziel in Eintragen (`.chip.vor`) hat keine Funken und kein Pulsieren mehr: zwei Farbtöne (helles Lila und dunkles Violett) wandern als weiche Flecken langsam ineinander (13, 19 und 27 Sekunden, bei reduzierter Bewegung stehend). Der Nutzer findet es gut.
 
+## Welten (entschieden in Paket 11a)
+- **Gerüst:** Eine Welt ist ein Thema über demselben Gerüst. Symbole, Eintragen, Rückblick, Ablauf und die Stufe 0 bis 4 der Stimmung bleiben gleich. Eine Welt bringt mit: Katalog, eigene Schicht über dem Gelände, Farben für Knöpfe und Pillen, fünf Stimmungswörter, eine kurze Erzählung für die Weltwahl. Beschreibungen in `src/welten.js` (`WELTEN`, `merkeWelt`, `stimmungsWoerter`, `nurWerkstatt`).
+- **Datenmodell:** Freiwilliges Feld `wachstum.welt`. Fehlt es, gilt `standard`. Für die Standardwelt wird es nie gespeichert, so bleibt sie Zeichen für Zeichen gleich. `formatVersion` bleibt 2. `ladeStand` merkt sich die Welt (`data-welt` am `<html>`).
+- **Katalog pro Welt:** `KATALOGE` in `src/growth/katalog.js`, jede Welt zählt ihre Regeln ab 1 (`regel(version, welt)`, `regelVon(wachstum)`, `AKTUELLE_REGEL`). Die Standardwelt behält Regel 1 bis 3. Fantasy hat Regel 1 (wächst wie Regel 3: eigener Start, keine Felder im Gelände). Prüfungen auf Regel 3 laufen über `R.startFrei`, nicht mehr über die Nummer.
+- **Eigene Landschaft:** `MERKMALE` in `src/growth/weltkarte.js` legt pro Welt eine Schicht über das Gelände (`setzeKarte({..., merkmale})`). Fantasy: Feeninseln im Meer, Zauberwald, Hexenmoor mit Tümpeln, Kristallberge. Ein Merkmal steht als `merkmal` am Punkt und ändert die Art meist nicht, nur Inseln (Meer wird Land) und Tümpel (Wiese wird Wasser). Neue Gebietsarten Zauberwald, Hexenmoor, Feeninsel. Gemessen: 62 bis 65 Prozent der Gebiete wie in der Standardwelt (Wunsch: 60 bis 70). In Welten mit Merkmalen darf ein Weg als lange Brücke übers Meer (Kosten 30), sonst wären Inseln nicht erreichbar. Färbung des Bodens vorläufig in `src/canvas/boden.js` (`faerbeMerkmal`).
+- **Farben:** Die lila Töne in `styles/app.css` sind Zahlentripel-Variablen (`--perl`, `--nebel`, `--schein`, `--vio1` bis `--vio5`, `--tief1` bis `--tief3`, `--dunkel1` bis `--dunkel4`, `--gruen`, `--perlHell`), benutzt als `rgba(var(--perl),.3)`. `[data-welt="..."]` überschreibt sie. Standard pixelgleich zu vorher (im Bildvergleich geprüft). Fantasy: Entwurf D (Rosentöne, Knöpfe in Sternengold) gilt, in der Werkstatt zum Vergleich E, B und C. Entwurf A (Mondsilber, Türkis) verworfen. **Offen:** Der Nutzer will die Farben später neu angehen, auch die der Standardwelt.
+- **Stimmungswörter:** Standard schwer, zäh, still, leicht, hell. Fantasy (Entwurf) trüb, neblig, still, funkelnd, strahlend. Zeichen bleiben die Mondphasen. Mix-and-Match ist noch nicht gebaut.
+- **Weltwahl:** Erster Schritt in `SCHRITTE` (`src/views/onboarding.js`), nur wenn mehr als eine Welt wählbar ist und noch nichts gewachsen ist. Jede Welt als Karte in ihren eigenen Farben, mit Erzählung, Gebieten, Besonderheiten und Stimmungswörtern. Antippen färbt die Einrichtung um, gespeichert wird beim Weiter (`wachstumFuerWelt` in `src/growth/welt.js`). Die Welt wird nur beim ersten Start gewählt (Nutzer: wie ein Starter-Pokémon), danach wechselt sie nicht. Fantasy ist bis 11b nur in der Werkstatt wählbar.
+- **Werkstatt:** Im Fach Sichern Knöpfe "Standardwelt", "Fantasy-Welt" (wechselt auch mit Einträgen, nur zum Testen) und die Farbentwürfe. "Beispieldaten anlegen" bleibt in der Welt, die gerade gilt.
+- **Fantasy-Katalog ist Entwurf**, bis Fantasy für alle wählbar ist (11b). Danach eingefroren wie jeder Katalog, ebenso die Schicht über dem Gelände.
+- **Weitere Welten (Wunsch 2026-12-08):** Jede mit eigener Karte, etwa zwei Drittel wie die Standardkarte, dazu eigene Merkmale. Urzeit-Welt mit Dinosauriern, Vulkanen und alten Pflanzen (Paket 13), Meereswelt (Paket 14).
+- Tests: `tests/welten.test.mjs` (12 Logik-Tests, darunter feste Prüfsummen der Standardwelt vor dem Umbau), `tests/welten.mjs` (22 Prüfungen im Browser).
+
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
@@ -349,8 +359,13 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 10c | Platzierung | Plätze und Wege stimmig: Wege nicht über Felder, Tiere und Dinge mit Abstand zum Weg, Vorlieben (Wasser, Waldrand, Feld), Tiere laufen im Revier | Opus 5.5 | ein Prüftest über viele Weltstände keinen Fehler findet und ich es freigegeben habe |
 | 10d | Alles wächst | Regel 3: Start auf kahler Wiese an zufälliger Stelle pro Person, Wald wird gelichtet, Felder an Bauwerken, Wege durch Einträge | Opus 5.5 | eine neue Welt mit leerer Wiese beginnt und Felder und Wege nur durch Einträge entstehen |
 | 11 | Welten (nach Version 1) | Weltwahl im Onboarding, Fantasy-Welt mit Elfen, Einhörnern, Drachen, Burgen und allem Fantastischen, eigener Katalog und eigene Grafiken pro Welt, Feld `welt` im Stand. Später weitere Welten. In zwei Schüben: 11a Gerüst (Welt im Datenmodell, Katalog pro Welt, Weltwahl), 11b Fantasy-Grafiken | 11a Opus 5.5, 11b Opus 5.5 | ich beim ersten Start eine Welt wählen kann und die Fantasy-Welt wächst wie die Standardwelt |
+| 11b | Fantasy-Grafiken | Grafiken für alle Fantasy-Dinge in allen Stufen, Boden für Zauberwald, Moor, Kristall und Inseln, Fantasy für alle wählbar | Opus 5.5 | die Fantasy-Welt keinen Platzhalter mehr zeigt und ich sie abgenickt habe |
+| 12 | Lebendige Karte | Antippen: kleine Bewegung, Sprechblase mit Geräusch, Witze, Rätsel, Truhen und Flaschenpost, Fundstücke aus den eigenen Einträgen | Opus 5.5 | Antippen auf dem iPhone angenehm ist |
+| 13 | Urzeit-Welt | Dinosaurier, Vulkane, Farnwälder, alte Pflanzen, eigene Karte (etwa zwei Drittel wie Standard) | Opus 5.5 | ich die Urzeit-Welt wählen kann und sie wächst |
+| 14 | Meereswelt | Inseln, Riffe, eigene Karte | Opus 5.5 | ich die Meereswelt wählen kann und sie wächst |
+| 15 | Farben | Farben der Standardwelt und aller Welten neu angehen, mit Entwürfen nebeneinander | Opus 5.5 | mir die Farben gefallen |
 
-Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11, 12. Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
+Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11a, 11b, 12, 13, 14, 15 (Farben wann der Nutzer will). Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
 
 ## Wünsche nach der ersten Benutzung (laufend, Stand 2026-12-08)
 Erledigt in Paket 10d (siehe Abschnitt "Alles wächst"): Regel 3 mit zufälligem Start, Reiter "Karte", Reiterleiste über den unteren Rand hinaus, Vorschlag in Eintragen fließt in zwei Farben, erst Nicht vergessen und dann genau eine Aktivität.
@@ -360,6 +375,7 @@ Erledigt in Paket 10b (siehe Abschnitt "Feinschliff nach der ersten Benutzung (P
 Noch offen:
 - **Feinschliff, gesammelt:** Grasen beim Rasten gefällt, das Kopfnicken beim Laufen ist entfernt. Der Knopf "Ja" beim Vorschlag ist seit dem Ende von 10c so leise wie "Heute nicht". Im Arbeitsstand von 10d war er kurz wieder voll lila, weil der Zweig von 10d vor dieser Änderung abging. Seit dem Zusammenführen ist er wieder leise.
 - **Paket 12, Lebendige Karte:** Tiere bewegen sich im Gebiet (seit 10c erledigt, nur Darstellung). Antippen: Sprechblase mit Geräusch ("Muh"), Pflanzen erzählen Witze, Truhen und Flaschenpost enthalten Rätsel oder Fundstücke. Die festen Entscheidungen "keine Schrift in der Landschaft" und "Rätsel nicht in Version 1" sind für Antippen und Fundstücke aufgehoben (Nutzer, 2026-12-08). Fundstücke aus den eigenen Einträgen ("Damals schriebst du ...", "An diesem Tag hast du Yoga gemacht") bleiben auf dem Gerät und passen zur Rückschau ("Vor einem Monat"). Witze und Rätsel sind feste Texte im Code, von Claude geschrieben (ein paar Dutzend am Anfang). Der Nutzer will einen tieferen Nutzen über das Wachsen hinaus: "Was macht man dann damit?"
+- **Paket 11a erledigt** (siehe Abschnitt Welten). Offen daraus: Farben (Paket 15), Mix-and-Match der Stimmung, Freigabe für `main`.
 - **Paket 11, Welten, geschärft:** Das Gerüst (Symbole, Eintragen, Rückblick, Ablauf) bleibt für alle Welten gleich. Eine Welt ist ein Thema darüber: eigene Stimmungsmarker, Gebietsarten, Bauwerke, Tiere, Pflanzen, Überraschungen und eigene Farbgebung für Knöpfe und Pillen.
 - **Stimmungs-Set zum Zusammenstellen (Wunsch 2026-12-08, gehört zu Paket 11):** Jede Welt bringt ein Standard-Set aus Stimmungssymbolen und Beschreibungen mit (Standardwelt: die fünf Mondphasen mit schwer, zäh, still, leicht, hell). Der Nutzer kann das Set im Onboarding und später in den Einstellungen nach Mix-and-Match ändern: Symbole und Beschreibungen getrennt wählbar, auch Symbole einer Welt mit Wörtern einer anderen. Hintergrund: Die Mondsymbole gefallen ihm, die Wörter passen für ihn, aber vermutlich nicht für alle. Offen vor dem Bau: Wo wird die Wahl gespeichert (Meta, nicht in den Einträgen, die Stufe 0 bis 4 bleibt gleich, damit alte Einträge gültig bleiben)? Eigene Wörter frei eintippbar oder nur aus Vorschlägen? Eine Einstellungsansicht gibt es noch nicht (Ort für Sichern und Ziele ist der Rückblick). Die Stimmung ändert die Landschaft weiterhin nicht.
 - **Onboarding-Text:** Der Nutzer findet ihn langweilig. Er soll schöner formatiert und persönlicher werden (Du-Form, Wärme, ein Bild statt Erklärung, vielleicht größere Überschriften, Zwischentexte, eine kleine Illustration). Wartet auf Wünsche des Nutzers, ein Satz in seinen Worten hilft.
@@ -409,6 +425,7 @@ Noch offen:
 | 10b | fertig, in `main` (2026-12-08) | Feinschliff nach der ersten Benutzung, siehe Abschnitt "Feinschliff nach der ersten Benutzung (Paket 10b)". 101 Logik-Tests und alle Browser-Tests grün, neu `tests/feinschliff.mjs` und `tests/rueckschau.test.mjs`. Im Artefakt vom Nutzer angesehen und gut befunden (Rückschau, Kürzen, Fragen, Hervorheben). Auf dem iPhone Home-App noch nicht geprüft. |
 | 10c | fertig, in `main` (2026-12-08) | Platzierung in `src/canvas/plaetze.js` (eigene Nummer `PLATZIERUNG`, keine neue Regelversion), Wegsuche um Felder mit Feldrain als Notlösung, Abstände und Vorlieben, Tiere laufen im Revier (aus Paket 12 vorgezogen), Glas auf der Karte ohne Unschärfe, Reiterleiste tiefer, Höhe fest an den Rändern. 110 Logik-Tests (neu `tests/platzierung.test.mjs`) und alle 10 Browser-Tests grün, `pruefe-cache` ok (v43). Im Artefakt und am iPhone angesehen: Streifen weg, Pille läuft mit. Funken im Vorschlag noch nicht ganz gelungen. |
 | 10d | fertig, in `main` (2026-12-08) | Regel 3: zufälliger Start pro Person an Land (auch Berge oder Fluss), Wald wird nach dem Onboarding gelichtet, kahle Wiese, Felder nur an Scheune, Kornspeicher und Bienenhaus, Wege durch Einträge (Fußspur, Trampelpfad, Schotter), kleine Dinge weiter verteilt. Dazu Reiter "Karte", Reiterleiste über den Rand hinaus, Vorschlag in Eintragen in zwei fließenden Farben, Vorschlag auf der Karte erst Nicht vergessen, dann genau eine Aktivität. 124 Logik-Tests (neu `tests/regel3.test.mjs`) und alle 11 Browser-Tests grün (neu `tests/alleswaechst.mjs`), `pruefe-cache` ok (v46). Im Artefakt angesehen, Streifen am iPhone noch nicht bestätigt. |
+| 11a | fertig, auf dem Arbeitsbranch, nicht in `main` (2026-12-08) | Welt im Stand, Katalog, Landschaft, Farben und Stimmungswörter pro Welt, Weltwahl im Onboarding, Fantasy-Entwurf mit Zauberwald, Hexenmoor, Feeninseln, Kristallbergen. 136 Logik-Tests und 12 Browser-Tests grün (neu `welten.test.mjs`, `welten.mjs`), `pruefe-cache` ok (v47). Standardwelt nachweislich unverändert. Im Artefakt vom Nutzer angesehen ("richtig cool"). Freigabe für `main` steht aus. Farben offen (Paket 15). |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
