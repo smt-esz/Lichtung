@@ -1,7 +1,7 @@
 /* Grundstimmung: Waldgrün mit dezentem Nachtlila. Ein Akzent (Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
 :root{
   color-scheme:dark;
-  --stand:'v52';   /* nur für die Messzeile: zeigt, welcher CSS-Stand wirklich geladen ist. Mit VERSION in sw.js mitziehen. */
+  --stand:'v53';   /* nur für die Messzeile: zeigt, welcher CSS-Stand wirklich geladen ist. Mit VERSION in sw.js mitziehen. */
   --shell:#1c252b;   /* wie der untere Rand der Reiterleiste: wo unter ihr doch Seitenhintergrund durchkommt, sieht es aus wie die Leiste selbst */
   --bg:#111a17;--bg2:#1a2420;--bg3:#211f2c;
   --line:rgba(222,210,244,.22);
