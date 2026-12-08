@@ -11,13 +11,15 @@ import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
-import {wochenStart,woche,fruehesterWochenStart,logbuch,kurz} from '../growth/rueckblick.js';
+import {wochenStart,woche,fruehesterWochenStart} from '../growth/rueckblick.js';
+import {gedankenBlasen,monatsRaster,fruehesterMonat,monatPlus,monatVon,sucheText,erinnerungsKarte} from '../growth/rueckschau.js';
 import {MONDE,mondSvg} from '../ui/mond.js';
 import {wuensche} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
+import {zahlAus} from '../growth/zufall.js';
 import {spanneText,wochentagKurz,wochentagLang,tagZahl,tagText} from '../ui/datum.js';
 
-const SEITE=30;                       // so viele Logbucheinträge auf einmal
+const MONATSNAMEN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 
 function mondOderLeer(stimmung){
@@ -51,12 +53,22 @@ export function erstelleRueckblick(){
     <div class="raster glas" role="group" aria-label="Woche im Überblick"></div>
     <p class="rasterhinweis">Tipp auf einen Tag, um ihn zu öffnen.</p>
     <div class="tagfenster glas" hidden></div>
-    <section class="logbuch" aria-label="Logbuch"><h3>Logbuch</h3><div class="eintraege"></div><button type="button" class="leise mehr" hidden>Ältere zeigen</button></section>
+    <section class="rueckschau" aria-label="Rückschau"><h3>Rückschau</h3>
+      <button type="button" class="erinnerung glas" hidden></button>
+      <div class="blasenkopf"><span>Aus den letzten Wochen</span><button type="button" class="leise klein" data-mischen>Neu mischen</button></div>
+      <div class="blasen"></div>
+      <div class="mosaik glas" role="group" aria-label="Monat im Überblick">
+        <div class="mkopf"><button type="button" class="rund" data-monat="-1" aria-label="Ein Monat zurück">‹</button><span class="mname"></span><button type="button" class="rund" data-monat="1" aria-label="Ein Monat vor">›</button></div>
+        <div class="mraster"></div>
+      </div>
+      <label class="suchfeld"><span class="vh">Gedanken durchsuchen</span><input type="search" class="suche" placeholder="In deinen Gedanken suchen" autocomplete="off" enterkeyhint="search"></label>
+      <div class="suchtreffer" aria-live="polite"></div>
+    </section>
     <details class="fach fach-ziele"><summary><span class="fachname">Ziele</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
     <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
   const q=s=>el.querySelector(s);
 
-  let stand=null, start=null, gewaehlt=null, anzahl=SEITE, verborgenSeit=0, ladeNr=0, kette=Promise.resolve(), timer=null, feld=null;
+  let stand=null, start=null, gewaehlt=null, salz=0, monat=null, suchwort='', verborgenSeit=0, ladeNr=0, kette=Promise.resolve(), timer=null, feld=null;
   const heute=()=>logischerTag();
 
   /* Testknöpfe nur für automatische Tests, in der App nicht erreichbar */
@@ -127,7 +139,7 @@ export function erstelleRueckblick(){
     kette=kette.then(()=>speichereEintrag({...e,erledigt:[...e.erledigt]}))
       .then(()=>{if(zeichen){zeichen.textContent='';zeichen.classList.remove('fehler')}})
       .catch(()=>{if(zeichen){zeichen.textContent='Das Speichern hat nicht geklappt. Versuch es gleich nochmal.';zeichen.classList.add('fehler')}});
-    zeichneLogbuch();                                      // der Gedanke steht auch im Logbuch
+    zeichneRueckschau();                                   // der Gedanke steht auch in der Rückschau
     return kette;
   }
 
@@ -158,26 +170,70 @@ export function erstelleRueckblick(){
     fuss.append(b);box.append(fuss);
   }
 
-  /* ---------- Logbuch ---------- */
-  function zeichneLogbuch(){
-    const alle=logbuch(stand), h=heute(), box=q('.eintraege');
+  /* ---------- Rückschau: Erinnerung, Gedankenblasen, Monatsmosaik, Suche ---------- */
+  const datumKurz=(k,h)=>`${wochentagLang(k)}, ${tagText(k,h)}`;
+  function zeichneRueckschau(){
+    const h=heute();
+    /* Vor einem Monat (nur wenn es dort einen Gedanken gibt) */
+    const ek=erinnerungsKarte(stand,h),kEl=q('.erinnerung');
+    kEl.hidden=!ek;
+    if(ek){
+      kEl.dataset.log=ek.datum;kEl.replaceChildren(el_('span','ekopf',ek.label),el_('span','edatum',tagText(ek.datum,h)),el_('span','etext',ek.text));
+      kEl.setAttribute('aria-label',`${ek.label}, ${datumKurz(ek.datum,h)}. ${ek.text}. Antippen zum Öffnen.`);
+    }
+    /* Gedankenblasen */
+    const box=q('.blasen'),bl=gedankenBlasen(stand,h,{salz});
     box.replaceChildren();
-    if(!alle.length){
-      const p=document.createElement('p');p.className='leer ruhig';p.textContent='Hier erscheinen deine Einträge, sobald es welche gibt.';box.append(p);
-    }
-    for(const e of alle.slice(0,anzahl)){
-      const z=document.createElement('button');z.type='button';z.className='logzeile glas';z.dataset.log=e.datum;
-      const kopf=document.createElement('span');kopf.className='logkopf';
-      const dat=document.createElement('span');dat.className='logdatum';dat.textContent=`${wochentagLang(e.datum)}, ${tagText(e.datum,h)}`;
-      kopf.append(dat,mondOderLeer(e.stimmung));
-      z.append(kopf);
-      if(e.aktivitaeten.length)z.append(symbole(e.aktivitaeten));
-      const g=kurz(e.gedanke);
-      if(g){const p=document.createElement('span');p.className='loggedanke';p.textContent=g;z.append(p)}
-      z.setAttribute('aria-label',`${wochentagLang(e.datum)}, ${tagText(e.datum,h)}${e.stimmung!=null?`, Stimmung ${MONDE[e.stimmung].name}`:''}${e.aktivitaeten.length?`, ${namen(e.aktivitaeten)}`:''}${g?`. ${g}`:''}. Antippen zum Öffnen.`);
+    q('.blasenkopf').hidden=!bl.length;
+    if(!bl.length)box.append(el_('p','leer ruhig','Hier erscheinen deine Gedanken, sobald du welche aufgeschrieben hast.'));
+    bl.forEach((b,i)=>{
+      const z=el_('button','blase glas');z.type='button';z.dataset.log=b.datum;
+      z.style.setProperty('--rot',((zahlAus('rot|'+b.datum)-.5)*3).toFixed(2)+'deg');
+      z.style.setProperty('--verz',(zahlAus('verz|'+b.datum)*-6).toFixed(2)+'s');
+      z.append(el_('span','bdatum',tagText(b.datum,h)),el_('span','btext',b.text));
+      z.setAttribute('aria-label',`${datumKurz(b.datum,h)}. ${b.text}. Antippen zum Öffnen.`);
       box.append(z);
+    });
+    zeichneMosaik(h);
+    zeichneSuche(h);
+  }
+  function zeichneMosaik(h){
+    if(!monat)monat=monatVon(h);
+    const frueh=fruehesterMonat(stand,h),jetzt=monatVon(h);
+    const nr=m=>m.j*12+m.m;
+    if(nr(monat)>nr(jetzt))monat=jetzt;
+    q('.mname').textContent=`${MONATSNAMEN[monat.m-1]} ${monat.j}`;
+    q('[data-monat="-1"]').disabled=nr(monat)<=nr(frueh);
+    q('[data-monat="1"]').disabled=nr(monat)>=nr(jetzt);
+    const gitter=q('.mraster');gitter.replaceChildren();
+    for(const t of ['Mo','Di','Mi','Do','Fr','Sa','So'])gitter.append(el_('span','mwt',t));
+    for(const woche_ of monatsRaster(stand,monat.j,monat.m,h))for(const z of woche_){
+      if(!z){gitter.append(el_('span','mleer'));continue}
+      const c=z.zukunft?el_('span','mzelle zukunft'):el_('button','mzelle');
+      if(!z.zukunft){c.type='button';c.dataset.log=z.datum}
+      if(z.heute)c.classList.add('heute');
+      if(z.stimmung!=null){const m=mondSvg(MONDE[z.stimmung].f);m.classList.add('mmond');c.append(m)}
+      else c.append(el_('span','mpunkt'+(z.eintrag?' an':'')));
+      c.append(el_('span','mzahl',String(z.tag)));
+      if(z.gedanke)c.append(el_('span','mgedanke'));
+      if(!z.zukunft)c.setAttribute('aria-label',`${datumKurz(z.datum,h)}${z.stimmung!=null?`, Stimmung ${MONDE[z.stimmung].name}`:''}${z.gedanke?', mit Gedanke':''}`);
+      else c.setAttribute('aria-hidden','true');
+      gitter.append(c);
     }
-    q('.mehr').hidden=alle.length<=anzahl;
+  }
+  function zeichneSuche(h){
+    const box=q('.suchtreffer');box.replaceChildren();
+    if(suchwort.trim().length<2)return;
+    const {treffer,mehr}=sucheText(stand,suchwort);
+    if(!treffer.length){box.append(el_('p','leer ruhig','Dazu habe ich nichts gefunden.'));return}
+    for(const t of treffer){
+      const b=el_('button','treffer glas');b.type='button';b.dataset.log=t.datum;
+      b.append(el_('span','bdatum',datumKurz(t.datum,h)));
+      if(t.text)b.append(el_('span','btext',t.text));
+      if(t.aktivitaeten.length)b.append(el_('span','btext',t.aktivitaeten.join(', ')));
+      box.append(b);
+    }
+    if(mehr)box.append(el_('p','leer ruhig',`Und ${mehr} weitere. Such genauer, dann werden es weniger.`));
   }
 
   function zeichne(){
@@ -193,7 +249,7 @@ export function erstelleRueckblick(){
     zeichneRaster(w,h);
     q('.rasterhinweis').hidden=!!gewaehlt;
     zeichneTagesfenster(h);
-    zeichneLogbuch();
+    zeichneRueckschau();
   }
 
   async function lade(){
@@ -205,17 +261,19 @@ export function erstelleRueckblick(){
     stand=s;
     const h=heute();
     /* Nach längerer Pause wieder die laufende Woche zeigen */
-    if(start==null||start>h||Date.now()-verborgenSeit>10*60*1000){start=wochenStart(h);anzahl=SEITE;gewaehlt=null}
+    if(start==null||start>h||Date.now()-verborgenSeit>10*60*1000){start=wochenStart(h);monat=null;gewaehlt=null}
     zeichne();
   }
 
+  el.querySelector('.suche').addEventListener('input',e=>{suchwort=e.target.value;if(stand)zeichneSuche(heute())});
   el.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t||t.closest('.fach')||!stand)return;
     if(t.dataset.w){sichereGedanke();start=tagPlus(start,7*+t.dataset.w);gewaehlt=null;zeichne();return}
     if('diese' in t.dataset){sichereGedanke();start=wochenStart(heute());gewaehlt=null;zeichne();return}
-    if(t.classList.contains('mehr')){anzahl+=SEITE;zeichneLogbuch();return}
+    if(t.dataset.monat){monat=monatPlus(monat,+t.dataset.monat);zeichneMosaik(heute());return}
+    if('mischen' in t.dataset){salz++;zeichneRueckschau();return}
     if(t.dataset.oeffne){sichereGedanke();wuensche(t.dataset.oeffne);location.hash='#eintragen';return}
-    if(t.dataset.log){                                     // Logbuch: zur Woche dieses Tages springen und ihn öffnen
+    if(t.dataset.log){                                     // Rückschau: zur Woche dieses Tages springen und ihn öffnen
       sichereGedanke();gewaehlt=t.dataset.log;start=wochenStart(gewaehlt);zeichne();el.scrollTo({top:0,behavior:'smooth'});return;
     }
     if(t.dataset.tag){gewaehlt=gewaehlt===t.dataset.tag?null:t.dataset.tag;zeichne()}

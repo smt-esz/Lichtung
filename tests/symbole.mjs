@@ -91,7 +91,6 @@ const gespeichert=await seite.evaluate(async()=>(await (await import('./src/data
 pruefe(gespeichert==='klavier','Wahl gespeichert: symbol = '+gespeichert);
 pruefe(await seite.getAttribute('#rueckblick .aktzeile[data-id="gitarre"] .symbol','data-symbol')==='klavier','Liste zeigt das neue Symbol');
 pruefe(await seite.getAttribute('#rueckblick .raster .name:not(.stimmungsname) .symbol','data-symbol')==='klavier','Raster zeigt das neue Symbol');
-pruefe((await seite.$$eval('#rueckblick .logzeile .symbol',s=>s.map(x=>x.dataset.symbol))).includes('klavier'),'Logbuch zeigt das neue Symbol');
 
 /* 4. Schließen und Escape ändern nichts */
 await seite.click('#rueckblick .aktzeile[data-id="yoga"]');

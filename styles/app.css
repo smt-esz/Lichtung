@@ -156,9 +156,6 @@ div.zelle{cursor:default}
 .kopf i{font:normal 500 12px/1.2 var(--body);color:var(--mute)}
 .kopfzelle.heute .kopf i{color:var(--accInk);background:var(--acc);border-radius:var(--rp);padding:1px 6px;margin-top:1px;font-weight:600}
 .mondzelle .mond{width:22px;height:22px}
-.logkopf .mond,.tfkopf .mond{width:26px;height:26px}
-.logkopf .mondleer,.tfkopf .mondleer{width:26px;height:26px}
-.logkopf .mondleer::after,.tfkopf .mondleer::after{margin:10.5px}
 .mondleer{display:block;width:22px;height:22px}
 .mondleer::after{content:"";display:block;width:5px;height:5px;margin:8.5px;border-radius:50%;background:rgba(222,210,244,.22)}
 .punkt{display:block;width:13px;height:13px;border-radius:50%;background:rgba(222,210,244,.14);transition:background .4s,box-shadow .4s}
@@ -182,19 +179,9 @@ div.zelle{cursor:default}
 .tagfenster .zeichen.fehler{color:var(--ink)}
 .tffuss{display:flex;justify-content:flex-end;margin-top:8px}
 .tffuss .leise{min-height:40px;font-size:14px}
-button.logzeile:active{background:rgba(205,187,240,.14)}
 .symbole{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink)}
 .symbol{width:24px;height:24px;flex:none}
 .symbol.ersatz{color:var(--mute)}
-.logbuch{margin:22px 20px 0}
-.logbuch h3{margin:0 0 10px;font:600 22px/1.2 var(--display)}
-.logbuch .eintraege{display:flex;flex-direction:column;gap:10px}
-.logzeile{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px 14px;border:0;border-radius:var(--r);color:var(--ink);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.logkopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.logdatum{font:600 20px/1.2 var(--display);font-variant-numeric:lining-nums}
-.loggedanke{color:var(--mute);font-size:15px;line-height:1.35}
-.logbuch .leer.ruhig{margin:0}
-.logbuch .mehr{margin-top:12px;width:100%}
 /* Fach "Sichern": eingeklappt eine Zeile mit dem Hinweis, aufgeklappt die Knöpfe */
 .fach{margin:22px 20px 24px;border-radius:var(--r);box-shadow:var(--edge);background:rgba(26,36,32,.55)}
 .fach summary{list-style:none;display:flex;flex-direction:column;gap:2px;padding:14px 16px;min-height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -345,3 +332,53 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .kuerzhilfe{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0;color:var(--mute);font-size:13.5px}
 .kuerzhilfe[hidden]{display:none}
 .kuerzhilfe .leise{min-height:34px;padding:0 14px;font-size:14px}
+
+/* Rückschau: Erinnerung, Gedankenblasen, Monatsmosaik, Suche (Paket 10b) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rueckschau{margin:26px 20px 0;display:flex;flex-direction:column;gap:14px}
+.rueckschau h3{margin:0;font:600 22px/1.2 var(--display)}
+.rueckschau .leer.ruhig{margin:0;color:var(--mute);font-size:15px}
+.rueckschau button{-webkit-tap-highlight-color:transparent}
+.erinnerung{display:flex;flex-direction:column;gap:2px;width:100%;padding:12px 16px;border:0;border-radius:var(--r);color:var(--ink);font:inherit;text-align:left}
+.erinnerung[hidden]{display:none}
+.ekopf{color:var(--acc);font:italic 500 17px/1.2 var(--display)}
+.edatum{color:var(--mute);font-size:13px}
+.etext{margin-top:2px;font:500 17px/1.35 var(--display)}
+.blasenkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px}
+.blasenkopf[hidden]{display:none}
+.blasenkopf .leise{min-height:34px;padding:0 14px;font-size:14px}
+.blasen{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;align-items:start}
+.blase{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:0;border-radius:20px 20px 20px 6px;color:var(--ink);font:inherit;text-align:left;transform:rotate(var(--rot,0deg));animation:blaseSchweben 7s ease-in-out infinite alternate;animation-delay:var(--verz,0s)}
+.blase:nth-child(even){border-radius:20px 20px 6px 20px;margin-top:16px}
+.blase .bdatum,.treffer .bdatum{color:var(--acc);font:600 13px/1.2 var(--body)}
+.blase .btext,.treffer .btext{font:500 15px/1.35 var(--display);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.blasen .leer{grid-column:1/-1}
+@keyframes blaseSchweben{from{translate:0 0}to{translate:0 -5px}}
+@media (prefers-reduced-motion:reduce){.blase{animation:none}}
+.mosaik{padding:12px 10px 10px;border-radius:var(--r)}
+.mkopf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.mname{font:600 19px/1.2 var(--display)}
+.mkopf .rund{width:40px;height:40px;border:0;border-radius:50%;color:var(--ink);font:400 22px/1 var(--body);background:rgba(255,255,255,.07);box-shadow:var(--edge)}
+.mkopf .rund:disabled{opacity:.35}
+.mraster{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0}
+.mwt{padding:2px 0 4px;text-align:center;color:var(--mute);font-size:11.5px}
+.mleer{min-height:44px}
+.mzelle{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:2px 0;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit}
+button.mzelle:active{background:rgba(205,187,240,.16)}
+.mzelle.zukunft{opacity:.3}
+.mzelle .mmond{width:20px;height:20px}
+.mzelle .mpunkt{width:6px;height:6px;margin:7px 0;border-radius:50%;background:rgba(222,210,244,.18)}
+.mzelle .mpunkt.an{width:8px;height:8px;margin:6px 0;background:rgba(205,187,240,.6)}
+.mzelle .mzahl{color:var(--mute);font-size:10.5px;line-height:1;font-variant-numeric:lining-nums}
+.mzelle.heute{box-shadow:inset 0 0 0 1.5px rgba(205,187,240,.7)}
+.mzelle.heute .mzahl{color:var(--ink)}
+.mzelle .mgedanke{position:absolute;top:4px;right:9px;width:5px;height:5px;border-radius:50%;background:var(--acc);box-shadow:0 0 6px var(--glow)}
+.suchfeld{display:block}
+.suche{width:100%;min-height:46px;padding:0 16px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.suche::placeholder{color:var(--mute)}
+.suchtreffer{display:flex;flex-direction:column;gap:8px}
+.suchtreffer:empty{display:none}
+.treffer{display:flex;flex-direction:column;gap:3px;width:100%;padding:10px 14px;border:0;border-radius:var(--r);color:var(--ink);font:inherit;text-align:left}
+.tfkopf .mond{width:26px;height:26px}
+.tfkopf .mondleer{width:26px;height:26px}
+.tfkopf .mondleer::after{margin:10.5px}
