@@ -86,3 +86,11 @@ export function zieleAlsText(aktivitaeten){
     aktivitaeten:aktivitaeten.filter(a=>a.aktiv).map(a=>({name:a.name,
       ...(a.bereich!=='aktivitaet'?{bereich:a.bereich}:{}),...(a.proWoche!=null?{proWoche:a.proWoche}:{}),...(a.symbol!=null?{symbol:a.symbol}:{})}))},null,2);
 }
+
+/* Fügt der Liste ein Ziel hinzu und lässt alles andere, wie es ist. Der Name entscheidet (ohne Groß/klein):
+   Gibt es ihn schon und er ist ausgeblendet, kommt er zurück. Symbol und Wochenzahl des Alten bleiben, wenn das Ziel keine nennt. */
+export function fuegeZielHinzu(aktivitaeten,ziel){
+  const aktive=aktivitaeten.filter(a=>a.aktiv&&a.name.toLowerCase()!==ziel.name.toLowerCase())
+    .map(a=>({name:a.name,bereich:a.bereich,...(a.proWoche!=null?{proWoche:a.proWoche}:{}),...(a.symbol!=null?{symbol:a.symbol}:{})}));
+  return wendeZieleAn(aktivitaeten,[...aktive,ziel]);
+}

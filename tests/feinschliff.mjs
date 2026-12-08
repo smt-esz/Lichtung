@@ -84,6 +84,43 @@ for(const breite of [390,320]){
   await k3.close();
 }
 
+/* Ziele später hinzufügen: Plus im Ziele-Fach, dieselben drei Wege wie im Onboarding */
+{
+  const k4=await browser.newContext({viewport:{width:390,height:844}});
+  await k4.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  const p4=await k4.newPage();
+  p4.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
+  await p4.goto(basis+'#rueckblick');await p4.waitForSelector('#rueckblick .raster');
+  await p4.click('#rueckblick .fach-ziele summary');
+  const vorher=await p4.locator('#rueckblick .aktzeile').count();
+  await p4.click('[data-neu]');
+  await p4.waitForSelector('.zielfenster .obname');
+  pruefe(await p4.locator('.zielfenster .weg').count()===3,'Fenster hat die drei Wege');
+  await p4.fill('.zielfenster .obname','Tanzen');
+  await p4.selectOption('.zielfenster .obwoche','2');
+  await p4.click('.zielfenster [data-hinzu]');
+  await p4.waitForSelector('.zielfenster .zfneu li');
+  pruefe(/Tanzen/.test(await p4.textContent('.zielfenster .zfneu')),'Von Hand: Ziel erscheint unter "Gerade hinzugefügt"');
+  await p4.fill('.zielfenster .obname','tanzen');
+  await p4.click('.zielfenster [data-hinzu]');
+  pruefe(/schon in der Liste/.test(await p4.textContent('.zielfenster .obmeldung')),'Doppelter Name wird abgewiesen');
+  await p4.click('.zielfenster .weg[data-weg=text]');
+  await p4.fill('.zielfenster textarea','{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Singen"},{"name":"Schwimmen","proWoche":1}]}');
+  await p4.click('.zielfenster .textweg .primary');
+  await p4.waitForFunction(()=>document.querySelectorAll('.zielfenster .zfneu li').length===3);
+  pruefe(true,'Text einfügen: zwei weitere Ziele');
+  await p4.click('.zielfenster .weg[data-weg=prompt]');
+  pruefe(await p4.locator('.zielfenster [data-prompt]').count()===1,'Prompt-Weg ist da');
+  await p4.click('.zielfenster .swzu');
+  pruefe(await p4.locator('.zielfenster').count()===0,'Fertig schließt das Fenster');
+  await p4.waitForFunction(n=>document.querySelectorAll('#rueckblick .aktzeile').length===n+3,vorher);
+  pruefe(true,'Liste im Fach zeigt die drei neuen Ziele');
+  const s4=await p4.evaluate(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return st.aktivitaeten.filter(a=>a.aktiv).map(a=>[a.name,a.proWoche??null,a.symbol??null])});
+  pruefe(s4.some(x=>x[0]==='Tanzen'&&x[1]===2),'Gespeichert: Tanzen mit 2 pro Woche ('+JSON.stringify(s4.find(x=>x[0]==='Tanzen'))+')');
+  pruefe(s4.length===vorher+3,'Die alten Ziele sind alle noch aktiv');
+  await k4.close();
+}
+
 /* Vorschau-Weg: data-werkstatt am <html> zeigt die Werkstatt, auch ohne Merker */
 const k2=await browser.newContext({viewport:{width:390,height:844}});
 await k2.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));

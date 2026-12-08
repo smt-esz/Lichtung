@@ -80,3 +80,19 @@ test('Rückblick: Zeilen tragen proWoche, ohne es bleibt das Feld leer',()=>{
   assert.equal(yoga.anzahl,2);assert.equal(yoga.proWoche,3);
   assert.equal(lesen.proWoche,undefined);
 });
+
+test('fuegeZielHinzu: ergänzt, ohne etwas auszublenden, und holt einen ausgeblendeten Namen zurück',async()=>{
+  const {fuegeZielHinzu}=await import('../src/data/ziele.js');
+  const start=[
+    {id:'gitarre',name:'Gitarre',bereich:'aktivitaet',aktiv:true,symbol:'gitarre'},
+    {id:'yoga',name:'Yoga',bereich:'aktivitaet',aktiv:true,proWoche:3},
+    {id:'toepfern',name:'Töpfern',bereich:'aktivitaet',aktiv:false}];
+  const {aktivitaeten:a}=fuegeZielHinzu(start,{name:'Tanzen',bereich:'aktivitaet',proWoche:2,symbol:'tanzen'});
+  assert.deepEqual(a.filter(x=>x.aktiv).map(x=>x.name),['Gitarre','Yoga','Tanzen']);
+  assert.equal(a.find(x=>x.id==='yoga').proWoche,3);
+  assert.equal(a.find(x=>x.name==='Tanzen').proWoche,2);
+  assert.equal(a.find(x=>x.id==='toepfern').aktiv,false);
+  const {aktivitaeten:b}=fuegeZielHinzu(a,{name:'töpfern',bereich:'aktivitaet'});
+  assert.equal(b.find(x=>x.id==='toepfern').aktiv,true);
+  assert.equal(b.filter(x=>x.name.toLowerCase()==='töpfern').length,1);
+});

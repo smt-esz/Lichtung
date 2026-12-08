@@ -6,13 +6,14 @@ import {symbol,symbolVon,KEIN_SYMBOL} from './symbole.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {schluesselText} from './symbolliste.js';
 import {kopiere} from './kopieren.js';
+import {oeffneZielFenster} from './zielfenster.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
 
 export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
-  el.innerHTML=`<h3>Aktivitäten und Symbole</h3>
+  el.innerHTML=`<div class="akttitel"><h3>Aktivitäten und Symbole</h3><button type="button" class="plus" data-neu aria-label="Ziel hinzufügen"><span aria-hidden="true">+</span></button></div>
     <p class="akthinweis">Auf den Namen tippen für ein anderes Symbol. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
@@ -62,6 +63,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
 
   el.addEventListener('click',async e=>{
     const melde=t=>{q('.aktmeldung').textContent=t};
+    if(e.target.closest('[data-neu]')){oeffneZielFenster({beiAenderung:async()=>{await auffrischen();beiAenderung?.()}});return}
     if(e.target.closest('[data-kopieren]')){
       const text=schluesselText(),feld=q('.schluesseltext');
       if(await kopiere(text)){feld.hidden=true;melde('Kopiert. Du kannst die Liste Claude beim Einsprechen mitgeben.')}

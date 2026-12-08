@@ -324,3 +324,12 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 /* Namen von Zielen: nie mehr als zwei Zeilen (src/ui/passeein.js). Notanker, falls auch die kleinste Schrift nicht reicht. */
 .passe.gekuerzt{overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .aktzeile .text.passe{overflow-wrap:normal}
+
+/* Ziele-Fach: Plus-Knopf und Fenster "Ziele hinzufügen" (Paket 10b) */
+.akttitel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
+.akttitel h3{margin:0}
+.plus{flex:none;width:44px;height:44px;border:0;border-radius:50%;color:var(--ink);font:300 30px/1 var(--body);background:linear-gradient(145deg,rgba(205,187,240,.22),rgba(140,110,215,.08));box-shadow:inset 0 0 0 1px rgba(205,187,240,.5),0 0 12px rgba(190,165,240,.15);-webkit-tap-highlight-color:transparent}
+.plus span{display:block;margin-top:-3px}
+.zielfenster .swblatt{overflow:hidden}
+.zielfenster .swinhalt{gap:12px;padding-bottom:4px}
+.zfneu:empty{display:none}
