@@ -103,7 +103,10 @@ const anzahlSchritte=e=>new Set(e?.erledigt??[]).size;
    bevor ort.js ihn zieht) nimmt einen festen Ersatzstart. */
 export const ERSATZSTART=Object.freeze({x:219,y:3848});
 export function karteVon(stand){
-  return regelVon(stand?.wachstum).startFrei?{start:stand?.wachstum?.start??ERSATZSTART,felder:false}:{start:null,felder:true};
+  const R=regelVon(stand?.wachstum);
+  if(!R.startFrei)return {start:null,felder:true};
+  const k={start:stand?.wachstum?.start??ERSATZSTART,felder:false};
+  return R.merkmale?{...k,merkmale:R.merkmale}:k;
 }
 /* Welche Welt ein Stand hat. Fehlt das Feld, gilt die Standardwelt (Paket 11a). */
 export const weltVon=stand=>stand?.wachstum?.welt??STANDARDWELT;

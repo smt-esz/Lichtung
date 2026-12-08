@@ -20,8 +20,8 @@ export const WELTEN=Object.freeze([
     id:'fantasy',
     name:'Das Zauberland',
     erzaehlung:'Hinter dem Nebel liegt ein Elfenhain. Pilzhäuser, Mondblumen und Feenringe, und manchmal steht ein Einhorn zwischen den Bäumen.',
-    gebiete:['Elfenhain','Feenbach','Mondsee','Drachenhügel','Sirenenküste','Kristallberge'],
-    besonderes:'Auf den Hügeln wächst eine Burg, in den Kristallbergen schläft ein Eisdrache.',
+    gebiete:['Elfenhain','Zauberwald','Hexenmoor','Feeninsel','Drachenhügel','Kristallberge','Mondsee','Feenbach','Sirenenküste'],
+    besonderes:'Auf den Hügeln wachsen Burg und Zauberturm, im Moor wohnt eine Hexe, und draußen im Meer liegen Inseln, die nur über lange Brücken zu erreichen sind.',
     stimmung:['trüb','neblig','still','funkelnd','strahlend'],
     nurWerkstatt:true
   }

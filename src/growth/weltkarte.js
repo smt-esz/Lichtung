@@ -24,18 +24,63 @@ const flussBreite=y=>.95+.15*Math.sin(y*.9+1);
 
 /* Was an einem Punkt liegt. Ergebnis: {art, tiefe?} mit art aus
    meer, strand, wasser (Fluss/See), ufer, schnee, fels, huegel, feld, wald, wiese. Dazu hoehe (0..1). */
-let K={ox:0,oy:0,felder:true,frei:false},kennung=0;
-/* Welche Karte gerade gilt. start: {x, y} in Kacheln oder null, felder: ob das Gelände Felder hat (nur Regel 1 und 2). */
-export function setzeKarte({start=null,felder=true}={}){
+let K={ox:0,oy:0,felder:true,frei:false,merkmale:null},kennung=0;
+/* Welche Karte gerade gilt. start: {x, y} in Kacheln oder null, felder: ob das Gelände Felder hat (nur Regel 1 und 2).
+   merkmale (seit Paket 11a): Name einer Welt mit eigener Schicht über dem Gelände (MERKMALE unten), sonst null. */
+export function setzeKarte({start=null,felder=true,merkmale=null}={}){
   const ox=start?.x??0,oy=start?.y??0,frei=!felder;
-  if(K.ox===ox&&K.oy===oy&&K.felder===felder)return;
-  K={ox,oy,felder,frei};kennung++;artMerk.clear();lageMerk.length=0;
+  if(K.ox===ox&&K.oy===oy&&K.felder===felder&&K.merkmale===merkmale)return;
+  if(merkmale&&!MERKMALE[merkmale])throw new Error(`Die Landschaft der Welt "${merkmale}" kennt diese Version der App nicht.`);
+  K={ox,oy,felder,frei,merkmale};kennung++;artMerk.clear();lageMerk.length=0;
 }
 /* Ändert sich mit jeder neuen Karte. Wer sich etwas zur Karte merkt (Plätze, Wege, Bilder), vergleicht damit. */
 export const kartenKennung=()=>kennung;
 export const aktuelleKarte=()=>({...K});
 
-export function gelaende(x,y){return roh(x+K.ox,y+K.oy,K.felder)}
+export function gelaende(x,y){
+  const X=x+K.ox,Y=y+K.oy,g=roh(X,Y,K.felder);
+  return K.merkmale?MERKMALE[K.merkmale].gelaende(g,X,Y):g;
+}
+
+/* ---------- Eigene Landschaft einer Welt (Paket 11a) ----------
+   Eine Welt legt eine Schicht über das Gelände der Standardwelt. Das meiste bleibt gleich (Flüsse, Seen, Hügel, Berge),
+   dazu kommen Merkmale, die es nur dort gibt. Ein Merkmal ändert die Art meist nicht (darauf baut die Platzierung),
+   es steht als merkmal am Punkt und färbt den Boden. Inseln und Tümpel ändern die Art (Meer wird Land, Wiese wird Wasser).
+   Die Standardwelt hat keine Schicht, ihr Gelände ist Zeichen für Zeichen wie vorher.
+   Achtung: Wie jede Karte ist auch diese Schicht eingefroren, sobald eine Welt damit wächst. Für Fantasy gilt das ab Paket 11b. */
+const FANTASY={
+  gelaende(g,x,y){
+    /* Inseln: im offenen Meer tauchen Inseln auf, mit Strand, Wiese und ein paar Bäumen */
+    if(g.art==='meer'){
+      const i=vn(x/14+2100,y/14+2100);
+      if(i>.74)return {art:vn(x/4+2150,y/4)>.72?'wald':'wiese',hoehe:.3,merkmal:'insel'};
+      if(i>.7)return {art:'strand',hoehe:.3,merkmal:'insel'};
+      return g;
+    }
+    /* Kristallberge: Fels und Schnee funkeln */
+    if(g.art==='fels'||g.art==='schnee')return {...g,merkmal:'kristall'};
+    /* Hexenmoor: dunkle, nasse Senken mit Tümpeln */
+    if(g.hoehe<.56&&(g.art==='wiese'||g.art==='ufer'||g.art==='wald')&&vn(x/40+2500,y/40+2500)>.67){
+      if(g.art!=='wald'&&vn(x/3.5+2600,y/3.5+2600)>.74)return {art:'wasser',tiefe:.35,hoehe:g.hoehe,merkmal:'moor'};
+      return {...g,merkmal:'moor'};
+    }
+    /* Zauberwald: leuchtendes Moos, dichtere Bäume mit violetten Kronen */
+    if((g.art==='wiese'||g.art==='wald'||g.art==='huegel')&&vn(x/45+1700,y/45+1700)>.65){
+      if(g.art==='wiese'&&vn(x/5+1800,y/5+1800)>.76)return {art:'wald',hoehe:g.hoehe,merkmal:'zauber'};
+      return {...g,merkmal:'zauber'};
+    }
+    return g;
+  },
+  /* Gebietsart nach Anteilen. null: bleibt bei der Rechnung der Standardwelt */
+  art(anteil,merkmal){
+    if(merkmal('insel')>.12)return 'insel';
+    if(anteil('meer')>.6)return null;
+    if(merkmal('moor')>.3)return 'hexenmoor';
+    if(merkmal('zauber')>.35&&anteil('schnee')+anteil('fels')<.3)return 'zauberwald';
+    return undefined;
+  }
+};
+const MERKMALE={fantasy:FANTASY};
 
 /* Das Gelände der ganzen großen Karte, ohne Verschub */
 function roh(x,y,felder=true){
@@ -74,11 +119,14 @@ export function zellenArt(gx,gy){
   let a;
   if(gx===0&&gy===0&&!K.frei)a='lichtung';
   else{
-    const n={};let fluss=0,see=0;
+    const n={},m={};let fluss=0,see=0;
     for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const x=gx*KB+tx+.5,y=gy*KH+ty+.5,g=gelaende(x,y);n[g.art]=(n[g.art]??0)+1;
-      if(g.art==='wasser'){if(g.fluss)fluss++;else see++}}
-    const anteil=k=>(n[k]??0)/(KB*KH);
-    if(anteil('meer')>.6)a=null;
+      if(g.merkmal)m[g.merkmal]=(m[g.merkmal]??0)+1;
+      if(g.art==='wasser'&&!g.merkmal){if(g.fluss)fluss++;else see++}}
+    const anteil=k=>(n[k]??0)/(KB*KH),merkmal=k=>(m[k]??0)/(KB*KH);
+    const eigen=K.merkmale?MERKMALE[K.merkmale].art(anteil,merkmal):undefined;
+    if(eigen!==undefined)a=eigen;
+    else if(anteil('meer')>.6)a=null;
     else if(anteil('meer')>.08)a='kueste';
     else if(anteil('schnee')+anteil('fels')>.3)a='berge';
     else if(anteil('huegel')>.3)a='huegel';

@@ -131,8 +131,12 @@ const FANTASY_1=Object.freeze({
   erstesGebiet:{art:'lichtung',name:'Elfenhain'},
   karte:true,
   startFrei:true,
+  merkmale:'fantasy',   // eigene Schicht über dem Gelände (weltkarte.js): Inseln, Zauberwald, Hexenmoor, Kristallberge
   gebiete:[
     {art:'lichtung',name:'Elfenhain'},
+    {art:'zauberwald',name:'Zauberwald'},
+    {art:'hexenmoor',name:'Hexenmoor'},
+    {art:'insel',name:'Feeninsel'},
     {art:'flusslauf',name:'Feenbach'},
     {art:'seeufer',name:'Mondsee'},
     {art:'huegel',name:'Drachenhügel'},
@@ -142,6 +146,12 @@ const FANTASY_1=Object.freeze({
   ],
   themen:{
     lichtung:FANTASY_ELFENHAIN,
+    zauberwald:thema([['Baumschloss',14],['Elfentor',11],['Turm im Efeu',13],['Lichterlaube',10]],
+      ['Lichtglocken','Riesenpilze','Leuchtmoos','Sprechender Baum'],['Waldgeist','Einhorn','Glühfuchs','Baumtroll'],['Irrlichter','Zaubertrank','Verwunschener Brunnen','Feenring']),
+    hexenmoor:thema([['Hexenhaus',12],['Turm der Hexe',14],['Moorsteg',10],['Kräuterhütte',11]],
+      ['Schnappblume','Moorlilien','Nebelkraut','Krummbaum'],['Kröte mit Krone','Schwarzer Kater','Rabe','Moorgeist'],['Hexenkessel','Besen im Moor','Zauberbuch','Irrlicht']),
+    insel:thema([['Inselturm',14],['Muschelhaus',11],['Leuchtturm der Feen',13],['Schatzhöhle',12]],
+      ['Sternpalme','Perlenblumen','Korallenfarn','Muschelbaum'],['Seedrache','Riesenschildkröte','Papagei','Meerjungfrau'],['Schatztruhe','Flaschenpost','Schatzkarte','Wunschmuschel']),
     flusslauf:thema([['Trollbrücke',14],['Nixenhaus',12],['Mühle mit Runenrad',13],['Steg der Wassergeister',10]],
       ['Silberschilf','Nixenlilien','Weinende Weide','Wasserkristalle'],['Nixe','Wasserpferd','Glühlibellen','Froschkönig'],['Goldene Kugel','Zauberboot','Flaschenpost','Sprechender Stein']),
     seeufer:thema([['Elfenpavillon',11],['Mondsteg',10],['Seeschlösschen',14],['Sternwarte am Wasser',13]],

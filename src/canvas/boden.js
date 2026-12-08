@@ -30,6 +30,27 @@ const PAL=Object.fromEntries(Object.entries({
   nebel:['#c8c4d8']
 }).map(([k,v])=>[k,v.map(hx)]));
 
+/* Merkmale eigener Welten (Paket 11a, Fantasy). Vorläufige Färbung, die eigentlichen Grafiken kommen in Paket 11b.
+   zauber: Moos mit Türkis und Lichtpunkten, kristall: Fels und Schnee mit Fliederschimmer und Funkeln,
+   moor: dunkles Oliv, trübes Wasser, insel: wie das Land der Standardwelt. */
+const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k].map(Math.round);
+function faerbeMerkmal(col,G,a,n,n2){
+  switch(G.merkmal){
+    case 'zauber':
+      if(a==='wald')return mix(col,[40,30,80],.35);
+      if(n2>.994)return [214,250,240];
+      return mix(col,[60,150,140],.38);
+    case 'kristall':
+      if(n<.012)return [236,226,255];
+      return mix(col,a==='schnee'?[226,220,252]:[160,148,214],a==='schnee'?.25:.35);
+    case 'moor':
+      if(a==='wasser')return mix(col,[48,66,52],.6);
+      if(n2>.997)return [190,240,140];
+      return mix(col,[66,70,40],.5);
+    default:return col;
+  }
+}
+
 /* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
 export {wegZwischen};
 
@@ -52,7 +73,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     const rand=abstandZu(tx,ty),schwelle=.8+1.6*vn(X*.35,Y*.35);
     const n=hash(UX,UY,1),n2=hash(UX,UY,2);
     if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
-      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}continue}
+      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY,G.art==='wald'&&G.merkmal==='zauber'])}continue}
     const G=bodenArt(X,Y,wege),a=G.art;
     let col,frei=false;
     if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
@@ -68,7 +89,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     else if(a==='feld'){col=((G.reihe*4)%1)<.5?PAL.feld[0]:PAL.feld[1];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3];
       /* Rand der Parzelle: ein schmaler Grasstreifen, damit Felder nicht wie ausgeschnitten wirken */
       const fx=((X/4)%1+1)%1,fy=((Y/3)%1+1)%1,rd=Math.min(fx,1-fx)*4,rh=Math.min(fy,1-fy)*3;if(Math.min(rd,rh)<.09)col=n<.5?PAL.wiese[3]:PAL.wiese[1];else if(Math.min(rd,rh)<.16&&n<.5)col=PAL.feld[3]}
-    else if(a==='wald'){const P=G.hoehe>.68?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY])}
+    else if(a==='wald'){const P=G.hoehe>.68?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY,G.merkmal==='zauber'])}
     else{const schnee=a==='schnee',grund=schnee?PAL.schnee:PAL.wiese,v=vn(X*.9,Y*.9);
       col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
       if(!schnee){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];if(n2>.9985)gras.push([ux*2,uy*2]);
@@ -76,6 +97,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
       if(a==='huegel'&&((G.hoehe*30)%1)<.12)col=grund[1];
       frei=true}
+    if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2);
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
     if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY]);
@@ -85,8 +107,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:Math.round(255*ueber*ueber*(3-2*ueber));nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
   }
   c.putImageData(img,0,0);
-  kronen(c,kronenPunkte.filter(p=>!p[2]),false,false);
+  kronen(c,kronenPunkte.filter(p=>!p[2]&&!p[5]),false,false);
   kronen(c,kronenPunkte.filter(p=>p[2]),true,false);
+  kronen(c,kronenPunkte.filter(p=>!p[2]&&p[5]),false,false,KRONEN_ZAUBER);
   vernebeln(c,nebel);
   const bild=alsBild(cv);
 
@@ -97,8 +120,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
 
 /* Baumkronen von oben: dunkler Rand, Fläche, Licht oben links. Punkte in Einheiten, von oben nach unten gezeichnet.
    kacheln=true: am Rand wiederholen, damit das Stück nahtlos gekachelt werden kann. */
-function kronen(c,punkte,winter,kacheln){
-  const P=winter?['#16302a','#22403a','#3a5a54','#dfe8ee']:['#0f2416','#1b3a24','#2a5230','#3f6e3a'];
+const KRONEN_ZAUBER=['#1a1630','#2c2452','#47407e','#9fe6d8'];
+function kronen(c,punkte,winter,kacheln,eigen=null){
+  const P=eigen??(winter?['#16302a','#22403a','#3a5a54','#dfe8ee']:['#0f2416','#1b3a24','#2a5230','#3f6e3a']);
   punkte.sort((a,b)=>a[1]-b[1]);
   for(const [x0,y0,,wx,wy] of punkte){
     const r=4+Math.floor(hash(wx??x0,wy??y0,3)*4);

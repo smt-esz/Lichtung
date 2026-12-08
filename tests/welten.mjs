@@ -51,11 +51,11 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   pruefe(await s.locator('.weltkarte').count()===2,'Zwei Welten zur Wahl');
   pruefe(await s.getAttribute('.weltkarte[data-weltwahl=standard]','aria-pressed')==='true','Die Standardwelt ist vorgewählt');
   const kartenFarbe=await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkarte[data-weltwahl=fantasy] .weltname')).color);
-  pruefe(kartenFarbe==='rgb(164, 228, 222)','Die Fantasy-Karte zeigt sich in ihren eigenen Farben');
+  pruefe(kartenFarbe==='rgb(242, 211, 138)','Die Fantasy-Karte zeigt sich in ihren eigenen Farben');
   pruefe(/Elfenhain/.test(await s.textContent('.weltkarte[data-weltwahl=fantasy]'))&&/funkelnd/.test(await s.textContent('.weltkarte[data-weltwahl=fantasy]')),'Karte nennt Gebiete und Stimmungswörter');
   await s.click('.weltkarte[data-weltwahl=fantasy]');
   pruefe(await s.getAttribute('.weltkarte[data-weltwahl=fantasy]','aria-pressed')==='true','Antippen wählt die Fantasy-Welt');
-  pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#a4e4de','Die ganze Einrichtung färbt sich gleich um');
+  pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#f2d38a','Die ganze Einrichtung färbt sich gleich um');
   pruefe((await stand(s)).wachstum.welt===undefined,'Gespeichert wird erst beim Weiter');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');

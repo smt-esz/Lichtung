@@ -51,7 +51,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       <button type="button" class="leise" data-tun="weltStandard">Standardwelt</button>
       <button type="button" class="leise" data-tun="weltFantasy">Fantasy-Welt</button>
       <p>Farben der Fantasy-Welt zum Vergleich (bleiben nur bis zum Neuladen)</p>
-      <button type="button" class="leise" data-tun="farbenA">A Mondsilber</button>
+      <button type="button" class="leise" data-tun="farbenA">D Rose mit Gold</button>
+      <button type="button" class="leise" data-tun="farbenE">E Gold mit Rose</button>
       <button type="button" class="leise" data-tun="farbenB">B Rosengold</button>
       <button type="button" class="leise" data-tun="farbenC">C Sternengold</button>
       <pre class="stand"></pre>
@@ -170,7 +171,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     },
     async weltStandard(){await wechsleWelt('standard')},
     async weltFantasy(){await wechsleWelt('fantasy')},
-    async farbenA(){delete document.documentElement.dataset.farben;melde('Farben A.')},
+    async farbenA(){delete document.documentElement.dataset.farben;melde('Farben D, gilt nur in der Fantasy-Welt.')},
+    async farbenE(){document.documentElement.dataset.farben='e';melde('Farben E, gilt nur in der Fantasy-Welt.')},
     async farbenB(){document.documentElement.dataset.farben='b';melde('Farben B, gilt nur in der Fantasy-Welt.')},
     async farbenC(){document.documentElement.dataset.farben='c';melde('Farben C, gilt nur in der Fantasy-Welt.')},
     async heute(){

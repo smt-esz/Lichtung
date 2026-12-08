@@ -80,7 +80,7 @@ test('Die Fantasy-Welt wächst aus ihrem eigenen Katalog, auf derselben Karte un
   for(const g of w.gebiete)assert.ok(gebietsnamen.has(g.name),g.name);
   /* Feste Rechnung: zweimal dasselbe */
   assert.deepEqual(berechneWelt(f,'2026-12-09'),w);
-  assert.deepEqual(karteVon(f),{start:s.wachstum.start,felder:false});
+  assert.deepEqual(karteVon(f),{start:s.wachstum.start,felder:false,merkmale:'fantasy'});
   assert.equal(bauwerkeImGebiet(1,0,'fantasy').length,3);
 });
 
@@ -134,4 +134,52 @@ test('Weltbeschreibungen: jede Welt mit Katalog, fünf Stimmungswörtern, Erzäh
   assert.equal(weltInfo('gibtsnicht').id,STANDARDWELT);
   assert.deepEqual(waehlbareWelten(false).map(w=>w.id),['standard']);
   assert.deepEqual(waehlbareWelten(true).map(w=>w.id),['standard','fantasy']);
+});
+
+/* ---------- Eigene Landschaft der Fantasy-Welt ---------- */
+import {setzeKarte,zellenArt,lageDerWelt,waehleStart,KB} from '../src/growth/weltkarte.js';
+import {planeGebiet,stelleDinge,wegZwischen,wegAbstandPx,ABSTAND_KLEIN,ABSTAND_TIER} from '../src/canvas/plaetze.js';
+
+test('Fantasy-Karte: etwa zwei Drittel wie die Standardkarte, dazu Zauberwald, Hexenmoor und Feeninsel',()=>{
+  let gleich=0,n=0;const arten={};
+  for(let i=0;i<12;i++){
+    const start=waehleStart(mulberry32(500+i)),std=[],fan=[];
+    setzeKarte({start,felder:false});for(let gy=-5;gy<=5;gy++)for(let gx=-5;gx<=5;gx++)std.push(zellenArt(gx,gy));
+    setzeKarte({start,felder:false,merkmale:'fantasy'});for(let gy=-5;gy<=5;gy++)for(let gx=-5;gx<=5;gx++)fan.push(zellenArt(gx,gy));
+    std.forEach((a,k)=>{if(a==null&&fan[k]==null)return;n++;if(a===fan[k])gleich++;arten[fan[k]]=(arten[fan[k]]??0)+1});
+  }
+  const anteil=gleich/n;
+  console.log(`# Fantasy-Karte: ${Math.round(anteil*100)} Prozent der Gebiete wie in der Standardwelt`,arten);
+  assert.ok(anteil>.5&&anteil<.8,`${anteil}`);
+  for(const a of ['zauberwald','hexenmoor','insel','berge','flusslauf'])assert.ok(arten[a]>10,`${a} kommt vor`);
+  assert.equal(arten.feld,undefined,'keine Feldgebiete (Felder gehören zu Bauwerken)');
+  const R=regel(1,'fantasy');for(const a of Object.keys(arten))assert.ok(R.themen[a]&&R.gebiete.some(g=>g.art===a),`Thema und Name für ${a}`);
+  assert.throws(()=>setzeKarte({start:{x:0,y:0},felder:false,merkmale:'weltraum'}));
+  setzeKarte();
+});
+
+test('Fantasy-Karte: Plätze in den neuen Gebieten halten Abstand zum Weg und stehen nicht im Wasser',()=>{
+  const R=regel(1,'fantasy'),GR=['pflanze-a','pflanze-b','tier','ueberraschung'],nummer=id=>+id.slice(id.lastIndexOf('-')+1);
+  const fehler=[];let dinge=0;const gesehen=new Set();
+  for(let i=0;i<8;i++){
+    setzeKarte({start:waehleStart(mulberry32(800+i)),felder:false,merkmale:'fantasy'});
+    const alle=lageDerWelt(9),lage=alle.slice(0,8);
+    const verb=[...lage.slice(1).map(g=>[lage[g.von],g]),[lage[alle[8].von],alle[8]]];
+    const offen=new Set(lage.map(g=>`${g.gx},${g.gy}`)),sichtbar=(x,y)=>offen.has(`${x},${y}`)||zellenArt(x,y)==null;
+    for(const g of lage){
+      gesehen.add(g.art);
+      const plan=planeGebiet(g,{sichtbar,wege:verb.filter(([a,b])=>a===g||b===g).map(([a,b])=>wegZwischen(a,b)),regel3:true,feldNoetig:[false,false,false]});
+      assert.equal(plan.bauplaetze.length,3,`drei Bauplätze in ${g.art}`);
+      const T=R.themen[g.art],d=[];
+      for(let j=0;j<5;j++)for(const p of GR){const art=p.startsWith('pflanze')?'pflanze':p,l=T[art];d.push({id:`${p}-${j}`,platz:p,art,name:l[j%l.length].name})}
+      const lageD=stelleDinge(plan,d,nummer);
+      for(const x of d){const p=lageD.get(x.id);if(!p.platz||p.platz.reserve)continue;dinge++;
+        if(wegAbstandPx(plan,p.x,p.y)<(x.art==='tier'?ABSTAND_TIER:ABSTAND_KLEIN)-1e-9)fehler.push(`${x.name} zu nah am Weg (${g.art})`);
+        const k=plan.kacheln[Math.floor(p.y/32)*KB+Math.floor(p.x/32)];if(k&&(k.art==='meer'))fehler.push(`${x.name} im Meer (${g.art})`)}
+    }
+  }
+  setzeKarte();
+  assert.deepEqual(fehler.slice(0,5),[],`${fehler.length} Fehler`);
+  assert.ok(dinge>300,`${dinge}`);
+  for(const a of ['zauberwald','hexenmoor'])assert.ok(gesehen.has(a),`${a} unter den ersten Gebieten`);
 });

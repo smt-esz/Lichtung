@@ -19,7 +19,7 @@
      nie am Weg. Auf dem Weg zwischen zwei Rastplätzen dürfen sie einen Weg überqueren. Enten und Schwäne schwimmen. */
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
-import {gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
+import {gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 
 export const PLATZIERUNG=1;
 /* Regel 3 (Paket 10d) hat eine eigene Platzierung: Bauplätze mit Platz für ein Feld, ein Wegenetz im Gebiet, lockere Verteilung.
@@ -58,10 +58,12 @@ function artenIn(X,Y){
   artenMerk.set(k,s);return s;
 }
 
-/* Kosten einer Kachel für den Weg. Infinity: nie (Meer). */
+/* Kosten einer Kachel für den Weg. Infinity: nie (Meer).
+   Seit Paket 11a: In Welten mit eigener Landschaft (Fantasy mit Feeninseln) darf ein Weg als lange Brücke übers Meer,
+   sonst wären Inseln nicht zu erreichen. Teuer, damit er sonst immer außen herum geht. Die Standardwelt bleibt wie vorher. */
 function kosten(X,Y){
   const s=artenIn(X,Y);
-  if(s.has('meer'))return Infinity;
+  if(s.has('meer'))return aktuelleKarte().merkmale?30:Infinity;
   if(s.has('feld'))return 400;
   let k=1;
   if(s.has('wasser'))k=9;else if(s.has('wald'))k=5;else if(s.has('fels'))k=3;else if(s.has('ufer'))k=2;
@@ -87,7 +89,11 @@ export function mitte(g){
   let best=null,bk=Infinity;
   for(let ty=3;ty<KH-3;ty++)for(let tx=3;tx<KB-3;tx++){const X=g.gx*KB+tx,Y=g.gy*KH+ty,k=kosten(X,Y);
     const w=(k>=2?k*3:0)+Math.hypot(tx+.5-KB/2,ty+.5-KH/2);if(w<bk){bk=w;best=[X,Y]}}
-  return best;
+  /* Seit Paket 11a: Liegt die Mitte ganz im Meer (Feeninsel am Rand des Gebiets), zählt das ganze Gebiet.
+     In der Standardwelt kommt das nicht vor, dort ist die Mitte immer begehbar. */
+  if(bk===Infinity)for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const X=g.gx*KB+tx,Y=g.gy*KH+ty,k=kosten(X,Y);
+    const w=k*3+Math.hypot(tx+.5-KB/2,ty+.5-KH/2);if(w<bk){bk=w;best=[X,Y]}}
+  return best??[g.gx*KB+Math.floor(KB/2),g.gy*KH+Math.floor(KH/2)];
 }
 
 /* Kürzester Weg über die Kacheln zweier benachbarter Gebiete (Dijkstra, feste Reihenfolge bei Gleichstand) */
