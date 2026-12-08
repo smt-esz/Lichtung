@@ -1,4 +1,4 @@
-/* Tests für Datenmodell, Sicherungsformat und Zieldatei. Aufruf: node --test tests/ */
+/* Tests für Datenmodell, Sicherungsformat und Zieldatei. Aufruf: node --test tests/daten.test.mjs */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {leererStand,pruefeStand,tagesSchluessel,idAusName,FORMAT_VERSION} from '../src/data/modell.js';
@@ -39,14 +39,28 @@ test('Kaputte und fremde Dateien werden ruhig abgelehnt',()=>{
   assert.throws(()=>leseSicherung(JSON.stringify(s)),/zwischen 0 und 4/);
 });
 
-test('Ältere Formatversion wird über Umstellschritte angehoben',()=>{
-  /* Gedachte Version 2 mit neuem Feld, um den Mechanismus zu prüfen */
-  const alt=sicherungAlsText(beispielStand({tage:5}));
-  const umstellungen={1:d=>({...d,wachstum:{gebiete:[]}})};
-  const {stand}=leseSicherung(alt,umstellungen,2);
-  assert.equal(stand.formatVersion,FORMAT_VERSION);
-  assert.deepEqual(stand.wachstum,{gebiete:[]});
-  assert.throws(()=>leseSicherung(alt,{},2),/Umstellschritt/);
+test('Alte Sicherung (Version 1) wird sauber auf Version 2 umgestellt',()=>{
+  /* So sah eine Sicherung aus Paket 2 aus: formatVersion 1, wachstum leer */
+  const s=beispielStand({tage:20});
+  const {formatVersion,wachstum,...rest}=pruefeStand(s);
+  const alt=JSON.stringify({app:'lichtung',art:'sicherung',formatVersion:1,exportiertAm:'2026-12-08T10:00:00.000Z',daten:{...rest,wachstum:null}});
+  const {stand,exportiertAm}=leseSicherung(alt);
+  assert.equal(FORMAT_VERSION,2);
+  assert.equal(stand.formatVersion,2);
+  assert.deepEqual(stand.wachstum,{regelVersion:1});
+  assert.deepEqual(stand.eintraege,rest.eintraege);
+  assert.deepEqual(stand.aktivitaeten,rest.aktivitaeten);
+  assert.equal(exportiertAm,'2026-12-08T10:00:00.000Z');
+  /* und wieder hinaus: jetzt als Version 2 */
+  assert.equal(JSON.parse(sicherungAlsText(stand)).formatVersion,2);
+});
+
+test('Umstellschritte: fehlender Schritt wird gemeldet, kaputtes Wachstum abgelehnt',()=>{
+  const alt=JSON.stringify({app:'lichtung',art:'sicherung',formatVersion:1,daten:{aktivitaeten:[],eintraege:{},wachstum:null}});
+  assert.throws(()=>leseSicherung(alt,{}),/Umstellschritt/);
+  const neu=JSON.parse(sicherungAlsText(leererStand()));
+  neu.daten.wachstum={regelVersion:'eins'};
+  assert.throws(()=>leseSicherung(JSON.stringify(neu)),/Wachstum/);
 });
 
 test('Unbekannte Aktivität in einem Eintrag geht nicht verloren',()=>{

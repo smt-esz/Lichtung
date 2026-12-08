@@ -2,15 +2,20 @@
    Ein "Stand" ist alles, was die App über dich weiß. Er lässt sich komplett exportieren und wieder einspielen.
 
    stand = {
-     formatVersion: 1,
+     formatVersion: 2,
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', geaendert: ISO-Zeit} },
-     wachstum:     null   // Platzhalter für Paket 3
+     wachstum:     {regelVersion: 1}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
    }
+
+   Die Welt selbst wird nicht gespeichert, sondern bei jedem Start aus den Einträgen berechnet (src/growth/welt.js).
+   Version 1 hatte wachstum: null, die Umstellung steht in format.js.
 
    Aktivitäten werden nie gelöscht, nur auf aktiv:false gesetzt. So bleiben alte Einträge lesbar. */
 
-export const FORMAT_VERSION=1;
+import {AKTUELLE_REGEL_VERSION} from '../growth/katalog.js';
+
+export const FORMAT_VERSION=2;
 export const BEREICHE=['aktivitaet','nicht-vergessen'];
 
 export const STANDARD_AKTIVITAETEN=[
@@ -24,7 +29,7 @@ export const STANDARD_AKTIVITAETEN=[
 ];
 
 export function leererStand(){
-  return {formatVersion:FORMAT_VERSION,aktivitaeten:STANDARD_AKTIVITAETEN.map(a=>({...a})),eintraege:{},wachstum:null};
+  return {formatVersion:FORMAT_VERSION,aktivitaeten:STANDARD_AKTIVITAETEN.map(a=>({...a})),eintraege:{},wachstum:{regelVersion:AKTUELLE_REGEL_VERSION}};
 }
 
 /* Datum als Schlüssel im lokalen Kalender, nicht in UTC (sonst springt der Tag nachts um eins). */
@@ -84,5 +89,13 @@ export function pruefeStand(s){
     for(const id of e.erledigt)if(!ids.has(id)){aktivitaeten.push({id,name:id,bereich:'aktivitaet',aktiv:false});ids.add(id)}
     eintraege[k]=e;
   }
-  return {formatVersion:FORMAT_VERSION,aktivitaeten,eintraege,wachstum:s.wachstum??null};
+  return {formatVersion:FORMAT_VERSION,aktivitaeten,eintraege,wachstum:pruefeWachstum(s.wachstum,Object.keys(eintraege).length>0)};
+}
+
+/* Fehlt das Feld: Gibt es schon Einträge, stammen sie aus der Zeit vor Paket 3 und wachsen nach Regel 1.
+   Ohne Einträge (frischer oder gelöschter Speicher) gilt die aktuelle Regel. Solange es nur Regel 1 gibt, ist beides gleich. */
+export function pruefeWachstum(w,hatEintraege=false){
+  if(w==null)return {regelVersion:hatEintraege?1:AKTUELLE_REGEL_VERSION};
+  if(typeof w!=='object'||!Number.isInteger(w.regelVersion)||w.regelVersion<1)throw new Error('Die Angaben zum Wachstum sind nicht lesbar.');
+  return {regelVersion:w.regelVersion};
 }

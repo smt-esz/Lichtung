@@ -5,6 +5,7 @@ import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
 import {leseZiele,wendeZieleAn} from '../data/ziele.js';
 import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
 import {beispielStand} from '../data/beispiel.js';
+import {berechneWelt,weltAlsText} from '../growth/welt.js';
 
 const TAG=86400000;
 const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
@@ -35,7 +36,9 @@ export function erstelleSichern({werkstatt=false}={}){
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
       <button type="button" class="leise" data-tun="loeschen">Alles löschen</button>
-      <pre class="stand"></pre></div>`:''}`;
+      <pre class="stand"></pre>
+      <p>Wachstum, wie es die Logik sieht (Paket 3, noch ohne Bild)</p>
+      <pre class="welt"></pre></div>`:''}`;
   const $=s=>el.querySelector(s);
   const melde=(t,fehler=false)=>{const m=$('.meldung');m.textContent=t;m.classList.toggle('fehler',fehler)};
 
@@ -49,6 +52,7 @@ export function erstelleSichern({werkstatt=false}={}){
       $('.stand').textContent=`${n} Tage, ${stand.aktivitaeten.filter(a=>a.aktiv).length} aktive Aktivitäten\n`+
         stand.aktivitaeten.map(a=>`${a.aktiv?'·':'×'} ${a.name}${a.bereich==='nicht-vergessen'?' (nicht vergessen)':''}${a.proWoche?`, ${a.proWoche}x pro Woche`:''}`).join('\n')+
         ($('.stand').dataset.export?`\n\nLetzte Sicherung als Text (Anfang):\n${$('.stand').dataset.export.slice(0,600)}…`:'');
+      try{$('.welt').textContent=weltAlsText(berechneWelt(stand))}catch(f){$('.welt').textContent=f.message}
     }
   }
 
@@ -104,7 +108,7 @@ export function erstelleSichern({werkstatt=false}={}){
       await speichereAktivitaeten(aktivitaeten);
       melde('Ziele übernommen.');
     },
-    async beispiel(){await ersetzeStand(beispielStand());melde('Beispieldaten angelegt.')},
+    async beispiel(){await ersetzeStand(beispielStand({tage:90,bis:new Date()}));melde('Beispieldaten für 90 Tage angelegt.')},
     async heute(){
       const {tagesSchluessel}=await import('../data/modell.js');
       const t0=performance.now();

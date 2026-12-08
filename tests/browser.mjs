@@ -91,6 +91,12 @@ await seite.click('.frage [data-a=ja]');
 await seite.waitForFunction(()=>/Ziele übernommen/.test(document.querySelector('.meldung').textContent));
 pruefe(/· Spazieren gehen/.test(await seite.textContent('.stand')),'Ziele übernommen');
 
+/* 5b. Werkstatt zeigt das Wachstum als Text */
+await seite.click('[data-tun=beispiel]');
+await seite.waitForFunction(()=>/Baustellen:/.test(document.querySelector('.welt')?.textContent||''));
+const welt=await seite.textContent('.welt');
+pruefe(/Lichtung am Fluss/.test(welt)&&!/undefined|NaN/.test(welt),'Werkstatt zeigt das Wachstum ('+welt.split('\n')[1]+')');
+
 /* 6. Falsche Datei wird ruhig abgelehnt */
 const [w2]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);
 await w2.setFiles({name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"hallo":1}')});

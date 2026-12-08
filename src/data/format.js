@@ -1,14 +1,16 @@
 /* Sicherungsdatei: Stand als JSON, mit Versionsnummer.
    Datei:
-   { "app": "lichtung", "art": "sicherung", "formatVersion": 1, "exportiertAm": ISO-Zeit, "daten": { ...Stand ohne formatVersion... } }
+   { "app": "lichtung", "art": "sicherung", "formatVersion": 2, "exportiertAm": ISO-Zeit, "daten": { ...Stand ohne formatVersion... } }
 
    Ändert ein späteres Paket das Format, wird FORMAT_VERSION in modell.js erhöht und unten in UMSTELLUNGEN
    ein Schritt von der alten zur neuen Version ergänzt. Alte Sicherungen bleiben so einspielbar. */
 import {FORMAT_VERSION,pruefeStand} from './modell.js';
 
-/* UMSTELLUNGEN[n] macht aus Daten der Version n Daten der Version n+1. Noch leer, weil es nur Version 1 gibt. */
+/* UMSTELLUNGEN[n] macht aus Daten der Version n Daten der Version n+1. */
 export const UMSTELLUNGEN={
-  // 1: daten => ({...daten, neuesFeld: ...}),
+  /* 1 -> 2 (Paket 3): wachstum war leer. Jetzt steht dort die Regelversion. Alte Sicherungen wachsen nach Regel 1,
+     der ersten, die es gibt. So ergibt eine alte Sicherung genau die Welt, die Regel 1 aus ihren Einträgen baut. */
+  1: daten=>({...daten,wachstum:{regelVersion:1}}),
 };
 
 export function sicherungAlsText(stand,jetzt=new Date()){

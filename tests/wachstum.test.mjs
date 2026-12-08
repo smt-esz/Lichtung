@@ -1,0 +1,216 @@
+/* Tests für die Wachstumslogik (Paket 3). Aufruf: node --test tests/wachstum.test.mjs */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fnv1a,zahlAus,mische} from '../src/growth/zufall.js';
+import {logischerTag,tagPlus,naechsterTag} from '../src/growth/tag.js';
+import {stufeAus,regel} from '../src/growth/katalog.js';
+import {berechneWelt,schritteAmTag,weltAlsText} from '../src/growth/welt.js';
+import {leererStand,pruefeStand} from '../src/data/modell.js';
+import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
+
+const IDS=leererStand().aktivitaeten.map(a=>a.id);
+const START='2027-03-01';
+const eintrag=(datum,n,stimmung=2)=>({datum,stimmung,erledigt:IDS.slice(0,n),gedanke:'',geaendert:'2027-01-01T00:00:00.000Z'});
+const ohneHeute=w=>({...w,heute:null,inArbeit:null,baustellen:w.baustellen.map(b=>({...b,inArbeit:null}))});
+
+/* 60 Tage: volle Tage, normale Tage, Tage mit nur einer Stimmung, eine Lücke von 8 Tagen, Tage mit sehr vielen Aktivitäten */
+function sechzigTage(){
+  const s=leererStand();
+  for(let i=0;i<60;i++){
+    const k=tagPlus(START,i);
+    if(i>=20&&i<28)continue;            // Lücke: gar nichts eingetragen
+    if(i%9===4){s.eintraege[k]=eintrag(k,0);continue}   // nur Stimmung, keine Aktivität
+    const n=i%7===0?7:i%5===1?1:i<20?3:2+(i%3);          // manchmal alles, manchmal eine
+    s.eintraege[k]=eintrag(k,n);
+  }
+  return s;
+}
+const TAGE=Array.from({length:62},(_,i)=>tagPlus(START,i));
+
+test('Fester Zufall: gleicher Text, gleiche Zahl, bekannte Prüfwerte',()=>{
+  assert.equal(fnv1a(''),0x811c9dc5);   // Prüfwerte von FNV-1a, 32 Bit
+  assert.equal(fnv1a('a'),0xe40c292c);
+  assert.equal(zahlAus('2027-03-01|0'),zahlAus('2027-03-01|0'));
+  assert.notEqual(zahlAus('2027-03-01|0'),zahlAus('2027-03-01|1'));
+  const l=[1,2,3,4,5,6];
+  assert.deepEqual(mische(l,'x'),mische(l,'x'));
+  assert.deepEqual([...mische(l,'x')].sort(),l);
+  assert.deepEqual(l,[1,2,3,4,5,6]);
+});
+
+test('Schritte verteilen sich wie gewollt: Bauwerk etwa 40 %, die anderen etwa 15 %',()=>{
+  const R=regel(),zaehl={};
+  let n=0;
+  for(let i=0;i<20000;i++)for(const p of schritteAmTag(R,tagPlus('2020-01-01',i),3)){zaehl[p.platz]=(zaehl[p.platz]||0)+1;n++}
+  assert.equal(n,60000);
+  for(const p of R.plaetze){
+    const anteil=zaehl[p.platz]/n*100;
+    assert.ok(Math.abs(anteil-p.gewicht)<1,`${p.platz}: ${anteil.toFixed(1)} % statt ${p.gewicht} %`);
+  }
+});
+
+test('Tagesgrenze 4 Uhr: bis 3:59 zählt der Vortag',()=>{
+  assert.equal(logischerTag(new Date(2027,2,10,0,30)),'2027-03-09');
+  assert.equal(logischerTag(new Date(2027,2,10,3,59)),'2027-03-09');
+  assert.equal(logischerTag(new Date(2027,2,10,4,0)),'2027-03-10');
+  assert.equal(logischerTag(new Date(2027,2,10,23,59)),'2027-03-10');
+  assert.equal(logischerTag(new Date(2027,0,1,1,0)),'2026-12-31');
+  assert.equal(naechsterTag('2027-02-28'),'2027-03-01');
+  assert.equal(tagPlus('2028-02-28',1),'2028-02-29');
+  /* Umstellung auf Sommerzeit (in Deutschland 2027-03-28) und zurück (2027-10-31) */
+  for(const t of ['2027-03-28','2027-10-31']){
+    const [j,m,d]=t.split('-').map(Number);
+    assert.equal(logischerTag(new Date(j,m-1,d,1,30)),tagPlus(t,-1));
+    assert.equal(logischerTag(new Date(j,m-1,d,12,0)),t);
+    assert.equal(tagPlus(t,1),tagPlus(tagPlus(t,-1),2));
+  }
+});
+
+test('Stufen: erster Schritt zeigt die erste Stufe, der letzte immer "fertig"',()=>{
+  const bau=['Grund','Wände','Dach','fertig'];
+  assert.deepEqual(Array.from({length:13},(_,s)=>stufeAus(s,12,bau)),[null,0,0,0,0,1,1,1,1,2,2,2,3]);
+  assert.deepEqual([0,1,2,3].map(s=>stufeAus(s,3,['Keim','jung','blüht'])),[null,0,1,2]);
+  assert.deepEqual([0,1,2].map(s=>stufeAus(s,2,['Hinweis','da'])),[null,0,1]);
+});
+
+test('Leerer Stand: fünf Baustellen, nichts fertig, erstes Gebiet',()=>{
+  const w=berechneWelt(leererStand(),'2027-03-01');
+  assert.equal(w.baustellen.length,5);
+  assert.deepEqual(w.baustellen.map(b=>b.art),['bauwerk','pflanze','pflanze','tier','ueberraschung']);
+  assert.ok(w.baustellen.every(b=>b.schritte===0&&b.stufe===null));
+  assert.equal(w.gebiete.length,1);assert.equal(w.gebiete[0].name,'Lichtung am Fluss');
+  assert.deepEqual(w.fertig,[]);
+});
+
+test('60 Tage: höchstens 3 Schritte pro Tag, immer 5 Baustellen, Fertiges bleibt, nichts verfällt',()=>{
+  const s=sechzigTage();
+  let vorher=null;
+  for(const heute of TAGE){
+    const w=berechneWelt(s,heute);
+    assert.equal(w.baustellen.length,5);
+    assert.deepEqual(w.baustellen.map(b=>b.art==='pfad'?'bauwerk':b.art),['bauwerk','pflanze','pflanze','tier','ueberraschung']);
+    for(const b of w.baustellen)assert.ok(b.schritte<b.noetig,`${b.name} hätte schon fertig sein müssen`);
+    if(vorher){
+      const gestern=tagPlus(heute,-1);
+      const dazu=w.schritteGesamt-vorher.schritteGesamt;
+      const erwartet=Math.min(3,s.eintraege[gestern]?.erledigt.length??0);
+      assert.equal(dazu,erwartet,`am ${gestern}`);
+      /* Fertiges bleibt: die Liste von gestern steht unverändert vorne */
+      assert.deepEqual(w.fertig.slice(0,vorher.fertig.length),vorher.fertig);
+      /* Gebiete bleiben */
+      assert.deepEqual(w.gebiete.slice(0,vorher.gebiete.length),vorher.gebiete);
+      /* Ohne Schritt bleibt alles, wie es war: kein Verfall in Lücken oder an Tagen nur mit Stimmung */
+      if(erwartet===0)assert.deepEqual(ohneHeute(w),ohneHeute(vorher),`Lücke am ${gestern}`);
+    }
+    vorher=w;
+  }
+  const ende=berechneWelt(s,tagPlus(START,60));
+  assert.ok(ende.fertig.filter(f=>f.art==='bauwerk').length>=3,'in 60 Tagen sollten mindestens 3 Bauwerke stehen');
+  assert.ok(ende.fertig.some(f=>f.art==='pflanze')&&ende.fertig.some(f=>f.art==='tier')&&ende.fertig.some(f=>f.art==='ueberraschung'));
+});
+
+test('60 Tage: Gebietswechsel nach 3 Bauwerken und einem Pfad, am Morgen danach',()=>{
+  const s=sechzigTage();
+  const w=berechneWelt(s,tagPlus(START,60));
+  assert.ok(w.gebiete.length>=2,'neues Gebiet sollte offen sein');
+  const pfad=w.fertig.find(f=>f.art==='pfad');
+  assert.ok(pfad);
+  assert.equal(w.gebiete[1].geoeffnetAm,naechsterTag(pfad.fertigAm));
+  const bauVorPfad=w.fertig.filter(f=>f.art==='bauwerk'&&f.fertigAm<=pfad.fertigAm&&f.gebiet===0);
+  assert.equal(bauVorPfad.length,3);
+  assert.equal(pfad.gebiet,0);
+  /* Am Tag des letzten Pfad-Schritts ist das neue Gebiet noch zu, am Morgen danach offen */
+  assert.equal(berechneWelt(s,pfad.fertigAm).gebiete.length,1);
+  assert.equal(berechneWelt(s,naechsterTag(pfad.fertigAm)).gebiete.length,2);
+  /* Pro Gebiet höchstens 3 Bauwerke, keins doppelt in einem Gebiet */
+  for(const g of w.gebiete){
+    const b=w.fertig.filter(f=>f.art==='bauwerk'&&f.gebiet===g.nr).map(f=>f.name);
+    assert.ok(b.length<=3);assert.equal(new Set(b).size,b.length);
+  }
+  /* Was im alten Gebiet begonnen wurde, wird dort fertig, Neues entsteht im neuen */
+  for(const f of w.fertig.filter(f=>f.art!=='bauwerk'&&f.art!=='pfad')){
+    assert.equal(f.gebiet,f.begonnenAm>=w.gebiete[1].geoeffnetAm?(w.gebiete[2]&&f.begonnenAm>=w.gebiete[2].geoeffnetAm?2:1):0,f.name);
+  }
+  assert.notEqual(w.gebiete[1].art,'lichtung');
+});
+
+test('Ergebnis erst am nächsten Tag: was heute eingetragen wird, zeigt sich als Arbeit',()=>{
+  const s=sechzigTage();
+  const heute=tagPlus(START,40);
+  delete s.eintraege[heute];
+  const ohne=berechneWelt(s,heute);
+  assert.deepEqual(ohne.inArbeit,[]);
+  s.eintraege[heute]=eintrag(heute,3);
+  const mit=berechneWelt(s,heute);
+  assert.ok(mit.inArbeit.length>=1&&mit.inArbeit.length<=3);
+  assert.deepEqual(ohneHeute(mit),ohneHeute(ohne));
+  assert.ok(mit.baustellen.some(b=>b.inArbeit));
+  assert.equal(berechneWelt(s,naechsterTag(heute)).schritteGesamt,ohne.schritteGesamt+3);
+});
+
+test('Gleiche Eingabe, gleiche Welt: zweimal rechnen, Reihenfolge egal, nach Sicherung',()=>{
+  const s=sechzigTage(),heute=tagPlus(START,60);
+  const a=berechneWelt(s,heute);
+  assert.deepEqual(berechneWelt(structuredClone(s),heute),a);
+  /* Einträge in anderer Reihenfolge, Aktivitäten im Eintrag anders sortiert */
+  const r=leererStand();
+  for(const k of Object.keys(s.eintraege).reverse())r.eintraege[k]={...s.eintraege[k],erledigt:[...s.eintraege[k].erledigt].reverse()};
+  assert.deepEqual(berechneWelt(r,heute),a);
+  /* Sicherung, einspielen, gleiche Welt */
+  assert.deepEqual(berechneWelt(leseSicherung(sicherungAlsText(s)).stand,heute),a);
+  /* Alte Sicherung (Version 1) ergibt dieselbe Welt */
+  const {formatVersion,wachstum,...rest}=pruefeStand(s);
+  const alt=JSON.stringify({app:'lichtung',art:'sicherung',formatVersion:1,daten:{...rest,wachstum:null}});
+  assert.deepEqual(berechneWelt(leseSicherung(alt).stand,heute),a);
+  /* Einträge nach "heute" spielen noch keine Rolle */
+  const z=structuredClone(s);z.eintraege['2027-12-24']=eintrag('2027-12-24',5);
+  assert.deepEqual(berechneWelt(z,heute),a);
+});
+
+test('Auf einem Platz kommt nie zweimal dasselbe direkt hintereinander, auch nicht nach 2 Jahren',()=>{
+  const s=leererStand();
+  for(let i=0;i<730;i++){const k=tagPlus('2027-01-01',i);s.eintraege[k]=eintrag(k,3)}
+  const w=berechneWelt(s,'2029-01-01');
+  for(const p of ['bauwerk','pflanze-a','pflanze-b','tier','ueberraschung']){
+    const folge=w.fertig.filter(f=>f.platz===p&&f.art!=='pfad').map(f=>f.name);
+    assert.ok(folge.length>12);
+    for(let i=1;i<folge.length;i++)assert.notEqual(folge[i],folge[i-1],`${p} an Stelle ${i}`);
+  }
+  for(let i=1;i<w.gebiete.length;i++)assert.notEqual(w.gebiete[i].art,w.gebiete[i-1].art);
+});
+
+test('Nachträge zählen für ihren Tag, und was fertig war, bleibt fertig',()=>{
+  const s=sechzigTage(),heute=tagPlus(START,60);
+  const vorher=berechneWelt(s,heute);
+  const n=structuredClone(s);
+  /* In der Lücke zwei Tage nachtragen, an einem Tag mit einer Aktivität zwei dazu, an einem vollen Tag noch eine (zählt nicht mehr) */
+  n.eintraege[tagPlus(START,22)]=eintrag(tagPlus(START,22),2);
+  n.eintraege[tagPlus(START,25)]=eintrag(tagPlus(START,25),3);
+  const einer=Object.keys(n.eintraege).find(k=>n.eintraege[k].erledigt.length===1);
+  n.eintraege[einer]=eintrag(einer,3);
+  const voll=Object.keys(n.eintraege).find(k=>n.eintraege[k].erledigt.length===7);
+  n.eintraege[voll].erledigt.push('toepfern');
+  const nachher=berechneWelt(n,heute);
+  assert.equal(nachher.schritteGesamt,vorher.schritteGesamt+2+3+2);
+  const fertigNachher=new Map(nachher.fertig.map(f=>[f.id,f]));
+  for(const f of vorher.fertig){
+    assert.ok(fertigNachher.has(f.id),`${f.name} ist nach dem Nachtrag nicht mehr fertig`);
+    assert.equal(fertigNachher.get(f.id).name,f.name);
+    assert.ok(fertigNachher.get(f.id).fertigAm<=f.fertigAm,`${f.name} ist später fertig als vorher`);
+  }
+  assert.ok(nachher.fertig.length>=vorher.fertig.length);
+});
+
+test('Jede erledigte Aktivität zählt, auch ausgeblendete, "Nicht vergessen" und doppelte nur einmal',()=>{
+  const s=leererStand();
+  s.eintraege['2027-03-01']={datum:'2027-03-01',stimmung:null,erledigt:['fruehstueck-vorbereiten'],gedanke:'',geaendert:''};
+  s.eintraege['2027-03-02']={datum:'2027-03-02',stimmung:null,erledigt:['toepfern','yoga','yoga'],gedanke:'',geaendert:''};
+  assert.equal(berechneWelt(s,'2027-03-03').schritteGesamt,3);
+});
+
+test('Unbekannte Regelversion wird ruhig gemeldet, Textansicht hat keine Lücken',()=>{
+  const s=sechzigTage();
+  assert.throws(()=>berechneWelt({...s,wachstum:{regelVersion:99}},'2027-04-01'),/neu laden/);
+  const t=weltAlsText(berechneWelt(s,tagPlus(START,60)));
+  assert.match(t,/Baustellen:/);assert.doesNotMatch(t,/undefined|null|NaN/);
+});
