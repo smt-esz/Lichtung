@@ -68,13 +68,33 @@ pruefe((await raster()).includes('Lesen .....#. 1×'),'Woche davor: Lesen am Sam
 pruefe(await seite.isDisabled('[data-w="-1"]'),'Weiter zurück als der älteste Eintrag geht nicht');
 await seite.click('[data-w="1"]');
 
-/* Logbuch */
-const log=await seite.$$eval('#rueckblick .logzeile',z=>z.map(e=>({datum:e.dataset.log,text:e.querySelector('.logdatum').textContent,gedanke:e.querySelector('.loggedanke')?.textContent||'',symbole:e.querySelectorAll('.symbol').length})));
-pruefe(log.map(l=>l.datum).join()==='2026-12-08,2026-12-06,2026-12-03,2026-12-01,2026-11-30,2026-11-28','Logbuch neueste zuerst, leerer Tag fehlt: '+log.map(l=>l.datum).join(' '));
-pruefe(log[0].text==='Dienstag, 8. Dezember','Datum im Logbuch: '+log[0].text);
-pruefe(log[2].symbole===3&&log[2].gedanke==='Hell.','Do 3.12.: drei Symbole, Gedanke');
-pruefe(log[5].gedanke.endsWith('…')&&log[5].gedanke.length<=91,'Langer Gedanke gekürzt');
-pruefe(await seite.isHidden('#rueckblick .mehr'),'Kein "Ältere zeigen" bei wenigen Einträgen');
+/* Rückschau (löst das Logbuch ab): Monatsmosaik, Gedankenblasen, Suche */
+pruefe(await t('#rueckblick .mname')==='Dezember 2026','Mosaik zeigt den laufenden Monat: '+await t('#rueckblick .mname'));
+pruefe(await seite.locator('#rueckblick .mraster .mzelle').count()===31,'Dezember hat 31 Zellen');
+pruefe(await seite.locator('#rueckblick .mraster .mzelle.heute').count()===1,'Heute ist markiert');
+pruefe(await seite.locator('#rueckblick .mraster .mzelle.zukunft').count()===23,'Tage nach heute sind gedimmt (23)');
+pruefe(await seite.locator('#rueckblick .mraster .mzelle[data-log="2026-12-03"] svg.mmond').count()===1&&await seite.locator('#rueckblick .mraster .mzelle[data-log="2026-12-03"] .mgedanke').count()===1,'3.12.: Mondphase und Gedanken-Punkt');
+pruefe(await seite.isDisabled('#rueckblick [data-monat="1"]'),'Im laufenden Monat geht es nicht weiter vor');
+await seite.click('#rueckblick [data-monat="-1"]');
+pruefe(await t('#rueckblick .mname')==='November 2026'&&await seite.locator('#rueckblick .mraster .mzelle').count()===30,'Ein Monat zurück: November mit 30 Zellen');
+pruefe(await seite.isDisabled('#rueckblick [data-monat="-1"]'),'Weiter zurück als der älteste Eintrag geht nicht');
+await seite.click('#rueckblick [data-monat="1"]');
+const blasen=await seite.$$eval('#rueckblick .blase',z=>z.map(e=>e.dataset.log));
+pruefe(blasen.length>=1&&blasen.length<=4,'Gedankenblasen: '+blasen.join(' '));
+pruefe(JSON.stringify(blasen)===JSON.stringify([...blasen].sort().reverse()),'Blasen: neueste zuerst');
+const gedanken=await seite.evaluate(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return Object.entries(st.eintraege).filter(([,e])=>e.gedanke&&e.gedanke.trim()).map(([k])=>k)});
+pruefe(blasen.every(k=>gedanken.includes(k)),'Jede Blase gehört zu einem Tag mit Gedanke');
+const lang=await seite.$$eval('#rueckblick .blase .btext',z=>z.map(e=>e.textContent.length));
+pruefe(lang.every(n=>n<=81),'Blasen zeigen höchstens etwa 80 Zeichen');
+const davor=blasen.join();
+let anders=false;for(let i=0;i<6&&!anders;i++){await seite.click('#rueckblick [data-mischen]');anders=(await seite.$$eval('#rueckblick .blase',z=>z.map(e=>e.dataset.log))).join()!==davor}
+pruefe(anders||gedanken.length<=4,'Neu mischen wechselt die Auswahl');
+await seite.fill('#rueckblick .suche','hell');
+pruefe(await seite.locator('#rueckblick .suchtreffer .treffer[data-log="2026-12-03"]').count()===1,'Suche "hell" findet den 3.12.');
+await seite.fill('#rueckblick .suche','gibtesbestimmtnicht');
+pruefe(/nichts gefunden/.test(await t('#rueckblick .suchtreffer')),'Suche ohne Treffer: ruhige Meldung');
+await seite.fill('#rueckblick .suche','');
+pruefe(await seite.locator('#rueckblick .suchtreffer .treffer').count()===0,'Leeres Suchfeld zeigt keine Treffer');
 
 /* Tag antippen: Fenster klappt auf, Gedanke ändern, wird gespeichert */
 pruefe(await seite.isHidden('#rueckblick .tagfenster'),'Ohne Auswahl ist kein Tagesfenster offen');
@@ -89,7 +109,9 @@ await seite.click('#rueckblick h2');                     // Fokus weg, speichert
 await seite.waitForTimeout(150);
 let gesp=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-03']);
 pruefe(gesp.gedanke==='Hell. Und abends noch lange am Fenster gesessen.'&&gesp.erledigt.length===3&&gesp.stimmung===4,'Gedanke gespeichert, Rest des Eintrags unverändert');
-pruefe((await seite.$$eval('#rueckblick .logzeile[data-log="2026-12-03"] .loggedanke',l=>l.map(x=>x.textContent))).join().startsWith('Hell. Und abends'),'Neuer Gedanke steht im Logbuch');
+await seite.fill('#rueckblick .suche','abends noch lange');
+pruefe(await seite.locator('#rueckblick .suchtreffer .treffer[data-log="2026-12-03"]').count()===1,'Neuer Gedanke ist in der Suche zu finden');
+await seite.fill('#rueckblick .suche','');
 /* Nachtrag an einem Tag ohne Eintrag legt ihn an */
 await seite.click('#rueckblick .kopfzelle[data-tag="2026-12-02"]');
 pruefe(await seite.inputValue('#rueckblick .tagfenster textarea')==='','Mi 2.12. hat noch keinen Gedanken');
@@ -106,9 +128,9 @@ await seite.click('#rueckblick .kopfzelle[data-tag="2026-12-04"]');
 await seite.click('#rueckblick h2');await seite.waitForTimeout(100);
 pruefe(!(await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-04'])),'Ohne Text wird kein Eintrag angelegt');
 
-/* Logbuch: Antippen öffnet den Tag im Raster, von dort geht es nach Eintragen */
-await seite.click('#rueckblick .logzeile[data-log="2026-12-03"]');
-pruefe(await seite.isVisible('#rueckblick .tagfenster')&&/Donnerstag, 3\. Dezember/.test(await t('#rueckblick .tfdatum')),'Logbuch öffnet den Tag im Fenster');
+/* Rückschau: Antippen öffnet den Tag im Raster, von dort geht es nach Eintragen */
+await seite.click('#rueckblick .mraster .mzelle[data-log="2026-12-03"]');
+pruefe(await seite.isVisible('#rueckblick .tagfenster')&&/Donnerstag, 3\. Dezember/.test(await t('#rueckblick .tfdatum')),'Das Monatsmosaik öffnet den Tag im Fenster');
 await seite.click('#rueckblick [data-oeffne]');
 await seite.waitForSelector('#eintragen:not([hidden]) .chip');
 await seite.waitForFunction(()=>/3\. Dezember/.test(document.querySelector('#eintragen h2').textContent));
@@ -133,19 +155,19 @@ await w2.clock.install({time:new Date(2026,11,13,10,0)});   // Sonntag: die Woch
 await w2.goto(basis+'?werkstatt#rueckblick');
 await w2.waitForSelector('#rueckblick .raster .punkt');
 pruefe(await w2.locator('#rueckblick .raster .punkt.an').count()===0,'Frische App: kein Punkt leuchtet');
-await w2.click('#rueckblick .fach summary');
+await w2.click('#rueckblick .fach-sichern summary');
 await w2.click('[data-tun="beispiel"]');
 await w2.waitForFunction(()=>document.querySelectorAll('#rueckblick .raster .punkt.an').length>0,null,{timeout:5000});
 pruefe(true,'Nach "Beispieldaten anlegen" leuchten Punkte, ohne Wechsel der Ansicht: '+await w2.locator('#rueckblick .raster .punkt.an').count());
-pruefe(await w2.locator('#rueckblick .logzeile').count()>0,'Und das Logbuch ist gefüllt');
+pruefe(await w2.locator('#rueckblick .mraster .mzelle .mmond').count()>0,'Und das Monatsmosaik ist gefüllt');
 await k2.close();
 
 /* Sichern: eingeklappt, Hinweis in der Kopfzeile, Knöpfe nach dem Aufklappen */
 await seite.evaluate(()=>{const v=document.querySelector('#rueckblick');v.scrollTop=v.scrollHeight});
-pruefe(await seite.isHidden('#rueckblick .fach [data-tun="export"]'),'Sichern: Knöpfe eingeklappt');
-pruefe(/Noch keine Sicherung/.test(await t('#rueckblick .fachhinweis')),'Hinweis in der Kopfzeile: '+await t('#rueckblick .fachhinweis'));
-await seite.click('#rueckblick .fach summary');
-pruefe(await seite.isVisible('#rueckblick .fach [data-tun="export"]'),'Sichern: Knöpfe nach dem Aufklappen');
+pruefe(await seite.isHidden('#rueckblick .fach-sichern [data-tun="export"]'),'Sichern: Knöpfe eingeklappt');
+pruefe(/Noch keine Sicherung/.test(await t('#rueckblick .fach-sichern .fachhinweis')),'Hinweis in der Kopfzeile: '+await t('#rueckblick .fach-sichern .fachhinweis'));
+await seite.click('#rueckblick .fach-sichern summary');
+pruefe(await seite.isVisible('#rueckblick .fach-sichern [data-tun="export"]'),'Sichern: Knöpfe nach dem Aufklappen');
 await seite.evaluate(()=>{const v=document.querySelector('#rueckblick');v.scrollTop=v.scrollHeight});
 
 await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-rueckblick.png'});

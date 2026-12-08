@@ -108,3 +108,12 @@ test('60 simulierte Tage: immer höchstens ein Vorschlag, nie etwas, das heute s
   }
   assert.ok(gesehen.size>=2,'mehrere verschiedene Aktivitäten kommen vor');
 });
+
+test('jaWort: bleibt den Tag über gleich und wechselt über die Tage',async()=>{
+  const {jaWort,JA_WOERTER}=await import('../src/growth/vorschlag.js');
+  assert.equal(jaWort('2026-12-08'),jaWort('2026-12-08'));
+  const benutzt=new Set();let t='2026-10-01';
+  for(let i=0;i<60;i++){benutzt.add(jaWort(t));t=tagPlus(t,1)}
+  assert.equal(benutzt.size,JA_WOERTER.length);
+  for(const w of JA_WOERTER)assert.doesNotMatch(w,/[!–—\d]/);
+});

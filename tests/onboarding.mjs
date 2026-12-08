@@ -178,7 +178,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   await s.goto(basis+'?werkstatt#rueckblick');
   await s.waitForSelector('#rueckblick .raster');
   const vorher=await stand(s);
-  await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach-sichern').open=true);
   await s.click('[data-tun=onboarding]');
   await s.waitForSelector('.onboarding');
   pruefe(true,'Werkstatt: "Onboarding erneut zeigen" öffnet die Schicht');
@@ -199,7 +199,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   await s.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
   await s.goto(basis+'?werkstatt#rueckblick');await s.waitForSelector('#rueckblick .raster');
   const text=await s.evaluate(async()=>{const {sicherungAlsText}=await import('./src/data/format.js');const {leererStand}=await import('./src/data/modell.js');return sicherungAlsText(leererStand())});
-  await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach-sichern').open=true);
   const [chooser]=await Promise.all([s.waitForEvent('filechooser'),s.click('[data-tun=import]')]);
   await chooser.setFiles({name:'sicherung.json',mimeType:'application/json',buffer:Buffer.from(text)});
   await s.click('.frage [data-a=ja]');
@@ -236,7 +236,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   await s.screenshot({path:'/tmp/claude-0/s/837535214154/scratchpad/rueckblick-prowoche.png'});
 
   /* Ändern in der Liste */
-  await s.evaluate(()=>document.querySelector('#rueckblick .fach').open=true);
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach-ziele').open=true);
   await s.selectOption('.wochenziel select[data-id=lesen]','2');
   await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).aktivitaeten.find(a=>a.id==='lesen').proWoche===2);
   pruefe(true,'Die Wochenzahl lässt sich in der Liste setzen');

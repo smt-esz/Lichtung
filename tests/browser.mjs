@@ -61,37 +61,38 @@ const nachReload=await seite.evaluate(async()=>Object.keys((await (await import(
 pruefe(nachReload===r.tage+1,'Daten bleiben nach dem Neuladen');
 
 /* 3. Über die Oberfläche: Sicherung erstellen (in Chromium ohne Teilen-Menü: Download) */
-await seite.click('#rueckblick .fach summary');   // seit Paket 7 ist Sichern ein eingeklapptes Fach
+await seite.click('#rueckblick .fach-sichern summary');   // seit Paket 7 ist Sichern ein eingeklapptes Fach
 await seite.waitForSelector('.sichern .hinweis:not(:empty)',{state:'attached'});
-pruefe(/Noch keine Sicherung/.test(await seite.textContent('.sichern .hinweis')),'Hinweis ohne Sicherung: '+await seite.textContent('.sichern .hinweis'));
+pruefe(/Noch keine Sicherung/.test(await seite.textContent('.fach-sichern .hinweis')),'Hinweis ohne Sicherung: '+await seite.textContent('.fach-sichern .hinweis'));
 const [download]=await Promise.all([seite.waitForEvent('download'),seite.click('[data-tun=export]')]);
 const pfad=await download.path();
 const datei=await readFile(pfad,'utf8');
 pruefe(download.suggestedFilename().startsWith('lichtung-sicherung-'),'Dateiname '+download.suggestedFilename());
-await seite.waitForFunction(()=>/Zuletzt gesichert heute/.test(document.querySelector('.sichern .hinweis').textContent));
-pruefe(true,'Hinweis danach: '+await seite.textContent('.sichern .hinweis'));
+await seite.waitForFunction(()=>/Zuletzt gesichert heute/.test(document.querySelector('.fach-sichern .hinweis').textContent));
+pruefe(true,'Hinweis danach: '+await seite.textContent('.fach-sichern .hinweis'));
 
 /* 4. Löschen und über die Oberfläche einspielen */
-await seite.click('[data-tun=loeschen]');await seite.click('.frage [data-a=ja]');
+await seite.click('[data-tun=loeschen]');await seite.click('.fach-sichern .frage [data-a=ja]');
 await seite.waitForFunction(()=>/^0 Tage/.test(document.querySelector('.stand').textContent));
 const [wahl]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);
 await wahl.setFiles({name:'s.json',mimeType:'application/json',buffer:Buffer.from(datei)});
-await seite.waitForSelector('.frage:not([hidden])');
-console.log('      Rückfrage: '+await seite.textContent('.frage p'));
-await seite.click('.frage [data-a=ja]');
-await seite.waitForFunction(()=>/Sicherung eingespielt/.test(document.querySelector('.meldung').textContent));
+await seite.waitForSelector('.fach-sichern .frage:not([hidden])');
+console.log('      Rückfrage: '+await seite.textContent('.fach-sichern .frage p'));
+await seite.click('.fach-sichern .frage [data-a=ja]');
+await seite.waitForFunction(()=>/Sicherung eingespielt/.test(document.querySelector('.fach-sichern .meldung').textContent));
 const wieder=await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()));
 const ausDatei=await seite.evaluate(async t=>JSON.stringify((await import('./src/data/format.js')).leseSicherung(t).stand),datei);
 pruefe(wieder===ausDatei,'Über die Oberfläche: Export, Löschen, Import ergibt denselben Stand');
 
 /* 5. Ziele einfügen über die Oberfläche */
-await seite.click('[data-tun=ziele]');
-await seite.fill('.frage textarea','{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Gitarre"},{"name":"Spazieren gehen"}]}');
-await seite.click('.frage [data-a=ja]');
-await seite.waitForSelector('.frage:not([hidden])');
-console.log('      Übersicht: '+await seite.textContent('.frage p'));
-await seite.click('.frage [data-a=ja]');
-await seite.waitForFunction(()=>/Ziele übernommen/.test(document.querySelector('.meldung').textContent));
+await seite.click('#rueckblick .fach-ziele summary');await seite.click('[data-tun=ziele]');
+await seite.fill('.fach-ziele .frage textarea','{"app":"lichtung","art":"ziele","formatVersion":1,"aktivitaeten":[{"name":"Gitarre"},{"name":"Spazieren gehen"}]}');
+await seite.click('.fach-ziele .frage [data-a=ja]');
+await seite.waitForSelector('.fach-ziele .frage:not([hidden])');
+console.log('      Übersicht: '+await seite.textContent('.fach-ziele .frage p'));
+await seite.click('.fach-ziele .frage [data-a=ja]');
+await seite.waitForFunction(()=>/Ziele übernommen/.test(document.querySelector('.fach-ziele .meldung').textContent));
+await seite.waitForFunction(()=>/· Spazieren gehen/.test(document.querySelector('.stand').textContent));
 pruefe(/· Spazieren gehen/.test(await seite.textContent('.stand')),'Ziele übernommen');
 
 /* 5b. Werkstatt zeigt das Wachstum als Text */
@@ -103,8 +104,8 @@ pruefe(/Lichtung am Fluss/.test(welt)&&!/undefined|NaN/.test(welt),'Werkstatt ze
 /* 6. Falsche Datei wird ruhig abgelehnt */
 const [w2]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);
 await w2.setFiles({name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"hallo":1}')});
-await seite.waitForFunction(()=>document.querySelector('.meldung.fehler'));
-pruefe(true,'Fehlermeldung: '+await seite.textContent('.meldung'));
+await seite.waitForFunction(()=>document.querySelector('.fach-sichern .meldung.fehler'));
+pruefe(true,'Fehlermeldung: '+await seite.textContent('.fach-sichern .meldung'));
 
 await seite.screenshot({path:process.env.BILD||'/tmp/lichtung-sichern.png',fullPage:true});
 await browser.close();server.close();

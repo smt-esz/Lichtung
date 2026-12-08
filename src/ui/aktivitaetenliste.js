@@ -1,18 +1,20 @@
 /* "Aktivitäten und Symbole": ruhige Liste im Fach unten im Rückblick. Antippen öffnet das Auswahlfenster, die Wahl wird sofort gespeichert.
    Ausgeblendete Aktivitäten stehen darunter und behalten ihr Symbol. Dazu der Knopf, der alle Symbolschlüssel zum Kopieren ausgibt. */
+import {passeSpaeter} from './passeein.js';
 import {ladeStand,speichereAktivitaeten} from '../data/speicher.js';
 import {symbol,symbolVon,KEIN_SYMBOL} from './symbole.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {schluesselText} from './symbolliste.js';
 import {kopiere} from './kopieren.js';
+import {oeffneZielFenster} from './zielfenster.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
 
 export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
-  el.innerHTML=`<h3>Aktivitäten und Symbole</h3>
-    <p class="akthinweis">Antippen, um das Symbol zu ändern. Eine Zahl pro Woche ist freiwillig und erscheint nur im Rückblick.</p>
+  el.innerHTML=`<div class="akttitel"><h3>Aktivitäten und Symbole</h3><button type="button" class="plus" data-neu aria-label="Ziel hinzufügen"><span aria-hidden="true">+</span></button></div>
+    <p class="akthinweis">Auf den Namen tippen für ein anderes Symbol. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
     <ul class="aktzeilen aus" hidden></ul>
@@ -26,13 +28,13 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     const li=el_('li');
     const b=el_('button','aktzeile');b.type='button';b.dataset.id=a.id;
     b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
-    b.append(symbol(a.id,a.name,a.symbol),el_('span','text',a.name),el_('span','aendern','Ändern'));
+    b.append(symbol(a.id,a.name,a.symbol),el_('span','text passe',a.name));
     /* Wochenzahl: freiwillig, wirkt nur auf die Anzeige im Rückblick ("2 von 3") */
     const w=el_('label','wochenziel');
     const sel=document.createElement('select');sel.dataset.id=a.id;sel.setAttribute('aria-label',`${a.name}, Zahl pro Woche`);
-    sel.innerHTML=`<option value="">ohne</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n} mal</option>`).join('')}`;
+    sel.innerHTML=`<option value="">Ohne Ziel</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}× pro Woche</option>`).join('')}`;
     sel.value=a.proWoche!=null?String(a.proWoche):'';
-    w.append(el_('span',null,'Pro Woche'),sel);
+    w.append(sel);
     li.append(b,w);return li;
   };
 
@@ -43,6 +45,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     q('.aktzeilen.aus').replaceChildren(...aus.map(zeile));
     q('.aktzeilen.aus').hidden=q('.ausgeblendet-titel').hidden=!aus.length;
     el.hidden=!stand.aktivitaeten.length;
+    passeSpaeter();
   }
 
   el.addEventListener('change',async e=>{
@@ -60,6 +63,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
 
   el.addEventListener('click',async e=>{
     const melde=t=>{q('.aktmeldung').textContent=t};
+    if(e.target.closest('[data-neu]')){oeffneZielFenster({beiAenderung:async()=>{await auffrischen();beiAenderung?.()}});return}
     if(e.target.closest('[data-kopieren]')){
       const text=schluesselText(),feld=q('.schluesseltext');
       if(await kopiere(text)){feld.hidden=true;melde('Kopiert. Du kannst die Liste Claude beim Einsprechen mitgeben.')}

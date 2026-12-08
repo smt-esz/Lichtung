@@ -36,13 +36,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(17,26,23,.55) 0,rgba(17,26,23,0) 22%,rgba(17,26,23,0) 70%,rgba(17,26,23,.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}
+#ort .top{display:flex;justify-content:center}
 #ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
 #ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
 #ort .ortbody a{pointer-events:auto}
 #ort .messung{position:absolute;z-index:3;right:12px;top:calc(84px + env(safe-area-inset-top));margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.45);color:var(--mute);font:12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none}
 .primary{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;border:0;border-radius:var(--rp);background:var(--acc);color:var(--accInk);font:600 18px var(--body);text-decoration:none;box-shadow:var(--edgeAcc)}
 /* Glas-Knopf auf der Karte: lila getönt, heller Lichtrand, die Karte scheint durch */
-.primary.glasknopf{color:var(--ink);background:linear-gradient(145deg,rgba(205,187,240,.34),rgba(140,110,215,.14));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(205,187,240,.6),0 0 18px rgba(190,165,240,.22),0 6px 18px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
+.primary.glasknopf{color:var(--ink);background:linear-gradient(145deg,rgba(205,187,240,.16),rgba(140,110,215,.05));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(205,187,240,.45),0 0 16px rgba(190,165,240,.16),0 6px 18px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
 
 /* leere Seiten */
 .leer{margin:6px 20px 0;padding:18px 16px;background:linear-gradient(150deg,var(--bg2),var(--bg3));border-radius:var(--r);box-shadow:var(--edge);color:var(--mute)}
@@ -142,7 +143,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .raster{margin:6px 20px 0;padding:10px 8px 8px;border-radius:var(--r);display:grid;grid-template-columns:108px repeat(7,minmax(0,1fr)) 30px;align-items:stretch;row-gap:2px}
 .raster .name{display:flex;align-items:center;gap:7px;padding-left:4px;min-height:40px;min-width:0;color:var(--ink);font:500 13px/1.15 var(--body)}
 .raster .name .symbol{width:20px;height:20px;flex:none}
-.raster .name .text{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.raster .name .text{min-width:0;overflow-wrap:normal;hyphens:manual}
 .raster .stimmungsname{color:var(--mute);font-size:12.5px}
 .raster .summe{display:flex;align-items:center;justify-content:flex-end;padding-right:4px;color:var(--acc);font:600 13px/1 var(--body)}
 .zelle{display:flex;align-items:center;justify-content:center;min-height:40px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;padding:0;-webkit-tap-highlight-color:transparent}
@@ -155,9 +156,6 @@ div.zelle{cursor:default}
 .kopf i{font:normal 500 12px/1.2 var(--body);color:var(--mute)}
 .kopfzelle.heute .kopf i{color:var(--accInk);background:var(--acc);border-radius:var(--rp);padding:1px 6px;margin-top:1px;font-weight:600}
 .mondzelle .mond{width:22px;height:22px}
-.logkopf .mond,.tfkopf .mond{width:26px;height:26px}
-.logkopf .mondleer,.tfkopf .mondleer{width:26px;height:26px}
-.logkopf .mondleer::after,.tfkopf .mondleer::after{margin:10.5px}
 .mondleer{display:block;width:22px;height:22px}
 .mondleer::after{content:"";display:block;width:5px;height:5px;margin:8.5px;border-radius:50%;background:rgba(222,210,244,.22)}
 .punkt{display:block;width:13px;height:13px;border-radius:50%;background:rgba(222,210,244,.14);transition:background .4s,box-shadow .4s}
@@ -181,19 +179,9 @@ div.zelle{cursor:default}
 .tagfenster .zeichen.fehler{color:var(--ink)}
 .tffuss{display:flex;justify-content:flex-end;margin-top:8px}
 .tffuss .leise{min-height:40px;font-size:14px}
-button.logzeile:active{background:rgba(205,187,240,.14)}
 .symbole{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink)}
 .symbol{width:24px;height:24px;flex:none}
 .symbol.ersatz{color:var(--mute)}
-.logbuch{margin:22px 20px 0}
-.logbuch h3{margin:0 0 10px;font:600 22px/1.2 var(--display)}
-.logbuch .eintraege{display:flex;flex-direction:column;gap:10px}
-.logzeile{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px 14px;border:0;border-radius:var(--r);color:var(--ink);font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
-.logkopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.logdatum{font:600 20px/1.2 var(--display);font-variant-numeric:lining-nums}
-.loggedanke{color:var(--mute);font-size:15px;line-height:1.35}
-.logbuch .leer.ruhig{margin:0}
-.logbuch .mehr{margin-top:12px;width:100%}
 /* Fach "Sichern": eingeklappt eine Zeile mit dem Hinweis, aufgeklappt die Knöpfe */
 .fach{margin:22px 20px 24px;border-radius:var(--r);box-shadow:var(--edge);background:rgba(26,36,32,.55)}
 .fach summary{list-style:none;display:flex;flex-direction:column;gap:2px;padding:14px 16px;min-height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -237,7 +225,9 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 .aktzeilen{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
 .aktzeile{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 12px;border:0;border-radius:14px;color:var(--ink);text-align:left;font:16px var(--body);background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));box-shadow:inset 0 0 0 1px rgba(222,210,244,.14);-webkit-tap-highlight-color:transparent}
 .aktzeile .symbol{width:26px;height:26px}
-.aktzeile .text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aktzeile .text{flex:1;min-width:0;line-height:1.2}
+.aktzeilen li{display:flex;align-items:stretch;gap:6px}
+.aktzeilen li .aktzeile{flex:1;min-width:0;width:auto}
 .aktzeile .aendern{color:var(--mute);font-size:13px}
 .aktzeilen.aus .aktzeile{opacity:.62}
 .ausgeblendet-titel{margin:10px 0 6px;color:var(--mute);font-size:13px}
@@ -249,7 +239,7 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 
 /* Symbol auf den Tippflächen in Eintragen (Paket 7c): klein neben dem Namen, die Fläche bleibt gleich groß */
 .chip .symbol{flex:none;width:20px;height:20px;opacity:.88}
-.chip .name{min-width:0;overflow-wrap:anywhere}
+.chip .name{min-width:0;overflow-wrap:normal;hyphens:manual}
 .chip{gap:8px;padding:6px 12px}
 
 /* Hinweis, wenn noch keine Ziele da sind (nach "Später") */
@@ -264,14 +254,14 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 #ort .ortbody .vorschlag{pointer-events:auto}
 .vorschlag .vsym{display:flex;flex:none}
 .vorschlag .symbol{width:24px;height:24px;opacity:.9}
-.vorschlag .vsatz{flex:1;min-width:0;margin:0;color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+.vorschlag .vsatz{flex:1;min-width:0;margin:0;color:var(--ink);font-size:16px;overflow-wrap:normal}
 .vorschlag .leise{flex:none;min-height:44px;padding:0 12px;font-size:14px}
 
 /* Wochenzahl im Raster ("2 von 3") und in der Liste (Paket 7c) */
 .raster{grid-template-columns:96px repeat(7,minmax(0,1fr)) 42px}
 .raster .summe.ziel{font-weight:500;font-size:11.5px;line-height:1.1;text-align:right;color:var(--mute)}
-.wochenziel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 0;padding:0 12px;color:var(--mute);font-size:13px}
-.wochenziel select{min-height:34px;padding:0 10px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:14px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.wochenziel{display:flex;align-items:center;flex:none;margin:0}
+.wochenziel select{min-height:48px;width:118px;padding:0 8px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mute);font:13px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
 
 /* Onboarding (Paket 7c): eine Schicht über der App, Glas wie Eintragen */
 .onboarding{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);
@@ -317,3 +307,78 @@ button.logzeile:active{background:rgba(205,187,240,.14)}
 #ort .zeitfach .zeitknoepfe{display:flex;flex-wrap:wrap;gap:6px}
 #ort .zeitfach .zeitknoepfe button{min-height:34px;padding:4px 10px}
 #ort .zeitfach .zeitknoepfe button.an{box-shadow:0 0 0 1px var(--acc) inset}
+
+/* Namen von Zielen: nie mehr als zwei Zeilen (src/ui/passeein.js). Notanker, falls auch die kleinste Schrift nicht reicht. */
+.passe.gekuerzt{overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.aktzeile .text.passe{overflow-wrap:normal}
+
+/* Ziele-Fach: Plus-Knopf und Fenster "Ziele hinzufügen" (Paket 10b) */
+.akttitel{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
+.akttitel h3{margin:0}
+.plus{flex:none;width:44px;height:44px;border:0;border-radius:50%;color:var(--ink);font:300 30px/1 var(--body);background:linear-gradient(145deg,rgba(205,187,240,.22),rgba(140,110,215,.08));box-shadow:inset 0 0 0 1px rgba(205,187,240,.5),0 0 12px rgba(190,165,240,.15);-webkit-tap-highlight-color:transparent}
+.plus span{display:block;margin-top:-3px}
+.zielfenster .swblatt{overflow:hidden}
+.zielfenster .swinhalt{gap:12px;padding-bottom:4px}
+.zfneu:empty{display:none}
+
+/* Tagesvorschlag: "Ja" und die hervorgehobene Aktivität in Eintragen (Paket 10b) */
+.vorschlag .ja{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);color:var(--accInk);background:var(--acc);font:600 15px var(--body);box-shadow:0 0 14px rgba(190,165,240,.35);-webkit-tap-highlight-color:transparent}
+.vorschlag .leise{padding:0 10px;font-size:13px}
+.chip.vor{background:linear-gradient(145deg,rgba(205,187,240,.42),rgba(150,115,225,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1.5px rgba(205,187,240,.85),0 0 20px rgba(190,165,240,.4);animation:vorAtmen 3.2s ease-in-out infinite}
+@keyframes vorAtmen{50%{background:linear-gradient(145deg,rgba(205,187,240,.20),rgba(140,110,215,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px rgba(205,187,240,.5),0 0 8px rgba(190,165,240,.15)}}
+@media (prefers-reduced-motion:reduce){.chip.vor{animation:none}}
+
+/* Kürzen langer Zielnamen (Paket 10b) */
+.kuerzhilfe{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 0;color:var(--mute);font-size:13.5px}
+.kuerzhilfe[hidden]{display:none}
+.kuerzhilfe .leise{min-height:34px;padding:0 14px;font-size:14px}
+
+/* Rückschau: Erinnerung, Gedankenblasen, Monatsmosaik, Suche (Paket 10b) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rueckschau{margin:26px 20px 0;display:flex;flex-direction:column;gap:14px}
+.rueckschau h3{margin:0;font:600 22px/1.2 var(--display)}
+.rueckschau .leer.ruhig{margin:0;color:var(--mute);font-size:15px}
+.rueckschau button{-webkit-tap-highlight-color:transparent}
+.erinnerung{display:flex;flex-direction:column;gap:2px;width:100%;padding:12px 16px;border:0;border-radius:var(--r);color:var(--ink);font:inherit;text-align:left}
+.erinnerung[hidden]{display:none}
+.ekopf{color:var(--acc);font:italic 500 17px/1.2 var(--display)}
+.edatum{color:var(--mute);font-size:13px}
+.etext{margin-top:2px;font:500 17px/1.35 var(--display)}
+.blasenkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--mute);font-size:14px}
+.blasenkopf[hidden]{display:none}
+.blasenkopf .leise{min-height:34px;padding:0 14px;font-size:14px}
+.blasen{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;align-items:start}
+.blase{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:0;border-radius:20px 20px 20px 6px;color:var(--ink);font:inherit;text-align:left;transform:rotate(var(--rot,0deg));animation:blaseSchweben 7s ease-in-out infinite alternate;animation-delay:var(--verz,0s)}
+.blase:nth-child(even){border-radius:20px 20px 6px 20px;margin-top:16px}
+.blase .bdatum,.treffer .bdatum{color:var(--acc);font:600 13px/1.2 var(--body)}
+.blase .btext,.treffer .btext{font:500 15px/1.35 var(--display);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.blasen .leer{grid-column:1/-1}
+@keyframes blaseSchweben{from{translate:0 0}to{translate:0 -5px}}
+@media (prefers-reduced-motion:reduce){.blase{animation:none}}
+.mosaik{padding:12px 10px 10px;border-radius:var(--r)}
+.mkopf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.mname{font:600 19px/1.2 var(--display)}
+.mkopf .rund{width:40px;height:40px;border:0;border-radius:50%;color:var(--ink);font:400 22px/1 var(--body);background:rgba(255,255,255,.07);box-shadow:var(--edge)}
+.mkopf .rund:disabled{opacity:.35}
+.mraster{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0}
+.mwt{padding:2px 0 4px;text-align:center;color:var(--mute);font-size:11.5px}
+.mleer{min-height:44px}
+.mzelle{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:2px 0;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit}
+button.mzelle:active{background:rgba(205,187,240,.16)}
+.mzelle.zukunft{opacity:.3}
+.mzelle .mmond{width:20px;height:20px}
+.mzelle .mpunkt{width:6px;height:6px;margin:7px 0;border-radius:50%;background:rgba(222,210,244,.18)}
+.mzelle .mpunkt.an{width:8px;height:8px;margin:6px 0;background:rgba(205,187,240,.6)}
+.mzelle .mzahl{color:var(--mute);font-size:10.5px;line-height:1;font-variant-numeric:lining-nums}
+.mzelle.heute{box-shadow:inset 0 0 0 1.5px rgba(205,187,240,.7)}
+.mzelle.heute .mzahl{color:var(--ink)}
+.mzelle .mgedanke{position:absolute;top:4px;right:9px;width:5px;height:5px;border-radius:50%;background:var(--acc);box-shadow:0 0 6px var(--glow)}
+.suchfeld{display:block}
+.suche{width:100%;min-height:46px;padding:0 16px;border:0;border-radius:var(--rp);background:rgba(255,255,255,.07);color:var(--ink);font:16px var(--body);box-shadow:inset 0 0 0 1px rgba(222,210,244,.2)}
+.suche::placeholder{color:var(--mute)}
+.suchtreffer{display:flex;flex-direction:column;gap:8px}
+.suchtreffer:empty{display:none}
+.treffer{display:flex;flex-direction:column;gap:3px;width:100%;padding:10px 14px;border:0;border-radius:var(--r);color:var(--ink);font:inherit;text-align:left}
+.tfkopf .mond{width:26px;height:26px}
+.tfkopf .mondleer{width:26px;height:26px}
+.tfkopf .mondleer::after{margin:10.5px}
