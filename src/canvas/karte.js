@@ -136,11 +136,11 @@ export function erstelleKarte(canvas){
     const offen=(tx,ty)=>{const gx=Math.floor(tx/KB),gy=Math.floor(ty/KH),k=`${gx},${gy}`;return zelle.has(k)||meerZellen.has(k)};
     let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
     for(const k of [...zelle.keys(),...meerZellen.keys()]){const [x,y]=k.split(',').map(Number);gx0=Math.min(gx0,x);gy0=Math.min(gy0,y);gx1=Math.max(gx1,x);gy1=Math.max(gy1,y)}
-    const tx0=gx0*KB,ty0=gy0*KH,w=(gx1-gx0+1)*KB,h=(gy1-gy0+1)*KH,R=3;
+    const tx0=gx0*KB,ty0=gy0*KH,w=(gx1-gx0+1)*KB,h=(gy1-gy0+1)*KH,R=6;
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const lc=cv.getContext('2d'),img=lc.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y;if(!offen(tx,ty))continue;
       let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&!offen(tx+dx,ty+dy))d=e}
-      const a=Math.max(0,Math.min(1,(d-.6)/2.2));img.data[(y*w+x)*4+3]=Math.round(a*255)}
+      const t=Math.max(0,Math.min(1,(d-.4)/5.2)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
     lc.putImageData(img,0,0);
     return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL};
   }
@@ -210,10 +210,10 @@ export function erstelleKarte(canvas){
       if(nebelFlaeche.width!==nw||nebelFlaeche.height!==nh){nebelFlaeche.width=nw;nebelFlaeche.height=nh}
       const n=nebelFlaeche.getContext('2d');
       n.setTransform(1,0,0,1,0,0);n.clearRect(0,0,nw,nh);n.setTransform(s/NF,0,0,s/NF,ox/NF,oy/NF);n.imageSmoothingEnabled=true;
-      const [nr,ng,nb]=T.nebel;n.fillStyle=`rgba(${nr},${ng},${nb},.5)`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
+      const [nr,ng,nb]=T.nebel;n.fillStyle=`rgba(${nr},${ng},${nb},.42)`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
       for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)n.drawImage(nebelBild,x,y,NB+1,NH+1);
       if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
-      c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.9,.55+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
+      c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
       c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1}
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){

@@ -85,7 +85,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[]}){
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
     if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY]);
-    const fk=Math.max(0,1-(rand-schwelle)/3)*.35;
+    const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
     let aufWeg=false;for(const p of wege)if(abstandZuLinie(X,Y,p)<.95){aufWeg=true;break}
     const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:255;nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
     const k=klasse[Math.floor(ty)*KB+Math.floor(tx)];k.n++;if(frei&&!aufWeg&&rand>schwelle+1.2)k.frei++;
