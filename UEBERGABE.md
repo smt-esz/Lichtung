@@ -34,35 +34,39 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 11b: Fantasy-Grafiken** (dazu Beginn von Paket 12, falls in der Nacht nach 11a schon etwas entstanden ist: in `PLAN.md` unter Status nachsehen)
+**Paket 11b: Fantasy-Welt fertig zeichnen** (großes Paket, lieber mehr als zu wenig)
 
 Arbeitsmodus: Die App ist auf GitHub Pages (https://smt-esz.github.io/Lichtung/, von `main`) und ich benutze sie. Ich schicke laufend Verbesserungen und Ideen zu allem. Du entscheidest bei jeder Idee, ob sie jetzt in dieses Paket passt, ob du sie sammelst (Abschnitt "Wünsche nach der ersten Benutzung" in `PLAN.md`) oder ob sie groß genug für ein eigenes Paket ist, und passt den Bauplan entsprechend an. Sag mir jedes Mal in einem Satz, wie du entschieden hast.
 
-Ziel: Die Fantasy-Welt zeigt keinen Platzhalter mehr. Jedes Ding aus dem Fantasy-Katalog (`regel(1,'fantasy')` in `src/growth/katalog.js`) hat eine eigene Pixel-Grafik in allen Stufen, der Boden von Zauberwald, Hexenmoor, Kristallbergen und Feeninseln ist richtig gezeichnet (heute vorläufig in `faerbeMerkmal`, `src/canvas/boden.js`). Danach wird Fantasy für alle wählbar (`nurWerkstatt` in `src/welten.js` entfernen), und Katalog und Landschaft sind ab dann eingefroren.
+Ziel: Die Fantasy-Welt sieht aus wie eine eigene, große Fantasy-Welt. Stimmung nach meinen Vorbildern: Herr der Ringe (Auenland mit Hügelhäusern, Elfen, Zwergenhallen), Fourth Wing (Drachenreiter, Festung auf Klippen), Drachenwelten, die Eiswelt aus Game of Thrones (Eiswall, Wachtürme, Schattenwölfe), ACOTAR (Feenhöfe, Sternenhof, Nachtpalast). Nur als Anlehnung: keine Namen, Figuren oder Orte aus den Werken übernehmen.
 
-Fertig, wenn: `tests/grafiken.mjs` auch für die Fantasy-Namen keinen Platzhalter findet, der Musterbogen in der Werkstatt die Fantasy-Gebiete zeigt, alle Tests grün sind und ich es im Artefakt gesehen und freigegeben habe.
+Fertig, wenn: kein Fantasy-Ding mehr wie eine umgefärbte Standardgrafik aussieht, die Leitfiguren eigene Pixel-Grafiken haben, Zauberwald, Hexenmoor, Kristallberge, Feeninseln und Eiswall richtig gezeichnet sind, Fantasy für alle wählbar ist, alle Tests grün sind und ich es im Artefakt gesehen und freigegeben habe.
 
 Vorab:
 - Der aktuelle Stand ist am Link "Lichtung Arbeitsstand": https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG. Zwischenstände zuerst dort, nach `main` nur nach meiner ausdrücklichen Freigabe.
-- Paket 11a liegt auf dem Branch `claude/brave-galileo-csk02e` und ist noch nicht in `main`. Frag mich zuerst, ob 11a nach `main` darf. Arbeite auf diesem Branch weiter oder starte einen neuen Branch von ihm, nicht von `main`.
-- Lies in `PLAN.md` den Abschnitt "Welten (entschieden in Paket 11a)" und unter "Stil" den Teil "Grafiken (entschieden in Paket 5)": 2-px-Einheiten, dunkle Kontur, `ZEICHNER`, `spriteBild` und `stempel`.
-- Die Farben (Knöpfe, Pillen, auch der Standardwelt) gehen wir später in Paket 15 an. Nicht in diesem Paket.
+- Alles liegt auf dem Branch `claude/brave-galileo-csk02e`, nichts davon ist in `main`. Arbeite dort weiter (oder auf einem neuen Branch von dort, nicht von `main`). Frag mich am Anfang, ob 11a nach `main` darf.
+- Der erste Schub ist angefangen, siehe `PLAN.md`, Status 11b: Jedes Fantasy-Ding hat schon eine abgeleitete Grafik (`src/sprites/fantasyliste.js` und `src/sprites/fantasy.js`). Das ist nur der Boden. Diese Ableitungen sollen nach und nach durch eigene Grafiken ersetzt werden (Tabelle `NEU` in `fantasy.js` anlegen, die vor der Ableitung gilt). Zuerst ins Artefakt stellen und mir zeigen.
+- Lies in `PLAN.md` "Welten (entschieden in Paket 11a)" und unter "Stil" den Teil "Grafiken (entschieden in Paket 5)".
+- Farben der Oberfläche (Knöpfe, Pillen, auch der Standardwelt) gehören nicht hierher, sondern in Paket 15.
 
-Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen):
-- Grafiken in Schüben, jeder Schub im Artefakt zum Abnicken: Leitfiguren (Burg, Zauberturm, Hexenhaus, Pilzhaus, Baumschloss, Einhorn, Drache, Fee), dann die übrigen Bauwerke, Pflanzen, Tiere, Überraschungen.
-- Boden der Merkmale: Zauberwald, Hexenmoor, Kristall, Feeninsel. Dazu Brücken übers Meer.
-- Unerforschter Wald und Nebel für Fantasy (zum Beispiel violetter Schimmer).
-- Platzierung: `VORLIEBE` in `src/canvas/plaetze.js` für Fantasy-Namen ergänzen (Nixe am Wasser, Moorgeist im Moor ...). Eigene Nummer `PLATZIERUNG` beachten.
+Was dazugehört (Vorschlag, bitte vorher mit mir abstimmen, gern noch mehr):
+1. **Leitfiguren neu zeichnen** (je in allen Stufen): Burg, Drachenreiter-Festung, Zauberturm, Hügelhaus mit runder Tür, Gasthaus am Hügel, Baumschloss, Elfenhaus am Wasserfall, Hexenhaus, Eiswall mit Wachturm, Eispalast, Sternenhof, Nachtpalast. Tiere: Drache, Kleiner Drache, Eisdrache, Einhorn, Greif, Schattenwolf, Eisriese, Fee, Zwerg. Ein Drache darf ab und zu über die Karte fliegen (Schatten wie die Vogelschatten).
+2. **Übrige Dinge** (Pflanzen, Überraschungen, kleinere Bauwerke): eigene Grafiken oder deutlich bessere Ableitungen, in Schüben zum Abnicken.
+3. **Boden der Merkmale** (heute vorläufig in `faerbeMerkmal`, `src/canvas/boden.js`): Zauberwald mit leuchtenden Pilzen und Lichtern, Hexenmoor mit Nebel und Tümpeln, Kristallberge mit Kristallen, Feeninseln mit langen Brücken übers Meer. Dazu neu ein **Eiswall** als Merkmal in den Kristallbergen (eine lange Mauer aus Eis auf der Karte) und **Drachenklippen** an den Drachenhügeln. Neue Merkmale ändern die Fantasy-Karte, das ist erlaubt, solange Fantasy nicht für alle wählbar ist.
+4. **Unerforschter Wald und Nebel** für Fantasy (zum Beispiel violetter Schimmer, ab und zu Irrlichter).
+5. **Katalog prüfen und ergänzen** nach den Vorbildern oben, dann einfrieren. Vorlieben in `VORLIEBE` (`src/canvas/plaetze.js`) für Fantasy-Namen gezielt setzen.
+6. **Musterbogen** in der Werkstatt um die Fantasy-Gebiete erweitern, `tests/grafiken.mjs` auch für die Fantasy-Namen (heute nur Standard).
+7. **Fantasy für alle wählbar**: `nurWerkstatt` in `src/welten.js` entfernen, Erzählung der Weltkarte im Onboarding anpassen.
 - Wenn sich Dateien ändern: `VERSION` in `sw.js` erhöhen und `node tools/pruefe-cache.mjs` laufen lassen.
 - Alle Tests: `node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` die Browser-Tests (`browser`, `eintragen`, `karte`, `grafiken`, `rueckblick`, `symbole`, `onboarding`, `vorschlag`, `jahreszeiten`, `feinschliff`, `alleswaechst`, `welten`).
 
 Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
-1. Darf 11a nach `main`? Vorschlag: ja, Fantasy bleibt dort bis 11b unsichtbar.
-2. Stimmt die Liste der Fantasy-Dinge? Vorschlag: so lassen, nach den Leitfiguren nochmal ansehen.
-3. Eigene Zeichen für die Stimmung in Fantasy (statt Mondphasen)? Vorschlag: erst nach Paket 15 (Farben).
+1. Darf 11a nach `main`? Vorschlag: ja, Fantasy bleibt dort bis zum Ende von 11b unsichtbar.
+2. Reihenfolge der Schübe? Vorschlag: Leitfiguren zuerst, dann Boden und Eiswall, dann der Rest.
+3. Soll ein Drache über die Karte fliegen? Vorschlag: ja, selten, nur als Schatten mit kurzem Flügelschlag.
 
 Noch offen und nicht in diesem Paket:
-- Paket 12 (Lebendige Karte), 13 (Urzeit-Welt), 14 (Meereswelt), 15 (Farben), Mix-and-Match der Stimmung, Onboarding-Text.
+- Paket 12 (Lebendige Karte), 13 (Urzeit-Welt mit Dinosauriern und Vulkanen), 14 (Meereswelt), 15 (Farben), Mix-and-Match der Stimmung, Onboarding-Text.
 - Prüfung am iPhone (meine Aufgabe): Streifen unter der Reiterleiste (wird parallel bearbeitet), Bildrate, Tagesspalten, Eintrag unter einer Minute.
 
 Wichtig:
@@ -235,6 +239,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Stimmungswörter:** Standard schwer, zäh, still, leicht, hell. Fantasy (Entwurf) trüb, neblig, still, funkelnd, strahlend. Zeichen bleiben die Mondphasen. Mix-and-Match ist noch nicht gebaut.
 - **Weltwahl:** Erster Schritt in `SCHRITTE` (`src/views/onboarding.js`), nur wenn mehr als eine Welt wählbar ist und noch nichts gewachsen ist. Jede Welt als Karte in ihren eigenen Farben, mit Erzählung, Gebieten, Besonderheiten und Stimmungswörtern. Antippen färbt die Einrichtung um, gespeichert wird beim Weiter (`wachstumFuerWelt` in `src/growth/welt.js`). Die Welt wird nur beim ersten Start gewählt (Nutzer: wie ein Starter-Pokémon), danach wechselt sie nicht. Fantasy ist bis 11b nur in der Werkstatt wählbar.
 - **Werkstatt:** Im Fach Sichern Knöpfe "Standardwelt", "Fantasy-Welt" (wechselt auch mit Einträgen, nur zum Testen) und die Farbentwürfe. "Beispieldaten anlegen" bleibt in der Welt, die gerade gilt.
+- **Stil der Fantasy-Welt (Wunsch 2026-12-08):** Vorbilder sind Herr der Ringe (Auenland, Elfen, Zwerge), Fourth Wing (Drachenreiter), Drachenwelten, die Eiswelt aus Game of Thrones, ACOTAR (Feenhöfe). Nur als Stimmung: keine Namen, Figuren oder Orte aus den Werken übernehmen. Erste Anlehnungen im Katalog: Hügelhaus mit runder Tür, Gasthaus am Hügel, Elfenhaus am Wasserfall, Drachenreiter-Festung, Kleiner Drache, Eiswall, Wachturm am Eiswall, Eisriese, Schattenwolf, Weißer Wächterbaum, Sternenhof, Nachtpalast. Der Nutzer will lieber mehr als zu wenig in Paket 11b.
 - **Fantasy-Katalog ist Entwurf**, bis Fantasy für alle wählbar ist (11b). Danach eingefroren wie jeder Katalog, ebenso die Schicht über dem Gelände.
 - **Weitere Welten (Wunsch 2026-12-08):** Jede mit eigener Karte, etwa zwei Drittel wie die Standardkarte, dazu eigene Merkmale. Urzeit-Welt mit Dinosauriern, Vulkanen und alten Pflanzen (Paket 13), Meereswelt (Paket 14).
 - Tests: `tests/welten.test.mjs` (12 Logik-Tests, darunter feste Prüfsummen der Standardwelt vor dem Umbau), `tests/welten.mjs` (22 Prüfungen im Browser).
@@ -426,6 +431,7 @@ Noch offen:
 | 10c | fertig, in `main` (2026-12-08) | Platzierung in `src/canvas/plaetze.js` (eigene Nummer `PLATZIERUNG`, keine neue Regelversion), Wegsuche um Felder mit Feldrain als Notlösung, Abstände und Vorlieben, Tiere laufen im Revier (aus Paket 12 vorgezogen), Glas auf der Karte ohne Unschärfe, Reiterleiste tiefer, Höhe fest an den Rändern. 110 Logik-Tests (neu `tests/platzierung.test.mjs`) und alle 10 Browser-Tests grün, `pruefe-cache` ok (v43). Im Artefakt und am iPhone angesehen: Streifen weg, Pille läuft mit. Funken im Vorschlag noch nicht ganz gelungen. |
 | 10d | fertig, in `main` (2026-12-08) | Regel 3: zufälliger Start pro Person an Land (auch Berge oder Fluss), Wald wird nach dem Onboarding gelichtet, kahle Wiese, Felder nur an Scheune, Kornspeicher und Bienenhaus, Wege durch Einträge (Fußspur, Trampelpfad, Schotter), kleine Dinge weiter verteilt. Dazu Reiter "Karte", Reiterleiste über den Rand hinaus, Vorschlag in Eintragen in zwei fließenden Farben, Vorschlag auf der Karte erst Nicht vergessen, dann genau eine Aktivität. 124 Logik-Tests (neu `tests/regel3.test.mjs`) und alle 11 Browser-Tests grün (neu `tests/alleswaechst.mjs`), `pruefe-cache` ok (v46). Im Artefakt angesehen, Streifen am iPhone noch nicht bestätigt. |
 | 11a | fertig, auf dem Arbeitsbranch, nicht in `main` (2026-12-08) | Welt im Stand, Katalog, Landschaft, Farben und Stimmungswörter pro Welt, Weltwahl im Onboarding, Fantasy-Entwurf mit Zauberwald, Hexenmoor, Feeninseln, Kristallbergen. 136 Logik-Tests und 12 Browser-Tests grün (neu `welten.test.mjs`, `welten.mjs`), `pruefe-cache` ok (v47). Standardwelt nachweislich unverändert. Im Artefakt vom Nutzer angesehen ("richtig cool"). Freigabe für `main` steht aus. Farben offen (Paket 15). |
+| 11b | begonnen (2026-12-08), auf dem Arbeitsbranch | Erster Schub angefangen: Jedes Fantasy-Ding hat eine abgeleitete Grafik (`src/sprites/fantasyliste.js`: Name zu Vorlage, Ton, Zusatz; `src/sprites/fantasy.js`: Umfärben des Pinsels und Zusätze wie Horn, Krone, Fahne, Flügel, Funkeln; `pinsel.js` gibt dafür `flaeche`, `fx`, `fy` heraus). Fantasy-Dinge erben Vorliebe und Schwimmen von der Vorlage (`plaetze.js`). Neue Dinge nach den Vorbildern des Nutzers im Katalog (Hügelhaus mit runder Tür, Drachenreiter-Festung, Eiswall, Sternenhof ...). Tests grün (136 Logik, `grafiken`, `karte`, `welten`, `alleswaechst`), v48. Noch nicht im Artefakt, noch nicht angesehen. `tests/grafiken.mjs` prüft die Fantasy-Namen noch nicht. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 

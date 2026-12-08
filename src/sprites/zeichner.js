@@ -8,8 +8,12 @@ import {TIER_GRAFIK} from './tiere.js';
 import {PFLANZEN_GRAFIK} from './pflanzen.js';
 import {UEBERRASCHUNG_GRAFIK} from './ueberraschungen.js';
 import {spriteBild,stempel} from './pinsel.js';
+import {fantasyGrafiken} from './fantasy.js';
 
-const GRAFIK={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
+const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
+/* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
+const FANTASY=fantasyGrafiken(STANDARD);
+const GRAFIK=Object.fromEntries(Object.keys(STANDARD).map(a=>[a,{...FANTASY[a],...STANDARD[a]}]));
 const MASS={bauwerk:{b:64,h:56,fuss:8},pflanze:{b:32,h:32,fuss:4},tier:{b:32,h:32,fuss:4},ueberraschung:{b:32,h:32,fuss:4}};
 
 export const grafikVon=(art,name)=>GRAFIK[art]?.[name]??null;

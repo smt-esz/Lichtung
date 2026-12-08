@@ -20,6 +20,7 @@
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
+import {ABLEITUNG} from '../sprites/fantasyliste.js';
 
 export const PLATZIERUNG=1;
 /* Regel 3 (Paket 10d) hat eine eigene Platzierung: Bauplätze mit Platz für ein Feld, ein Wegenetz im Gebiet, lockere Verteilung.
@@ -40,9 +41,12 @@ const V={
   feld:['Kornblumen','Weizen','Kürbisse','Mohn','Kuh','Hühner','Feldhase','Storch','Vogelscheuche','Heuballen','Kornkreis','Brotkorb','Bienenstock'],
   fels:['Steinbock','Murmeltier','Ziege','Edelweiß','Enzian','Eishöhle','Steinkreis']
 };
-export const VORLIEBE=Object.fromEntries(Object.entries(V).flatMap(([k,l])=>l.map(n=>[n,k])));
+const VORLIEBE_STANDARD=Object.fromEntries(Object.entries(V).flatMap(([k,l])=>l.map(n=>[n,k])));
+/* Seit Paket 11b: Die Dinge der Fantasy-Welt erben Vorliebe und Schwimmen von ihrer Vorlage (sprites/fantasyliste.js).
+   Für die Standardwelt ändert sich nichts, es kommen nur neue Namen dazu. */
+export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_STANDARD};
 /* Diese Tiere schwimmen: Sie bringen ihr Wasser mit und laufen nur auf dem Wasser umher */
-export const SCHWIMMT=new Set(['Ente','Schwan']);
+export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filter(([,[b]])=>b==='Ente'||b==='Schwan').map(([n])=>n)]);
 
 /* ---------- Gelände pro Kachel ---------- */
 const FREI_ART=new Set(['wiese','strand','schnee','huegel']);

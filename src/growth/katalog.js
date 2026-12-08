@@ -119,7 +119,7 @@ export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3});
    Standardwelt, weil sie aus derselben Weltkarte kommen (weltkarte.js). Nur ihre Namen und Themen sind anders.
    ENTWURF: Solange die Fantasy-Welt nur in der Werkstatt wählbar ist, darf sich diese Liste noch ändern.
    Sobald sie für alle wählbar ist (Paket 11b), ist sie eingefroren wie jeder Katalog. */
-const FANTASY_ELFENHAIN=thema([['Baumhaus der Elfen',12],['Pilzhaus',11],['Mondbrunnen',11],['Feenturm',13],['Rosenlaube',10],['Zauberwerkstatt',12]],
+const FANTASY_ELFENHAIN=thema([['Baumhaus der Elfen',12],['Hügelhaus mit runder Tür',11],['Pilzhaus',11],['Mondbrunnen',11],['Gasthaus am Hügel',13],['Feenturm',13],['Rosenlaube',10],['Zauberwerkstatt',12]],
   ['Leuchtpilze','Mondblumen','Feenglocken','Silberfarn','Sternmoos','Traumrose'],['Einhorn','Fee','Kobold','Elfenhirsch','Mondhase','Weise Eule'],
   ['Feenring','Irrlichter','Wunschstein','Elfenlaterne','Zauberstab im Moos','Schatztruhe']);
 const FANTASY_1=Object.freeze({
@@ -152,17 +152,17 @@ const FANTASY_1=Object.freeze({
       ['Schnappblume','Moorlilien','Nebelkraut','Krummbaum'],['Kröte mit Krone','Schwarzer Kater','Rabe','Moorgeist'],['Hexenkessel','Besen im Moor','Zauberbuch','Irrlicht']),
     insel:thema([['Inselturm',14],['Muschelhaus',11],['Leuchtturm der Feen',13],['Schatzhöhle',12]],
       ['Sternpalme','Perlenblumen','Korallenfarn','Muschelbaum'],['Seedrache','Riesenschildkröte','Papagei','Meerjungfrau'],['Schatztruhe','Flaschenpost','Schatzkarte','Wunschmuschel']),
-    flusslauf:thema([['Trollbrücke',14],['Nixenhaus',12],['Mühle mit Runenrad',13],['Steg der Wassergeister',10]],
+    flusslauf:thema([['Trollbrücke',14],['Elfenhaus am Wasserfall',13],['Nixenhaus',12],['Mühle mit Runenrad',13],['Steg der Wassergeister',10]],
       ['Silberschilf','Nixenlilien','Weinende Weide','Wasserkristalle'],['Nixe','Wasserpferd','Glühlibellen','Froschkönig'],['Goldene Kugel','Zauberboot','Flaschenpost','Sprechender Stein']),
-    seeufer:thema([['Elfenpavillon',11],['Mondsteg',10],['Seeschlösschen',14],['Sternwarte am Wasser',13]],
+    seeufer:thema([['Elfenpavillon',11],['Sternenhof',13],['Mondsteg',10],['Seeschlösschen',14],['Nachtpalast',14],['Sternwarte am Wasser',13]],
       ['Mondlilien','Kristallschilf','Sternrosen','Silberbirke'],['Seeschlange','Schwanenprinz','Leuchtfische','Feenmotten'],['Nebelinsel','Schwert im Stein','Zauberspiegel','Lichtboot']),
-    huegel:thema([['Burg',14],['Zauberturm',13],['Drachenhort',12],['Zwergenstollen',11]],
-      ['Feuerblumen','Drachenwurz','Goldklee','Runenbaum'],['Drache','Greif','Zwerg','Goldschaf'],['Runenstein','Drachenei','Goldmünzen','Riesenhelm']),
+    huegel:thema([['Burg',14],['Drachenreiter-Festung',14],['Zauberturm',13],['Drachenhort',12],['Zwergenstollen',11]],
+      ['Feuerblumen','Drachenwurz','Goldklee','Runenbaum'],['Drache','Kleiner Drache','Greif','Zwerg','Goldschaf'],['Runenstein','Drachenei','Drachenschuppe','Goldmünzen','Riesenhelm']),
     feld:FANTASY_ELFENHAIN,
     kueste:thema([['Leuchtturm der Magier',14],['Muschelpalast',13],['Piratenwrack',11],['Felsen der Meerjungfrau',10]],
       ['Perlengras','Korallenbaum','Meeresleuchten','Sternpalme'],['Meerjungfrau','Krake','Riesenschildkröte','Seepferdchen'],['Schatzkarte','Perlenmuschel','Muschelhorn','Flaschenpost']),
-    berge:thema([['Eispalast',14],['Zwergenhalle',13],['Kristallhöhle',12],['Sternwarte der Magier',14]],
-      ['Eisrosen','Kristallblumen','Frostfarn','Schneelilie'],['Eisdrache','Yeti','Schneegreif','Frostwolf'],['Nordlicht','Eiskrone','Gefrorener Wasserfall','Schneekristall'])
+    berge:thema([['Eispalast',14],['Eiswall',14],['Wachturm am Eiswall',13],['Zwergenhalle',13],['Kristallhöhle',12],['Sternwarte der Magier',14]],
+      ['Eisrosen','Kristallblumen','Frostfarn','Schneelilie','Weißer Wächterbaum'],['Eisdrache','Yeti','Eisriese','Schneegreif','Frostwolf','Schattenwolf'],['Nordlicht','Eiskrone','Gefrorener Wasserfall','Schneekristall'])
   }
 });
 
