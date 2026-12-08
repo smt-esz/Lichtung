@@ -63,8 +63,7 @@ Rückfragen an mich (höchstens drei, mit deinem Vorschlag), zum Beispiel:
 
 Noch offen und nicht in diesem Paket:
 - Prüfung am iPhone (meine Aufgabe): Bildrate mit Jahreszeiten, Schatten, Schnee und Blättern. Tagesspalten im Wochenraster gut antippbar (28 x 40 px)? Wirkt das Onboarding ruhig? Tagesvorschlag gut zu treffen? Ein Eintrag unter einer Minute?
-- Standardbranch des Repositorys auf `main` stellen (GitHub-Einstellungen, mache ich selbst, sag mir wo).
-- Zweitmeinungen: Sonnenformel (Frage steht in der Übergabe von Paket 10 und im Verlauf, Teil C unter Offene Fragen), Symbolliste, Probelauf des Prompts für die eigene KI mit einer echten KI nach der Prompt-Änderung in 10b.
+- Zweitmeinungen: Sonnenformel und Probelauf des Prompts sind erledigt. Offen ist nur die Symbolliste: Ich brauche sie in kopierbarer Form für die andere KI, dann deren Vorschläge einarbeiten.
 
 Wichtig:
 - Die Zieldatei bleibt abwärtskompatibel (`art: ziele`, `formatVersion` 1), das Sicherungsformat bleibt unverändert (`formatVersion` 2).
@@ -339,9 +338,9 @@ Noch offen:
 
 ## Offene Fragen
 - Name der App.
-- Sonnenformel (Paket 9): Zweitmeinung offen. Stimmen die Zeitpunkte der Tagundnachtgleichen und Sonnenwenden 2026, die im Test stehen? Warum weicht Spencer bis 0,45 Grad ab? Die Frage zum Kopieren steht in der Übergabe von Paket 10.
+- Sonnenformel (Paket 9): erledigt. Zweitmeinung einer anderen KI liegt vor, dazu eine unabhängige Gegenrechnung (Deklinationen und Azimut stimmen). Nur die iOS-Angaben bleiben ungeprüft, bis sie am iPhone gesehen sind.
 - Paket 9 auf dem iPhone: Bildrate mit Schatten, Schnee und Blättern messen (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
-- Den Standardbranch des Repositorys in den GitHub-Einstellungen auf `main` stellen? Er steht noch auf `claude/lichtung-bauplan-repo-rcvc27`. Nicht dringend.
+- Standardbranch: erledigt, der Nutzer hat ihn selbst auf `main` gestellt (2026-12-08).
 - Werkstatt-Knöpfe: entschieden in Paket 10, für Benutzer entfernt (kein `?werkstatt`, kein `data-werkstatt` mehr). Übrig ist nur ein Testhaken in `src/data/testhaken.js`: Die Werkstatt erscheint, wenn ein Test den Merker `lichtung-werkstatt` setzt und `?werkstatt` in der Adresse steht. Das Arbeitsstand-Artefakt zeigt sie damit nicht mehr.
 - Läuft das Glas auch auf älteren iPhones flüssig? Auf dem eigenen iPhone läuft die Karte mit Glas flüssig (Paket 4). Auf älteren Geräten nicht geprüft.
 - Die Angaben zu Touch und Seitenzoom auf dem iPhone (`touch-action`, `gesturestart`) konnte ich in Paket 4 nicht in der Doku von WebKit nachlesen, die Seite war nicht erreichbar. Auf dem iPhone funktioniert es. Beim nächsten iOS-Update kurz prüfen.
@@ -350,8 +349,8 @@ Noch offen:
 - Antippen von Tieren, Bauwerken und Dingen (Wunsch aus Paket 5): Wann und in welchem Paket? Vorschlag: ein eigenes Paket nach Paket 9, und vorher klären, ob Geräusche als Bild statt als Text erscheinen, ob die Infotafel eine Glasfläche über der Karte wird und ob Rätsel doch in Version 1 sollen. Bewegungen beim Antippen wären der einfachste Anfang.
 - Paket 5: Die Bildrate mit dem neuen Nebel und den Grafiken ist auf dem iPhone noch nicht gemessen (im Test bei 4-fach gedrosselter CPU etwa 27 bis 28 Bilder pro Sekunde).
 - Paket 7: Sind die schmalen Tagesspalten im Raster (28 x 40 px, gemessen im Test bei 390 px Breite) auf dem iPhone gut antippbar? Unter den 44 px, die Apple empfiehlt, in der Breite. Falls nicht: Namen kürzen oder nur das Symbol zeigen, dann werden die Spalten breiter. Die Tagesköpfe und Punkte teilen sich eine Spalte, ein Tipp irgendwo darin öffnet den Tag.
-- Symbole: Die Stichwortliste (148 Symbole, deutsch und englisch) ist von mir geschrieben und nicht von einer zweiten Person gegengelesen. Eine Zweitmeinung einer anderen KI (fehlende Aktivitäten, bessere Stichwörter) wäre sinnvoll. Neue Symbole kommen hinten in `symbolliste.js`, dann `tools/baue-bibliothek.mjs`.
-- Prompt für die eigene KI (7c): Ob er mit ChatGPT, Gemini und anderen so funktioniert, dass das Ergebnis ohne Nacharbeit eingespielt wird, ist nur im Test mit dem Beispiel geprüft, nicht mit einer echten KI. Zweitmeinung und ein Probelauf stehen aus. Die Symbolliste im Prompt ist die Kurzform (Schlüssel und drei Stichwörter, etwa 6 KB).
+- Symbole: Die Stichwortliste (148 Symbole, deutsch und englisch) ist von mir geschrieben. Eine andere KI hat Vorschläge gemacht und wollte die vollständige Liste nochmal sehen, um sie richtig zu prüfen. Offen: dem Nutzer die Liste in kopierbarer Form geben, Rückmeldung einarbeiten. Neue Symbole kommen hinten in `symbolliste.js`, dann `tools/baue-bibliothek.mjs`.
+- Prompt für die eigene KI (7c): Probelauf mit einer echten KI erledigt, der Nutzer meldet, dass er sehr gut funktioniert (2026-12-08, nach der Prompt-Änderung in 10b). Die Symbolliste im Prompt ist die Kurzform (Schlüssel und drei Stichwörter, etwa 6 KB).
 - Onboarding (7c) auf dem iPhone: Optik nur in Chromium am Desktop gesehen. Im Arbeitsstand-Artefakt erscheint das Onboarding beim ersten Öffnen, weil dort kein Eintrag und kein Merker da ist (wer es nicht braucht, tippt "Später"). Die Tagesspalten im Raster blieben bei 28 px, dafür ist die Namensspalte auf 96 px und die Summenspalte auf 42 px geändert (wegen "2 von 3"). Ob "Frühstück vorbereiten" in 96 px gut lesbar bleibt, ist am Handy zu prüfen.
 - Paket 8 auf dem iPhone: Ist die Fläche (56 px) und der Knopf "Heute nicht" (44 px) gut zu treffen? Klingen die Fragen bei den eigenen Zielen gut (z. B. "Heute Lesen?" mit großem L)? Wirkt der Vorschlag über dem Knopf ruhig und verdeckt die Landschaft nicht zu stark?
 - Welten (11): Wechsel der Welt später möglich oder nur beim ersten Start? Vorschlag: nur beim ersten Start, ein Wechsel wäre ein Neuanfang mit eigener Sicherung. Was gehört in die Fantasy-Welt (Landschaftsarten, Bauwerke, Tiere, Pflanzen, Überraschungen), und gibt es Landschaftsarten, die nur dort vorkommen (Wolkeninsel, Zauberwald, Vulkan mit Drache)? Braucht eine eigene Regelversion und einen eigenen Katalog.
