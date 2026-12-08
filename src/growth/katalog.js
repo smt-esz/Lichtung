@@ -5,7 +5,7 @@
    Neue Dinge kommen deshalb in eine neue Regelversion (REGELN[2] = ...), und AKTUELLE_REGEL_VERSION wird erhöht.
    Ein Stand merkt sich in wachstum.regelVersion, nach welcher Regel seine Welt wächst. */
 
-export const AKTUELLE_REGEL_VERSION=1;
+export const AKTUELLE_REGEL_VERSION=2;
 
 const BAU_STUFEN=['Grund','Wände','Dach','fertig'];
 const PFLANZEN_STUFEN=['Keim','jung','blüht'];
@@ -45,7 +45,51 @@ const REGEL_1=Object.freeze({
   ]
 });
 
-export const REGELN=Object.freeze({1:REGEL_1});
+/* Regel 2 (Paket 4): Jedes Gebiet bringt eigene Landschaftszüge mit, und was dort entsteht, passt dazu.
+   Im ersten Gebiet (Lichtung am Fluss) ist alles genau wie in Regel 1: gleiche Dinge, gleiche Reihenfolge.
+   Eine Welt, die noch im ersten Gebiet ist, kann deshalb ohne sichtbare Änderung auf Regel 2 wechseln (hebeRegelAn in welt.js).
+   Kleine Dinge (Pflanzen, Tiere, Überraschungen) richten sich nach dem Gebiet, in dem sie begonnen werden.
+   Bauwerke gehören fest zu ihrem Gebiet. */
+const thema=(bauwerk,pflanze,tier,ueberraschung)=>({
+  bauwerk:bauwerk.map(([name,schritte])=>({name,schritte,stufen:BAU_STUFEN})),
+  pflanze:pflanze.map(name=>({name,schritte:3,stufen:PFLANZEN_STUFEN})),
+  tier:tier.map(name=>({name,schritte:4,stufen:TIER_STUFEN})),
+  ueberraschung:ueberraschung.map(name=>({name,schritte:2,stufen:UEBERRASCHUNG_STUFEN}))
+});
+const REGEL_2=Object.freeze({
+  maxSchritteProTag:3,
+  bauwerkeProGebiet:3,
+  plaetze:REGEL_1.plaetze,
+  pfad:REGEL_1.pfad,
+  /* Für das erste Gebiet und als Rückfall: die Listen aus Regel 1 */
+  bauwerk:REGEL_1.bauwerk,pflanze:REGEL_1.pflanze,tier:REGEL_1.tier,ueberraschung:REGEL_1.ueberraschung,
+  erstesGebiet:REGEL_1.erstesGebiet,
+  gebiete:[
+    {art:'flusslauf',name:'Flusslauf'},
+    {art:'seeufer',name:'Seeufer'},
+    {art:'huegel',name:'Hügel'},
+    {art:'feld',name:'Feld'},
+    {art:'kueste',name:'Küste'},
+    {art:'berge',name:'Schneeberge'}
+  ],
+  themen:{
+    lichtung:{bauwerk:REGEL_1.bauwerk,pflanze:REGEL_1.pflanze,tier:REGEL_1.tier,ueberraschung:REGEL_1.ueberraschung},
+    flusslauf:thema([['Wassermühle',13],['Holzbrücke',14],['Fischerhütte',11],['Steg am Fluss',10]],
+      ['Seerosen','Schilf','Trauerweide','Sumpfdotterblumen'],['Biber','Ente','Fischotter','Eisvogel'],['Trittsteine','Floß','Glühwürmchen','Flaschenpost']),
+    seeufer:thema([['Bootshaus',12],['Pavillon am Wasser',11],['Steg',10],['Badehaus',13]],
+      ['Seerosen','Rohrkolben','Schwertlilien','Birke'],['Schwan','Frosch','Reiher','Libellen'],['Ruderboot','Laterne am Steg','Nebelinsel','Angel']),
+    huegel:thema([['Windmühle',13],['Schäferhütte',11],['Aussichtsturm',12],['Kapelle',12]],
+      ['Heidekraut','Mohn','Wacholder','Apfelbaum'],['Schafe','Ziege','Dachs','Murmeltier'],['Drachen im Wind','Hünengrab','Bank am Hang','Picknickdecke']),
+    feld:thema([['Scheune',12],['Kornspeicher',11],['Bienenhaus',10],['Gewächshaus',12]],
+      ['Kornblumen','Weizen','Kürbisse','Sonnenblumen'],['Hühner','Kuh','Feldhase','Storch'],['Vogelscheuche','Heuballen','Kornkreis','Brotkorb']),
+    kueste:thema([['Leuchtturm',14],['Fischerhütte',11],['Hafensteg',10],['Muschelhaus',12]],
+      ['Strandhafer','Strandflieder','Palme','Seegras'],['Robbe','Möwen','Krabbe','Schildkröte'],['Sandburg','Flaschenpost','Schatztruhe','Strandkorb']),
+    berge:thema([['Iglu',10],['Berghütte',13],['Seilbrücke',12],['Sternwarte',14]],
+      ['Edelweiß','Latschenkiefer','Enzian','Eisblumen'],['Yeti','Pinguine','Schneehase','Steinbock','Schneeeule'],['Schneemann','Eishöhle','Nordlicht','Schlitten'])
+  }
+});
+
+export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2});
 
 export function regel(version=AKTUELLE_REGEL_VERSION){
   const r=REGELN[version];

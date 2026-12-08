@@ -76,6 +76,15 @@ export async function speichereAktivitaeten(liste){
   await fertig(tx);
 }
 
+/* Nur die Angabe zum Wachstum (seit Paket 4: Wechsel von Regel 1 auf Regel 2, solange die Welt im ersten Gebiet ist) */
+export async function speichereWachstum(w){
+  const db=await oeffne();
+  if(!db){speicherFluechtig().werte.wachstum={...w};return}
+  const tx=db.transaction('werte','readwrite');
+  tx.objectStore('werte').put({regelVersion:w.regelVersion},'wachstum');
+  await fertig(tx);
+}
+
 /* Ersetzt alles auf einmal. Entweder klappt alles, oder es bleibt der alte Stand (eine Transaktion). */
 export async function ersetzeStand(stand){
   const s=pruefeStand(stand);

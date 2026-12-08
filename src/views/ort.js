@@ -1,21 +1,41 @@
 import {logischesDatumText} from '../ui/datum.js';
-import {createScene} from '../canvas/skizze.js';
+import {erstelleKarte} from '../canvas/karte.js';
 import {tageszeitJetzt} from '../canvas/tageszeit.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
+import {ladeStand,speichereWachstum} from '../data/speicher.js';
+import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 
+/* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
+   Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
 export function erstelleOrt(){
+  const werkstatt=new URLSearchParams(location.search).has('werkstatt')||'werkstatt' in document.documentElement.dataset;
   const el=document.createElement('section');
   el.id='ort';el.className='view';el.setAttribute('aria-label','Ort');
   el.innerHTML=`
-    <div class="scene"><canvas width="120" height="150" role="img" aria-label="Eine Lichtung im Wald von oben, mit Fluss und einer Baustelle. Glühwürmchen schweben."></canvas></div>
-    <header class="top"><p class="date"><span class="slot"></span><span class="txt"></span></p></header>
-    <div class="ortbody"><a class="primary" href="#eintragen">Eintragen</a></div>`;
-  const szene=createScene(el.querySelector('canvas'));
+    <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick."></canvas></div>
+    <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
+    ${werkstatt?'<p class="messung" aria-hidden="true"></p>':''}
+    <div class="ortbody"><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
+  const karte=erstelleKarte(el.querySelector('canvas'));
+  if(werkstatt)window.lichtungKarte=karte;
+  let messUhr=null;
+  async function welt(){
+    try{
+      const stand=await ladeStand();
+      const neu=hebeRegelAn(stand);
+      if(neu){await speichereWachstum(neu);stand.wachstum=neu}
+      karte.setWelt(berechneWelt(stand));
+      el.dataset.bereit='1';
+    }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
+  }
   function aktualisieren(){
     const t=tageszeitJetzt();
     el.querySelector('.txt').textContent=logischesDatumText();
     el.querySelector('.slot').replaceChildren(himmelsZeichen(t));
-    szene.setTod(t);
+    karte.setTod(t);
   }
-  return {el,zeigen(){aktualisieren();szene.start()},verbergen(){szene.stop()}};
+  return {el,karte,
+    zeigen(){aktualisieren();karte.start();welt();
+      if(werkstatt){clearInterval(messUhr);messUhr=setInterval(()=>{const i=karte.info();el.querySelector('.messung').textContent=`${Math.round(i.fps)} Bilder/s · ${i.ms.toFixed(1)} ms · Zoom ${+i.kamera.z.toFixed(2)}`},1000)}},
+    verbergen(){karte.stop();clearInterval(messUhr)}};
 }

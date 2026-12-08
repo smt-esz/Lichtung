@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {fnv1a,zahlAus,mische} from '../src/growth/zufall.js';
 import {logischerTag,tagPlus,naechsterTag} from '../src/growth/tag.js';
 import {stufeAus,regel} from '../src/growth/katalog.js';
-import {berechneWelt,schritteAmTag,weltAlsText} from '../src/growth/welt.js';
+import {berechneWelt,schritteAmTag,weltAlsText,hebeRegelAn} from '../src/growth/welt.js';
 import {leererStand,pruefeStand} from '../src/data/modell.js';
 import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
 
@@ -158,10 +158,10 @@ test('Gleiche Eingabe, gleiche Welt: zweimal rechnen, Reihenfolge egal, nach Sic
   assert.deepEqual(berechneWelt(r,heute),a);
   /* Sicherung, einspielen, gleiche Welt */
   assert.deepEqual(berechneWelt(leseSicherung(sicherungAlsText(s)).stand,heute),a);
-  /* Alte Sicherung (Version 1) ergibt dieselbe Welt */
+  /* Alte Sicherung (Version 1, ohne Angabe zum Wachstum) wächst nach Regel 1, wie vorher */
   const {formatVersion,wachstum,...rest}=pruefeStand(s);
   const alt=JSON.stringify({app:'lichtung',art:'sicherung',formatVersion:1,daten:{...rest,wachstum:null}});
-  assert.deepEqual(berechneWelt(leseSicherung(alt).stand,heute),a);
+  assert.deepEqual(berechneWelt(leseSicherung(alt).stand,heute),berechneWelt({...s,wachstum:{regelVersion:1}},heute));
   /* Einträge nach "heute" spielen noch keine Rolle */
   const z=structuredClone(s);z.eintraege['2027-12-24']=eintrag('2027-12-24',5);
   assert.deepEqual(berechneWelt(z,heute),a);
@@ -213,4 +213,30 @@ test('Unbekannte Regelversion wird ruhig gemeldet, Textansicht hat keine Lücken
   assert.throws(()=>berechneWelt({...s,wachstum:{regelVersion:99}},'2027-04-01'),/neu laden/);
   const t=weltAlsText(berechneWelt(s,tagPlus(START,60)));
   assert.match(t,/Baustellen:/);assert.doesNotMatch(t,/undefined|null|NaN/);
+});
+
+test('Regel 2: im ersten Gebiet genau wie Regel 1, danach Dinge passend zum Gebiet',()=>{
+  const s=leererStand();
+  for(let i=0;i<730;i++){const k=tagPlus('2027-01-01',i);s.eintraege[k]=eintrag(k,3)}
+  /* Jeden Tag bis zum Öffnen des zweiten Gebiets: Regel 1 und 2 ergeben dieselbe Welt */
+  const offen=berechneWelt(s,'2029-01-01').gebiete[1].geoeffnetAm;
+  for(let i=1;i<200;i+=7){
+    const h=tagPlus('2027-01-01',i);if(h>=offen)break;
+    const a=berechneWelt({...s,wachstum:{regelVersion:1}},h),b=berechneWelt({...s,wachstum:{regelVersion:2}},h);
+    assert.deepEqual({...b,regelVersion:1},a,h);
+    assert.deepEqual(hebeRegelAn({...s,wachstum:{regelVersion:1}},h),{regelVersion:2});
+  }
+  /* Danach bleibt eine Welt nach Regel 1 bei Regel 1 */
+  assert.equal(hebeRegelAn({...s,wachstum:{regelVersion:1}},tagPlus(offen,1)),null);
+  assert.equal(hebeRegelAn(s,'2029-01-01'),null);
+  /* Nach Regel 2: Dinge gehören zum Thema ihres Gebiets */
+  const R=regel(2),w=berechneWelt(s,'2029-01-01');
+  assert.ok(w.gebiete.length>=6);
+  for(const f of w.fertig){
+    if(f.art==='pfad')continue;
+    const art=w.gebiete[f.gebiet].art;
+    assert.ok(R.themen[art][f.art].some(d=>d.name===f.name),`${f.name} passt nicht zu ${art}`);
+  }
+  const arten=new Set(w.gebiete.map(g=>g.art));
+  assert.ok(arten.has('berge')&&arten.has('kueste'),[...arten].join());
 });

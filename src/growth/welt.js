@@ -43,6 +43,42 @@ export function gebietNr(R,nr){
   return {...runde(R.gebiete,'gebiete',Math.floor(i/n))[i%n]};
 }
 
+/* Regel 2: das Bauwerk mit der Nummer rest (0 bis 2) im Gebiet nr. Im ersten Gebiet genau wie in Regel 1.
+   In späteren Gebieten eine eigene Mischung je Vorkommen der Gebietsart. Wäre das erste gleich dem letzten
+   Bauwerk des Gebiets davor, rückt es ans Ende (es werden nur 3 von 4 gebraucht). */
+function bauwerkThema(R,nr,rest,merk){
+  const key=nr*10+rest;if(merk.has(key))return merk.get(key);
+  let d;
+  if(nr===0)d=dingAufPlatz(R,R.plaetze[0],rest);
+  else{
+    const art=gebietNr(R,nr).art,liste=R.themen[art]?.bauwerk??R.bauwerk;
+    let vorkommen=0;for(let k=1;k<nr;k++)if(gebietNr(R,k).art===art)vorkommen++;
+    let folge=mische(liste,`bauwerk|${art}|${vorkommen}`);
+    const vorher=bauwerkThema(R,nr-1,R.bauwerkeProGebiet-1,merk).name;
+    if(folge[0].name===vorher)folge=[...folge.slice(1),folge[0]];
+    d={...folge[rest%folge.length],art:'bauwerk',gebiet:nr};
+  }
+  merk.set(key,d);return d;
+}
+
+/* Was als Nächstes auf einem Platz entsteht. s: Zustand des Platzes, nr: Gebiet, in dem es begonnen wird.
+   zaehlen=false: nur nachsehen (für Baustellen, die noch nicht begonnen sind). */
+function naechstesDing(R,s,nr,merk,zaehlen=true){
+  if(!R.themen)return dingAufPlatz(R,s.p,s.j);
+  if(s.p.art==='bauwerk'){
+    const proGebiet=R.bauwerkeProGebiet+1,g=Math.floor(s.j/proGebiet),rest=s.j%proGebiet;
+    if(rest===R.bauwerkeProGebiet)return {...R.pfad,art:'pfad',gebiet:g};
+    return bauwerkThema(R,g,rest,merk);
+  }
+  const art=gebietNr(R,nr).art,liste=R.themen[art]?.[s.p.art]??R[s.p.art],n=liste.length;
+  const text=art==='lichtung'?s.p.platz:`${s.p.platz}|${art}`;
+  let k=s.zaehler[art]??0,d=runde(liste,text,Math.floor(k/n))[k%n];
+  /* Beim Wechsel in ein anderes Gebiet nicht dasselbe wie zuletzt (z. B. Seerosen am Fluss und am See) */
+  if(d.name===s.letzter){k++;d=runde(liste,text,Math.floor(k/n))[k%n]}
+  if(zaehlen)s.zaehler[art]=k+1;
+  return {...d,art:s.p.art,gebiet:null};
+}
+
 /* Welche Plätze die Schritte eines Tages treffen */
 export function schritteAmTag(R,tag,anzahl){
   const n=Math.min(R.maxSchritteProTag,anzahl), r=[];
@@ -59,8 +95,8 @@ export function berechneWelt(stand,heute=logischerTag()){
   const tage=Object.keys(eintraege).filter(k=>k<heute).sort();
 
   const gebiete=[{nr:0,...gebietNr(R,0),geoeffnetAm:null}];   // das erste Gebiet ist immer da
-  const fertig=[];
-  const plaetze=R.plaetze.map(p=>({p,j:0,schritte:0,begonnenAm:null,gebiet:null}));
+  const fertig=[],merk=new Map();
+  const plaetze=R.plaetze.map(p=>({p,j:0,schritte:0,begonnenAm:null,gebiet:null,ding:null,zaehler:{},letzter:null}));
   const offenAm=tag=>{let g=0;for(const x of gebiete)if(x.geoeffnetAm==null||x.geoeffnetAm<=tag)g=x.nr;return g};
   let schritteGesamt=0;
 
@@ -68,13 +104,18 @@ export function berechneWelt(stand,heute=logischerTag()){
     const treffer=schritteAmTag(R,tag,anzahlSchritte(eintraege[tag]));
     for(const p of treffer){
       const s=plaetze.find(x=>x.p===p);
-      const ding=dingAufPlatz(R,p,s.j);
-      if(s.schritte===0){s.begonnenAm=tag;s.gebiet=ding.gebiet??offenAm(tag)}
+      if(!s.ding){
+        const offen=offenAm(tag);
+        s.ding=naechstesDing(R,s,offen,merk);
+        s.begonnenAm=tag;s.gebiet=s.ding.gebiet??offen;
+      }
+      const ding=s.ding;
       s.schritte++;schritteGesamt++;
       if(s.schritte>=ding.schritte){
         fertig.push({id:`${p.platz}-${s.j}`,platz:p.platz,art:ding.art,name:ding.name,gebiet:s.gebiet,begonnenAm:s.begonnenAm,fertigAm:tag});
         if(ding.art==='pfad'){const nr=s.gebiet+1;gebiete.push({nr,...gebietNr(R,nr),geoeffnetAm:naechsterTag(tag)})}
-        s.j++;s.schritte=0;s.begonnenAm=null;s.gebiet=null;
+        if(ding.art!=='pfad')s.letzter=ding.name;
+        s.j++;s.schritte=0;s.begonnenAm=null;s.gebiet=null;s.ding=null;
       }
     }
   }
@@ -82,13 +123,24 @@ export function berechneWelt(stand,heute=logischerTag()){
 
   const heuteTreffer=new Set(schritteAmTag(R,heute,anzahlSchritte(eintraege[heute])).map(p=>p.platz));
   const baustellen=plaetze.map(s=>{
-    const d=dingAufPlatz(R,s.p,s.j), st=stufeAus(s.schritte,d.schritte,d.stufen);
+    const d=s.ding??naechstesDing(R,s,aktuellesGebiet,merk,false), st=stufeAus(s.schritte,d.schritte,d.stufen);
     return {id:`${s.p.platz}-${s.j}`,platz:s.p.platz,art:d.art,name:d.name,
       gebiet:s.gebiet??d.gebiet??aktuellesGebiet,schritte:s.schritte,noetig:d.schritte,
       stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz)};
   });
   return {heute,regelVersion:version,
     gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt};
+}
+
+/* Eine Welt nach Regel 1, die noch im ersten Gebiet ist, sieht nach Regel 2 genau gleich aus.
+   Sie wechselt deshalb auf Regel 2, damit ihre späteren Gebiete eigene Landschaften bekommen.
+   Gibt den neuen Wachstums-Wert zurück oder null, wenn sich nichts ändert. Der Aufrufer speichert ihn. */
+export function hebeRegelAn(stand,heute=logischerTag()){
+  const v=stand?.wachstum?.regelVersion??AKTUELLE_REGEL_VERSION;
+  if(v!==1||AKTUELLE_REGEL_VERSION<2)return null;
+  const w=berechneWelt(stand,heute);
+  if(w.gebiete.length>1)return null;
+  return {regelVersion:2};
 }
 
 /* Schlichte Textansicht für die Werkstatt. Nur zum Prüfen, nicht für die Landschaft. */

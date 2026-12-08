@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v10';
+const VERSION='v11';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',
@@ -10,8 +10,9 @@ const DATEIEN=[
   'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
   'src/main.js','src/ui/datum.js',
   'src/views/ort.js','src/views/eintragen.js','src/views/rueckblick.js',
-  'src/canvas/skizze.js','src/canvas/rauschen.js','src/canvas/tageszeit.js',
-  'src/sprites/himmel.js','src/ui/sichern.js',
+  'src/canvas/karte.js','src/canvas/lage.js','src/canvas/kamera.js','src/canvas/boden.js','src/canvas/gesten.js','src/canvas/licht.js',
+  'src/canvas/rauschen.js','src/canvas/tageszeit.js',
+  'src/sprites/himmel.js','src/sprites/platzhalter.js','src/ui/sichern.js',
   'src/data/modell.js','src/data/format.js','src/data/ziele.js','src/data/speicher.js','src/data/teilen.js','src/data/beispiel.js',
   'src/growth/zufall.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js'
 ];
