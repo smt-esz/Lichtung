@@ -174,11 +174,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #eintragen .feld .innen{position:absolute;z-index:2;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:6px;min-width:108px;min-height:44px;padding:0 14px;border:0;border-radius:calc(var(--r) - 4px);background:rgba(var(--perl),.10);box-shadow:inset 0 0 0 1px rgba(var(--perl),.28);color:var(--ink);font:600 15px var(--body);-webkit-tap-highlight-color:transparent}
 #eintragen .feld .innen[hidden]{display:none}
 #eintragen .feld .innen svg{flex:none;color:var(--acc)}
-#eintragen .anlass{display:flex;align-items:flex-start;gap:2px;margin:0 0 8px 2px;animation:einblenden .7s ease-out both}
+#eintragen .anlass{display:flex;align-items:center;gap:6px;margin:0 0 10px 2px;animation:einblenden .7s ease-out both}
 #eintragen .anlass[hidden]{display:none}
-#eintragen .anlass p{flex:1;margin:0 4px 0 0;padding-top:9px;color:var(--ink);font:italic 500 19px/1.3 var(--display)}
-#eintragen .anlass .klein-rund{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--acc);-webkit-tap-highlight-color:transparent}
-#eintragen .anlass .weg{color:var(--mute);font:300 24px/1 var(--body)}
+#eintragen .anlass p{flex:1;margin:0 6px 0 0;color:var(--ink);font:italic 500 19px/1.3 var(--display)}
+#eintragen .anlass .klein-rund{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:rgba(var(--perl),.06);box-shadow:inset 0 0 0 1.5px rgba(var(--perl),.45),0 0 10px rgba(var(--schein),.22);color:var(--acc);-webkit-tap-highlight-color:transparent}
 /* Satz und Knopf bleiben unten stehen, direkt über dem Tab-Streifen */
 #eintragen .fuss{position:sticky;bottom:0;margin-top:auto;z-index:3;padding:26px 20px 10px;background:linear-gradient(to top,rgba(17,26,23,.9) 60%,rgba(17,26,23,0));-webkit-mask-image:none}
 .zeichen{margin:0 0 8px;min-height:1.4em;color:var(--acc);font:italic 500 18px/1.3 var(--display);animation:einblenden .9s ease-out both}

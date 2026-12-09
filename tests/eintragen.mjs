@@ -117,6 +117,11 @@ const {erste,zweite}=await seite.evaluate(async()=>{const m=await import('./src/
 await seite.click('.innen');
 pruefe((await seite.textContent('.anlass p'))===erste&&await seite.isHidden('.innen')&&await seite.isVisible('.anlass [data-anlass]')&&await seite.isVisible('[data-ohne]'),'Frag mich: Frage über dem Feld, Pille weg, Mischen und × daneben: '+erste);
 pruefe(!JSON.parse(await ladeStand()).eintraege['2026-12-06'],'Nur eine Frage ohne Gedanke legt keinen Tag an');
+{
+  const t=await seite.locator('.anlass p').boundingBox(),m=await seite.locator('.anlass [data-anlass]').boundingBox(),x=await seite.locator('[data-ohne]').boundingBox();
+  const mitte=Math.max(Math.abs((m.y+m.height/2)-(t.y+t.height/2)),Math.abs((x.y+x.height/2)-(t.y+t.height/2)));
+  pruefe(mitte<=1&&Math.abs(m.width-x.width)<0.5&&Math.abs(m.height-x.height)<0.5,`Mischen und × gleich groß (${Math.round(m.width)} px) und mittig neben der Frage (Abweichung ${mitte.toFixed(1)} px)`);
+}
 await seite.click('.anlass [data-anlass]');
 pruefe((await seite.textContent('.anlass p'))===zweite,'Mischen: andere Frage: '+zweite);
 await seite.fill('#eintragen textarea','Eine Antwort.');
