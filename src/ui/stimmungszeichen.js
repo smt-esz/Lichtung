@@ -52,7 +52,7 @@ const INHALT={
   stern:[
     pfad(sternPfad(15,8,5),'zart')+wolke(2,20,1.25),
     pfad(sternPfad(13.5,9.5,7),'linie')+wolke(-1,21.5,1),
-    pfad(sternPfad(12,12.5,6),'linie')+kreis(12,12.5,9.6,'zart'),
+    pfad(sternPfad(12,12.5,7.4),'linie'),
     pfad(sternPfad(12,13,7.4),'hell')+funke(3.8,4.6,1.7)+funke(20.2,5.2,1.3)+funke(20,19.4,1.5),
     pfad(sternPfad(12,12.4,5.6),'hell')+strahlen(12,12.4,8.2,11.2,-72,288,10)
   ],

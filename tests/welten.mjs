@@ -91,7 +91,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.goto(basis+'?werkstatt#eintragen');
   await s.waitForFunction(()=>document.querySelector('.mondknopf .wort')?.textContent==='trüb');
   const woerter=await s.$$eval('.mondknopf .wort',l=>l.map(x=>x.textContent));
-  pruefe(woerter.join(',')==='trüb,neblig,verträumt,funkelnd,strahlend','Eintragen zeigt die Stimmungswörter der Welt');
+  pruefe(woerter.join(',')==='trüb,neblig,klar,funkelnd,strahlend','Eintragen zeigt die Stimmungswörter der Welt');
   pruefe(await s.getAttribute('html','data-welt')==='fantasy','Nach dem Neuladen gilt die Welt weiter');
   await s.click('.mondknopf[data-stimmung="3"]');
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return Object.values(st.eintraege).some(e=>e.stimmung===3)});

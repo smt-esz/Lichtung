@@ -52,7 +52,7 @@ const woerterEintragen=s=>s.$$eval('#eintragen .mondknopf .wort',l=>l.map(e=>e.t
   pruefe(JSON.stringify((await stand(s)).stimmungsSet)==='{"zeichen":"gesicht","woerter":"fantasy"}','Die Wahl steht im Stand');
   await s.click('[data-weiter]');await s.waitForSelector('.onboarding',{state:'detached'});
   await s.evaluate(()=>{location.hash='#eintragen'});await s.waitForTimeout(400);
-  pruefe((await woerterEintragen(s)).join()==='trüb,neblig,verträumt,funkelnd,strahlend','Eintragen zeigt die Wörter des Sets');
+  pruefe((await woerterEintragen(s)).join()==='trüb,neblig,klar,funkelnd,strahlend','Eintragen zeigt die Wörter des Sets');
   pruefe(await s.$$eval('#eintragen .mondknopf svg',l=>l.length===5&&l.every(e=>e.dataset.reihe==='gesicht')),'Eintragen zeigt die gewählten Zeichen');
   if(BILD)await s.screenshot({path:BILD+'/3-eintragen.png'});
   await k.close();
@@ -86,7 +86,7 @@ for(const breite of [320,360,390]){
   const passt=await s.$$eval('#eintragen .mondknopf',l=>{const r=l.map(b=>b.getBoundingClientRect());const breiten=r.map(x=>Math.round(x.width));
     const raus=l.some(b=>{const w=b.querySelector('.wort');return w.scrollWidth>b.clientWidth+10});return {gleich:new Set(breiten).size===1,raus,breiten}});
   pruefe(passt.gleich,`${breite} px: alle fünf Knöpfe gleich breit (${passt.breiten.join(', ')})`);
-  pruefe(!passt.raus,`${breite} px: "ausgeglichen" ragt höchstens knapp über den Knopf`);
+  pruefe(!passt.raus,`${breite} px: kein Wort ragt über den Knopf`);
   await k.close();
 }
 

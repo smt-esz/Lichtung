@@ -15,7 +15,7 @@ export const WELTEN=Object.freeze([
     erzaehlung:'Eine Wiese am Waldrand, irgendwo zwischen Fluss und Hügeln. Hier wachsen Hütten mit Kamin, Lavendel und Holunder, und am Waldrand steht abends ein Reh.',
     gebiete:['Lichtung','Flusslauf','Seeufer','Hügel','Küste','Schneeberge'],
     besonderes:'Weiter draußen warten ein Leuchtturm mit Robben und Berge mit Iglu und Yeti.',
-    stimmung:['schwer','zäh','ausgeglichen','leicht','hell']
+    stimmung:['schwer','zäh','im Lot','leicht','hell']
   },
   {
     id:'fantasy',
@@ -23,7 +23,7 @@ export const WELTEN=Object.freeze([
     erzaehlung:'Hinter dem Nebel liegt ein Elfenhain. Pilzhäuser mit runden Türen, Mondblumen und Feenringe, und zwischen den Bäumen steht manchmal ein Einhorn. Dahinter beginnt ein Wald, der nachts von selbst leuchtet.',
     gebiete:['Elfenhain','Zauberwald','Hexenmoor','Wichtelwiese','Feeninsel','Drachenhügel','Kristallberge','Mondsee','Feenbach','Sirenenküste'],
     besonderes:'Auf den Drachenhügeln wachsen Burg und Festung der Drachenreiter, und ab und zu zieht ein Drache als Schatten über das Land. Am Mondsee steht ein Palast für die Nacht, und hoch in den Kristallbergen hält ein Eiswall die Kälte zusammen.',
-    stimmung:['trüb','neblig','verträumt','funkelnd','strahlend']
+    stimmung:['trüb','neblig','klar','funkelnd','strahlend']
   },
   {
     id:'urzeit',

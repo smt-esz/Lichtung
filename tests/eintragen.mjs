@@ -43,7 +43,7 @@ await seite.click('.mondknopf[data-stimmung="3"]');
 pruefe(await seite.getAttribute('.mondknopf[data-stimmung="3"]','aria-pressed')==='false','Nochmal antippen wählt ab');
 await seite.click('.mondknopf[data-stimmung="3"]');
 
-pruefe((await seite.locator('.mondknopf .wort').allTextContents()).join(',')==='schwer,zäh,ausgeglichen,leicht,hell','Wörter unter den Mondphasen: schwer, zäh, still, leicht, hell');
+pruefe((await seite.locator('.mondknopf .wort').allTextContents()).join(',')==='schwer,zäh,im Lot,leicht,hell','Wörter unter den Mondphasen: schwer, zäh, still, leicht, hell');
 
 /* Zwei Aktivitäten, Nicht vergessen, Gedanke */
 await seite.click('.chip[data-id=yoga]');

@@ -134,7 +134,7 @@ test('Weltbeschreibungen: jede Welt mit Katalog, fünf Stimmungswörtern, Erzäh
     assert.ok(w.erzaehlung.length>20&&w.name&&w.gebiete.length>=3);
     for(const t of [w.name,w.erzaehlung,w.besonderes,...w.gebiete,...w.stimmung])assert.ok(!/[!–—]/.test(t),`ruhig, ohne Ausrufezeichen und Gedankenstriche: ${t}`);
   }
-  assert.deepEqual(stimmungsWoerter('standard'),['schwer','zäh','ausgeglichen','leicht','hell']);
+  assert.deepEqual(stimmungsWoerter('standard'),['schwer','zäh','im Lot','leicht','hell']);
   assert.equal(weltInfo('gibtsnicht').id,STANDARDWELT);
   assert.deepEqual(waehlbareWelten(false).map(w=>w.id),['standard','fantasy','urzeit','meer']);
   assert.deepEqual(waehlbareWelten(true).map(w=>w.id),['standard','fantasy','urzeit','meer']);
