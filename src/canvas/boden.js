@@ -27,6 +27,8 @@ const PAL=Object.fromEntries(Object.entries({
   schnee:['#e8eef2','#d6e0e8','#f7f9fb','#c6d3de'],
   /* Seit Paket 15b: Waldboden in einer Schneise, Moos, Erde und Nadeln */
   waldboden:['#4d6a2e','#43602a','#5a7634','#6b5a36','#7d6a40'],
+  /* Seit Paket 18: trockener Waldboden der Urzeit, Laub, Nadeln und Erde in Braun und Ocker */
+  waldbodenTrocken:['#8a6e44','#7a603a','#9a7c4e','#5e4a30','#6e7a3a'],
   eis:['#b9d4e2','#dbeaf2','#9fc0d2'],
   fels:['#8d887d','#68645b','#aca79c'],
   feld:['#c9a94a','#b08f38','#d8bd62','#7a8a3a'],
@@ -123,6 +125,37 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       if(n2>.996)return [220,240,180];
       return mix(col,[70,92,44],.45);
     }
+    /* Seit Paket 18: die trockene Urzeit. Steppe mit dürrem Gras in Ocker und Beige, offener Sand mit Rippeln,
+       roter Sandstein in Schichten auf den Hügeln. */
+    case 'steppe':{
+      if(a!=='wiese'&&a!=='huegel')return col;
+      const v=vn(UX/40+5700,UY/40+5700);
+      let g=v>.62?[206,184,128]:v<.32?[178,152,98]:[193,169,113];
+      if(a==='huegel'){g=mix(g,[170,138,88],.35);if(((G.hoehe*30)%1)<.12)return [152,122,78]}
+      const t=muster(UX,UY,5,81,.11);
+      if(t){const {dx,dy,h}=t,f=h<.5?[146,138,70]:[168,150,80];
+        if(dy===0&&Math.abs(dx)<=1)return mix(f,[110,96,56],.3);
+        if(dy===-1&&Math.abs(dx)===1)return f;if(dy===-2&&dx===0)return mix(f,[220,206,150],.35)}
+      if(n<.03)return [150,128,92];
+      if(n2>.997)return [228,212,164];
+      return g;
+    }
+    case 'wueste':{
+      if(a!=='wiese')return col;
+      const r=Math.sin(UX*.32+UY*.95+vn(UX/30+5800,UY/30+5800)*9);
+      if(r>.93)return [203,177,121];
+      if(r>.86)return [236,218,170];
+      if(n<.015)return [176,150,108];
+      if(n2>.998)return [244,232,196];
+      return vn(UX/18+5900,UY/18+5900)>.55?[226,205,152]:[216,193,138];
+    }
+    case 'sandstein':{
+      const s=Math.floor((UY+vn(UX/24+6000,UY/24)*10)/3),b=((s%3)+3)%3;
+      if(n<.03)return [120,80,54];
+      if(Math.abs(vn(UX/9+6100,UY/3)-.5)<.02)return [132,90,60];
+      if(n2>.996)return [226,184,140];
+      return b===0?[190,138,92]:b===1?[174,122,80]:[160,110,72];
+    }
     case 'farn':
     case 'urwald':{
       if(a==='wald')return mix(col,[30,60,20],.25);
@@ -207,7 +240,8 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
-  const saum=aktuelleKarte().merkmale!=='meer';                  // seit Paket 14: im Meer kein Saum aus Baumkronen, draußen ist Wasser
+  const saum=aktuelleKarte().merkmale!=='meer';
+  const urzeit=aktuelleKarte().merkmale==='urzeit';             // seit Paket 18: trockener Waldboden in der Schneise                  // seit Paket 14: im Meer kein Saum aus Baumkronen, draußen ist Wasser
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
@@ -247,8 +281,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
     const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:Math.round(255*ueber*ueber*(3-2*ueber));
     {let f=col;if(a==='wald'){const hoch=G.hoehe>.68&&!ohneWinter,q=vn(X*2.2+5,Y*2.2);
-      f=hoch?(n<.5?PAL.schnee[1]:PAL.schnee[0]):q>.62?PAL.waldboden[2]:q<.3?PAL.waldboden[1]:PAL.waldboden[0];
-      if(!hoch&&n2<.05)f=PAL.waldboden[n2<.02?4:3]}
+      const WB=urzeit?PAL.waldbodenTrocken:PAL.waldboden;
+      f=hoch?(n<.5?PAL.schnee[1]:PAL.schnee[0]):q>.62?WB[2]:q<.3?WB[1]:WB[0];
+      if(!hoch&&n2<.05)f=WB[n2<.02?4:3]}
      dF[i]=f[0];dF[i+1]=f[1];dF[i+2]=f[2];dF[i+3]=d[i+3]}nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
   }
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);

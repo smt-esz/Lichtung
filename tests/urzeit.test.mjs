@@ -63,7 +63,7 @@ test('Namen der Urzeit kommen in keiner anderen Welt vor, und jeder hat eine eig
   assert.deepEqual(fehlt,[]);
 });
 
-test('Urzeit-Karte: etwa zwei Drittel wie die Standardkarte, dazu Vulkane, Sumpf, Teergruben und Farnwald',()=>{
+test('Urzeit-Karte: trocken (seit Paket 18), dazu Vulkane, Sumpf, Teergruben und Farnwald',()=>{
   let gleich=0,n=0;const arten={};
   for(let i=0;i<12;i++){
     const start=waehleStart(mulberry32(500+i)),std=[],ur=[];
@@ -73,7 +73,8 @@ test('Urzeit-Karte: etwa zwei Drittel wie die Standardkarte, dazu Vulkane, Sumpf
   }
   const anteil=gleich/n;
   console.log(`# Urzeit-Karte: ${Math.round(anteil*100)} Prozent der Gebiete wie in der Standardwelt`,arten);
-  assert.ok(anteil>=.55&&anteil<=.75,`${anteil}`);
+  /* Bis Paket 17 galt: etwa zwei Drittel wie die Standardkarte. Seit Paket 18 ist die Urzeit trockener und weicht mehr ab. */
+  assert.ok(anteil>=.4&&anteil<=.7,`${anteil}`);
   for(const a of ['vulkan','sumpf','teergrube','farnwald'])assert.ok(arten[a]>5,`${a} kommt vor`);
   const R=regel(1,'urzeit');for(const a of Object.keys(arten))assert.ok(R.themen[a]&&R.gebiete.some(g=>g.art===a),`Thema und Name für ${a}`);
   /* Lava und Teer liegen in der Landschaft */
@@ -81,6 +82,25 @@ test('Urzeit-Karte: etwa zwei Drittel wie die Standardkarte, dazu Vulkane, Sumpf
   const m={};for(let y=-300;y<300;y+=1.5)for(let x=-300;x<300;x+=1.5){const g=gelaende(x,y);if(g.merkmal)m[g.merkmal]=(m[g.merkmal]??0)+1}
   for(const k of ['lava','teer','sumpf','farn'])assert.ok(m[k]>20,`${k}: ${m[k]}`);
   setzeKarte();
+});
+
+test('Urzeit-Karte (Paket 18): an Land etwa halb Sand und Steppe, ein Viertel Farn und Wasser, der Rest Feuerberge und Fels',()=>{
+  const z={trocken:0,gruen:0,fels:0};
+  for(let i=0;i<12;i++){
+    setzeKarte({start:waehleStart(mulberry32(700+i)),felder:false,merkmale:'urzeit'});
+    for(const g of lageDerWelt(30))for(let ty=0;ty<15;ty++)for(let tx=0;tx<KB;tx++){
+      const G=gelaende(g.gx*KB+tx+.5,g.gy*15+ty+.5),a=G.art,m=G.merkmal;
+      if(a==='meer')continue;
+      if(m==='farn'||m==='sumpf'||m==='urwald'||a==='wasser'||a==='ufer'||a==='wald')z.gruen++;
+      else if(a==='fels'||a==='huegel'&&m!=='steppe')z.fels++;
+      else z.trocken++;
+    }
+  }
+  const n=z.trocken+z.gruen+z.fels,p=k=>z[k]/n;
+  console.log(`# Urzeit an Land: trocken ${Math.round(p('trocken')*100)}, Farn und Wasser ${Math.round(p('gruen')*100)}, Fels ${Math.round(p('fels')*100)} Prozent`);
+  assert.ok(p('trocken')>=.42&&p('trocken')<=.58,`trocken ${p('trocken')}`);
+  assert.ok(p('gruen')>=.2&&p('gruen')<=.33,`grün ${p('gruen')}`);
+  assert.ok(p('fels')>=.17&&p('fels')<=.3,`Fels ${p('fels')}`);
 });
 
 test('Urzeit-Karte: Plätze halten Abstand zum Weg und stehen nicht im Meer',()=>{

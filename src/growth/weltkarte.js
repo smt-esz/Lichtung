@@ -97,22 +97,32 @@ const URZEIT={
     /* Teergruben: kleine schwarze Becken im Flachland */
     if(g.art==='wiese'&&g.hoehe<.5&&vn(x/22+4500,y/22+4500)>.7&&vn(x/3+4600,y/3+4600)>.7)return {art:'fels',hoehe:g.hoehe,merkmal:'teer'};
     /* Urwaldsumpf: nasse Senken mit Tümpeln */
-    if(g.hoehe<.55&&(g.art==='wiese'||g.art==='ufer'||g.art==='wald')&&vn(x/38+4700,y/38+4700)>.745){
+    if(g.hoehe<.55&&(g.art==='wiese'||g.art==='ufer'||g.art==='wald')&&vn(x/38+4700,y/38+4700)>.79){
       if(g.art!=='wald'&&vn(x/3.5+4800,y/3.5+4800)>.72)return {art:'wasser',tiefe:.4,hoehe:g.hoehe,merkmal:'sumpf'};
       return {...g,merkmal:'sumpf'};
     }
     /* Farnwald: dichte Farne und Baumfarne */
-    if((g.art==='wiese'||g.art==='wald'||g.art==='huegel')&&vn(x/42+4900,y/42+4900)>.725){
+    if((g.art==='wiese'||g.art==='wald'||g.art==='huegel')&&vn(x/42+4900,y/42+4900)>.775){
       if(g.art==='wiese'&&vn(x/5+5000,y/5+5000)>.74)return {art:'wald',hoehe:g.hoehe,merkmal:'farn'};
       return {...g,merkmal:'farn'};
     }
-    /* Übriger Wald: Urwald ohne Schnee, auch weit oben */
-    if(g.art==='wald')return {...g,merkmal:'urwald'};
+    /* Seit Paket 18 ist die Urzeit trockener: Sandstein auf den Hügeln, Urwald nur in feuchten Senken,
+       sonst Steppe mit dürrem Gras und offene Sandflächen. Ziel an Land: etwa die Hälfte Sand und Steppe,
+       ein Viertel Farn und Wasser, der Rest Feuerberge und Fels (gemessen in tests/urzeit.test.mjs). */
+    if(g.art==='huegel'&&vn(x/16+5200,y/16+5200)>.4)return {art:'fels',hoehe:g.hoehe,merkmal:'sandstein'};
+    if(g.art==='wald'){
+      if(g.hoehe<.33||vn(x/30+5400,y/30+5400)>.75)return {...g,merkmal:'urwald'};
+      return {art:'wiese',hoehe:g.hoehe,merkmal:'steppe'};
+    }
+    if(g.art==='wiese'&&vn(x/26+5600,y/26+5600)>.58)return {...g,merkmal:'wueste'};
+    if(g.art==='wiese'||g.art==='huegel')return {...g,merkmal:'steppe'};
     return g;
   },
   art(anteil,merkmal){
     if(anteil('meer')>.6)return null;
     if(merkmal('vulkan')+merkmal('lava')>.3)return 'vulkan';
+    if(merkmal('sandstein')>.28||anteil('fels')>.3&&merkmal('sandstein')>merkmal('vulkan'))return 'huegel';
+    if(merkmal('wueste')>.35)return 'feld';   // Steppe mit Sand: Thema der Palmfarnsteppe
     if(merkmal('sumpf')>.3)return 'sumpf';
     if(merkmal('teer')>.06&&anteil('meer')<.08)return 'teergrube';
     if(merkmal('farn')>.35)return 'farnwald';
