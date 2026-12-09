@@ -27,11 +27,14 @@ const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import
 const gedrueckt=(s,sel)=>s.$$eval(sel+'[aria-pressed=true]',l=>l.map(e=>e.dataset.zeichen??e.dataset.woerter));
 const woerterEintragen=s=>s.$$eval('#eintragen .mondknopf .wort',l=>l.map(e=>e.textContent));
 
+/* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. */
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+
 /* ---------- 1. Onboarding: Welt wählen, dann Stimmung ---------- */
 {
   const {k,s}=await neu();
   await s.goto(basis);await s.waitForSelector('.onboarding[data-schritt]');
-  await s.click('[data-weiter]');
+  await durchStory(s);
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
   await s.click('.onboarding .weltkachel[data-welt=fantasy]');await s.click('[data-weltja]');
   await s.click('[data-weiter]');

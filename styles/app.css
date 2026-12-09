@@ -99,14 +99,22 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(var(--grund),.55) 0,rgba(var(--grund),0) 22%,rgba(var(--grund),0) 70%,rgba(var(--grund),.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}
-#ort .top{display:flex;justify-content:center}
+#ort .top{display:flex;flex-direction:column;align-items:center;gap:8px}
+/* Paket 22: kleiner Gruß unter dem Datum */
+#ort .top .gruss{max-width:min(320px,calc(100vw - 40px));margin:0;padding:8px 14px;border-radius:14px;font-size:.95rem;line-height:1.35;text-align:center;opacity:0;transform:translateY(-4px)}
+#ort .top .gruss.da{animation:grussAuf .6s ease-out forwards}
+#ort .top .gruss.weg{animation:grussWeg .9s ease-in forwards}
+#ort .top .gruss[hidden]{display:none}
+@keyframes grussAuf{to{opacity:1;transform:none}}
+@keyframes grussWeg{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){#ort .top .gruss.da{animation:none;opacity:1;transform:none}#ort .top .gruss.weg{animation:none;opacity:0}}
 #ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
 #ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
 #ort .ortbody a{pointer-events:auto}
 /* Glas auf der Karte (10c): ohne Unschärfe, nur leicht lila getönt. Safari zog die Unschärfe über der Karte nicht mit,
    wenn sie sich bewegte (das Bild dahinter blieb stehen). So scheint die Karte immer live durch. */
-#ort .top .date.glas,#ort .primary.glasknopf,#ort .ortbody .glas{background:linear-gradient(145deg,rgba(var(--vio4),.30),rgba(var(--dunkel3),.24));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(var(--perl),.38),0 4px 14px rgba(0,0,0,.18)}
-#ort .top .date.glas .txt,#ort .primary.glasknopf,#ort .ortbody .glas p{text-shadow:0 1px 3px rgba(10,14,20,.8)}
+#ort .top .date.glas,#ort .top .gruss.glas,#ort .primary.glasknopf,#ort .ortbody .glas{background:linear-gradient(145deg,rgba(var(--vio4),.30),rgba(var(--dunkel3),.24));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(var(--perl),.38),0 4px 14px rgba(0,0,0,.18)}
+#ort .top .date.glas .txt,#ort .top .gruss.glas,#ort .primary.glasknopf,#ort .ortbody .glas p{text-shadow:0 1px 3px rgba(10,14,20,.8)}
 /* Tagesvorschlag und Knopf Eintragen etwas deckender und gleich getönt (10c) */
 #ort .ortbody .glas,#ort .primary.glasknopf{background:linear-gradient(145deg,rgba(var(--dunkel1),.62),rgba(var(--dunkel4),.56))}
 #ort .messung{position:absolute;z-index:3;right:12px;top:calc(84px + env(safe-area-inset-top));margin:0;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.45);color:var(--mute);font:12px/1.3 ui-monospace,Menlo,monospace;pointer-events:none}
@@ -561,3 +569,30 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .smwoerter{display:flex;justify-content:space-between;gap:4px;font-size:13px;color:var(--ink);opacity:.85}
 .smreihe[aria-pressed=true] .smwoerter{opacity:1}
 @media(max-width:349px){.mondknopf .wort.lang{font-size:10px;letter-spacing:-.02em}}
+
+/* Story im Onboarding (Paket 22): ein Absatz pro Bild, die Szene oben, der Satz darunter, beides blendet sanft ein */
+.obstory{display:flex;flex-direction:column;min-height:100%;justify-content:center;gap:4px;padding-bottom:8px}
+.obstory>*{animation:obAuf .7s ease-out both}
+.obstory>h2,.obstory>.obsatz{animation-delay:.15s}
+.obstory>h2+.obsatz{animation-delay:.35s}
+.obsatz{font:600 26px/1.25 var(--display);color:var(--ink);text-wrap:balance;outline:none}
+.obstory h2+.obsatz{font:inherit;font-size:19px;line-height:1.45}
+.obbild{position:relative;margin:0 0 18px;border-radius:20px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:inset 0 0 0 1px rgba(var(--perl),.3),0 10px 30px rgba(0,0,0,.28)}
+.obbild>canvas{display:block;width:100%;height:auto;aspect-ratio:240/150;image-rendering:pixelated}
+.obchips{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.obchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;font-size:14px;color:var(--ink);
+  background:linear-gradient(145deg,rgba(var(--dunkel3),.55),rgba(var(--dunkel3),.35));box-shadow:inset 0 0 0 1px rgba(var(--perl),.35);transition:background .3s,box-shadow .3s,transform .3s}
+.obchip .symbol{width:18px;height:18px}
+.obchip.an{background:linear-gradient(145deg,rgba(var(--vio2),.85),rgba(var(--vio4),.7));box-shadow:inset 0 0 0 1.5px var(--acc),0 0 14px var(--glow);transform:scale(1.04)}
+.obblase,.obschild{position:absolute;transform:translate(-50%,-100%);pointer-events:none;opacity:0;transition:opacity .25s}
+.obblase{padding:7px 12px;border-radius:13px;background:rgba(250,246,236,.96);color:#2c2a33;font-size:14px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.obblase::after{content:"";position:absolute;left:calc(50% - 6px);bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(250,246,236,.96)}
+.obschild{transform:translate(-50%,0);padding:3px 10px;border-radius:6px;background:linear-gradient(#a7774a,#8a5f38);color:#fbefd8;font:700 13px/1.2 var(--display);box-shadow:inset 0 0 0 1px rgba(60,36,18,.5),0 2px 6px rgba(0,0,0,.3)}
+.obblase.da,.obschild.da{opacity:1}
+.obwelten{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;background:linear-gradient(150deg,rgba(255,255,255,.08),rgba(255,255,255,.02));cursor:pointer}
+.obwelt{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px 6px 8px;border-radius:14px;text-align:center;background:rgba(255,255,255,.05);animation:obAuf .6s ease-out both;animation-delay:calc(var(--i) * .35s + .2s)}
+.obwelt canvas{display:block;width:100%;height:auto;border-radius:10px;image-rendering:pixelated}
+.obwelt .kachelname{font-size:15px}
+@keyframes obAuf{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.obstory>*,.obwelt{animation:none}}

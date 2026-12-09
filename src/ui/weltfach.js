@@ -16,7 +16,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
   const welten=waehlbareWelten(istWerkstatt());
   const kacheln=erstelleKacheln({welten,beiTipp:w=>tippe(w)});
   const neu=el_('div','neubeginn');
-  neu.innerHTML=`<p>Oder in derselben Welt an einem anderen Ort weiterwachsen. Alles, was du bisher gemacht hast, kommt mit. Die Landschaft wächst dort neu daraus, die jetzige kommt nur über eine Sicherung zurück.</p>
+  neu.innerHTML=`<p>Oder du bekommst in derselben Welt einen neuen Ort, von dem aus du weiterwächst. Alles, was du bisher gemacht hast, kommt mit. Die jetzige Landschaft kommt dann nur über eine Sicherung zurück.</p>
     <button type="button" class="leise" data-tun="neubeginn">Neuer Startpunkt</button>
     <div class="frage" hidden><p></p><div class="knoepfe"><button type="button" class="primary klein" data-a="ja">Hier neu starten</button><button type="button" class="leise" data-a="nein">Abbrechen</button></div></div>`;
   const meldung=el_('p','meldung');meldung.setAttribute('aria-live','polite');

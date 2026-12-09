@@ -19,6 +19,7 @@ import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
 import {weltVon} from '../growth/welt.js';
+import {tagesgruss} from '../growth/gruss.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -28,7 +29,7 @@ export function erstelleOrt(){
   el.id='ort';el.className='view';el.setAttribute('aria-label','Karte');
   el.innerHTML=`
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick. Einmal tippen, und Dinge und Tiere sagen etwas."></canvas><div class="blase" role="status" aria-live="polite" hidden></div><div class="schild" aria-hidden="true" hidden><span class="sn"></span><span class="se">entsteht noch</span></div></div>
-    <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
+    <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p><p class="gruss glas" role="status" hidden></p></header>
     ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
     <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="ja" data-ja>Ja</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div><a class="primary glasknopf" href="#eintragen">Heute</a></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
@@ -68,6 +69,17 @@ export function erstelleOrt(){
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
     el.querySelector('.vsatz').textContent=istErinnerung(a)?erinnerungSatz(a.name):vorschlagSatz(tag,a.name);
     passeSpaeter();
+  }
+  /* Paket 22: kleine Texte (Guten Morgen, leerer Tag, Rückkehr). Einmal am Tag, ein paar Sekunden unter dem Datum, dann leise weg. */
+  const grussEl=el.querySelector('.gruss');let grussUhr=null;
+  function zeigeGruss(stand,meta){
+    const tag=logischerTag(),g=tagesgruss(stand.eintraege,tag,new Date().getHours(),meta.grussTag??null);
+    if(!g)return;
+    setzeMeta({grussTag:tag}).catch(f=>console.warn('Gruß:',f.message));
+    clearTimeout(grussUhr);
+    grussEl.textContent=g.text;grussEl.dataset.art=g.art;grussEl.hidden=false;
+    grussEl.classList.remove('weg');void grussEl.offsetWidth;grussEl.classList.add('da');
+    grussUhr=setTimeout(()=>{grussEl.classList.add('weg');grussUhr=setTimeout(()=>{grussEl.hidden=true;grussEl.classList.remove('da','weg')},900)},7000);
   }
   const karte=erstelleKarte(el.querySelector('canvas'));
   /* Paket 12: Antippen. Die Blase liegt über der Karte, fängt aber keine Finger ab. Verschieben oder Zoomen lässt sie verschwinden. */
@@ -130,6 +142,7 @@ export function erstelleOrt(){
       if(neu&&await speichereWachstum(neu,stand.wachstum))stand.wachstum=neu;
       el.querySelector('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv);
       zeigeVorschlag(stand,meta);
+      if(meta.onboardingFertig)zeigeGruss(stand,meta);
       const w=berechneWelt(stand);
       karte.setWelt(w);blaseWeg();
       {const wn=weltVon(stand);if(wn!==sprecherWelt){sprecher=erstelleSprecher(wn);sprecherWelt=wn}sprecher.setzeStand(stand,logischerTag())}

@@ -31,9 +31,12 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
 
 /* Seit Paket 22: Willkommen, Welt, Stimmung, Vorhaben, Fertig. Bis zur Weltwahl laufen. */
 const BEGRUESSUNG='Herzlich willkommen in der Lichtung';
+/* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. Durchblättern bis zum nächsten Schritt. */
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+
 const zurWelt=async s=>{
   await s.waitForFunction(t=>document.querySelector('.onboarding h2')?.textContent===t,BEGRUESSUNG);
-  await s.click('[data-weiter]');
+  await durchStory(s);
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
 };
 /* Von der Welt aus: Stimmung, ein Vorhaben, Fertig, schließen */
@@ -121,8 +124,10 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),b=await import('./src/data/beispiel.js');await sp.ersetzeStand(b.beispielStand({tage:20}))});
   await s.evaluate(async()=>(await import('./src/views/onboarding.js')).oeffneOnboarding());
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))===BEGRUESSUNG&&!/Wähle zuerst deine Welt/.test(await s.textContent('.obinhalt')),'Mit Einträgen beginnt es ohne Weltwahl und ohne den Satz zur Welt');
-  await s.click('[data-weiter]');
+  pruefe((await s.textContent('.onboarding h2'))===BEGRUESSUNG,'Mit Einträgen beginnt es mit der Begrüßung');
+  const teile=[];
+  for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));await s.click('[data-weiter]')}
+  pruefe(teile.length===6&&!teile.includes('welten'),'Ohne Weltwahl fehlt der Absatz "Wähle zuerst deine Welt": '+teile.join());
   pruefe((await s.textContent('.onboarding h2'))==='Deine Stimmung','Nach der Begrüßung kommt gleich die Stimmung');
   await k.close();
 }

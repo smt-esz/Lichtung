@@ -22,6 +22,9 @@ const neu=async(extra={})=>{const k=await browser.newContext({viewport:{width:37
   s.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});return {k,s}};
 const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand())));
 
+/* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. */
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+
 /* ---------- 1. Onboarding auf dem kleinen iPhone ---------- */
 {
   const {k,s}=await neu();
@@ -29,7 +32,7 @@ const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import
   const passt=()=>s.evaluate(()=>{const i=document.querySelector('.obinhalt');return i.scrollHeight<=i.clientHeight+1});
   pruefe(await passt(),'Begrüßung passt ohne Scrollen');
   if(BILD)await s.screenshot({path:BILD+'/1-willkommen.png'});
-  await s.click('[data-weiter]');
+  await durchStory(s);
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
   await s.waitForTimeout(300);
   pruefe(await passt(),'Weltwahl passt bei 375 mal 667 ohne Scrollen');

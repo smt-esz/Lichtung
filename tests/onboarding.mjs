@@ -27,6 +27,9 @@ const neu=async(optionen={})=>{
 const meta=s=>s.evaluate(async()=>(await import('./src/data/speicher.js')).ladeMeta());
 const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand())));
 const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
+/* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. Durchblättern bis zum nächsten Schritt. */
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+
 
 /* ---------- 1. Neuer Nutzer: ganzer Ablauf ---------- */
 {
@@ -36,12 +39,23 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   await s.waitForSelector('.onboarding');
   pruefe(true,'Leere App: das Onboarding erscheint');
   pruefe((await s.textContent('.onboarding h2'))==='Herzlich willkommen in der Lichtung','Erster Schritt ist die Begrüßung (seit Paket 22)');
-  pruefe(/über Nacht/.test(await s.textContent('.obinhalt'))&&/Wähle zuerst deine Welt/.test(await s.textContent('.obinhalt')),'Die Begrüßung erklärt, wie es funktioniert, und führt zur Welt');
-  pruefe(await s.isHidden('[data-zurueck]'),'Im ersten Schritt gibt es kein Zurück');
-  await s.click('[data-weiter]');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Zweiter Schritt: Welt (seit Paket 22)');
+  pruefe(/Schön, dass du da bist/.test(await s.textContent('.obinhalt'))&&await s.locator('.obbild canvas').count()===1,'Der erste Absatz hat ein Bild und einen Satz');
+  pruefe(await s.isHidden('[data-zurueck]'),'Im ersten Absatz gibt es kein Zurück');
+  /* Die Story: Absatz für Absatz, jeder mit Szene, alles ohne Scrollen */
+  const teile=[],saetze=[];let passtAlles=true;
+  for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){
+    teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));
+    saetze.push(await s.textContent('.obsatz'));
+    passtAlles&&=await s.evaluate(()=>{const i=document.querySelector('.obinhalt');return i.scrollHeight<=i.clientHeight+1});
+    if(i===1){await s.click('[data-zurueck]');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='nebel','Zurück blättert in der Story einen Absatz zurück');await s.click('.obbild');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='wachsen','Tippen aufs Bild blättert weiter');await s.click('[data-weiter]');}
+    else await s.click('[data-weiter]');
+  }
+  pruefe(teile.join()==='nebel,wachsen,tagnacht,antippen,ueberraschung,umschauen,welten','Sieben Absätze in der richtigen Reihenfolge: '+teile.join());
+  pruefe(/über Nacht/.test(saetze.join(' '))&&saetze.at(-1)==='Wähle zuerst deine Welt.','Die Story erklärt, wie es geht, und führt zur Welt');
+  pruefe(passtAlles,'Jeder Absatz passt bei 375 mal 667 ohne Scrollen');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
   await s.click('[data-zurueck]');
-  pruefe((await s.textContent('.onboarding h2'))==='Herzlich willkommen in der Lichtung','Zurück führt zur Begrüßung');
+  pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='welten'&&await s.locator('.obwelt').count()===4,'Zurück führt zum letzten Absatz mit den vier Welten');
   await s.click('[data-weiter]');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');
@@ -131,7 +145,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   const {k,s}=await neu();
   await s.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('nein'))},configurable:true})});
   await s.goto(basis);await s.waitForSelector('.onboarding');
-  await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await durchStory(s);await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
   await s.click('.weg[data-weg=prompt]');await s.click('[data-prompt]');
@@ -156,7 +170,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   await s.click('#eintragen [data-einrichten]');
   await s.waitForSelector('.onboarding');
   pruefe(true,'Der Hinweis führt zurück zum Onboarding');
-  await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await durchStory(s);await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
   await s.fill('.obname','Lesen');await s.click('[data-hinzu]');
@@ -194,7 +208,7 @@ const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
   await s.click('[data-tun=onboarding]');
   await s.waitForSelector('.onboarding');
   pruefe(true,'Werkstatt: "Onboarding erneut zeigen" öffnet die Schicht');
-  await s.click('[data-weiter]');                                 // mit Einträgen ohne Weltwahl: Begrüßung, Stimmung, Vorhaben
+  await durchStory(s);                                            // mit Einträgen ohne Weltwahl: Story, Stimmung, Vorhaben
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
   await s.fill('.obname','Neues Ziel');await s.click('[data-hinzu]');

@@ -15,6 +15,7 @@ import {brauchtOnboarding,brauchtMerker,hatEintraege} from '../data/erststart.js
 import {symbol,KEIN_SYMBOL} from '../ui/symbole.js';
 import {waehleSymbol} from '../ui/symbolwahl.js';
 import {erstelleZieleingabe} from '../ui/zieleingabe.js';
+import {TEILE,erstelleSzene} from '../ui/geschichte.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 const EREIGNIS='lichtung-ziele';
@@ -32,7 +33,7 @@ export async function pruefeErststart(){
 
 export function oeffneOnboarding({wurzel=document.getElementById('app')||document.body}={}){
   if(wurzel.querySelector(':scope>.onboarding'))return;
-  const z={ziele:[],weg:'hand',schritt:0,welt:null,gespeicherteWelt:null,set:null};
+  const z={ziele:[],weg:'hand',schritt:0,teil:0,welt:null,gespeicherteWelt:null,set:null};
   const el=el_('section','onboarding');
   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Einrichtung');
   el.innerHTML=`<div class="obinhalt"></div>
@@ -67,13 +68,24 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   /* ---------- Schritte ---------- */
   /* Reihenfolge seit Paket 22: Einführung, Welt, Stimmung, Vorhaben, Fertig */
   const SCHRITTE=[
-    {id:'willkommen',weiter:'Weiter',zeige(){
-      /* Paket 22: Begrüßung aus dem Chat über Namen und Texte. Den Satz zur Welt gibt es nur, wenn die Weltwahl auch kommt. */
-      inhalt.append(el_('h2',null,'Herzlich willkommen in der Lichtung'),
-        el_('p','obtext','Schön, dass du da bist. Hier erschaffst du deine Landschaft aus dem, was du tust. Hier geht nichts verloren, alles ist immer da.'),
-        el_('p','obtext','Tipp an, was du heute gemacht hast, und über Nacht tut sich etwas auf der Karte. Überall warten kleine Überraschungen auf dich. Schau dich um und sieh, was wächst.'));
-      if(welten.length>1&&z.weltWaehlbar)inhalt.append(el_('p','obtext','Wähle zuerst deine Welt.'));
-    }},
+    /* Paket 22: Die Begrüßung als Story. Weiter und Zurück blättern zuerst durch die Absätze, jeder mit eigener Szene. */
+    {id:'willkommen',weiter:'Weiter',
+      teile:()=>TEILE.filter(x=>!x.welt||(welten.length>1&&z.weltWaehlbar)),
+      vor(){if(z.teil<this.teile().length-1){z.teil++;return true}return false},
+      zurueck(){if(z.teil>0){z.teil--;return true}return false},
+      kannZurueck(){return z.teil>0},
+      zeige(){
+        const liste=this.teile();z.teil=Math.min(z.teil,liste.length-1);
+        const teil=liste[z.teil];
+        el.dataset.teil=teil.id;
+        const szene=erstelleSzene(teil.id).el;
+        szene.addEventListener('click',()=>knopf.weiter.click());     // aufs Bild tippen blättert weiter, wie bei einer Story
+        const kasten=el_('div','obstory');
+        kasten.append(szene);
+        if(teil.titel)kasten.append(el_('h2',null,teil.titel));
+        kasten.append(el_('p','obtext obsatz',teil.text));
+        inhalt.append(kasten);
+      }},
     {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
       inhalt.append(el_('h2',null,'Deine Welt'),
         el_('p','obtext','Wo soll deine Landschaft wachsen? Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
@@ -138,12 +150,12 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     inhalt.replaceChildren();
     s.zeige(aktualisiereKnoepfe);
     el.dataset.schritt=s.id;
-    knopf.zurueck.hidden=z.schritt===0;
+    knopf.zurueck.hidden=z.schritt===0&&!s.kannZurueck?.();
     knopf.spaeter.hidden=z.schritt===SCHRITTE.length-1;
     knopf.weiter.textContent=s.weiter;
     aktualisiereKnoepfe();
     inhalt.scrollTop=0;
-    const h=inhalt.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
+    const h=inhalt.querySelector('h2')||inhalt.querySelector('.obsatz');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
   }
   function aktualisiereKnoepfe(){
     const s=sichtbar()[z.schritt];
@@ -174,10 +186,15 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   }
   knopf.weiter.addEventListener('click',async()=>{
     const liste=sichtbar(),s=liste[z.schritt];
+    if(s.vor?.()){zeige();return}
     if(s.vorWeiter){knopf.weiter.disabled=true;try{await s.vorWeiter()}catch(f){console.warn('Welt:',f.message)}knopf.weiter.disabled=false}
     if(z.schritt<liste.length-1){z.schritt++;zeige()}else abschliessen().catch(()=>{knopf.weiter.disabled=false});
   });
-  knopf.zurueck.addEventListener('click',()=>{if(z.schritt>0){z.schritt--;zeige()}});
+  knopf.zurueck.addEventListener('click',()=>{
+    const s=sichtbar()[z.schritt];
+    if(s.zurueck?.()){zeige();return}
+    if(z.schritt>0){z.schritt--;zeige()}
+  });
   knopf.spaeter.addEventListener('click',()=>{spaeter().catch(()=>{})});
 
   for(const c of hintergrund)c.inert=true;
