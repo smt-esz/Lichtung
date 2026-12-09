@@ -48,7 +48,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Das Onboarding beginnt mit der Einführung, nicht mit der Welt');
   await zurWelt(s);
   pruefe(await s.locator('.onboarding .weltkachel').count()===4,'Vier Kacheln: Standard, Fantasy, Urzeit und Meer');
-  pruefe(await acc(s)==='#cdbbf0','Standardfarbe unverändert');
+  pruefe(await acc(s)==='#b8d6a6','Standardfarbe Salbei (Paket 15)');
   await k.close();
 }
 
@@ -62,7 +62,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   pruefe(await s.locator('.onboarding .weltkachel').count()===4,'Vier Welten zur Wahl');
   pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=standard]','aria-pressed')==='true','Die Standardwelt ist vorgewählt');
   const kartenFarbe=await s.evaluate(()=>getComputedStyle(document.querySelector('.onboarding .weltkachel[data-weltwahl=fantasy] .kachelname')).color);
-  pruefe(kartenFarbe==='rgb(242, 211, 138)','Die Fantasy-Kachel zeigt sich in ihren eigenen Farben');
+  pruefe(kartenFarbe==='rgb(240, 212, 140)','Die Fantasy-Kachel zeigt sich in ihren eigenen Farben');
   await s.click('.onboarding .weltkachel[data-weltwahl=fantasy]');
   await s.waitForSelector('.weltfenster');
   const fenster=await s.textContent('.weltfenster');
@@ -71,7 +71,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=standard]','aria-pressed')==='true','Schließen ohne Wahl ändert nichts');
   await waehle(s,'fantasy');
   pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','"Diese Welt" wählt die Fantasy-Welt');
-  pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#f2d38a','Die ganze Einrichtung färbt sich gleich um');
+  pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#f0d48c','Die ganze Einrichtung färbt sich gleich um');
   pruefe((await stand(s)).wachstum.welt===undefined,'Gespeichert wird erst beim Weiter');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');

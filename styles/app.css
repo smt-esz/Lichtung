@@ -1,13 +1,15 @@
-/* Grundstimmung: Waldgrün mit dezentem Nachtlila. Ein Akzent (Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
+/* Grundstimmung: Waldgrün. Seit Paket 15 ein Akzent in Salbei mit etwas Gold im Schein (vorher Perlflieder), das Warme steckt in der Schriftfarbe und im Licht der Landschaft. */
 :root{
   /* Paket 11a: Töne der Welt als Zahlentripel, benutzt als rgba(var(--perl),.3). Eine Welt überschreibt sie unten ([data-welt]). */
-  --perl:205,187,240;--nebel:222,210,244;--schein:190,165,240;--perl2:218,203,248;--perl3:215,195,250;--vio1:140,110,215;--vio2:150,120,220;--vio3:150,118,222;--vio4:150,130,200;--vio5:120,100,200;--tief1:110,78,190;--tief2:96,66,176;--tief3:88,60,168;--dunkel1:78,66,112;--dunkel2:60,52,86;--dunkel3:60,50,95;--dunkel4:34,30,56;--gruen:70,140,110;--perlHell:#e4d8fb;
+  --perl:184,214,170;--nebel:218,228,204;--schein:226,198,120;--perl2:200,226,184;--perl3:236,214,150;--vio1:104,160,112;--vio2:96,150,104;--vio3:98,150,104;--vio4:120,152,122;--vio5:140,150,80;--tief1:64,118,78;--tief2:54,104,68;--tief3:46,92,60;--dunkel1:56,80,64;--dunkel2:44,64,52;--dunkel3:46,66,56;--dunkel4:22,34,28;--gruen:70,140,110;--perlHell:#f4e6b6;
   color-scheme:dark;
-  --shell:#1c252b;   /* wie der untere Rand der Reiterleiste: wo unter ihr doch Seitenhintergrund durchkommt, sieht es aus wie die Leiste selbst */
-  --bg:#111a17;--bg2:#1a2420;--bg3:#211f2c;
+  --shell:#19231e;   /* wie der untere Rand der Reiterleiste: wo unter ihr doch Seitenhintergrund durchkommt, sieht es aus wie die Leiste selbst */
+  --bg:#111a17;--bg2:#1a2420;--bg3:#1d2a22;
+  /* Paket 15: Grundtöne als Tripel, damit jede Welt auch ihren Grund mitbringt */
+  --grund:17,26,23;--schale:25,35,30;--flaeche:26,36,32;--tiefgrund:22,32,28;--schwarz:8,12,10;
   --line:rgba(var(--nebel),.22);
   --ink:#efe6d2;--mute:#b0b8ae;
-  --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(var(--schein),.36);
+  --acc:#b8d6a6;--accInk:#13200f;--glow:rgba(var(--schein),.36);
   --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
   --r:18px;--rp:999px;--tabsH:44px;
@@ -87,7 +89,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 [data-welt="meer"] #ort .schild::after{display:none}
 @media (prefers-reduced-motion: reduce){#ort .schild.da{animation:none;opacity:1}}
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
-#ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(17,26,23,.55) 0,rgba(17,26,23,0) 22%,rgba(17,26,23,0) 70%,rgba(17,26,23,.5) 100%)}
+#ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(var(--grund),.55) 0,rgba(var(--grund),0) 22%,rgba(var(--grund),0) 70%,rgba(var(--grund),.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}
 #ort .top{display:flex;justify-content:center}
 #ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
@@ -109,7 +111,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .leer p{margin:0}
 
 /* Tabs */
-.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:0;background:linear-gradient(to top,var(--shell),rgba(28,37,43,.86) 38%,rgba(26,36,32,.4));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:0;background:linear-gradient(to top,var(--shell),rgba(var(--schale),.86) 38%,rgba(var(--flaeche),.4));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
 .tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--mute);font:600 16px var(--body);text-decoration:none}
 .tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -187,7 +189,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #eintragen .anlass .klein-rund svg{filter:drop-shadow(0 0 3px rgba(var(--schein),.85)) drop-shadow(0 0 7px rgba(var(--schein),.45))}
 @media (max-width:350px){#eintragen .anlass p{font-size:14px}}
 /* Satz und Knopf bleiben unten stehen, direkt über dem Tab-Streifen */
-#eintragen .fuss{position:sticky;bottom:0;margin-top:auto;z-index:3;padding:26px 20px 10px;background:linear-gradient(to top,rgba(17,26,23,.9) 60%,rgba(17,26,23,0));-webkit-mask-image:none}
+#eintragen .fuss{position:sticky;bottom:0;margin-top:auto;z-index:3;padding:26px 20px 10px;background:linear-gradient(to top,rgba(var(--grund),.9) 60%,rgba(var(--grund),0));-webkit-mask-image:none}
 .zeichen{margin:0 0 8px;min-height:1.4em;color:var(--acc);font:italic 500 18px/1.3 var(--display);animation:einblenden .9s ease-out both}
 .zeichen:empty{display:none}
 .zeichen.fehler{color:var(--ink);font:15px/1.4 var(--body)}
@@ -202,7 +204,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 @keyframes aufsteigen{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:.8}100%{opacity:0;transform:translate(var(--dx),calc(var(--h) * -1)) scale(1)}}
 
 /* Fertig: ein lila Schleier steigt langsam auf, geht mit auf die Karte und löst sich dort auf. Kein Text, kein Weiß. */
-.lichtschleier{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:linear-gradient(to top,rgba(var(--vio2),.38),rgba(var(--vio5),.12) 60%,rgba(17,26,23,0));animation:schleierEin .8s ease-in-out both}
+.lichtschleier{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);background:linear-gradient(to top,rgba(var(--vio2),.38),rgba(var(--vio5),.12) 60%,rgba(var(--grund),0));animation:schleierEin .8s ease-in-out both}
 .lichtschleier.geht{animation:schleierAus 1.4s ease-in-out both}
 .lichtschleier .funke{bottom:6%;animation-duration:1.8s}
 @keyframes schleierEin{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:none}}
@@ -267,7 +269,7 @@ div.zelle{cursor:default}
 .symbol{width:24px;height:24px;flex:none}
 .symbol.ersatz{color:var(--mute)}
 /* Fach "Sichern": eingeklappt eine Zeile mit dem Hinweis, aufgeklappt die Knöpfe */
-.fach{margin:22px 20px 24px;border-radius:var(--r);box-shadow:var(--edge);background:rgba(26,36,32,.55)}
+.fach{margin:22px 20px 24px;border-radius:var(--r);box-shadow:var(--edge);background:rgba(var(--flaeche),.55)}
 .fach summary{list-style:none;display:flex;flex-direction:column;gap:2px;padding:14px 16px;min-height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fach summary::-webkit-details-marker{display:none}
 .fach summary::after{content:"";position:absolute;right:22px;top:22px;width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .3s}
@@ -279,10 +281,10 @@ div.zelle{cursor:default}
 .fach .sichern>h3,.fach .sichern>.hinweis{display:none}
 
 /* Symbol-Auswahl (Paket 7b), Glas wie die übrigen Flächen */
-.symbolwahl{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,10,.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
+.symbolwahl{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(var(--schwarz),.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
 .symbolwahl.zu{opacity:0;transition:opacity .16s}
 @keyframes swEin{from{opacity:0}to{opacity:1}}
-.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(var(--dunkel2),.78),rgba(22,32,28,.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
+.swblatt{width:100%;max-width:440px;max-height:88dvh;display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(var(--dunkel2),.78),rgba(var(--tiefgrund),.86));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
 .swkopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .swtitel{display:flex;flex-direction:column;min-width:0}
 .swklein{color:var(--mute);font-size:13px}
@@ -354,7 +356,7 @@ div.zelle{cursor:default}
 .obinhalt h2{outline:none;margin:0 0 12px;font-size:36px}
 .obtext{margin:0 0 14px;color:var(--ink);font-size:17px;line-height:1.5}
 .obtext.klein{font-size:15px;color:var(--mute)}
-.obfuss{display:flex;align-items:center;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(17,26,23,.92) 60%,rgba(17,26,23,0))}
+.obfuss{display:flex;align-items:center;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(var(--grund),.92) 60%,rgba(var(--grund),0))}
 .obfuss .primary{margin-left:auto}
 .obfuss [hidden]{display:none}
 .zielzeilen{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -401,10 +403,10 @@ div.zelle{cursor:default}
 .weltkachel[aria-pressed=true]{background:linear-gradient(150deg,rgba(var(--perl),.32),rgba(var(--vio1),.16) 60%,rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px var(--acc),0 0 20px var(--glow),0 6px 18px rgba(0,0,0,.22)}
 .weltbild{display:block;width:100%;height:auto;aspect-ratio:144/126;border-radius:11px;image-rendering:pixelated;image-rendering:crisp-edges}
 .kachelname{font:700 19px/1.15 var(--display);color:var(--acc)}
-.weltfenster{position:fixed;inset:0;z-index:55;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,10,.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
+.weltfenster{position:fixed;inset:0;z-index:55;display:flex;align-items:flex-end;justify-content:center;background:rgba(var(--schwarz),.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
 .weltfenster.zu{opacity:0;transition:opacity .16s}
 .wfblatt{width:100%;max-width:440px;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;color:var(--ink);
-  background:linear-gradient(160deg,rgba(var(--dunkel2),.9),rgba(22,32,28,.94));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
+  background:linear-gradient(160deg,rgba(var(--dunkel2),.9),rgba(var(--tiefgrund),.94));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
 .wfkopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .wfkopf .weltname{margin:0;font-size:26px}
 .wfblatt .weltbild{max-height:24dvh;width:auto;align-self:center}
@@ -511,20 +513,23 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .tfkopf .mondleer{width:26px;height:26px}
 .tfkopf .mondleer::after{margin:10.5px}
 
-/* ---------- Welten (Paket 11a) ----------
-   Eine Welt tauscht nur die Töne für Knöpfe, Pillen, Glas und Schein. Grund, Schrift und Landschaft bleiben.
+/* ---------- Welten (Paket 11a, Farben seit Paket 15) ----------
+   Eine Welt tauscht die Töne für Knöpfe, Pillen, Glas und Schein und seit Paket 15 auch den Grund (--bg, --grund und Verwandte).
+   Schrift und Landschaft bleiben.
    Das Attribut steht am <html> (src/welten.js, merkeWelt) oder an einer Karte der Weltwahl, die sich selbst in ihren Farben zeigt.
    Darum stehen --acc, --line, --glow und die Ränder hier noch einmal: Sie werden dort ausgerechnet, wo sie stehen.
-   Fantasy: D Rosentöne mit sternengoldenen Knöpfen (gilt), E Goldtöne mit rosa Knöpfen über Tiefblau. Zum Vergleich in der Werkstatt (data-farben): E, B Rosengold, C Sternengold auf Tiefblau.
-   Entwurf A (Mondsilber und Türkis) ist auf Wunsch des Nutzers verworfen. */
+   Paket 15: Lichtung Salbei mit Gold im Schein und grünem Grund (Entwurf B), Fantasy Nachtlila mit Gold auf violettem Grund (C),
+   Meer Kobalt auf tiefblauem Grund (C). Die Entwürfe D, E, B und C der Fantasy aus 11a sind entfernt. */
 [data-welt]{--line:rgba(var(--nebel),.22);--glow:rgba(var(--schein),.36);--edge:0 0 0 1px var(--line);--edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow)}
-[data-welt="standard"]{--perl:205,187,240;--nebel:222,210,244;--schein:190,165,240;--perl2:218,203,248;--perl3:215,195,250;--vio1:140,110,215;--vio2:150,120,220;--vio3:150,118,222;--vio4:150,130,200;--vio5:120,100,200;--tief1:110,78,190;--tief2:96,66,176;--tief3:88,60,168;--dunkel1:78,66,112;--dunkel2:60,52,86;--dunkel3:60,50,95;--dunkel4:34,30,56;--gruen:70,140,110;--perlHell:#e4d8fb;--acc:#cdbbf0;--accInk:#1b1530}
-[data-welt="fantasy"]{--perl:244,214,150;--nebel:246,226,218;--schein:236,170,150;--perl2:248,224,170;--perl3:246,218,160;--vio1:206,120,112;--vio2:214,132,120;--vio3:210,124,118;--vio4:196,140,132;--vio5:180,100,104;--tief1:150,70,84;--tief2:132,58,76;--tief3:118,50,70;--dunkel1:104,66,74;--dunkel2:82,52,60;--dunkel3:84,50,64;--dunkel4:44,26,32;--gruen:214,160,90;--perlHell:#fbefd0;--acc:#f2d38a;--accInk:#2a1a0a}
+[data-welt="standard"]{--perl:184,214,170;--nebel:218,228,204;--schein:226,198,120;--perl2:200,226,184;--perl3:236,214,150;--vio1:104,160,112;--vio2:96,150,104;--vio3:98,150,104;--vio4:120,152,122;--vio5:140,150,80;--tief1:64,118,78;--tief2:54,104,68;--tief3:46,92,60;--dunkel1:56,80,64;--dunkel2:44,64,52;--dunkel3:46,66,56;--dunkel4:22,34,28;--gruen:70,140,110;--perlHell:#f4e6b6;--acc:#b8d6a6;--accInk:#13200f;--shell:#19231e;--bg:#111a17;--bg2:#1a2420;--bg3:#1d2a22;--grund:17,26,23;--schale:25,35,30;--flaeche:26,36,32;--tiefgrund:22,32,28;--schwarz:8,12,10}
+[data-welt="fantasy"]{--perl:196,170,246;--nebel:220,206,248;--schein:238,198,110;--perl2:212,192,250;--perl3:242,216,140;--vio1:128,88,220;--vio2:136,96,226;--vio3:134,92,226;--vio4:136,110,206;--vio5:104,74,204;--tief1:96,56,196;--tief2:82,46,180;--tief3:72,40,166;--dunkel1:70,52,116;--dunkel2:52,40,90;--dunkel3:54,38,100;--dunkel4:28,20,58;--gruen:70,60,160;--perlHell:#f6e2a8;--acc:#f0d48c;--accInk:#221808;--shell:#1c1828;--bg:#15121f;--bg2:#1d1830;--bg3:#241d38;--grund:21,18,31;--schale:28,24,40;--flaeche:29,24,48;--tiefgrund:26,20,40;--schwarz:10,8,16}
 [data-welt="urzeit"]{--perl:232,196,140;--nebel:236,222,196;--schein:226,160,90;--perl2:240,208,156;--perl3:236,200,146;--vio1:120,150,80;--vio2:130,160,88;--vio3:124,156,84;--vio4:140,150,110;--vio5:100,130,70;--tief1:70,100,50;--tief2:60,88,44;--tief3:54,80,40;--dunkel1:84,74,58;--dunkel2:66,58,46;--dunkel3:68,58,44;--dunkel4:34,30,22;--gruen:120,160,80;--perlHell:#f6e4c4;--acc:#e8b46a;--accInk:#2a1a08}
-[data-welt="meer"]{--perl:150,210,220;--nebel:214,234,238;--schein:90,180,200;--perl2:170,220,228;--perl3:160,214,224;--vio1:60,140,170;--vio2:70,150,178;--vio3:64,144,172;--vio4:100,150,170;--vio5:40,110,140;--tief1:30,80,104;--tief2:24,68,92;--tief3:20,60,82;--dunkel1:40,70,88;--dunkel2:32,58,74;--dunkel3:30,54,70;--dunkel4:14,26,36;--gruen:70,170,160;--perlHell:#e4f4f6;--acc:#5ab8c8;--accInk:#08222a}
-[data-welt="fantasy"][data-farben="e"]{--perl:242,200,184;--nebel:246,234,214;--schein:240,204,112;--perl2:248,214,200;--perl3:246,206,190;--vio1:96,116,214;--vio2:106,126,222;--vio3:100,120,224;--vio4:118,134,204;--vio5:76,96,200;--tief1:56,68,170;--tief2:46,56,152;--tief3:40,50,140;--dunkel1:62,70,116;--dunkel2:46,52,92;--dunkel3:44,50,100;--dunkel4:22,26,58;--gruen:240,200,110;--perlHell:#fae6dc;--acc:#f2c8b8;--accInk:#2a1418}
-[data-welt="fantasy"][data-farben="b"]{--perl:242,200,184;--nebel:246,224,216;--schein:234,172,152;--perl2:248,214,200;--perl3:246,206,190;--vio1:206,120,112;--vio2:214,132,120;--vio3:210,124,118;--vio4:196,140,132;--vio5:180,100,104;--tief1:150,70,84;--tief2:132,58,76;--tief3:118,50,70;--dunkel1:104,66,74;--dunkel2:82,52,60;--dunkel3:84,50,64;--dunkel4:44,26,32;--gruen:120,150,100;--perlHell:#fae6dc;--acc:#f2c8b8;--accInk:#2a1418}
-[data-welt="fantasy"][data-farben="c"]{--perl:244,216,138;--nebel:220,226,248;--schein:240,204,112;--perl2:248,226,160;--perl3:246,222,150;--vio1:96,116,214;--vio2:106,126,222;--vio3:100,120,224;--vio4:118,134,204;--vio5:76,96,200;--tief1:56,68,170;--tief2:46,56,152;--tief3:40,50,140;--dunkel1:62,70,116;--dunkel2:46,52,92;--dunkel3:44,50,100;--dunkel4:22,26,58;--gruen:80,70,150;--perlHell:#fbefc6;--acc:#f4d88a;--accInk:#1e1806}
+[data-welt="meer"]{--perl:166,190,250;--nebel:216,224,250;--schein:100,140,240;--perl2:184,204,252;--perl3:176,198,250;--vio1:64,100,220;--vio2:72,110,228;--vio3:68,104,222;--vio4:100,124,196;--vio5:48,78,200;--tief1:36,58,160;--tief2:30,48,142;--tief3:24,40,126;--dunkel1:42,52,104;--dunkel2:34,42,84;--dunkel3:32,40,90;--dunkel4:14,18,46;--gruen:60,130,190;--perlHell:#e0e8fe;--acc:#6c94f0;--accInk:#0a1230;--shell:#18202c;--bg:#0f1620;--bg2:#16202c;--bg3:#1a2234;--grund:15,22,32;--schale:24,32,44;--flaeche:22,32,44;--tiefgrund:18,26,40;--schwarz:6,8,14}
+
+/* Paket 15: Entwürfe der Urzeit (Sand, Beige, Glut), umschaltbar in der Werkstatt. Nach der Wahl wird einer zu [data-welt="urzeit"]. */
+[data-welt="urzeit"][data-farben="1"]{--perl:226,196,156;--nebel:236,222,200;--schein:230,140,80;--perl2:236,210,172;--perl3:240,190,130;--vio1:176,130,86;--vio2:190,150,100;--vio3:180,134,88;--vio5:170,90,56;--tief1:140,96,58;--tief2:124,84,50;--tief3:110,74,44;--gruen:150,120,80;--perlHell:#fcd8b0;--acc:#e0b88a;--accInk:#2a1a0a;--dunkel1:92,74,56;--dunkel2:72,58,44;--dunkel3:74,58,42;--dunkel4:38,30,22;--vio4:160,136,104;--shell:#221c15;--bg:#1a1611;--bg2:#241e17;--bg3:#2a231b;--grund:26,22,17;--schale:34,28,21;--flaeche:36,30,23;--tiefgrund:30,25,19;--schwarz:12,10,7;}
+[data-welt="urzeit"][data-farben="2"]{--perl:232,180,148;--nebel:238,214,196;--schein:226,110,70;--perl2:240,196,164;--perl3:240,170,130;--vio1:180,96,64;--vio2:196,150,110;--vio3:184,100,66;--vio5:160,70,48;--tief1:146,64,42;--tief2:128,54,36;--tief3:112,46,30;--gruen:170,140,96;--perlHell:#ffd0b0;--acc:#e39a72;--accInk:#2a1006;--dunkel1:92,74,56;--dunkel2:72,58,44;--dunkel3:74,58,42;--dunkel4:38,30,22;--vio4:160,136,104;--shell:#221c15;--bg:#1a1611;--bg2:#241e17;--bg3:#2a231b;--grund:26,22,17;--schale:34,28,21;--flaeche:36,30,23;--tiefgrund:30,25,19;--schwarz:12,10,7;}
+[data-welt="urzeit"][data-farben="3"]{--perl:220,200,170;--nebel:234,222,204;--schein:240,100,50;--perl2:232,214,186;--perl3:246,160,110;--vio1:160,130,96;--vio2:200,90,50;--vio3:168,128,92;--vio5:120,80,50;--tief1:180,70,40;--tief2:156,56,32;--tief3:136,46,26;--gruen:180,150,100;--perlHell:#ffd0a0;--acc:#d8c09a;--accInk:#221808;--dunkel1:92,74,56;--dunkel2:72,58,44;--dunkel3:74,58,42;--dunkel4:38,30,22;--vio4:160,136,104;--shell:#221c15;--bg:#1a1611;--bg2:#241e17;--bg3:#2a231b;--grund:26,22,17;--schale:34,28,21;--flaeche:36,30,23;--tiefgrund:30,25,19;--schwarz:12,10,7;}
 
 /* Stimmungs-Set (Paket 20): Auswahl im Onboarding und im Fach Stimmung */
 .mondknopf .wort.lang{font-size:11px;letter-spacing:0}
