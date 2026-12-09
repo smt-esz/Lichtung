@@ -52,11 +52,6 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       <button type="button" class="leise" data-tun="weltFantasy">Fantasy-Welt</button>
       <button type="button" class="leise" data-tun="weltUrzeit">Urzeit</button>
       <button type="button" class="leise" data-tun="weltMeer">Meer</button>
-      <p>Farben der Urzeit zum Vergleich (Paket 15, bleiben nur bis zum Neuladen)</p>
-      <button type="button" class="leise" data-tun="farbenJetzt">Jetzt</button>
-      <button type="button" class="leise" data-tun="farben1">1 Sand und Glut</button>
-      <button type="button" class="leise" data-tun="farben2">2 Rotsand</button>
-      <button type="button" class="leise" data-tun="farben3">3 Wüste mit Lava</button>
       <pre class="stand"></pre>
       <p>Wachstum, wie es die Logik sieht (Paket 3, noch ohne Bild)</p>
       <pre class="welt"></pre></div>`:''}`;
@@ -175,10 +170,6 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     async weltFantasy(){await wechsleWelt('fantasy')},
     async weltUrzeit(){await wechsleWelt('urzeit')},
     async weltMeer(){await wechsleWelt('meer')},
-    async farbenJetzt(){delete document.documentElement.dataset.farben;melde('Farben wie jetzt.')},
-    async farben1(){document.documentElement.dataset.farben='1';melde('Urzeit 1, gilt nur in der Urzeit.')},
-    async farben2(){document.documentElement.dataset.farben='2';melde('Urzeit 2, gilt nur in der Urzeit.')},
-    async farben3(){document.documentElement.dataset.farben='3';melde('Urzeit 3, gilt nur in der Urzeit.')},
     async heute(){
       const {tagesSchluessel}=await import('../data/modell.js');
       const t0=performance.now();

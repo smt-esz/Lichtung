@@ -429,6 +429,11 @@ Abgenickt: 11b, 12, 13 und 14, nach `main` übernommen. Das offene Meer statt Wa
 - **Land und Wasser in den Welten (Paket 21):** funktioniert noch nicht richtig, für später.
 - Mir fiel im selben Screenshot auf (nicht geprüft): Breite helle Sandstreifen laufen durch das Gebiet, und darauf liegen zwei Seekühe. Laut Test steht keine Seekuh auf Land. Vielleicht ist dort Wasser im Raster, aber als Sand gezeichnet. In Paket 21 ansehen.
 
+## Rückmeldung während Paket 15 (Nutzer, 2026-12-09)
+- **Farben gewählt:** Lichtung Salbei mit Gold im Schein und grünem Grund, kein Lila mehr (auch nicht in Aura und Schleier). Fantasy Nachtlila mit Gold auf violettem Grund. Meer Kobalt auf tiefblauem Grund. Urzeit Sand und Glut auf dunkelbraunem Grund, ohne Grün. Die Akzentfarbe gibt auch den Grund von Eintragen und Rückblick.
+- **Urzeit-Karte (Paket 18):** Die Landschaft ist zu grün. Es war viel Dürre und Sand, also mehr Beigetöne. Das Kartendesign der Urzeit insgesamt noch einmal angehen.
+- **Wege durch Wald (Fehler, alle Welten):** Ein Weg durch ein Waldstück liegt einfach über den Baumkronen. Dort muss gerodet werden, die Bäume weichen, gern mit einer Animation wie beim Wald lichten, dann entsteht der Weg.
+
 ## Paket 19: vorab entschieden (Nutzer, 2026-12-09)
 - **Schild:** direkt unter dem Ding, ploppt kurz auf und bleibt einen Moment stehen. Es passt zur Welt: Holzschild in der Standardwelt, Schriftrolle in Fantasy, Muschelschale im Meer (Urzeit bekommt ihr Schild mit Paket 18, etwa eine Steintafel, Vorschlag). Auf dem Schild steht der Name (zum Beispiel "Eichhörnchen"), darüber die Sprechblase.
 - **Stimmen:** Stoische Gedanken sind das Wichtigste. Dazu kurze Gedankensprüche, kleine Rätsel, weniger Witze.
