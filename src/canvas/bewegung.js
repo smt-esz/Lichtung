@@ -250,8 +250,8 @@ export const heimZiel=name=>HEIM_TIER[name]??HEIM_ART[artVon(name)]??[WIESE];
 /* Der Platz des Unterschlupfs: bleibt, wo er ist, wenn dort der liebste Boden ist. Sonst die beste Kachel bis 12 Kacheln weit, bei ganz unpassendem Boden im ganzen Gebiet (nah und weit vorn in der Liste),
    nicht unter einem Haus, nicht am Weg, nicht am Rand des Gebiets und nicht zu nah an anderen Dingen (belegt: [[x, y], ...] in Pixeln).
    Gibt es keine, bleibt er am alten Platz. p und Ergebnis in Pixeln im Gebiet. */
-export function heimPlatz(plan,p,name,belegt=[]){
-  const ziel=heimZiel(name),x0=plan.g.gx*KB,y0=plan.g.gy*KH;
+export function heimPlatz(plan,p,name,belegt=[],ziel=heimZiel(name)){
+  const x0=plan.g.gx*KB,y0=plan.g.gy*KH;
   const kl=(tx,ty)=>{if(tx<0||ty<0||tx>=KB||ty>=KH)return 0;const k=plan.kacheln[ty*KB+tx];return bodenKlasse(x0+tx,y0+ty,k,k.rand<0||plan.unterHaus(tx,ty))};
   /* Rang des Bodens in der Liste der Ziele (0 ist der liebste), oder -1 */
   const rang=(tx,ty)=>{const c=kl(tx,ty);let r=ziel.indexOf(c);
@@ -272,6 +272,11 @@ export function heimPlatz(plan,p,name,belegt=[]){
   }
   return best?{x:best.x,y:best.y}:p;
 }
+
+/* Seit Paket 21: Pflanzen und Funde, die gern am Wasser stehen (Seerosen, Mangrove, Schilf ...), bringen ihren kleinen Wasserfleck mit.
+   Steht so ein Ding mitten auf Wiese oder Sand, rückt es wie ein Unterschlupf ans nächste Ufer oder flache Wasser des Gebiets.
+   Gibt es im Gebiet kein Wasser, bleibt es, wo es ist. */
+export const uferPlatz=(plan,p,name,belegt=[])=>heimPlatz(plan,p,name,belegt,[UFER,'kante']);
 
 /* ---------- Meerestiere nie an Land (Paket 17) ---------- */
 /* Ein Meerestier schwimmt nur (Art wasser oder tief) oder zeigt sich scheu im Wasser (WASSERTIER). */

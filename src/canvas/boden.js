@@ -245,7 +245,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
-  const saum=aktuelleKarte().merkmale!=='meer';                  // seit Paket 14: im Meer kein Saum aus Baumkronen, draußen ist Wasser
+  const saum=!['meer','urzeit','fantasy'].includes(aktuelleKarte().merkmale);   // seit Paket 14: im Meer kein Saum aus Baumkronen, seit Paket 21 auch in Urzeit und Fantasy nicht (der Rand läuft weich in die Ahnung aus)
   const urzeit=aktuelleKarte().merkmale==='urzeit';              // seit Paket 18: trockener Waldboden, Büsche statt Kronen am Saum
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
@@ -362,15 +362,21 @@ const AHNUNG={
   farn:[78,104,50],urwald:[54,72,38],sumpf:[82,96,58],
   wasser:[74,112,120],meer:[44,92,120],ufer:[150,132,92],strand:[210,192,142],wiese:[150,150,90],huegel:[170,142,96],
   wald:[56,74,40],fels:[120,112,100],schnee:[220,224,226],feld:[190,170,90]};
-export function erzeugeAhnung(gx,gy){
+/* Seit Paket 21 auch für Fantasy und Meer: eigene Farben pro Welt. Im Meer bleibt das Meer durchsichtig (darunter liegt das offene Meer),
+   nur die Inseln bekommen eine Ahnung von Sand und Grün statt Bäumen. */
+const AHNUNG_FANTASY={...AHNUNG,wiese:[132,150,96],wald:[64,70,70],zauber:[112,92,150],moor:[70,80,62],kristall:[176,170,206],eiswall:[206,222,236],klippe:[150,96,84],insel:[150,170,110]};
+const AHNUNG_MEER={...AHNUNG,wiese:[132,160,96],wald:[84,116,70],insel:null,vulkaninsel:null,vulkan:[70,64,62],lava:[200,96,48],kreide:[214,214,204],lagune:[96,170,178],riff:null,kelp:null};
+export function erzeugeAhnung(gx,gy,welt='urzeit'){
   const N=4,w=KB*N,h=KH*N,cv=document.createElement('canvas');cv.width=w;cv.height=h;
-  const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data;
+  const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data,meer=welt==='meer',T=meer?AHNUNG_MEER:welt==='fantasy'?AHNUNG_FANTASY:AHNUNG;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const X=gx*KB+(x+.5)/N,Y=gy*KH+(y+.5)/N,G=gelaende(X,Y);
-    let f=(G.merkmal&&AHNUNG[G.merkmal]&&!(G.merkmal==='sumpf'&&G.art==='wasser'))?AHNUNG[G.merkmal]:AHNUNG[G.art]??AHNUNG.steppe;
+    const X=gx*KB+(x+.5)/N,Y=gy*KH+(y+.5)/N,G=gelaende(X,Y),i=(y*w+x)*4;
+    if(meer&&G.art==='meer'){d[i+3]=0;continue}
+    let f=(G.merkmal&&T[G.merkmal]&&!(G.merkmal==='sumpf'&&G.art==='wasser'))?T[G.merkmal]:T[G.art]??T.steppe;
     if(G.art==='wasser'&&G.merkmal==='sumpf')f=[70,92,70];
+    if(G.art==='wasser'&&G.merkmal==='moor')f=[60,78,74];
     const j=(hash(Math.floor(X*N),Math.floor(Y*N),95)-.5)*14;
-    const DU=[150,134,104],k=.42,i=(y*w+x)*4;   // Dunst: Farben zur Mitte gezogen und etwas dunkler
+    const DU=[136,134,128],k=meer?.35:.5;   // Dunst: Farben zu einem kühlen Grau gezogen und etwas dunkler (Paket 21: deutlicher verschleiert)
     for(let q=0;q<3;q++)d[i+q]=(f[q]+(DU[q]-f[q])*k)*.9+j;d[i+3]=255}
   c.putImageData(img,0,0);
   return cv;   // klein (72 x 60), die Karte zeichnet es weich auf Gebietsgröße
@@ -414,7 +420,7 @@ export function erzeugeWolke(n=0){
   const c=cv.getContext('2d');
   for(let i=0;i<9;i++){
     const x=W*(.2+.6*hashW(n,i,1)),y=H*(.32+.36*hashW(n,i,2)),r=H*(.2+.2*hashW(n,i,3));
-    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(.6,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');
+    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.7)');g.addColorStop(.6,'rgba(255,255,255,.34)');g.addColorStop(1,'rgba(255,255,255,0)');
     c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
   }
   return cv;

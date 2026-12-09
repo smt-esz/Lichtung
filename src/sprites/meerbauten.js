@@ -22,7 +22,13 @@ const LICHT_GELB=[0,0,0,'255,214,140'];
 const schatten=(u,b)=>u.E(1,0,b+3,3.5,SCHATTEN);
 function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2))}
 /* Flaches türkises Wasser unter dem Bauwerk */
-function wasser(u,rx,ry=3.2,y=-1){u.E(0,y,rx+1,ry+.8,MW.rand);u.E(0,y-.2,rx,ry,MW.m);u.E(1,y-.4,rx*.6,ry*.5,MW.d);u.R(-rx*.7,y-1,3,.5,MW.l);u.R(rx*.3,y+.6,3,.5,MW.l);u.R(-rx*.2,y+1.2,2,.5,MW.ll)}
+/* Seit Paket 21: Steht ein Bauwerk, das sein Wasser mitbringt, auf trockenem Land, zeichnet es statt des Wassers nur dunkleren Sand.
+   Die Karte setzt das über info.trocken, zeichner.js schaltet es um das Zeichnen herum ein. */
+let TROCKEN=false;
+export function setzeTrocken(v){TROCKEN=!!v}
+export const BRINGT_WASSER=new Set(['Pfahlhaus','Holzsteg ins Meer','Bootssteg mit Kahn','Hafenmauer','Haus auf Stelzen','Lagunenhaus','Floßhaus','Segelboot am Steg','Wellenbrecher','Hängebrücke zur Insel','Leuchtboje','Wrack im Riff','Korallenbogen']);
+const nasserSand=(u,rx,ry,y)=>{u.E(0,y,rx+1,ry+.8,'rgba(120,96,52,.28)');u.E(.5,y-.2,rx*.7,ry*.6,'rgba(120,96,52,.18)')};
+function wasser(u,rx,ry=3.2,y=-1){if(TROCKEN){nasserSand(u,rx,ry,y);return}u.E(0,y,rx+1,ry+.8,MW.rand);u.E(0,y-.2,rx,ry,MW.m);u.E(1,y-.4,rx*.6,ry*.5,MW.d);u.R(-rx*.7,y-1,3,.5,MW.l);u.R(rx*.3,y+.6,3,.5,MW.l);u.R(-rx*.2,y+1.2,2,.5,MW.ll)}
 function pfaehle(o,xs,y0,y1=0){for(const x of xs){o.R(x,y0,1.2,y1-y0,PFAHL);o.R(x,y0,.4,y1-y0,'#8a6a48');o.R(x-.2,y1-.6,1.6,.6,'#3a5a6a')}}
 function planken(o,x,y,w,h=1.5){o.R(x,y,w,h,BRETT);for(let i=x+2;i<x+w;i+=2.5)o.R(i,y,.4,h,BRETTD);o.R(x,y,w,.4,BRETTL);o.R(x,y+h-.4,w,.4,BRETTD)}
 function holzwand(o,x,y,w,h,P){o.R(x,y,w,h,P.m);for(let yy=y+1.5;yy<y+h;yy+=1.5)o.R(x,yy,w,.4,P.d);o.R(x,y,w,.5,P.l);o.R(x,y,.5,h,P.l);o.R(x+w-.5,y,.5,h,P.d)}
@@ -132,7 +138,7 @@ const LEUCHTFEUER=meerbau({breite:10,hoehe:22,licht:[0,-21,7,'255,220,140'],
     o.R(-4,-18,8,15,WEISS.m);for(let y=-15;y>-19;y-=6)o.R(-4,y,8,3,ROTHOLZ.m);o.R(-4,-18,.6,15,WEISS.l);o.R(3.4,-18,.6,15,WEISS.d);o.R(-1,-7,2,4,'#3e6a90')},
   zier:o=>{o.R(-3,-22,6,4,'#2a2a2a');o.R(-2.4,-21.5,4.8,3,'#ffe08a');o.P(-1.6,-21,'#ffffff');kuppel(o,0,-22,3.4,2,ROTHOLZ.d);o.R(-.25,-25,.5,1.6,'#2a2a2a');
     for(const x of [-7,7])o.R(x,-5,1.2,2,'#4a4a4a')}});
-const HAFENMAUER=meerbau({breite:18,hoehe:10,bett:u=>{u.E(0,1,19,3,MW.rand);u.E(0,1.2,18,2.4,MW.m);u.R(-12,1.5,4,.5,MW.l)},
+const HAFENMAUER=meerbau({breite:18,hoehe:10,bett:u=>{if(TROCKEN){nasserSand(u,18,2.4,1);return}u.E(0,1,19,3,MW.rand);u.E(0,1.2,18,2.4,MW.m);u.R(-12,1.5,4,.5,MW.l)},
   koerper(o,u,stufe){for(let r=0;r<4;r++)for(let i=0;i<7;i++){const x=-18+i*5.2+(r%2)*2.6,y=-2-r*2.4;if(x>17)continue;o.R(x,y,5,2.4,r%2?FELSG.m:FELSG.l);o.R(x,y,5,.4,FELSG.ll);o.R(x+4.6,y,.4,2.4,FELSG.d)}
     o.R(-18,-11,36,1.6,FELSG.d);o.R(-18,-11,36,.5,FELSG.ll)},
   zier:o=>{for(const x of [-12,0,12]){o.R(x-1,-14,2,3,'#3a3a3a');o.R(x-1.4,-14.6,2.8,.8,'#2a2a2a')}o.D(-6,-5,1,'#6a6a6a');o.D(-6,-5,.5,FELSG.m);o.L(-12,-12,-14,-6,'#c8b890',.3);moewe(o,6,-16)}});

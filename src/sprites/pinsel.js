@@ -6,14 +6,15 @@
    Dabei bekommt alles, was auf dem Boden steht, einen dunklen Umriss. So heben sich Dinge auf Wiese, Sand und Schnee
    gleich gut ab, ohne dass jede Grafik ihren Umriss selbst malen muss. */
 
-export function pinsel(c,x0,y0){
+/* k (seit Paket 21): Maßstab. Die Formen werden größer, das Raster bleibt bei 1 Pixel (so bleibt die Grafik so fein wie die anderen). */
+export function pinsel(c,x0,y0,k=1){
   x0=Math.round(x0);y0=Math.round(y0);
-  const p=v=>Math.round(v*2);
+  const p=v=>Math.round(v*2*k);
   const R=(x,y,w,h,f)=>{const a=p(x),b=p(y),w2=Math.max(1,p(x+w)-a),h2=Math.max(1,p(y+h)-b);c.fillStyle=f;c.fillRect(x0+a,y0+b,w2,h2)};
   const P=(x,y,f)=>{c.fillStyle=f;c.fillRect(x0+p(x),y0+p(y),1,1)};
   /* Ellipse in Pixelzeilen */
-  const E=(cx,cy,rx,ry,f)=>{c.fillStyle=f;const a=Math.floor((cy-ry)*2),b=Math.ceil((cy+ry)*2);
-    for(let py=a;py<b;py++){const dy=((py+.5)/2-cy)/ry;if(dy*dy>1)continue;const hw=rx*Math.sqrt(1-dy*dy),l=Math.round((cx-hw)*2),r=Math.round((cx+hw)*2);if(r>l)c.fillRect(x0+l,y0+py,r-l,1)}};
+  const E=(cx,cy,rx,ry,f)=>{c.fillStyle=f;const q=2*k,a=Math.floor((cy-ry)*q),b=Math.ceil((cy+ry)*q);
+    for(let py=a;py<b;py++){const dy=((py+.5)/q-cy)/ry;if(dy*dy>1)continue;const hw=rx*Math.sqrt(1-dy*dy),l=Math.round((cx-hw)*q),r=Math.round((cx+hw)*q);if(r>l)c.fillRect(x0+l,y0+py,r-l,1)}};
   const D=(cx,cy,r,f)=>E(cx,cy,r,r,f);
   /* Linie, Breite w in Einheiten */
   const L=(xa,ya,xb,yb,f,w=1)=>{c.fillStyle=f;let a=p(xa),b=p(ya);const e=p(xb),g=p(yb),s=Math.max(1,p(w)),dx=Math.abs(e-a),dy=-Math.abs(g-b),sx=a<e?1:-1,sy=b<g?1:-1;let err=dx+dy;
@@ -27,12 +28,12 @@ const UMRISS=[26,22,18,215];
 
 /* Ein vorgezeichnetes Bild. b: Breite und Höhe in Einheiten, Fußpunkt unten in der Mitte, darunter noch fuss Einheiten Platz.
    zeichne(oben, unten): oben bekommt einen Umriss, unten (Schatten, Wasser, Bodenflecken) nicht. */
-export function spriteBild(schluessel,zeichne,{b=64,h=64,fuss=8}={}){
+export function spriteBild(schluessel,zeichne,{b=64,h=64,fuss=8,k=1}={}){
   let s=merk.get(schluessel);if(s)return s;
   const W=b*2,H=(h+fuss)*2,ax=W/2,ay=h*2;
   const mach=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;return cv};
   const unten=mach(),oben=mach();
-  zeichne(pinsel(oben.getContext('2d'),ax,ay),pinsel(unten.getContext('2d'),ax,ay));
+  zeichne(pinsel(oben.getContext('2d'),ax,ay,k),pinsel(unten.getContext('2d'),ax,ay,k));
   umreissen(oben);
   unten.getContext('2d').drawImage(oben,0,0);
   s={bild:unten,ax,ay,oben};merk.set(schluessel,s);return s;
