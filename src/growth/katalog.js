@@ -168,32 +168,32 @@ const FANTASY_1=Object.freeze({
 });
 
 /* Urzeit, Regel 1 (Paket 13, Nachtschicht 2026-12-09): wächst wie Fantasy (eigener Start, keine Felder, erstes Gebiet aus dem
-   Gelände). Statt Häusern wachsen Höhlen, Felsdächer, Nester und Steinzeichen. Dinosaurier, Flugsaurier und Meeresechsen,
+   Gelände). Statt Häusern wachsen Höhlen, Felsdächer, Nester und Steinzeichen. Dinosaurier, Flugsaurier und Meeresreptilien (seit Paket 18 mit echten Namen),
    alte Pflanzen (Baumfarne, Schachtelhalme, Palmfarne, Ginkgo). Eigene Gebietsarten: Feuerberge (vulkan), Farnwald,
    Urwaldsumpf, Teergruben. Kein Schnee: aus den Schneebergen der Standardkarte werden Feuerberge.
    Eingefroren, sobald die Welt für alle wählbar auf main liegt. Bis dahin (nur Arbeitsbranch) noch änderbar. */
 const URZEIT_LICHTUNG=thema([['Felsdach',11],['Höhle am Hang',12],['Steinkreis der Urzeit',11],['Wand mit Felsbildern',12],['Großes Nest',10],['Steinbogen',13]],
-  ['Baumfarn','Schachtelhalme','Palmfarn','Ginkgo','Riesenmoos','Urfarn'],['Langhals','Dreihorn','Kleiner Flitzer','Entenschnabel','Urlibelle','Panzerechse'],
+  ['Baumfarn','Schachtelhalme','Palmfarn','Ginkgo','Bärlapp','Cooksonia'],['Brachiosaurus','Triceratops','Compsognathus','Parasaurolophus','Meganeura','Ankylosaurus'],
   ['Dinosaurier-Ei','Fußabdruck im Stein','Bernstein','Ammonit','Feuerstein','Federfund']);
 const URZEIT_1=Object.freeze({
   maxSchritteProTag:3,
   bauwerkeProGebiet:3,
   plaetze:REGEL_1.plaetze,
-  pfad:{name:'Pfad durch den Farn',schritte:4,stufen:['Spur','Pfad','Lichtung dahinter']},
+  pfad:{name:'Pfad durch die Steppe',schritte:4,stufen:['Spur','Pfad','Lichtung dahinter']},
   ...URZEIT_LICHTUNG,
-  erstesGebiet:{art:'lichtung',name:'Farnlichtung'},
+  erstesGebiet:{art:'lichtung',name:'Steppenlichtung'},
   karte:true,
   startFrei:true,
   merkmale:'urzeit',   // eigene Schicht über dem Gelände (weltkarte.js): Feuerberge mit Lava, Farnwald, Sumpf, Teergruben
   gebiete:[
-    {art:'lichtung',name:'Farnlichtung'},
+    {art:'lichtung',name:'Steppenlichtung'},
     {art:'farnwald',name:'Farnwald'},
     {art:'sumpf',name:'Urwaldsumpf'},
     {art:'teergrube',name:'Teergruben'},
     {art:'flusslauf',name:'Urstrom'},
     {art:'seeufer',name:'Schachtelhalmsee'},
-    {art:'huegel',name:'Felsenhügel'},
-    {art:'feld',name:'Palmfarnsteppe'},
+    {art:'huegel',name:'Rote Felsen'},
+    {art:'feld',name:'Sandebene'},
     {art:'kueste',name:'Urmeerküste'},
     {art:'vulkan',name:'Feuerberge'},
     {art:'berge',name:'Aschegipfel'}   // nur Rückfall: die Urzeit-Karte macht aus allen Bergen Feuerberge
@@ -201,23 +201,23 @@ const URZEIT_1=Object.freeze({
   themen:{
     lichtung:URZEIT_LICHTUNG,
     farnwald:thema([['Höhle unter Wurzeln',12],['Felsenturm im Farn',13],['Riesenknochen-Bogen',12],['Moosgrotte',11]],
-      ['Baumfarn','Riesenfarn','Urfarn','Moosbaum'],['Langhals','Kleiner Flitzer','Riesentausendfüßer','Urlibelle'],['Dinosaurier-Ei','Federfund','Schlafnest','Bernstein']),
+      ['Baumfarn','Tempskya','Cooksonia','Lepidodendron'],['Brachiosaurus','Compsognathus','Arthropleura','Meganeura'],['Dinosaurier-Ei','Federfund','Schlafnest','Bernstein']),
     sumpf:thema([['Pfahlnest im Sumpf',11],['Sumpfgrotte',12],['Steinpfad im Sumpf',10],['Dampfquelle',11]],
-      ['Schachtelhalme','Sumpfzypresse','Seefarn','Riesenseerose'],['Entenschnabel','Urkrokodil','Riesenfrosch','Urlibelle'],['Blubberblase','Fußabdruck im Stein','Ammonit','Schlafnest']),
+      ['Schachtelhalme','Metasequoia','Calamites','Archaefructus'],['Parasaurolophus','Deinosuchus','Beelzebufo','Meganeura'],['Blubberblase','Fußabdruck im Stein','Ammonit','Schlafnest']),
     teergrube:thema([['Teergrube mit Steg',11],['Felsdach',11],['Knochenhügel',12],['Steinmal',12]],
-      ['Palmfarn','Ginkgo','Urzeitgras','Dornbusch'],['Panzerechse','Dreihorn','Langhals','Kleiner Flitzer'],['Riesenknochen','Bernstein','Teerblase','Fußabdruck im Stein']),
+      ['Palmfarn','Ginkgo','Glossopteris','Williamsonia'],['Ankylosaurus','Triceratops','Brachiosaurus','Compsognathus'],['Riesenknochen','Bernstein','Teerblase','Fußabdruck im Stein']),
     flusslauf:thema([['Steinbrücke',13],['Höhle hinter dem Wasserfall',13],['Furt aus Steinen',10],['Nest am Ufer',10]],
-      ['Schachtelhalme','Sumpfzypresse','Seefarn','Urfarn'],['Entenschnabel','Urkrokodil','Urfisch','Riesenfrosch'],['Ammonit','Feuerstein','Glatter Flussstein','Fußabdruck im Stein']),
+      ['Schachtelhalme','Metasequoia','Calamites','Cooksonia'],['Parasaurolophus','Deinosuchus','Dunkleosteus','Beelzebufo'],['Ammonit','Feuerstein','Glatter Flussstein','Fußabdruck im Stein']),
     seeufer:thema([['Steinsteg',10],['Felsenhöhle am See',12],['Nistfelsen',12],['Steinkreis am Wasser',11]],
-      ['Riesenseerose','Schachtelhalme','Seefarn','Ginkgo'],['Langhals','Urfisch','Riesenfrosch','Urlibelle'],['Ammonit','Dinosaurier-Ei','Glatter Flussstein','Federfund']),
+      ['Archaefructus','Schachtelhalme','Calamites','Ginkgo'],['Brachiosaurus','Dunkleosteus','Beelzebufo','Meganeura'],['Ammonit','Dinosaurier-Ei','Glatter Flussstein','Federfund']),
     huegel:thema([['Höhle am Hang',12],['Felsnadel mit Zeichen',13],['Steinbogen',13],['Ausguck der Flugsaurier',12],['Wand mit Felsbildern',12]],
-      ['Palmfarn','Ginkgo','Dornbusch','Araukarie'],['Flugsaurier','Dreihorn','Panzerechse','Plattenrücken','Großkopf'],['Feuerstein','Fußabdruck im Stein','Riesenknochen','Bernstein']),
+      ['Palmfarn','Ginkgo','Williamsonia','Araukarie'],['Pteranodon','Triceratops','Ankylosaurus','Stegosaurus','Tyrannosaurus'],['Feuerstein','Fußabdruck im Stein','Riesenknochen','Bernstein']),
     feld:thema([['Großes Nest',10],['Steinkreis der Urzeit',11],['Steinmal',12],['Felsdach',11],['Knochenhügel',12]],
-      ['Palmfarn','Urzeitgras','Dornbusch','Araukarie','Urfarn'],['Dreihorn','Plattenrücken','Kleiner Flitzer','Entenschnabel','Langhals'],['Dinosaurier-Ei','Riesenknochen','Federfund','Fußabdruck im Stein','Feuerstein']),
+      ['Palmfarn','Glossopteris','Williamsonia','Araukarie','Cooksonia'],['Triceratops','Stegosaurus','Compsognathus','Parasaurolophus','Brachiosaurus'],['Dinosaurier-Ei','Riesenknochen','Federfund','Fußabdruck im Stein','Feuerstein']),
     kueste:thema([['Klippenhöhle',12],['Nistfelsen',12],['Felsentor am Meer',13],['Muschelbank',10]],
-      ['Seefarn','Urtang','Araukarie','Strandfarn'],['Meeresechse','Flugsaurier','Urschildkröte','Trilobit'],['Ammonit','Riesenmuschel','Glatter Flussstein','Federfund']),
+      ['Calamites','Stromatolith','Araukarie','Weichselia'],['Plesiosaurus','Pteranodon','Archelon','Trilobit'],['Ammonit','Riesenmuschel','Glatter Flussstein','Federfund']),
     vulkan:thema([['Vulkankegel',14],['Lavahöhle',13],['Dampfquelle',11],['Obsidianfelsen',12],['Felsnadel mit Zeichen',13]],
-      ['Feuerfarn','Aschenblume','Schachtelhalme','Araukarie','Dornbusch'],['Flugsaurier','Panzerechse','Plattenrücken','Lavaechse','Großkopf'],['Obsidian','Feuerstein','Glutstein','Dinosaurier-Ei','Fußabdruck im Stein']),
+      ['Osmunda','Magnolie','Schachtelhalme','Araukarie','Williamsonia'],['Pteranodon','Ankylosaurus','Stegosaurus','Dimetrodon','Tyrannosaurus'],['Obsidian','Feuerstein','Glutstein','Dinosaurier-Ei','Fußabdruck im Stein']),
     get berge(){return this.vulkan}
   }
 });

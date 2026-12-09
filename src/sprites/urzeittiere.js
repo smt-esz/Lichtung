@@ -167,26 +167,26 @@ function grosskopf(o,b,_w,c={m:'#6a8a4a',d:'#4a6a34',l:'#8aaa62',bauch:'#d8d8a8'
 
 /* ---------- Einträge ---------- */
 const T={
-  'Langhals':{spur:dreizeh(true),heim:nest(),fig:langhals,schatten:12},
-  'Dreihorn':{spur:dreizeh(true),heim:nest(['#e0d0b0','#d8c4a0','#ecdcc0']),fig:dreihorn,schatten:9},
-  'Kleiner Flitzer':{spur:dreizeh(),heim:farnversteck,fig:flitzer},
-  'Entenschnabel':{spur:dreizeh(true),heim:nest(['#c8d0e8','#b8c4e0','#dce2f0'],'#7a86aa'),fig:entenschnabel,schatten:8},
-  'Panzerechse':{spur:dreizeh(true),heim:felsspalt,fig:panzerechse,schatten:9},
-  'Plattenrücken':{spur:dreizeh(true),heim:nest(['#d8e0c0','#c8d4ac','#e4ead0'],'#7a8a5a'),fig:plattenruecken,schatten:9},
-  'Flugsaurier':{spur:dreizeh(),heim:felsspalt,fig:flugsaurier},
-  'Meeresechse':{spur:schleifspur,heim:tuempel,fig:meeresechse,wasser:true},
-  'Urkrokodil':{spur:schleifspur,heim:tuempel,fig:urkrokodil,schatten:9},
-  'Riesenfrosch':{spur:'pfote',heim:tuempel,fig:riesenfrosch},
-  'Urlibelle':{spur:'vogel',heim:tuempel,fig:urlibelle},
-  'Riesentausendfüßer':{spur:schleifspur,heim:loch,fig:tausendfuesser},
-  'Urfisch':{spur:schleifspur,heim:tuempel,fig:urfisch,wasser:true},
+  'Brachiosaurus':{spur:dreizeh(true),heim:nest(),fig:langhals,schatten:12},
+  'Triceratops':{spur:dreizeh(true),heim:nest(['#e0d0b0','#d8c4a0','#ecdcc0']),fig:dreihorn,schatten:9},
+  'Compsognathus':{spur:dreizeh(),heim:farnversteck,fig:flitzer},
+  'Parasaurolophus':{spur:dreizeh(true),heim:nest(['#c8d0e8','#b8c4e0','#dce2f0'],'#7a86aa'),fig:entenschnabel,schatten:8},
+  'Ankylosaurus':{spur:dreizeh(true),heim:felsspalt,fig:panzerechse,schatten:9},
+  'Stegosaurus':{spur:dreizeh(true),heim:nest(['#d8e0c0','#c8d4ac','#e4ead0'],'#7a8a5a'),fig:plattenruecken,schatten:9},
+  'Pteranodon':{spur:dreizeh(),heim:felsspalt,fig:flugsaurier},
+  'Plesiosaurus':{spur:schleifspur,heim:tuempel,fig:meeresechse,wasser:true},
+  'Deinosuchus':{spur:schleifspur,heim:tuempel,fig:urkrokodil,schatten:9},
+  'Beelzebufo':{spur:'pfote',heim:tuempel,fig:riesenfrosch},
+  'Meganeura':{spur:'vogel',heim:tuempel,fig:urlibelle},
+  'Arthropleura':{spur:schleifspur,heim:loch,fig:tausendfuesser},
+  'Dunkleosteus':{spur:schleifspur,heim:tuempel,fig:urfisch,wasser:true},
   'Trilobit':{spur:schleifspur,heim:loch,fig:trilobit},
-  'Urschildkröte':{spur:schleifspur,heim:tuempel,fig:urschildkroete,wasser:true},
-  'Lavaechse':{spur:dreizeh(),heim:lavaspalt,fig:lavaechse},
-  'Großkopf':{spur:dreizeh(true),heim:nest(['#e8dcc0','#d0c4a0','#f0e6d0'],'#6a5a3a'),fig:grosskopf,schatten:9}
+  'Archelon':{spur:schleifspur,heim:tuempel,fig:urschildkroete,wasser:true},
+  'Dimetrodon':{spur:dreizeh(),heim:lavaspalt,fig:lavaechse},
+  'Tyrannosaurus':{spur:dreizeh(true),heim:nest(['#e8dcc0','#d0c4a0','#f0e6d0'],'#6a5a3a'),fig:grosskopf,schatten:9}
 };
-const GROSS={'Langhals':{b:48,h:58,fuss:4},'Großkopf':{b:44,h:36,fuss:4},'Entenschnabel':{b:40,h:32,fuss:4}};
-const LICHT={'Lavaechse':[0,-3,5,'255,150,70']};
+const GROSS={'Brachiosaurus':{b:48,h:58,fuss:4},'Tyrannosaurus':{b:44,h:36,fuss:4},'Parasaurolophus':{b:40,h:32,fuss:4}};
+const LICHT={'Dimetrodon':[0,-3,5,'255,150,70']};
 export const URZEIT_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>{
   const e=tierEintrag(n,t,GROSS[n]);if(LICHT[n])e.licht=LICHT[n];return [n,e];
 }));

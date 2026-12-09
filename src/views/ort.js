@@ -1,4 +1,5 @@
 import {istWerkstatt} from '../data/testhaken.js';
+import {zeitalterVon} from '../growth/zeitalter.js';
 import {logischesDatumText} from '../ui/datum.js';
 import {erstelleKarte} from '../canvas/karte.js';
 import {lichtZustand} from '../canvas/tageszeit.js';
@@ -85,7 +86,10 @@ export function erstelleOrt(){
     const oberkante=Math.max(...[...el.querySelectorAll('.top,.messung,.zeitfach')].map(e=>e.getBoundingClientRect().bottom-rand))+8;
     /* Schild unter dem Ding */
     schild.querySelector('.sn').textContent=ding.name;
-    schild.classList.toggle('neu',a.art==='entsteht');
+    /* Seit Paket 18: in der Urzeit steht darunter, was es war und aus welchem Zeitalter */
+    const zeit=a.art!=='entsteht'&&ding.art!=='heim'?zeitalterVon(ding.name):null;
+    schild.querySelector('.se').textContent=a.art==='entsteht'?'entsteht noch':zeit??'';
+    schild.classList.toggle('neu',a.art==='entsteht');schild.classList.toggle('zeit',!!zeit);
     schild.hidden=false;
     const sx=Math.max(schild.offsetWidth/2+8,Math.min(breite-schild.offsetWidth/2-8,ding.schirm.x));
     schild.style.left=sx+'px';schild.style.top=(ding.schirm.unten+4)+'px';auf(schild);

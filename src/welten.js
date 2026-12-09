@@ -28,9 +28,9 @@ export const WELTEN=Object.freeze([
   {
     id:'urzeit',
     name:'Die Urzeit',
-    erzaehlung:'Ganz am Anfang war es warm und feucht. Zwischen Baumfarnen und Schachtelhalmen grast ein Langhals, im Sumpf blubbert es, und über den Felsen kreisen Flugsaurier. Statt Häusern wachsen hier Höhlen, Nester und Zeichen im Stein.',
-    gebiete:['Farnlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Felsenhügel','Palmfarnsteppe','Urmeerküste','Feuerberge'],
-    besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu eine Meeresechse auf. Dinosaurier gibt es in groß und klein, mit langem Hals, mit Hörnern und mit Platten auf dem Rücken.',
+    erzaehlung:'Lange vor uns war das Land weit und trocken. Durch die Steppe zieht ein Brachiosaurus, am Fluss stehen Baumfarne, und über den roten Felsen kreist ein Pteranodon. Statt Häusern wachsen hier Höhlen, Nester und Zeichen im Stein.',
+    gebiete:['Steppenlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Rote Felsen','Sandebene','Urmeerküste','Feuerberge'],
+    besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu ein Plesiosaurus auf. Die Tiere stammen aus verschiedenen Zeitaltern, vom Devon bis zur Kreide. Das Schild sagt, aus welchem.',
     stimmung:['düster','bewölkt','mild','sonnig','glühend']
   },
   {

@@ -199,21 +199,21 @@ const FANTASY={
 /* Seit Paket 13: die Urzeit. Warm, ein bisschen dampfig, sehr viel Zeit. */
 const URZEIT={
   saetze:[
-    'Der Farn hier ist älter als jede Geschichte.','Ich habe heute einem Langhals beim Kauen zugesehen. Eine Stunde lang.','Der Boden ist warm. Der Berg schläft nur.',
-    'Hier hat es niemand eilig. Die Steine schon gar nicht.','Im Sumpf blubbert es. Das ist seine Art, Hallo zu sagen.','Ein Flugsaurier hat vorhin seinen Schatten über mich gelegt. Kurz war es kühl.',
+    'Der Farn hier ist älter als jede Geschichte.','Ich habe heute einem Brachiosaurus beim Kauen zugesehen. Eine Stunde lang.','Der Boden ist warm. Der Berg schläft nur.',
+    'Hier hat es niemand eilig. Die Steine schon gar nicht.','Im Sumpf blubbert es. Das ist seine Art, Hallo zu sagen.','Ein Pteranodon hat vorhin seinen Schatten über mich gelegt. Kurz war es kühl.',
     'Die Libellen hier sind so groß wie Hände.','Eine Million Jahre sind auch nur viele Mittwoche.','Heute muss nichts versteinern.',
     'Ich höre den Berg atmen. Ganz langsam.','Die Eier im Nest werden gewärmt. Von der Erde selbst.','Jemand hat hier eine Hand an die Wand gemalt. Sie passt genau auf deine.',
     'Es riecht nach Regen auf heißem Stein.','Der Dampf steigt auf, und mit ihm ein bisschen Sorge.','Ein Ammonit hat Geduld. Ich übe noch.',
-    'Großkopf ist eigentlich schüchtern. Er hat nur einen großen Kopf.','Ich bin aus Stein. Ich habe Zeit.','Schön, dass du da bist. Die Farne haben sich etwas aufgerichtet.',
+    'Der Tyrannosaurus ist eigentlich schüchtern. Er hat nur einen großen Kopf.','Ich bin aus Stein. Ich habe Zeit.','Schön, dass du da bist. Die Farne haben sich etwas aufgerichtet.',
     'Hier wachsen Dinge, die es woanders nicht mehr gibt.','Wenn die Erde grummelt, ist das kein Ärger. Nur Verdauung.'
   ],
   witze:[
-    ['Warum hat der Langhals so einen langen Hals?','Weil seine Füße so weit unten sind.'],['Was sagt ein Dinosaurier, wenn er sich verläuft?','Ich bin ganz versteinert.'],
-    ['Was ist am Abend größer als ein Langhals?','Sein Schatten.'],['Warum gehen Dinosaurier nicht ins Kino?','Die Sitze sind zu klein und die Filme zu neu.'],
-    ['Was macht ein Dreihorn auf dem Spielplatz?','Es rutscht. Sehr vorsichtig.'],['Was ist grün, groß und macht Pause?','Ein Langhals im Farn.'],
-    ['Warum fliegen Flugsaurier im Kreis?','Geradeaus kennen sie schon.'],['Was sagt der Vulkan zum anderen Vulkan?','Ich glüh für dich.'],
+    ['Warum hat der Brachiosaurus so einen langen Hals?','Weil seine Füße so weit unten sind.'],['Was sagt ein Dinosaurier, wenn er sich verläuft?','Ich bin ganz versteinert.'],
+    ['Was ist am Abend größer als ein Brachiosaurus?','Sein Schatten.'],['Warum gehen Dinosaurier nicht ins Kino?','Die Sitze sind zu klein und die Filme zu neu.'],
+    ['Was macht ein Triceratops auf dem Spielplatz?','Er rutscht. Sehr vorsichtig.'],['Was ist grün, groß und macht Pause?','Ein Brachiosaurus im Farn.'],
+    ['Warum fliegt der Pteranodon im Kreis?','Geradeaus kennen sie schon.'],['Was sagt der Vulkan zum anderen Vulkan?','Ich glüh für dich.'],
     ['Warum war der Trilobit immer pünktlich?','Er hatte schon so viele Jahrmillionen Übung.'],['Was ist das Lieblingsfach eines Dinosauriers?','Ur-Geschichte.'],
-    ['Wie passt ein Langhals in eine Höhle?','Gar nicht. Er lässt den Kopf draußen.'],['Warum ist der Riesenfrosch so entspannt?','Er hat schon alle Mücken der Welt gesehen.']
+    ['Wie passt ein Brachiosaurus in eine Höhle?','Gar nicht. Er lässt den Kopf draußen.'],['Warum ist der Beelzebufo so entspannt?','Er hat schon alle Mücken der Welt gesehen.']
   ],
   raetsel:[
     ['Ich bin gelb und hart, und in mir schläft ein Tropfen Zeit. Wer bin ich?','Bernstein.'],
@@ -224,10 +224,10 @@ const URZEIT={
     ['Ich habe Schuppen, aber keinen Fisch, und Wedel, aber keinen Hund. Wer bin ich?','Ein Baumfarn.']
   ],
   geraeusche:{
-    'Langhals':'Mmmmh. Von ganz oben.','Dreihorn':'Hrrumpf.','Kleiner Flitzer':'Tschip tschip, schon weg.','Entenschnabel':'Tröööt. Wie ein Horn.',
-    'Panzerechse':'Klonk.','Plattenrücken':'Hmpf. Ganz gemütlich.','Flugsaurier':'Kraaa.','Meeresechse':'Platsch.','Urkrokodil':'Ein sehr langes Gähnen.',
-    'Riesenfrosch':'Quoooak.','Urlibelle':'Sssirr.','Riesentausendfüßer':'Tippel tippel tippel tippel.','Urfisch':'Blubb.','Trilobit':'Krabbel.',
-    'Urschildkröte':'Ganz. Ganz. Langsam.','Lavaechse':'Zisch. Warm hier.','Großkopf':'Grooaar. Entschuldigung, das war laut.'
+    'Brachiosaurus':'Mmmmh. Von ganz oben.','Triceratops':'Hrrumpf.','Compsognathus':'Tschip tschip, schon weg.','Parasaurolophus':'Tröööt. Wie ein Horn.',
+    'Ankylosaurus':'Klonk.','Stegosaurus':'Hmpf. Ganz gemütlich.','Pteranodon':'Kraaa.','Plesiosaurus':'Platsch.','Deinosuchus':'Ein sehr langes Gähnen.',
+    'Beelzebufo':'Quoooak.','Meganeura':'Sssirr.','Arthropleura':'Tippel tippel tippel tippel.','Dunkleosteus':'Blubb.','Trilobit':'Krabbel.',
+    'Archelon':'Ganz. Ganz. Langsam.','Dimetrodon':'Zisch. Warm hier.','Tyrannosaurus':'Grooaar. Entschuldigung, das war laut.'
   }
 };
 

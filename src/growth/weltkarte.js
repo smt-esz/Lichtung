@@ -122,7 +122,7 @@ const URZEIT={
     if(anteil('meer')>.6)return null;
     if(merkmal('vulkan')+merkmal('lava')>.3)return 'vulkan';
     if(merkmal('sandstein')>.28||anteil('fels')>.3&&merkmal('sandstein')>merkmal('vulkan'))return 'huegel';
-    if(merkmal('wueste')>.35)return 'feld';   // Steppe mit Sand: Thema der Palmfarnsteppe
+    if(merkmal('wueste')>.35)return 'feld';   // Steppe mit Sand: Thema der Sandebene
     if(merkmal('sumpf')>.3)return 'sumpf';
     if(merkmal('teer')>.06&&anteil('meer')<.08)return 'teergrube';
     if(merkmal('farn')>.35)return 'farnwald';

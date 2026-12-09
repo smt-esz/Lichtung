@@ -150,11 +150,16 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       return vn(UX/18+5900,UY/18+5900)>.55?[226,205,152]:[216,193,138];
     }
     case 'sandstein':{
-      const s=Math.floor((UY+vn(UX/24+6000,UY/24)*10)/3),b=((s%3)+3)%3;
-      if(n<.03)return [120,80,54];
-      if(Math.abs(vn(UX/9+6100,UY/3)-.5)<.02)return [132,90,60];
-      if(n2>.996)return [226,184,140];
-      return b===0?[190,138,92]:b===1?[174,122,80]:[160,110,72];
+      /* Roter Sandstein: weiche, wellige Schichten aus Rauschen, ein paar feine Risse, helle und dunkle Flecken.
+         Kein Raster, sonst sieht es nach Holz oder Mauer aus. */
+      const st=vn(UX/34+6000,UY/7+vn(UX/60+6050,UY/60)*4);
+      let f=mix([194,140,94],[156,104,68],st);
+      const q=vn(UX/7+6100,UY/7+6100);
+      if(q>.72)f=mix(f,[220,172,124],.45);else if(q<.22)f=mix(f,[120,80,54],.35);
+      if(Math.abs(vn(UX/14+6200,UY/3+6200)-.5)<.012)return [118,78,52];
+      if(n<.02)return [120,80,54];
+      if(n2>.996)return [230,190,146];
+      return f;
     }
     case 'farn':
     case 'urwald':{

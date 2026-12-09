@@ -15,7 +15,7 @@ const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.cl
 export const BILD=Object.freeze({
   standard:{bauwerk:'Hütte mit Kamin',pflanze:'Lavendel',tier:'Reh',boden:['#6f9b3d','#5c8833','#88b04c','#4b7329']},
   fantasy:{bauwerk:'Feenturm',pflanze:'Mondblumen',tier:'Einhorn',boden:['#4f7a46','#446c3e','#628c52','#3a5c36']},
-  urzeit:{bauwerk:'Höhle am Hang',pflanze:'Baumfarn',tier:'Langhals',boden:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28']},
+  urzeit:{bauwerk:'Höhle am Hang',pflanze:'Baumfarn',tier:'Brachiosaurus',boden:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28']},
   /* Das Meer: Wasser rundherum, eine Sandinsel mit Haus und Palme, der Delfin schwimmt daneben */
   meer:{bauwerk:'Pfahlhaus',pflanze:'Kokospalme',tier:'Delfin',boden:['#3a96b0','#3389a3','#52aec4','#2a7690'],
     insel:{cx:124,cy:136,rx:24,ry:13,sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']},

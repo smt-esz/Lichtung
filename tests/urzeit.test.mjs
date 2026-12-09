@@ -134,3 +134,14 @@ test('Urzeit spricht: eigener Vorrat, Geräusche für die Tiere, Bernstein und R
   for(const n of Object.keys(SPRECHEN.urzeit.geraeusche))assert.ok(tiere.has(n),`Geräusch für ${n}, das es gibt`);
   for(const n of ['Bernstein','Riesenmuschel'])assert.ok(OEFFNEN.has(n));
 });
+
+/* Seit Paket 18: echte Namen, und jedes Tier und jede Pflanze der Urzeit hat ein Zeitalter für das Schild */
+test('Urzeit (Paket 18): echte Namen, jedes Tier und jede Pflanze mit Zeitalter, keine alten Namen mehr',async()=>{
+  const {ZEITALTER}=await import('../src/growth/zeitalter.js');
+  const R=regel(1,'urzeit'),tiere=new Set(),pflanzen=new Set();
+  for(const t of Object.values(R.themen)){for(const d of t.tier)tiere.add(d.name);for(const d of t.pflanze)pflanzen.add(d.name)}
+  for(const n of [...tiere,...pflanzen])assert.ok(ZEITALTER[n],`Zeitalter für ${n}`);
+  for(const n of Object.keys(ZEITALTER))assert.ok(tiere.has(n)||pflanzen.has(n),`${n} steht im Katalog`);
+  for(const alt of ['Langhals','Dreihorn','Plattenrücken','Großkopf','Lavaechse','Feuerfarn','Aschenblume'])assert.ok(!tiere.has(alt)&&!pflanzen.has(alt),alt);
+  for(const n of ['Brachiosaurus','Triceratops','Stegosaurus','Tyrannosaurus','Dimetrodon'])assert.ok(tiere.has(n),n);
+});

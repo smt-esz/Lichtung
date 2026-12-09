@@ -74,7 +74,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #ort .schild::before{left:4px}#ort .schild::after{right:4px}
 #ort .schild[hidden]{display:none}
 #ort .schild .se{display:none;font:500 11px/1.1 var(--body);opacity:.85;margin-top:1px}
-#ort .schild.neu .se{display:block}
+#ort .schild.neu .se,#ort .schild.zeit .se{display:block}
 #ort .schild.da{animation:schildAuf .34s cubic-bezier(.3,1.5,.5,1) forwards}
 @keyframes schildAuf{from{opacity:0;transform:translateX(-50%) scale(.4)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 [data-welt="fantasy"] #ort .schild{color:#4a3018;text-shadow:none;border:0;border-radius:2px;padding:4px 16px 5px;

@@ -87,9 +87,9 @@ const ART_VON={
   'Wasserpferd':'ufer','Papagei':'flug','Fee':'flug','Feenmotten':'flug','Glühlibellen':'flug','Rabe':'flug','Weise Eule':'flug','Greif':'flug','Schneegreif':'flug',
   'Drache':'berg','Eisdrache':'berg','Goldschaf':'haus',
   /* Urzeit */
-  'Langhals':'land','Dreihorn':'feld','Kleiner Flitzer':'land','Entenschnabel':'ufer','Urlibelle':'flug','Panzerechse':'berg','Riesentausendfüßer':'land',
-  'Urkrokodil':'ufer','Riesenfrosch':'ufer','Urfisch':'wasser','Flugsaurier':'flug','Plattenrücken':'feld','Großkopf':'berg','Meeresechse':'wasser',
-  'Urschildkröte':'wasser','Trilobit':'strand','Lavaechse':'berg',
+  'Brachiosaurus':'land','Triceratops':'feld','Compsognathus':'land','Parasaurolophus':'ufer','Meganeura':'flug','Ankylosaurus':'berg','Arthropleura':'land',
+  'Deinosuchus':'ufer','Beelzebufo':'ufer','Dunkleosteus':'wasser','Pteranodon':'flug','Stegosaurus':'feld','Tyrannosaurus':'berg','Plesiosaurus':'wasser',
+  'Archelon':'wasser','Trilobit':'strand','Dimetrodon':'berg',
   /* Meer */
   'Einsiedlerkrebs':'strand','Pelikan':'seevogel','Seestern':'strand','Kormoran':'seevogel','Papageitaucher':'seevogel','Hummer':'strand',
   'Sanderling':'strand','Basstölpel':'seevogel','Blaufußtölpel':'seevogel','Fregattvogel':'seevogel','Rote Klippenkrabbe':'strand',
@@ -105,7 +105,7 @@ export function artVon(name){
 }
 /* Wann ein Tier wach ist. Fische und Wale sind immer unterwegs. */
 const NACHTAKTIV=new Set(['Eule','Schneeeule','Weise Eule','Fuchs','Glühfuchs','Dachs','Igel','Biber','Fischotter','Baumtroll','Waldgeist','Moorgeist',
-  'Schwarzer Kater','Frostwolf','Schattenwolf','Mondhase','Feenmotten','Glühlibellen','Leuchtfische','Rabe','Riesentausendfüßer','Kröte mit Krone']);
+  'Schwarzer Kater','Frostwolf','Schattenwolf','Mondhase','Feenmotten','Glühlibellen','Leuchtfische','Rabe','Arthropleura','Kröte mit Krone']);
 export function wachVon(name){
   if(NACHTAKTIV.has(name))return 'nacht';
   const a=artVon(name);if((a==='wasser'||a==='tief')&&name!=='Seeotter')return 'immer';
@@ -237,10 +237,10 @@ const HEIM_ART={land:[WALDRAND],feld:[FELD,WIESE],berg:[FELS,HUEGEL,SCHNEE],ufer
   wasser:['kante',FLACH],tief:[MEER],flug:[WALDRAND],seevogel:[FELS,HUEGEL,SAND],haus:[WIESE,FELD]};
 const HEIM_TIER={
   'Biber':['kante'],'Fischotter':['kante'],'Nixe':['kante'],'Hase':[WIESE,WALDRAND],'Mondhase':[WIESE,WALDRAND],'Murmeltier':[HUEGEL,FELS],
-  'Eisvogel':[UFER],'Schneeeule':[SCHNEE,FELS,HUEGEL],'Libellen':[UFER],'Glühlibellen':[UFER],'Urlibelle':[UFER],'Papagei':[UFER],'Seepferdchen':['kante'],'Fee':[WIESE],'Feenmotten':[WALDRAND],
-  'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Flugsaurier':[FELS],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],
+  'Eisvogel':[UFER],'Schneeeule':[SCHNEE,FELS,HUEGEL],'Libellen':[UFER],'Glühlibellen':[UFER],'Meganeura':[UFER],'Papagei':[UFER],'Seepferdchen':['kante'],'Fee':[WIESE],'Feenmotten':[WALDRAND],
+  'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Pteranodon':[FELS],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],
   'Meeresschildkröte':[SAND,UFER],'Rochen':[SAND,FLACH],'Seestern':['kante'],'Hummer':['kante'],'Einsiedlerkrebs':[SAND,UFER],'Trilobit':[UFER,SAND],
-  'Wal':[MEER],'Qualle':[MEER,FLACH],'Seekuh':[FLACH,'kante'],'Seeotter':[FLACH,'kante'],'Urkrokodil':[UFER],'Riesenfrosch':[UFER],'Entenschnabel':[UFER],
+  'Wal':[MEER],'Qualle':[MEER,FLACH],'Seekuh':[FLACH,'kante'],'Seeotter':[FLACH,'kante'],'Deinosuchus':[UFER],'Beelzebufo':[UFER],'Parasaurolophus':[UFER],
   'Frosch':[UFER],'Kröte mit Krone':[UFER],'Froschkönig':[UFER],'Storch':[WIESE,FELD]
 };
 export const heimZiel=name=>HEIM_TIER[name]??HEIM_ART[artVon(name)]??[WIESE];
