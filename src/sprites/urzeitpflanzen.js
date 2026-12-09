@@ -77,7 +77,7 @@ const P={
     blueht:(o,u)=>{teich(u);for(const [x,r,h] of [[-4,2.2,3],[0,3,4.4],[4,2,2.6]]){o.E(x,-1.4,r,h,'#6a5a40');o.E(x-.2,-1.8,r*.9,h*.9,'#8a7a5a');
       for(let k=0;k<3;k++)o.L(x-r*.8,-1.6-k*h*.28,x+r*.8,-1.6-k*h*.28,'#6a5a40',.3);o.E(x-r*.3,-1.4-h*.7,r*.4,h*.15,'#a89a7a')}}},
   'Weichselia':{jung:(o,u)=>{schatten(u);farnbusch(o,0,0,3,'#6a8a4a','#8aaa5a',5)},blueht:(o,u)=>{u.E(0,0,7,1.6,'rgba(120,90,40,.3)');farnbusch(o,0,0,6,'#6a8a4a','#9aba6a',8)}},
-  /* Osmunda, der Königsfarn: lebt fast unverändert seit dem Perm. Grüne Wedel, in der Mitte braune Sporenwedel */
+  /* Osmunda, der Königsfarn: seine Familie gibt es seit dem Perm, fast unverändert. Grüne Wedel, in der Mitte braune Sporenwedel */
   'Osmunda':{jung:(o,u)=>{schatten(u);farnbusch(o,0,0,3,'#4a7a2a','#6a9a3a',5)},
     blueht:(o,u)=>{schatten(u);farnbusch(o,0,0,7,'#3a6a24','#5a9a34',8);for(const x of [-.8,.8]){o.L(x*.4,0,x,-8,'#7a5a2a',.5);for(let y=-7.5;y<-5;y+=.8)o.P(x,y,'#a8742e')}}},
   /* Magnolie: eine der ältesten Blütenpflanzen, die es noch gibt. Große weiße bis rosa Blüten, ledrige Blätter */
