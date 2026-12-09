@@ -31,7 +31,7 @@ export const GRUPPEN=[
     'Wo warst du heute freundlich zu dir?',
     'Was hast du heute über dich gelernt?',
     'Was hat dich heute beschäftigt?',
-    'Was würdest du jemandem sagen, den du magst und der so einen Tag hatte wie du?',
+    'Welche freundlichen Worte hättest du heute für dich selbst?',
     'Was brauchst du gerade?',
     'Wie geht es deinem Körper heute?',
     'Wann warst du heute ganz bei der Sache?',
