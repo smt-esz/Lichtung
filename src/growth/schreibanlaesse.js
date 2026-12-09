@@ -24,7 +24,7 @@ export const GRUPPEN=[
     'Welche Kleinigkeit hat dir heute gefallen?',
     'Was hattest du heute, das nicht selbstverständlich ist?',
     'Was hat heute einfach funktioniert?',
-    'Welches Essen, welcher Geruch oder welches Geräusch war heute schön?',
+    'Welcher Geruch, Geschmack oder Klang war heute schön?',
   ]},
   {name:'Du selbst',fragen:[
     'Worauf bist du heute ein bisschen stolz?',
@@ -56,7 +56,7 @@ export const GRUPPEN=[
   ]},
   {name:'Morgen',fragen:[
     'Worauf freust du dich morgen?',
-    'Was willst du morgen ein kleines bisschen anders machen?',
+    'Was willst du morgen ein wenig anders machen?',
     'Welcher eine Satz soll morgen früh dein erster Gedanke sein?',
     'Was wäre morgen ein guter Tag, ganz schlicht?',
   ]},

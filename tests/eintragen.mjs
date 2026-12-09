@@ -122,8 +122,17 @@ pruefe(!JSON.parse(await ladeStand()).eintraege['2026-12-06'],'Nur eine Frage oh
   const mitte=Math.max(Math.abs((m.y+m.height/2)-(t.y+t.height/2)),Math.abs((x.y+x.height/2)-(t.y+t.height/2)));
   pruefe(mitte<=1&&Math.abs(m.width-x.width)<0.5&&Math.abs(m.height-x.height)<0.5,`Mischen und × gleich groß (${Math.round(m.width)} px) und mittig neben der Frage (Abweichung ${mitte.toFixed(1)} px)`);
 }
+const vorher={k:await seite.locator('.anlass').boundingBox(),f:await seite.locator('#eintragen textarea').boundingBox()};
 await seite.click('.anlass [data-anlass]');
 pruefe((await seite.textContent('.anlass p'))===zweite,'Mischen: andere Frage: '+zweite);
+{
+  const k=await seite.locator('.anlass').boundingBox(),f=await seite.locator('#eintragen textarea').boundingBox();
+  pruefe(k.height===vorher.k.height&&f.y===vorher.f.y,`Mischen: die Kiste bleibt ${k.height} px hoch, das Feld darunter bewegt sich nicht`);
+  const r=await seite.evaluate(async()=>{const {FRAGEN}=await import('./src/growth/schreibanlaesse.js');const p=document.querySelector('.anlass p'),k=document.querySelector('.anlass'),alt=p.textContent,z=parseFloat(getComputedStyle(p).lineHeight);
+    let zuLang=0,hoehen=new Set(),mitte=0;for(const q of [...FRAGEN,'Kurz?']){p.textContent=q;if(p.scrollHeight>2*z+1)zuLang++;hoehen.add(k.getBoundingClientRect().height);const a=p.getBoundingClientRect(),b=k.getBoundingClientRect();mitte=Math.max(mitte,Math.abs((a.top+a.bottom)-(b.top+b.bottom))/2)}
+    p.textContent=alt;return {zuLang,hoehen:hoehen.size,mitte}});
+  pruefe(r.zuLang===0&&r.hoehen===1&&r.mitte<=1,`Jede Frage passt in zwei Zeilen, kurze und lange Fragen haben dieselbe Kistenhöhe und stehen mittig (zu lang: ${r.zuLang}, Höhen: ${r.hoehen})`);
+}
 await seite.fill('#eintragen textarea','Eine Antwort.');
 await seite.clock.runFor(1200);
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-06']?.gedanke==='Eine Antwort.'});
