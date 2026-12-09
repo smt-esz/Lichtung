@@ -35,6 +35,7 @@ import {zeichneArbeit} from '../sprites/arbeit.js';
 import {zeichneLicht,zustandVon} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
+import {schleierBaender,wetterTeilchen,WETTER_TON} from './wetter.js';
 import {regungVon,verlauf,teilchen,DAUER} from './regung.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
 
@@ -329,7 +330,7 @@ export function erstelleKarte(canvas){
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
     pruefeRodung();
-    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[212,212,208],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw;wolkenTon=ton??null}}
+    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[224,182,150],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw;wolkenTon=ton??null}}
     loch=nebelLoch();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();
@@ -338,6 +339,9 @@ export function erstelleKarte(canvas){
   /* Wo der Nebel weicht: über offenen Gebieten ist er weg, zum Unerforschten hin kommt er weich zurück.
      Seit Paket 17 liegt er auch über dem Meer neben den Gebieten, das sah sonst aus wie schon aufgedeckt.
      Ein kleines Bild mit einem Pixel pro Kachel, deckend wo kein Nebel sein soll. Es wird weich hochskaliert. */
+  /* Wie viel Nebel an einem Punkt liegt (0 offen, 1 ganz unerforscht), aus der Maske des Lochs */
+  function nebelBei(x,y){if(!loch)return 1;const tx=Math.floor(x/KACHEL)-loch.tx0,ty=Math.floor(y/KACHEL)-loch.ty0;
+    if(tx<0||ty<0||tx>=loch.w||ty>=loch.h)return 1;return 1-loch.daten[(ty*loch.w+tx)*4+3]/255}
   function nebelLoch(){
     const offen=(tx,ty)=>zelle.has(`${Math.floor(tx/KB)},${Math.floor(ty/KH)}`);
     let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
@@ -350,7 +354,7 @@ export function erstelleKarte(canvas){
       let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&offen(tx+dx,ty+dy)!==auf)d=e}
       const t=Math.max(0,Math.min(1,((auf?d-.5:.5-d)+2.5)/9)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
     lc.putImageData(img,0,0);
-    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL};
+    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL,daten:img.data,tx0,ty0,w,h};
   }
 
   /* Seit Paket 16: Wird die Welt neu gesetzt, während die Karte nicht zu sehen ist (Umzug oder Neubeginn im Rückblick),
@@ -493,7 +497,7 @@ export function erstelleKarte(canvas){
       if(nebelFlaeche.width!==nw||nebelFlaeche.height!==nh){nebelFlaeche.width=nw;nebelFlaeche.height=nh}
       const n=nebelFlaeche.getContext('2d');
       n.setTransform(1,0,0,1,0,0);n.clearRect(0,0,nw,nh);n.setTransform(s/NF,0,0,s/NF,ox/NF,oy/NF);n.imageSmoothingEnabled=true;
-      const sn=J?.schnee??0,[nr,ng,nb]=T.nebel.map((v,i)=>v+([236,242,248][i]-v)*sn*.45);   // im Winter weißer
+      const sn=J?.schnee??0,wt=WETTER_TON[welt?.welt],[nr,ng,nb]=T.nebel.map((v,i)=>v+([236,242,248][i]-v)*sn*.45).map((v,i)=>wt?Math.round(v+(wt[0][i]-v)*wt[1]):v);   // im Winter weißer, seit Paket 21 zur Farbe der Welt gezogen
       /* Seit Paket 21: die Grundfüllung wirkt wieder (vorher stand sie im Kommentar). Ein gleichmäßiger Schleier über allem Unerforschten,
          in jeder Welt, auch als dünner Dunst über dem Meer. So ist klar, wo der Nebel liegt. */
       n.fillStyle=`rgba(${nr},${ng},${nb},${SCHLEIER[welt?.welt]??.42})`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
@@ -502,10 +506,12 @@ export function erstelleKarte(canvas){
         n.globalAlpha=.55+.35*Math.sin(z/11);
         for(let y=Math.floor((sicht.y0-dy2)/NH2)*NH2+dy2;y<sicht.y1;y+=NH2)for(let x=Math.floor((sicht.x0-dx2)/NB2)*NB2+dx2;x<sicht.x1;x+=NB2)n.drawImage(nebelBild,x,y,NB2+1,NH2+1);
         n.globalAlpha=1}
+      schleierBaender(n,sicht,z,welt?.welt);   // seit Paket 21: Schimmer, Sandsturm, Nebelbänke
       if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
       if(!still){const w=wolkenTon??[236,240,244],m=(a,b)=>Math.round(a*.4+b*.6);zeichneWolken(n,sicht,jetzt,`rgb(${m(nr,w[0])},${m(ng,w[1])},${m(nb,w[2])})`)}   // Wolken: halb Licht der Tageszeit, halb Farbe der Welt
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
-      c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1}
+      c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
+      wetterTeilchen(c,sicht,z,welt?.welt,nebelBei)}
     /* Seit Paket 11b: Irrlichter im unerforschten Wald der Fantasy-Welt, nah am Rand, ab und zu */
     if(!still&&welt?.welt==='fantasy'){
       for(const x of gebiete.values()){const g=x.g;
