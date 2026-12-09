@@ -33,7 +33,7 @@ export function spriteBild(schluessel,zeichne,{b=64,h=64,fuss=8,k=1}={}){
   const W=b*2,H=(h+fuss)*2,ax=W/2,ay=h*2;
   const mach=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;return cv};
   const unten=mach(),oben=mach();
-  zeichne(pinsel(oben.getContext('2d'),ax,ay,k),pinsel(unten.getContext('2d'),ax,ay,k));
+  zeichne(pinsel(oben.getContext('2d'),ax,ay,k),pinsel(unten.getContext('2d'),ax,ay,Math.min(k,1.3)));   // unten (Schatten, Wasser) wächst weniger mit
   umreissen(oben);
   unten.getContext('2d').drawImage(oben,0,0);
   s={bild:unten,ax,ay,oben};merk.set(schluessel,s);return s;

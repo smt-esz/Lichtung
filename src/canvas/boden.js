@@ -277,7 +277,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
       if(a==='huegel'&&((G.hoehe*30)%1)<.12)col=grund[1];
       frei=true}
-    if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
+    if(G.merkmal){const roh=col;col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
+      /* Seit Paket 21: das Hexenmoor beginnt weich. Vorher wurde der Boden an der Schwelle sofort dunkel, das gab gerade Kanten. */
+      if(G.merkmal==='moor'&&a!=='wasser'){const t=moorKante(X,Y);if(t<1&&n>t)col=mix(roh,col,t*.6)}}
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
     if(saum&&a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,urzeit&&'busch']);
@@ -295,6 +297,11 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
   kronen(c,kronenPunkte.filter(p=>!p[2]&&!p[5]),false,false);
   kronen(c,kronenPunkte.filter(p=>p[2]),true,false);
   for(const [k,P] of Object.entries(KRONEN))kronen(c,kronenPunkte.filter(p=>!p[2]&&p[5]===k),false,false,P);
+  /* Seit Paket 21: wo unter dem Nebel kein Wald liegt (Urzeit, Fantasy, Meer), blenden auch die Baumkronen zum Unerforschten hin aus.
+     Sonst endete ein Waldstück im Gebiet gerade abgeschnitten an der Gebietsgrenze. */
+  if(!saum){const m=document.createElement('canvas');m.width=UB;m.height=UH;const mc=m.getContext('2d'),mi=mc.createImageData(UB,UH);
+    for(let i=3;i<d.length;i+=4){const t=Math.max(0,(d[i]/255-.45)/.55);mi.data[i]=Math.round(255*t*t)}   /* früher und schneller als der Boden, sonst bleibt ein dunkler Schatten */mc.putImageData(mi,0,0);
+    c.globalCompositeOperation='destination-in';c.drawImage(m,0,0);c.globalCompositeOperation='source-over'}
   vernebeln(c,nebel);
   const bild=alsBild(cv),frei=alsBild(cvF);
 
@@ -361,23 +368,38 @@ const AHNUNG={
   steppe:[184,160,108],wueste:[210,188,136],sandstein:[164,114,78],vulkan:[72,64,64],lava:[214,96,42],teer:[44,38,34],
   farn:[78,104,50],urwald:[54,72,38],sumpf:[82,96,58],
   wasser:[74,112,120],meer:[44,92,120],ufer:[150,132,92],strand:[210,192,142],wiese:[150,150,90],huegel:[170,142,96],
-  wald:[56,74,40],fels:[120,112,100],schnee:[220,224,226],feld:[190,170,90]};
+  wald:[66,88,48],fels:[120,112,100],schnee:[220,224,226],feld:[190,170,90]};
 /* Seit Paket 21 auch für Fantasy und Meer: eigene Farben pro Welt. Im Meer bleibt das Meer durchsichtig (darunter liegt das offene Meer),
    nur die Inseln bekommen eine Ahnung von Sand und Grün statt Bäumen. */
-const AHNUNG_FANTASY={...AHNUNG,wiese:[132,150,96],wald:[64,70,70],zauber:[112,92,150],moor:[70,80,62],kristall:[176,170,206],eiswall:[206,222,236],klippe:[150,96,84],insel:[150,170,110]};
-const AHNUNG_MEER={...AHNUNG,wiese:[132,160,96],wald:[84,116,70],insel:null,vulkaninsel:null,vulkan:[70,64,62],lava:[200,96,48],kreide:[214,214,204],lagune:[96,170,178],riff:null,kelp:null};
+const AHNUNG_FANTASY={...AHNUNG,wiese:[132,150,96],wald:[76,96,78],zauber:[112,92,150],moor:[70,80,62],kristall:[176,170,206],eiswall:[206,222,236],klippe:[150,96,84],insel:[150,170,110]};
+const AHNUNG_MEER={...AHNUNG,wiese:[132,160,96],wald:[94,130,76],insel:null,vulkaninsel:null,vulkan:[70,64,62],lava:[200,96,48],kreide:[214,214,204],lagune:[96,170,178],riff:null,kelp:null};
+/* 0 an der Schwelle des Hexenmoors, 1 gut eine Kachel weiter drinnen (Schwelle wie in weltkarte.js) */
+function moorKante(X,Y){const {ox,oy}=aktuelleKarte(),v=vn((X+ox)/40+2500,(Y+oy)/40+2500);return Math.max(0,Math.min(1,(v-.67)/.035))}
+
 export function erzeugeAhnung(gx,gy,welt='urzeit'){
-  const N=4,w=KB*N,h=KH*N,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const N=4,w=KB*N,h=KH*N,M=3,W=w+2*M,H=h+2*M,cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data,meer=welt==='meer',T=meer?AHNUNG_MEER:welt==='fantasy'?AHNUNG_FANTASY:AHNUNG;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const X=gx*KB+(x+.5)/N,Y=gy*KH+(y+.5)/N,G=gelaende(X,Y),i=(y*w+x)*4;
-    if(meer&&G.art==='meer'){d[i+3]=0;continue}
+  /* Seit Paket 21 mit Rand (M) und danach leicht verwischt: so laufen auch harte Grenzen im Gelände weich aus, über die Gebietsgrenzen hinweg gleich. */
+  const F=new Float32Array(W*H*4);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const X=gx*KB+(x-M+.5)/N,Y=gy*KH+(y-M+.5)/N,G=gelaende(X,Y),i=(y*W+x)*4;
+    if(G.art==='meer')continue;   // seit Paket 21 in allen Welten: das Meer bleibt durchsichtig, darunter liegt offenes Meer wie an der Küste
     let f=(G.merkmal&&T[G.merkmal]&&!(G.merkmal==='sumpf'&&G.art==='wasser'))?T[G.merkmal]:T[G.art]??T.steppe;
     if(G.art==='wasser'&&G.merkmal==='sumpf')f=[70,92,70];
     if(G.art==='wasser'&&G.merkmal==='moor')f=[60,78,74];
+    else if(G.merkmal==='moor')f=mix(T[G.art]??T.steppe,f,moorKante(X,Y));
     const j=(hash(Math.floor(X*N),Math.floor(Y*N),95)-.5)*14;
     const DU=[136,134,128],k=meer?.35:.5;   // Dunst: Farben zu einem kühlen Grau gezogen und etwas dunkler (Paket 21: deutlicher verschleiert)
-    for(let q=0;q<3;q++)d[i+q]=(f[q]+(DU[q]-f[q])*k)*.9+j;d[i+3]=255}
+    for(let q=0;q<3;q++)F[i+q]=(f[q]+(DU[q]-f[q])*k)*.9+j;F[i+3]=1}
+  /* Weichzeichnen: zweimal ein Kasten von 3 mal 3, mit Gewicht nach Deckkraft (das durchsichtige Meer färbt nicht ab) */
+  let A=F;for(let r=0;r<2;r++){const B=new Float32Array(W*H*4);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s0=0,s1=0,s2=0,sa=0,n=0;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;
+        const i=(yy*W+xx)*4,a=A[i+3];s0+=A[i]*a;s1+=A[i+1]*a;s2+=A[i+2]*a;sa+=a;n++}}
+      const o=(y*W+x)*4;if(sa>0){B[o]=s0/sa;B[o+1]=s1/sa;B[o+2]=s2/sa}B[o+3]=sa/n}
+    A=B}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+M)*W+x+M)*4,o=(y*w+x)*4;
+    d[o]=A[i];d[o+1]=A[i+1];d[o+2]=A[i+2];d[o+3]=Math.round(A[i+3]*255)}
   c.putImageData(img,0,0);
   return cv;   // klein (72 x 60), die Karte zeichnet es weich auf Gebietsgröße
 }

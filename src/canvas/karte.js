@@ -386,8 +386,10 @@ export function erstelleKarte(canvas){
     const sichtbar=[];
     /* 1. Wald unter allem, durchgehend gekachelt */
     const ahnt=welt?.welt==='urzeit'||welt?.welt==='fantasy';   // seit Paket 18 (Fantasy seit 21): dort liegt statt Wald die Ahnung der Landschaft
-    if(!ahnt)for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
-      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++)c.drawImage(wald,gx*GEBIET_B,gy*GEBIET_H);
+    /* Seit Paket 21: wo eine Ahnung liegt, ist ihr Meer durchsichtig, darunter liegt offenes Meer (sonst gäbe es eine Kante zum Meer an der Küste) */
+    const unter=ahnt?(meerRoh??=erzeugeMeer()):wald;
+    for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
+      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++)c.drawImage(unter,gx*GEBIET_B,gy*GEBIET_H);
     /* 1b. Seit Paket 17: Unerforschtes zeigt seine Form. Unter dem Nebel ist Land Wald und Meer Wasser, in allen Welten.
        Im Meer liegt darum Wald auf dem Land der Inseln (sonst wäre eine Insel am Gebietsrand abgeschnitten), in den
        anderen Welten Wasser auf dem Meer (sonst läge eine Küste im Wald). Auch unter den offenen Gebieten, deren Rand durchsichtig ist. */
@@ -398,7 +400,7 @@ export function erstelleKarte(canvas){
       for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
         const nr=zelle.get(`${gx},${gy}`),m=meerZellen.get(`${gx},${gy}`);
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
-        else if(m)c.drawImage(m.bild,gx*GEBIET_B,gy*GEBIET_H);
+        else if(m&&!AHNT.has(welt?.welt))c.drawImage(m.bild,gx*GEBIET_B,gy*GEBIET_H);   // seit Paket 21: wo eine Ahnung liegt, zeigt sie auch diese Zellen (sonst gerade Kanten)
       }
     const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;
     const z=still?2:zeit;
@@ -579,14 +581,14 @@ export function erstelleKarte(canvas){
       const urzeit=welt?.welt==='urzeit',voll=urzeit||welt?.welt==='fantasy',an=ahnung(T.g.gx,T.g.gy);
       /* Seit Paket 18: in der Urzeit legt sich Dunst. Seit Paket 21: die Decke ist genau das, was unter dem Nebel liegt
          (im Meer Wasser und darauf die Ahnung der Inseln), so verschwindet beim Aufdecken kein Wasser und kein Land. */
-      const decke=voll&&an?an:wald;
-      if(roh<=0){zeichneAhnung(c,decke,ox,oy);if(!voll&&an)zeichneAhnung(c,an,ox,oy);continue}   // noch ganz zu
+      const decke=voll?(meerRoh??=erzeugeMeer()):wald;
+      if(roh<=0){zeichneAhnung(c,decke,ox,oy);if(an)zeichneAhnung(c,an,ox,oy);continue}   // noch ganz zu
       const p=roh*roh*(3-2*roh)*1.08,d=L.img.data;
       for(let i=0;i<L.schwelle.length;i++){const a=Math.max(0,Math.min(1,(L.schwelle[i]-p)/.07));d[i*4+3]=Math.round(a*255)}
       L.maske.getContext('2d').putImageData(L.img,0,0);
       const sc=L.schicht.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,GEBIET_B,GEBIET_H);
       sc.imageSmoothingEnabled=false;if(decke.klein){sc.imageSmoothingEnabled=true;sc.drawImage(decke,0,0,GEBIET_B,GEBIET_H)}else sc.drawImage(decke,0,0);
-      if(!voll&&an){sc.imageSmoothingEnabled=!!an.klein;sc.drawImage(an,0,0,GEBIET_B,GEBIET_H)}
+      if(an){sc.imageSmoothingEnabled=!!an.klein;sc.drawImage(an,0,0,GEBIET_B,GEBIET_H)}
       sc.globalCompositeOperation='destination-in';sc.imageSmoothingEnabled=true;sc.drawImage(L.maske,0,0,GEBIET_B,GEBIET_H);
       sc.globalCompositeOperation='source-over';
       c.drawImage(L.schicht,ox,oy);
