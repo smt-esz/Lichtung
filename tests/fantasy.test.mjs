@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {drachenFlug,DRACHE_TAKT,DRACHE_DAUER} from '../src/canvas/drache.js';
 import {NEU} from '../src/sprites/fantasy.js';
 import {KATALOGE} from '../src/growth/katalog.js';
+import {ABLEITUNG} from '../src/sprites/fantasyliste.js';
 
 const R={x0:0,y0:0,x1:576,y1:480};
 
@@ -42,4 +43,14 @@ test('Fantasy-Karte hat Eiswall und Drachenklippen, die Standardkarte nicht',asy
   assert.ok(f.eiswall>20,`Eiswall ${f.eiswall}`);assert.ok(f.klippe>20,`Klippen ${f.klippe}`);
   WK.setzeKarte({start:{x:219,y:3848},felder:false,merkmale:null});
   assert.deepEqual(zaehle(),{});
+});
+
+test('jedes Ding der Fantasy-Liste hat eine eigene Grafik, keine bloße Umfärbung mehr', ()=>{
+  const eigen=new Set(Object.values(NEU).flatMap(Object.keys));
+  const offen=Object.keys(ABLEITUNG).filter(n=>!eigen.has(n));
+  assert.deepEqual(offen,[]);
+  for(const [art,liste] of Object.entries(NEU))for(const [name,g] of Object.entries(liste)){
+    const n={bauwerk:4,pflanze:3,tier:4,ueberraschung:2}[art];
+    assert.equal(g.stufen.length,n,`${art} ${name}`);
+  }
 });

@@ -57,8 +57,9 @@ function einhorn(o,b){
 }
 
 /* ---------- Greif ---------- */
-function greif(o,b){
-  const L='#c8a050',LD='#8e6c32',LL='#e2c278',F='#f4f0e8',FD='#c8c0b0',FL='#8a5a30',FLL='#b88a52';
+const GREIF={L:'#c8a050',LD:'#8e6c32',LL:'#e2c278',F:'#f4f0e8',FD:'#c8c0b0',FL:'#8a5a30',FLL:'#b88a52',K:'#6a4424'};
+function greif(o,b,c=GREIF){
+  const {L,LD,LL,F,FD,FL,FLL}=c;
   o.L(7,-8,11,-12,L,.7);o.D(11.5,-12.5,1,LD);
   for(const x of [3,6]){o.R(x,-5,1.5,5,LD);o.R(x-.5,-.5,2.5,.5,LD)}
   for(const x of [-5,-3]){o.R(x,-5,1,5,'#e0a030');o.R(x-1,-.5,2.5,.5,'#e0a030')}
@@ -67,21 +68,21 @@ function greif(o,b){
   const fy=b?3:0;
   for(let yy=-20+fy;yy<-8;yy+=.5){const t=(yy-(-20+fy))/(12-fy),a=-1+t*1.5,e=2+t*7-t*t*3;o.R(a,yy,Math.max(.5,e-a),.5,FL);o.R(a,yy,.5,.5,FLL)}
   for(let i=0;i<4;i++)o.L(1+i*1.5,-9,0+i*2,-18+fy+i*2,FLL,.5);
-  for(let i=0;i<4;i++)o.R(2+i*1.6,-10.5+i*.2,1,1.5,'#6a4424');
+  for(let i=0;i<4;i++)o.R(2+i*1.6,-10.5+i*.2,1,1.5,c.K);
   o.E(-3.5,-9,3,3.5,F);o.E(-3,-8,2,2,FD);
   const hy=b?-8:-13;o.D(-5,hy,2.4,F);o.R(-8.5,hy-.5,2,1.2,'#e0a030');o.P(-8.5,hy+.5,'#b07818');o.P(-5.5,hy-.5,O);o.R(-3.5,hy-2.5,1.5,1,FD);
 }
 
 /* ---------- Schattenwolf ---------- */
-function wolf(o,b,w){
-  const G=w?'#4a4a58':'#3a3a46',GD='#24242e',GL=w?'#6e6e80':'#5a5a6a',A='#d8ecff';
+function wolf(o,b,w,c=null){
+  const G=c?.G??(w?'#4a4a58':'#3a3a46'),GD=c?.GD??'#24242e',GL=c?.GL??(w?'#6e6e80':'#5a5a6a'),A=c?.A??'#d8ecff';
   o.L(7,-9,11,-5,G,1.5);o.L(11,-5,12,-2.5,GL,1);
   for(const x of [-5,-3,3,5])o.R(x,-5,1.5,5,GD);
   o.R(-7,-11,15,6,G);o.R(-6,-11,13,1,GL);o.R(-6,-6,12,1,GD);o.E(-6,-10,2,2.5,GL);
   if(b){o.R(-11,-8,4,3.5,G);o.R(-13.5,-6,3,2,G);o.P(-13.5,-5.5,O);o.P(-10,-7,A);o.R(-10,-9.5,1,1.5,G)}
   else{o.R(-11,-14,5,4,G);o.R(-14,-12.5,3.5,2.5,G);o.R(-13.5,-10.5,2.5,.5,GL);o.P(-14,-12,O);o.P(-9.5,-13,A);
     o.R(-9.5,-16.5,1.5,2.5,G);o.R(-7.5,-16,1.5,2,G);o.P(-9,-16,GD)}
-  if(!w)o.D(-9.6,b?-7:-13,1,'rgba(200,225,255,.35)');
+  if(!w&&!c)o.D(-9.6,b?-7:-13,1,'rgba(200,225,255,.35)');
 }
 
 /* ---------- Eisriese ---------- */
@@ -143,4 +144,4 @@ const T={
 };
 const GROSS={'Drache':{b:48,h:30,fuss:4},'Eisdrache':{b:48,h:30,fuss:4},'Eisriese':{b:32,h:34,fuss:4},'Einhorn':{b:36,h:30,fuss:4}};
 export const FANTASY_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,t,GROSS[n])]));
-export {drache,ROTDRACHE};
+export {drache,ROTDRACHE,greif,wolf,einhorn,fee,eiNest,blumenheim,funkenspur};

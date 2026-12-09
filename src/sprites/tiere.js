@@ -161,7 +161,7 @@ export function tierEintrag(name,t,mass={b:32,h:30,fuss:4}){
   ]};
 }
 export const TIER_GRAFIK=Object.fromEntries(Object.entries(TIERE).map(([name,t])=>[name,tierEintrag(name,t)]));
-export {HEIM};
+export {HEIM,TIERE,reh,hase,eule,vogelKlein,wasserfleck};
 
 /* Pinsel mit Versatz nach rechts (für das halb versteckte Tier) */
 function verschoben(o,dx){return {R:(x,y,a,b,f)=>o.R(x+dx,y,a,b,f),P:(x,y,f)=>o.P(x+dx,y,f),E:(x,y,a,b,f)=>o.E(x+dx,y,a,b,f),D:(x,y,r,f)=>o.D(x+dx,y,r,f),L:(a,b,c,d,f,w)=>o.L(a+dx,b,c+dx,d,f,w)}}

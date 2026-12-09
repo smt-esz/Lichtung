@@ -127,3 +127,4 @@ export const PFLANZEN_GRAFIK=Object.fromEntries(Object.entries(PFLANZEN).map(([n
     (o,u,info)=>p.blueht(o,u,w(info))
   ]}];
 }));
+export {G,zufall,teich,nass,schatten,stiel,gruppe,baum,busch,halme,keim};

@@ -99,3 +99,4 @@ export const UEBERRASCHUNG_GRAFIK=Object.fromEntries(Object.entries(UE).map(([na
   const w=info=>info.gebietArt==='berge';
   return [name,{mass:{b:32,h:30,fuss:4},licht:e.licht,stufen:[(o,u,info)=>e.hinweis(o,u,w(info)),(o,u,info)=>e.da(o,u,w(info))]}];
 }));
+export {schatten,funkeln,teich,meer,stein,pilz};

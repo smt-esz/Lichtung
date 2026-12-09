@@ -4,10 +4,14 @@
    Nur der obere Pinsel wird umgefärbt. Schatten, Spuren und Wasser (unterer Pinsel) bleiben wie in der Standardwelt. */
 import {ABLEITUNG} from './fantasyliste.js';
 import {FANTASY_BAUWERKE} from './fantasybauten.js';
+import {FANTASY_BAUWERKE2} from './fantasybauten2.js';
+import {FANTASY_PFLANZEN} from './fantasypflanzen.js';
 import {FANTASY_TIERE} from './fantasytiere.js';
+import {FANTASY_WESEN} from './fantasywesen.js';
+import {FANTASY_FUNDE} from './fantasyfunde.js';
 
 /* Eigene Grafiken, gehen vor jeder Ableitung */
-export const NEU={bauwerk:FANTASY_BAUWERKE,pflanze:{},tier:FANTASY_TIERE,ueberraschung:{}};
+export const NEU={bauwerk:{...FANTASY_BAUWERKE,...FANTASY_BAUWERKE2},pflanze:FANTASY_PFLANZEN,tier:{...FANTASY_TIERE,...FANTASY_WESEN},ueberraschung:FANTASY_FUNDE};
 
 /* ---------- Farben umrechnen ---------- */
 const hsl=([r,g,b])=>{r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;if(M===m)return [0,0,l];
