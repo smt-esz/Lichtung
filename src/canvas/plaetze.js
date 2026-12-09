@@ -209,7 +209,7 @@ export const schwelleBei=(X,Y)=>.8+1.6*vn(X*.35,Y*.35);
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen ist. wege: Linien in Kacheln der Welt.
    Ergebnis (Kacheln im Gebiet): {kacheln, bauplaetze, plaetze, wege, g}.
    kacheln[ty*KB+tx]: {frei, weg (Abstand zur Wegmitte), wasser, wald, feld, fels} */
-export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
+export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false}){
   const abstandZu=randAbstand(g,sichtbar),x0=g.gx*KB,y0=g.gy*KH;
   const kacheln=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
@@ -232,7 +232,7 @@ export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     k.feld=nah(tx,ty,1,s=>s.has('feld'));
     k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
-  if(regel3)return plane3(g,kacheln,frei,wege,feldNoetig);
+  if(regel3)return plane3(g,kacheln,frei,wege,feldNoetig,geschenk);
   const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
   /* Bauplätze: 3 Kacheln breit und 2 hoch frei (das Dach darf in die Reihe darüber ragen), mit Abstand zueinander */
   const kand=[];for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=true;
@@ -266,7 +266,7 @@ export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
    Der Platz für das Feld wird bei jedem Bauplatz freigehalten, auch wenn dort ein Bauwerk ohne Feld steht.
    So bleibt um jedes Haus etwas Wiese, die Gebiete werden nicht so voll. */
 export function feldVon(bp){const [tx,ty,seite]=bp;return {x0:seite>0?tx+2:tx-4,y0:ty-1,b:3,h:2}}
-function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false]){
+function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=false){
   const x0=g.gx*KB,y0=g.gy*KH,r=mulberry32(fnv1a(`plaetze3|${g.gx}|${g.gy}`));
   /* Ein Feld ist flach: es darf auch näher an den Waldrand als ein Haus, nur nicht ins Durchsichtige, nicht ans Wasser, nicht auf den Weg */
   const tuerGeht=(tx,ty)=>ty<KH&&!kacheln[ty*KB+tx].arten.has('wasser')&&!kacheln[ty*KB+tx].arten.has('meer')&&kacheln[ty*KB+tx].rand>.3;
@@ -300,6 +300,13 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false]){
       if(wahl)bauplaetze.push(wahl.slice(0,3));else break}
     if(bauplaetze.length===3&&bauplaetze.every((b,i)=>!feldNoetig[i]||b[2]))break}
   while(bauplaetze.length<3)bauplaetze.push([[5,6,0],[8,10,0],[12,5,0]][bauplaetze.length]);
+  /* Seit Paket 22: Das Geschenk aus dem Onboarding bekommt einen vierten Bauplatz (Nummer 3), erst nach den drei anderen gewählt.
+     So stehen die drei Bauwerke genau dort, wo sie ohne Geschenk stünden. Es braucht kein Feld. */
+  if(geschenk){let wahl=null;
+    for(const [abstand,frei2] of [[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){
+      const passt=k=>bauplaetze.every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
+      wahl=kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);if(wahl)break}
+    bauplaetze.push(wahl?[wahl[0],wahl[1],0]:[10,8,0])}
   const unterHaus=(tx,ty)=>bauplaetze.some(b=>{const [x,y,sd]=b;if(Math.abs(x-tx)<=1.5&&ty>=y-2&&ty<=y)return true;
     if(!sd)return false;const f=feldVon(b);return tx>=f.x0-.5&&tx<f.x0+f.b+.5&&ty>=f.y0-1&&ty<f.y0+f.h});
 

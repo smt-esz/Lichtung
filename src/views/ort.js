@@ -19,7 +19,7 @@ import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
 import {weltVon} from '../growth/welt.js';
-import {tagesgruss} from '../growth/gruss.js';
+import {tagesgruss,GRUSS} from '../growth/gruss.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -73,9 +73,11 @@ export function erstelleOrt(){
   /* Paket 22: kleine Texte (Guten Morgen, leerer Tag, Rückkehr). Einmal am Tag, ein paar Sekunden unter dem Datum, dann leise weg. */
   const grussEl=el.querySelector('.gruss');let grussUhr=null;
   function zeigeGruss(stand,meta){
-    const tag=logischerTag(),g=tagesgruss(stand.eintraege,tag,new Date().getHours(),meta.grussTag??null);
+    const tag=logischerTag();
+    /* Nach "Später" im Onboarding: einmal der Hinweis auf das Geschenk-Haus, er geht dem Tagesgruß vor */
+    const g=meta.geschenkHinweis?{art:'geschenk',text:GRUSS.geschenk}:tagesgruss(stand.eintraege,tag,new Date().getHours(),meta.grussTag??null);
     if(!g)return;
-    setzeMeta({grussTag:tag}).catch(f=>console.warn('Gruß:',f.message));
+    setzeMeta(g.art==='geschenk'?{geschenkHinweis:false}:{grussTag:tag}).catch(f=>console.warn('Gruß:',f.message));
     clearTimeout(grussUhr);
     grussEl.textContent=g.text;grussEl.dataset.art=g.art;grussEl.hidden=false;
     grussEl.classList.remove('weg');void grussEl.offsetWidth;grussEl.classList.add('da');

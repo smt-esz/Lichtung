@@ -47,8 +47,10 @@ pruefe(meta.waldGelichtet===true,'Merker waldGelichtet in der Meta');
 await s.waitForTimeout(3300);
 pruefe(!(await lichtet(s)),'nach etwa 3 Sekunden ist die Wiese frei');
 let i=await info(s);
-pruefe(i.gebiete.length===1&&i.gezeichnet.fertig.length===0&&i.gezeichnet.baustellen.length===0,'leere Welt: nichts gebaut');
-pruefe(i.gezeichnet.wege.length===0&&i.gezeichnet.felder.length===0,`leere Welt: keine Wege, keine Felder (${i.gezeichnet.wege.join()})`);
+/* Seit Paket 22: Auch nach "Später" steht das erste Haus als Geschenk da, mit Trampelpfad zur Tür, sonst nichts */
+pruefe(stand.wachstum.geschenk===true&&meta.geschenkHinweis===false,'Das Geschenk ist gemerkt, der Hinweis wurde auf der Karte gezeigt');
+pruefe(i.gebiete.length===1&&i.gezeichnet.fertig.join()==='geschenk-3'&&i.gezeichnet.baustellen.length===0,`neue Welt: nur das Geschenk-Haus (${i.gezeichnet.fertig.join()})`);
+pruefe(i.gezeichnet.wege.join()==='trampel:geschenk-3'&&i.gezeichnet.felder.length===0,`neue Welt: ein Trampelpfad zum Haus, keine Felder (${i.gezeichnet.wege.join()})`);
 const start=stand.wachstum.start;
 await neuLaden(s);
 ({stand}=await lade(s));

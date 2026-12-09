@@ -8,7 +8,8 @@ export const PAUSE_TAGE=14;
 export const GRUSS=Object.freeze({
   morgen:'Guten Morgen. Ist über Nacht was Neues passiert?',
   leer:'Heute passiert nicht viel. Die Landschaft döst.',
-  rueckkehr:'Hey, herzlich willkommen zurück. Zieh mal eine Runde durch deine Ländereien.'
+  rueckkehr:'Hey, herzlich willkommen zurück. Zieh mal eine Runde durch deine Ländereien.',
+  geschenk:'Ein kleines Geschenk zum Anfang: Dein erstes Zuhause steht schon da.'
 });
 
 const alsZahl=k=>{const [j,m,t]=k.split('-').map(Number);return Date.UTC(j,m-1,t)/864e5};

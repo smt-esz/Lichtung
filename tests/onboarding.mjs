@@ -120,6 +120,7 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   const st=await stand(s);
   pruefe(st.aktivitaeten.length===3,'Die sieben Standard-Aktivitäten sind nicht dabei');
   pruefe((await meta(s)).onboardingFertig===true,'Der Merker steht in der Meta');
+  pruefe(st.wachstum.geschenk===true&&!(await meta(s)).geschenkHinweis,'Das Geschenk steht im Wachstum, ohne extra Hinweis');
 
   /* Eintragen zeigt die Aktivitäten mit Symbolen */
   await s.goto(basis+'#eintragen');
@@ -199,6 +200,7 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeMeta()).onboardingFertig===true);
   pruefe(await s.locator('.onboarding').count()===0,'Mit Daten und ohne Merker erscheint das Onboarding nicht');
   pruefe((await meta(s)).onboardingFertig===true,'Der Merker wird nachgetragen');
+  pruefe(!(await stand(s)).wachstum?.geschenk,'Wer schon Einträge hat, bekommt kein Geschenk');
 
   /* Alles löschen: danach kein Onboarding, aber der Werkstatt-Knopf zeigt es auf Wunsch */
   await s.goto(basis+'?werkstatt#rueckblick');

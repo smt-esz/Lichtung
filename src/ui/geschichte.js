@@ -1,6 +1,7 @@
 /* Story im Onboarding (Paket 22). Die Begrüßung kommt Absatz für Absatz, jeder Absatz mit einer kleinen Szene
    aus den echten Grafiken der App: Nebel lichtet sich, eine Baustelle wächst, Tag und Nacht, angetippte Vorhaben,
    ein Reh mit Schild und Sprechblase, ein Blick über die Wiese, zum Schluss die vier Welten.
+   Über die Absätze wächst dabei eine Hütte. Sie ist das Geschenk, das danach in der gewählten Welt steht (GESCHENK in src/growth/welt.js).
    erstelleSzene(id) gibt {el} zurück. Die Szene läuft, solange ihr Bild im Dokument hängt, und hört dann von selbst auf.
    Bei reduzierter Bewegung steht ein ruhiges Standbild da. */
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon} from '../sprites/zeichner.js';
@@ -65,68 +66,76 @@ function funkeln(c,t,x,y,r0=18,staerke=1){       // kleine Sterne rund um etwas,
     c.fillStyle=`rgba(255,236,170,${staerke*(.5+.5*Math.sin(t*6+i*2))})`;c.fillRect(Math.round(x+Math.cos(w)*r*1.3),Math.round(y+Math.sin(w)*r*.8),2,2)}
 }
 
-/* ---------- Die Szenen. bild(c, t) zeichnet den Zeitpunkt t in Sekunden. Orte sind Fußpunkte ---------- */
-const HUETTE='Hütte mit Kamin';
+/* ---------- Die Szenen. bild(c, t) zeichnet den Zeitpunkt t in Sekunden. Orte sind Fußpunkte ----------
+   Seit dem Wunsch nach dem ersten Blick (Paket 22): Über die Absätze wächst eine Hütte, immer an derselben Stelle.
+   Nebel lichtet sich über der leeren Wiese, ein Tipp legt das Fundament, über Nacht kommt das Gerüst,
+   die drei Vorhaben machen sie fertig. Diese Hütte steht danach als Geschenk in der gewählten Welt. */
+const HUETTE='Hütte mit Kamin',HX=124,HY=132;
+const huette=(c,stufe)=>bau(c,stufe,HUETTE,HX,HY);
+const huettenRauch=(c,t)=>rauch(c,t,rauchVon('bauwerk',3,HUETTE,HX,HY,3));
+const huettenLicht=()=>lichterVon('bauwerk',3,HUETTE,HX,HY,3);
+const MITTE=[HX,HY-40];
 const SZENEN={
   nebel:{standbild:4,bild(c,t){
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Holunder',42,86);bau(c,3,HUETTE,104,118);pflanze(c,2,'Lavendel',170,98);
-    tier(c,'Reh',190,134,Math.floor(t/.7)%2);
-    rauch(c,t,rauchVon('bauwerk',3,HUETTE,104,118,3));
+    pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);
+    tier(c,'Reh',206,140,Math.floor(t/.7)%2);
     const offen=klemme((t-.4)/2.8);                  // der Nebel lichtet sich und bleibt weg
     if(offen<1)for(let i=0;i<54;i++){const x=hash(i,1,3)*W,y=hash(i,2,3)*H,r=24+hash(i,3,3)*30;
       const a=(1-offen)*(.55+.35*hash(i,4,3)),dx=Math.sin(t*.4+i)*4+offen*(x<W/2?-40:40);
       const g=c.createRadialGradient(x+dx,y,0,x+dx,y,r);g.addColorStop(0,`rgba(226,232,236,${a})`);g.addColorStop(1,'rgba(226,232,236,0)');
       c.fillStyle=g;c.fillRect(x+dx-r,y-r,r*2,r*2)}
-    if(offen>=1)for(let i=0;i<9;i++){const a=.5+.5*Math.sin(t*2.2+i*1.7);c.fillStyle=`rgba(255,240,150,${a})`;
-      c.fillRect(Math.round(16+hash(i,7,5)*206+Math.sin(t*.7+i)*5),Math.round(16+hash(i,8,5)*90+Math.cos(t*.6+i)*4),2,2)}
+    if(offen>=1){
+      for(let i=0;i<9;i++){const a=.5+.5*Math.sin(t*2.2+i*1.7);c.fillStyle=`rgba(255,240,150,${a})`;
+        c.fillRect(Math.round(16+hash(i,7,5)*206+Math.sin(t*.7+i)*5),Math.round(16+hash(i,8,5)*90+Math.cos(t*.6+i)*4),2,2)}
+      funkeln(c,t,HX,HY-10,14,.35+.25*Math.sin(t*1.5))}   // hier wird gleich etwas entstehen
   }},
-  wachsen:{standbild:4.3,chips:['Spazieren'],bild(c,t,teile){
+  wachsen:{standbild:4,chips:['Spazieren'],bild(c,t,teile){
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Sonnenblumen',40,108);pflanze(c,1,'Lavendel',212,120);pflanze(c,2,'Farn',30,140);
-    const takt=t%6.2,stufe=Math.min(3,Math.floor(takt/1.3));
-    bau(c,stufe,HUETTE,134,138);
-    const seit=takt-stufe*1.3;
-    if(seit<.9)funkeln(c,t,134,stufe?96:118,stufe?40:24,1-seit/.9);
-    if(stufe===3)rauch(c,t,rauchVon('bauwerk',3,HUETTE,134,138,3));
-    teile.tippe(0,seit<.35&&takt<5.2);
+    pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
+    const stufe=t<1?null:t<2.6?0:1;
+    if(stufe!=null)huette(c,stufe);
+    for(const ab of [1,2.6])if(t>=ab&&t<ab+1)funkeln(c,t,MITTE[0],stufe?MITTE[1]:HY-14,stufe?40:26,1-(t-ab));
+    teile.tippe(0,(t>.7&&t<1.1)||(t>2.3&&t<2.7));
   }},
-  tagnacht:{standbild:2,bild(c,t){
-    const d=(1-Math.cos(t/9*6.283))/2;               // ein Tag in neun Sekunden
+  tagnacht:{standbild:7,bild(c,t){
+    const d=t<6?(1-Math.cos(t/6*6.283))/2:0;       // einmal Abend, Nacht und Morgen
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Holunder',40,92);pflanze(c,2,'Lavendel',190,106);pflanze(c,2,'Fingerhut',212,142);
-    bau(c,3,HUETTE,118,126);tier(c,'Igel',56,142,Math.floor(t/.9)%2);
-    rauch(c,t,rauchVon('bauwerk',3,HUETTE,118,126,3));
-    nacht(c,d,lichterVon('bauwerk',3,HUETTE,118,126,3).map(l=>({...l,r:l.r*1.4})));
+    pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);tier(c,'Igel',58,146,Math.floor(t/.9)%2);
+    const stufe=t<3?1:2;huette(c,stufe);
+    if(t>=3&&t<4.6)funkeln(c,t,MITTE[0],MITTE[1],40,1-(t-3)/1.6);
+    nacht(c,d);
     himmelskoerper(c,d);
   }},
-  antippen:{standbild:6.2,chips:['Lesen','Spazieren','Gitarre'],bild(c,t,teile){
-    const takt=t%8,d=klemme((takt-2.6)/.8)-klemme((takt-4.6)/.8);   // Abend, Nacht, Morgen
+  antippen:{standbild:7,chips:['Lesen','Spazieren','Gitarre'],bild(c,t,teile){
+    const d=klemme((t-2.4)/.8)-klemme((t-4.4)/.8);  // Abend, Nacht, Morgen
+    const fertig=t>=3.4;
     c.drawImage(boden(W),0,0);
-    bau(c,3,HUETTE,70,138);
-    const gewachsen=takt>=4.2;
-    pflanze(c,gewachsen?2:0,'Sonnenblumen',170,100);pflanze(c,gewachsen?2:0,'Lavendel',210,126);pflanze(c,gewachsen?2:1,'Farn',160,142);
-    if(gewachsen&&takt<6.4)funkeln(c,t,186,112,30,1-(takt-4.2)/2.2);
-    nacht(c,d,lichterVon('bauwerk',3,HUETTE,70,138,3));
+    pflanze(c,2,'Holunder',42,86);pflanze(c,fertig?2:1,'Lavendel',196,104);pflanze(c,fertig?2:1,'Farn',30,140);pflanze(c,fertig?2:0,'Sonnenblumen',214,138);
+    huette(c,fertig?3:2);
+    if(fertig)huettenRauch(c,t);
+    if(fertig&&t<5.8)funkeln(c,t,MITTE[0],MITTE[1],44,1-(t-3.4)/2.4);
+    nacht(c,d,fertig?huettenLicht():[]);
     himmelskoerper(c,d,52);
-    for(let i=0;i<3;i++)teile.tippe(i,takt>=.5+i*.6&&takt<7.6);
+    for(let i=0;i<3;i++)teile.tippe(i,t>=.5+i*.6);
   }},
   ueberraschung:{standbild:2.2,bild(c,t,teile){
     const takt=t%6.5;
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Holunder',36,84);bau(c,3,'Laube',196,92);ding(c,'Pilzring',196,138);pflanze(c,2,'Lavendel',44,140);
+    pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,2,'Sonnenblumen',214,138);ding(c,'Pilzring',196,70);
+    huette(c,3);huettenRauch(c,t);
     const hopp=takt>1&&takt<1.6?Math.sin((takt-1)/.6*Math.PI)*7:0;
-    tier(c,'Reh',112,124-hopp,Math.floor(t/.7)%2);
-    if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(106,108,8+f*18,5+f*11,0,0,7);c.stroke()}
-    teile.sage(takt>1.1&&takt<5.6,106/W,80/H,128/H);
+    tier(c,'Reh',52,140-hopp,Math.floor(t/.7)%2);
+    if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(46,124,8+f*18,5+f*11,0,0,7);c.stroke()}
+    teile.sage(takt>1.1&&takt<5.6,46/W,96/H,144/H);
   }},
   umschauen:{breite:W*2,standbild:0,bild(c,t){
     const x0=Math.round((1-Math.cos(t/14*6.283))/2*W);     // langsam hin und zurück
     c.save();c.translate(-x0,0);
     c.drawImage(boden(W*2),0,0);
-    bau(c,3,HUETTE,70,118);pflanze(c,2,'Lavendel',138,92);tier(c,'Hase',130,138,Math.floor(t/.6)%2);
-    bau(c,3,'Brunnen',214,128);pflanze(c,2,'Sonnenblumen',268,82);ding(c,'Vogelhaus',296,136);tier(c,'Ente',250,144,Math.floor(t/.5)%2);
-    tier(c,'Fuchs',344,104,Math.floor(t/.8)%2);bau(c,3,'Laube',414,124);pflanze(c,2,'Holunder',458,78);ding(c,'Bienenstock',456,142);
+    pflanze(c,2,'Holunder',42,86);huette(c,3);huettenRauch(c,t);pflanze(c,2,'Lavendel',196,104);tier(c,'Hase',40,140,Math.floor(t/.6)%2);
+    bau(c,3,'Brunnen',262,128);pflanze(c,2,'Sonnenblumen',300,80);ding(c,'Vogelhaus',318,140);tier(c,'Ente',226,146,Math.floor(t/.5)%2);
+    tier(c,'Fuchs',366,104,Math.floor(t/.8)%2);bau(c,3,'Laube',424,128);pflanze(c,2,'Holunder',462,76);ding(c,'Bienenstock',466,144);
     c.restore();
   }}
 };

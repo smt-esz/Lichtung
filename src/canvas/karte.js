@@ -68,10 +68,11 @@ export function erstelleKarte(canvas){
   function boden(g,wege){
     let nb='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)nb+=sichtbarZelle(g.gx+dx,g.gy+dy)?1:0;
     const regel3=!!welt?.startFrei&&g.nr!=null;
-    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}|${g.gx},${g.gy}|${nb}|${wege.length}`;
+    const geschenk=regel3&&!!welt?.geschenk&&g.nr===0;                 // Paket 22: vierter Bauplatz für das erste Haus
+    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}|${g.gx},${g.gy}|${nb}|${wege.length}${geschenk?'|g':''}`;
     let b=bodenMerk.get(schluessel);
     if(!b){const feldNoetig=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr,welt.welt).map(n=>!!FELD_AN[n]):undefined;
-      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig});bodenMerk.set(schluessel,b)}
+      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk});bodenMerk.set(schluessel,b)}
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */

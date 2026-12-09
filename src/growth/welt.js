@@ -111,6 +111,14 @@ export function karteVon(stand){
 /* Welche Welt ein Stand hat. Fehlt das Feld, gilt die Standardwelt (Paket 11a). */
 export const weltVon=stand=>stand?.wachstum?.welt??STANDARDWELT;
 
+/* Paket 22: das erste Haus als Geschenk aus dem Onboarding. Es steht schon fertig im ersten Gebiet, ohne Eintrag,
+   und zählt nicht zu den drei Bauwerken eines Gebiets (der Rhythmus bis zum Pfad bleibt gleich). Es ist der Leitbau der Welt,
+   derselbe wie auf der Weltkachel. Gespeichert wird nur der Merker wachstum.geschenk, er gilt in jeder Welt, auch nach Umzug
+   und neuem Startpunkt. Nur Welten mit eigenem Start (Regel 3 und die anderen Welten) bekommen es, dort hat es einen eigenen Bauplatz. */
+export const GESCHENK=Object.freeze({standard:'Hütte mit Kamin',fantasy:'Feenturm',urzeit:'Höhle am Hang',meer:'Pfahlhaus'});
+export const GESCHENK_ID='geschenk-3';            // Bauplatz 3 im ersten Gebiet (0 bis 2 sind die drei Bauwerke)
+const mitGeschenk=(neu,alt)=>neu&&alt?.geschenk?{...neu,geschenk:true}:neu;
+
 export function berechneWelt(stand,heute=logischerTag()){
   const welt=weltVon(stand), version=stand?.wachstum?.regelVersion??aktuelleRegelVon(welt), R=regel(version,welt);
   setzeKarte(karteVon(stand));
@@ -119,6 +127,8 @@ export function berechneWelt(stand,heute=logischerTag()){
 
   const gebiete=[{nr:0,...gebietNr(R,0),geoeffnetAm:null}];   // das erste Gebiet ist immer da
   const fertig=[],merk=new Map();
+  const geschenk=!!stand?.wachstum?.geschenk&&!!R.startFrei&&!!GESCHENK[welt];
+  if(geschenk)fertig.push({id:GESCHENK_ID,platz:'bauwerk',art:'bauwerk',name:GESCHENK[welt],gebiet:0,begonnenAm:null,fertigAm:null,geschenk:true});
   const plaetze=R.plaetze.map(p=>({p,j:0,schritte:0,begonnenAm:null,gebiet:null,ding:null,zaehler:{},letzter:null}));
   const offenAm=tag=>{let g=0;for(const x of gebiete)if(x.geoeffnetAm==null||x.geoeffnetAm<=tag)g=x.nr;return g};
   let schritteGesamt=0;
@@ -152,7 +162,7 @@ export function berechneWelt(stand,heute=logischerTag()){
       stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz)};
   });
   return {heute,welt,regelVersion:version,startFrei:!!R.startFrei,start:R.startFrei?karteVon(stand).start:null,
-    gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt};
+    gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt,...(geschenk?{geschenk:true}:{})};
 }
 
 /* Eine Welt nach Regel 1, die noch im ersten Gebiet ist, sieht nach Regel 2 genau gleich aus.
@@ -160,7 +170,7 @@ export function berechneWelt(stand,heute=logischerTag()){
    Gibt den neuen Wachstums-Wert zurück oder null, wenn sich nichts ändert. Der Aufrufer speichert ihn. */
 export function hebeRegelAn(stand,heute=logischerTag(),zufall=null){
   const neu=hebeRegelAnOhneFruehere(stand,heute,zufall),frueher=stand?.wachstum?.frueher;
-  return neu&&frueher?{...neu,frueher}:neu;           // die gemerkten anderen Welten (Paket 16) bleiben
+  return mitGeschenk(neu&&frueher?{...neu,frueher}:neu,stand?.wachstum);   // die gemerkten anderen Welten (Paket 16) und das Geschenk bleiben
 }
 function hebeRegelAnOhneFruehere(stand,heute,zufall){
   const welt=weltVon(stand), AKTUELL=aktuelleRegelVon(welt), v=stand?.wachstum?.regelVersion??AKTUELL;
@@ -199,7 +209,7 @@ export function wachstumFuerWelt(wachstum,welt=STANDARDWELT){
   const start=wachstum?.start?{start:{...wachstum.start}}:{};
   const regelVersion=aktuelleRegelVon(welt);
   regel(regelVersion,welt);   // unbekannte Welt: Fehler, statt still etwas Falsches zu speichern
-  return welt===STANDARDWELT?{regelVersion,...start}:{welt,regelVersion,...start};
+  return mitGeschenk(welt===STANDARDWELT?{regelVersion,...start}:{welt,regelVersion,...start},wachstum);
 }
 
 /* Paket 16: Umzug in eine andere Welt. Einträge und Ziele bleiben, sie liegen nicht im Wachstum.
@@ -210,15 +220,15 @@ export function umzug(wachstum,ziel,zufall){
   const von=wachstum?.welt??STANDARDWELT;
   regel(aktuelleRegelVon(ziel),ziel);                  // unbekannte Welt: Fehler
   if(von===ziel)return wachstum;
-  const {frueher={},welt:_w,...jetzt}=wachstum??{};
+  const {frueher={},welt:_w,geschenk:_g,...jetzt}=wachstum??{};
   const gemerkt={...frueher,[von]:{regelVersion:jetzt.regelVersion??aktuelleRegelVon(von),...(jetzt.start?{start:{...jetzt.start}}:{})}};
   const alt=gemerkt[ziel];delete gemerkt[ziel];
   const basis=alt?(ziel===STANDARDWELT?{...alt}:{welt:ziel,...alt}):wachstumFuerWelt({start:waehleStart(zufall)},ziel);
-  return {...basis,frueher:gemerkt};
+  return mitGeschenk({...basis,frueher:gemerkt},wachstum);
 }
 
 /* Paket 16: Welt neu beginnen. Neuer Start in derselben Welt, die gemerkten anderen Welten bleiben. */
 export function neuBeginnen(wachstum,zufall){
   const neu=wachstumFuerWelt({start:waehleStart(zufall)},wachstum?.welt??STANDARDWELT);
-  return wachstum?.frueher?{...neu,frueher:wachstum.frueher}:neu;
+  return mitGeschenk(wachstum?.frueher?{...neu,frueher:wachstum.frueher}:neu,wachstum);
 }

@@ -166,8 +166,16 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     el.remove();
     document.dispatchEvent(new CustomEvent(EREIGNIS));
   }
+  /* Paket 22: das erste Haus als Geschenk, für alle, die neu anfangen (auch bei "Später"). Wer schon Einträge hat, behält seine Welt. */
+  async function schenke(){
+    const stand=await ladeStand();
+    if(hatEintraege(stand)||stand.wachstum?.geschenk)return false;
+    await speichereWachstum({...stand.wachstum,geschenk:true},stand.wachstum);
+    return true;
+  }
   async function abschliessen(){
     knopf.weiter.disabled=true;
+    try{await schenke()}catch(f){console.warn('Geschenk:',f.message)}
     const stand=await ladeStand();
     const basis=hatEintraege(stand)?stand.aktivitaeten:[];          // wer schon Einträge hat, behält seine Aktivitäten (nur ausgeblendet, nie gelöscht)
     const {aktivitaeten}=wendeZieleAn(basis,z.ziele);
@@ -178,6 +186,8 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   async function spaeter(){
     try{await speichereWelt()}catch(f){console.warn('Welt:',f.message)}   // eine gewählte Welt gilt auch bei "Später"
     try{await speichereSet()}catch(f){console.warn('Stimmung:',f.message)}
+    let geschenkt=false;try{geschenkt=await schenke()}catch(f){console.warn('Geschenk:',f.message)}
+    if(geschenkt)await setzeMeta({geschenkHinweis:true});        // die Karte sagt einmal, dass das Haus schon da ist
     const stand=await ladeStand();
     merkeWelt(weltVon(stand));
     if(!hatEintraege(stand))await speichereAktivitaeten([]);         // Später: leere Liste, die Karte und Eintragen zeigen einen ruhigen Hinweis

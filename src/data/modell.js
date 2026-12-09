@@ -5,7 +5,7 @@
      formatVersion: 2,
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', frage?: 'Schreibanlass', geaendert: ISO-Zeit} },
-     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}},  // nach welcher Regel die Welt wächst (src/growth/katalog.js)
+     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}, geschenk?: true},  // nach welcher Regel die Welt wächst (src/growth/katalog.js)
      stimmungsSet?: {zeichen: 'stern', woerter: 'klassisch'}   // seit Paket 20, freiwillig (src/stimmung.js)
    }
 
@@ -135,7 +135,9 @@ export function pruefeWachstum(w,hatEintraege=false){
     }
     if(!Object.keys(frueher).length)frueher=null;
   }
-  const mitWelt=r=>{const m=welt?{welt,...r}:r;return frueher?{...m,frueher}:m};
+  /* Freiwillig seit Paket 22: geschenk, das erste Haus aus dem Onboarding (src/growth/welt.js). Nur true wird gespeichert. */
+  if(w.geschenk!=null&&typeof w.geschenk!=='boolean')throw new Error('Die Angaben zum Wachstum sind nicht lesbar.');
+  const mitWelt=r=>{const m=welt?{welt,...r}:r,f=frueher?{...m,frueher}:m;return w.geschenk===true?{...f,geschenk:true}:f};
   /* Freiwillig seit Paket 10d (Regel 3): wo die eigene Welt beginnt, ganze Kacheln. Fehlt es, zieht die App den Start beim nächsten Öffnen.
      Das Sicherungsformat bleibt 2: Ältere Sicherungen haben das Feld nicht und gelten unverändert. */
   if(w.start!=null)return mitWelt({regelVersion:w.regelVersion,start:pruefeStart(w.start)});
