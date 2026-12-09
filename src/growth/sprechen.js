@@ -97,7 +97,20 @@ export const SPRUECHE={
   'Mondbrunnen':['Im stillen Wasser sieht man den Mond erst, wenn es ruhig wird.'],
   'Zaubertrank':['Die Zutat für heute: ein Löffel Geduld.'],
   'Krummbaum':['Krumm gewachsen und trotzdem ein Baum.'],
-  /* Urzeit (die Tiere bekommen ihre Sprüche mit den echten Namen in Paket 18) */
+  /* Urzeit (Paket 18: eigene Sprüche der Tiere mit echten Namen) */
+  'Ankylosaurus':['Ich geb dir \'ne Keule auf die Nase. War nur Spaß. Meistens.','Mein Rücken ist aus Knochenplatten. Umarmen ist schwierig.'],
+  'Brachiosaurus':['Von hier oben ist das meiste klein. Auch der Ärger.'],
+  'Argentinosaurus':['Ich gehe langsam. Bei meiner Größe kommt man trotzdem weit.','Wie schwer ich war, weiß niemand genau. Gefunden hat man nur ein paar Knochen.'],
+  'Tyrannosaurus':['Meine Arme sind kurz. Ich komme trotzdem zurecht.'],
+  'Stegosaurus':['Wofür die Platten genau waren, weiß bis heute keiner sicher. Mir gefallen sie.'],
+  'Triceratops':['Drei Hörner, ein Schild. Ich bleibe lieber ruhig.'],
+  'Parasaurolophus':['Durch meinen Kamm klingt meine Stimme tief. So vermuten es die Forscher.'],
+  'Quetzalcoatlus':['Ich konnte fliegen. Am Boden gehe ich auf allen vieren, wie eine sehr lange Giraffe.'],
+  'Compsognathus':['Klein ist schnell. Schnell ist gut.'],
+  'Dimetrodon':['Ich bin kein Dinosaurier. Ich war schon lange vor ihnen da.'],
+  'Meganeura':['Die Luft war damals reicher an Sauerstoff. Vielleicht wurde ich deshalb so groß.'],
+  'Lessemsaurus':['Ich war einer der ersten Großen. Die Langhälse kamen nach mir.'],
+  'Hybodus':['Zwei Stacheln am Rücken. Fass lieber nicht an.'],
   'Ginkgo':['Ich habe schon viele Zeiten überstanden. Eilig hatte ich es nie.'],
   'Ammonit':['Ich wachse in Kreisen. Jeder Kreis ein bisschen weiter.'],
   /* Meer */
@@ -196,16 +209,17 @@ const FANTASY={
   }
 };
 
-/* Seit Paket 13: die Urzeit. Warm, ein bisschen dampfig, sehr viel Zeit. */
+/* Seit Paket 13: die Urzeit. Seit Paket 18 trocken und sachlich: was man weiß, und was man nicht genau weiß. Sehr viel Zeit. */
 const URZEIT={
   saetze:[
-    'Der Farn hier ist älter als jede Geschichte.','Ich habe heute einem Brachiosaurus beim Kauen zugesehen. Eine Stunde lang.','Der Boden ist warm. Der Berg schläft nur.',
-    'Hier hat es niemand eilig. Die Steine schon gar nicht.','Im Sumpf blubbert es. Das ist seine Art, Hallo zu sagen.','Ein Pteranodon hat vorhin seinen Schatten über mich gelegt. Kurz war es kühl.',
-    'Die Libellen hier sind so groß wie Hände.','Eine Million Jahre sind auch nur viele Mittwoche.','Heute muss nichts versteinern.',
-    'Ich höre den Berg atmen. Ganz langsam.','Die Eier im Nest werden gewärmt. Von der Erde selbst.','Jemand hat hier eine Hand an die Wand gemalt. Sie passt genau auf deine.',
-    'Es riecht nach Regen auf heißem Stein.','Der Dampf steigt auf, und mit ihm ein bisschen Sorge.','Ein Ammonit hat Geduld. Ich übe noch.',
-    'Der Tyrannosaurus ist eigentlich schüchtern. Er hat nur einen großen Kopf.','Ich bin aus Stein. Ich habe Zeit.','Schön, dass du da bist. Die Farne haben sich etwas aufgerichtet.',
-    'Hier wachsen Dinge, die es woanders nicht mehr gibt.','Wenn die Erde grummelt, ist das kein Ärger. Nur Verdauung.'
+    'Baumfarne gab es schon lange vor den Dinosauriern.','Ich habe heute einem Brachiosaurus beim Kauen zugesehen. Eine Stunde lang.','Der Boden ist trocken. Der nächste Regen kommt bestimmt.',
+    'Hier hat es niemand eilig. Die Steine schon gar nicht.','Im Sumpf blubbert es. Das ist Gas aus dem Schlamm.','Ein Pteranodon hat vorhin seinen Schatten über mich gelegt. Kurz war es kühl.',
+    'Die Libellen hier haben Flügel so lang wie dein Arm.','Eine Million Jahre sind auch nur viele Mittwoche.','Heute muss nichts versteinern.',
+    'Gras gibt es hier kaum. Das kommt erst viel später.','Die Eier im Nest liegen warm im Sand.','Jemand hat hier eine Hand an die Wand gemalt. In echt kamen die Menschen viel später.',
+    'Es riecht nach Regen auf heißem Stein.','Der Sand ist rot vom Eisen darin.','Ein Ammonit hat Geduld. Ich übe noch.',
+    'Der Tyrannosaurus hatte einen sehr guten Geruchssinn. Wahrscheinlich riecht er dich schon.','Ich bin aus Stein. Ich habe Zeit.','Schön, dass du da bist. Die Farne haben sich etwas aufgerichtet.',
+    'Hier wachsen Dinge, die es woanders nicht mehr gibt.','Zwischen dem Stegosaurus und dem Tyrannosaurus liegen mehr Jahre als zwischen dem Tyrannosaurus und dir.',
+    'Der Ginkgo und der Urweltmammutbaum leben bis heute. Die haben einfach weitergemacht.','Wie die Dinosaurier wirklich aussahen, weiß niemand ganz genau. Die Farben schon gar nicht.'
   ],
   witze:[
     ['Warum hat der Brachiosaurus so einen langen Hals?','Weil seine Füße so weit unten sind.'],['Was sagt ein Dinosaurier, wenn er sich verläuft?','Ich bin ganz versteinert.'],
@@ -227,7 +241,9 @@ const URZEIT={
     'Brachiosaurus':'Mmmmh. Von ganz oben.','Triceratops':'Hrrumpf.','Compsognathus':'Tschip tschip, schon weg.','Parasaurolophus':'Tröööt. Wie ein Horn.',
     'Ankylosaurus':'Klonk.','Stegosaurus':'Hmpf. Ganz gemütlich.','Pteranodon':'Kraaa.','Plesiosaurus':'Platsch.','Deinosuchus':'Ein sehr langes Gähnen.',
     'Beelzebufo':'Quoooak.','Meganeura':'Sssirr.','Arthropleura':'Tippel tippel tippel tippel.','Dunkleosteus':'Blubb.','Trilobit':'Krabbel.',
-    'Archelon':'Ganz. Ganz. Langsam.','Dimetrodon':'Zisch. Warm hier.','Tyrannosaurus':'Grooaar. Entschuldigung, das war laut.'
+    'Archelon':'Ganz. Ganz. Langsam.','Dimetrodon':'Zisch. Warm hier.','Tyrannosaurus':'Grooaar. Entschuldigung, das war laut.',
+    'Argentinosaurus':'Bumm. Bumm. Bumm.','Lessemsaurus':'Mampf.','Rhamphorhynchus':'Kik kik.','Quetzalcoatlus':'Klapp. Der Schnabel.',
+    'Thililua':'Platsch. Dann ist er wieder weg.','Hybodus':'Ein stilles Gleiten.'
   }
 };
 

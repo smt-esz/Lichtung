@@ -61,11 +61,11 @@ const VF={
 const VORLIEBE_FANTASY=Object.fromEntries(Object.entries(VF).flatMap(([k,l])=>l.map(n=>[n,k])));
 /* Seit Paket 13: Vorlieben der Urzeit-Dinge */
 const VU={
-  wasser:['Calamites','Archaefructus','Stromatolith','Metasequoia','Schachtelhalme','Parasaurolophus','Deinosuchus','Beelzebufo','Dunkleosteus','Plesiosaurus','Archelon',
-    'Trilobit','Meganeura','Ammonit','Riesenmuschel','Glatter Flussstein','Blubberblase'],
-  waldrand:['Baumfarn','Tempskya','Cooksonia','Lepidodendron','Bärlapp','Weichselia','Compsognathus','Arthropleura','Brachiosaurus','Federfund','Schlafnest','Bernstein'],
-  feld:['Palmfarn','Glossopteris','Williamsonia','Ginkgo','Triceratops','Stegosaurus','Dinosaurier-Ei','Teerblase','Riesenknochen'],
-  fels:['Osmunda','Magnolie','Araukarie','Pteranodon','Ankylosaurus','Dimetrodon','Tyrannosaurus','Feuerstein','Obsidian','Glutstein','Fußabdruck im Stein']
+  wasser:['Calamites','Archaefructus','Stromatolith','Metasequoia','Schachtelhalme','Parasaurolophus','Deinosuchus','Beelzebufo','Dunkleosteus','Plesiosaurus','Archelon','Thililua','Hybodus','Rhamphorhynchus',
+    'Trilobit','Meganeura','Ammonit','Riesenmuschel','Glatter Flussstein','Sumpfgas'],
+  waldrand:['Baumfarn','Tempskya','Cooksonia','Lepidodendron','Bärlapp','Weichselia','Compsognathus','Arthropleura','Brachiosaurus','Argentinosaurus','Federfund','Schlafnest','Bernstein'],
+  feld:['Palmfarn','Glossopteris','Williamsonia','Ginkgo','Triceratops','Stegosaurus','Lessemsaurus','Quetzalcoatlus','Dinosaurier-Ei','Teerblase','Riesenknochen'],
+  fels:['Osmunda','Magnolie','Araukarie','Pteranodon','Ankylosaurus','Dimetrodon','Tyrannosaurus','Feuerstein','Obsidian','Vulkanbombe','Fußabdruck im Stein']
 };
 const VORLIEBE_URZEIT=Object.fromEntries(Object.entries(VU).flatMap(([k,l])=>l.map(n=>[n,k])));
 /* Seit Paket 14: Vorlieben der Meer-Dinge. Fast alles will ans Wasser, die Vögel auf die Felsen. */
@@ -84,7 +84,7 @@ export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filt
 /* Seit 16b: Diese Tiere leben ganz im Wasser (Meer und Urzeit). Ihr Platz rückt vom Ufer ins nächste offene Wasser
    (Meer, See, Fluss), und sie schwimmen nur dort. Strand und Ufer zählen nicht. Ente und Schwan bleiben wie bisher. */
 export const WASSERTIER=new Set(['Wal','Delfin','Meeresschildkröte','Anemonenfisch','Fischschwarm','Rochen','Qualle','Seekuh','Kugelfisch','Seeotter',
-  'Plesiosaurus','Dunkleosteus','Archelon']);
+  'Plesiosaurus','Dunkleosteus','Archelon','Thililua','Hybodus']);
 const NASS=new Set(['wasser','meer']);
 /* Die Mitte der Kachel (drei mal drei Proben, ohne den äußersten Rand) ist Wasser: so passen auch schmale Bäche */
 const ganzNass=(X,Y)=>{for(const a of [.25,.5,.75])for(const b of [.3,.5,.7])if(!NASS.has(gelaende(X+a,Y+b).art))return false;return true};

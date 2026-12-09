@@ -74,6 +74,8 @@ export const ARTEN={
   tief:   {geht:[MEER],rast:[MEER],mag:[MEER],weit:[4,12,40]},
   flug:   {geht:[...LAND,FELS,SCHNEE,FLACH,MEER],rast:[WIESE,WALDRAND,FELD,HUEGEL,FELS,SAND,UFER],mag:[WALDRAND,UFER],weit:[4,11,34]},
   seevogel:{geht:[SAND,UFER,FELS,FLACH,MEER,WEG,BRUECKE,WIESE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[4,11,34]},
+  /* Seit Paket 18: die großen Sauropoden stapfen weit, auch durch flaches Wasser, und queren oft die halbe Karte */
+  riese:  {geht:[...LAND,FLACH],rast:[WIESE,FELD,WALDRAND,UFER],mag:[FELD,WIESE],weit:[6,18,60]},
   haus:   {geht:LAND,rast:[WIESE,FELD,WALDRAND],mag:[WIESE,FELD],weit:[2,5,5]}
 };
 /* Welche Art ein Tier ist. Wer hier fehlt, folgt seiner Vorlage (Fantasy) oder seiner Vorliebe beim Platz. */
@@ -87,9 +89,10 @@ const ART_VON={
   'Wasserpferd':'ufer','Papagei':'flug','Fee':'flug','Feenmotten':'flug','Glühlibellen':'flug','Rabe':'flug','Weise Eule':'flug','Greif':'flug','Schneegreif':'flug',
   'Drache':'berg','Eisdrache':'berg','Goldschaf':'haus',
   /* Urzeit */
-  'Brachiosaurus':'land','Triceratops':'feld','Compsognathus':'land','Parasaurolophus':'ufer','Meganeura':'flug','Ankylosaurus':'berg','Arthropleura':'land',
+  'Brachiosaurus':'riese','Triceratops':'feld','Compsognathus':'land','Parasaurolophus':'ufer','Meganeura':'flug','Ankylosaurus':'berg','Arthropleura':'land',
   'Deinosuchus':'ufer','Beelzebufo':'ufer','Dunkleosteus':'wasser','Pteranodon':'flug','Stegosaurus':'feld','Tyrannosaurus':'berg','Plesiosaurus':'wasser',
   'Archelon':'wasser','Trilobit':'strand','Dimetrodon':'berg',
+  'Argentinosaurus':'riese','Lessemsaurus':'feld','Rhamphorhynchus':'flug','Quetzalcoatlus':'feld','Thililua':'wasser','Hybodus':'wasser',
   /* Meer */
   'Einsiedlerkrebs':'strand','Pelikan':'seevogel','Seestern':'strand','Kormoran':'seevogel','Papageitaucher':'seevogel','Hummer':'strand',
   'Sanderling':'strand','Basstölpel':'seevogel','Blaufußtölpel':'seevogel','Fregattvogel':'seevogel','Rote Klippenkrabbe':'strand',
@@ -234,11 +237,11 @@ export function tierOrt(R,b,s,breite=51){
 /* Wo der Unterschlupf hingehört, nach Art des Tiers, mit Ausnahmen für einzelne Tiere.
    'kante': Wasser (flach oder Meer) direkt am Land (Biberdamm, Riffstein). Vorne steht der liebste Boden, weiter hinten der Ersatz. */
 const HEIM_ART={land:[WALDRAND],feld:[FELD,WIESE],berg:[FELS,HUEGEL,SCHNEE],ufer:[UFER],strand:[SAND,UFER],robbe:[FELS,SAND],schwimmt:[UFER],
-  wasser:['kante',FLACH],tief:[MEER],flug:[WALDRAND],seevogel:[FELS,HUEGEL,SAND],haus:[WIESE,FELD]};
+  wasser:['kante',FLACH],tief:[MEER],riese:[FELD,WIESE,WALDRAND],flug:[WALDRAND],seevogel:[FELS,HUEGEL,SAND],haus:[WIESE,FELD]};
 const HEIM_TIER={
   'Biber':['kante'],'Fischotter':['kante'],'Nixe':['kante'],'Hase':[WIESE,WALDRAND],'Mondhase':[WIESE,WALDRAND],'Murmeltier':[HUEGEL,FELS],
   'Eisvogel':[UFER],'Schneeeule':[SCHNEE,FELS,HUEGEL],'Libellen':[UFER],'Glühlibellen':[UFER],'Meganeura':[UFER],'Papagei':[UFER],'Seepferdchen':['kante'],'Fee':[WIESE],'Feenmotten':[WALDRAND],
-  'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Pteranodon':[FELS],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],
+  'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Pteranodon':[FELS],'Rhamphorhynchus':[UFER,FELS],'Quetzalcoatlus':[FELD,WIESE],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],
   'Meeresschildkröte':[SAND,UFER],'Rochen':[SAND,FLACH],'Seestern':['kante'],'Hummer':['kante'],'Einsiedlerkrebs':[SAND,UFER],'Trilobit':[UFER,SAND],
   'Wal':[MEER],'Qualle':[MEER,FLACH],'Seekuh':[FLACH,'kante'],'Seeotter':[FLACH,'kante'],'Deinosuchus':[UFER],'Beelzebufo':[UFER],'Parasaurolophus':[UFER],
   'Frosch':[UFER],'Kröte mit Krone':[UFER],'Froschkönig':[UFER],'Storch':[WIESE,FELD]

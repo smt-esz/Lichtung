@@ -87,6 +87,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
   background:repeating-conic-gradient(from 270deg at 50% 115%,rgba(160,90,80,.0) 0 7deg,rgba(160,90,80,.22) 7deg 9deg),linear-gradient(180deg,#fde9df,#f4cbbd)}
 [data-welt="meer"] #ort .schild::before{top:auto;bottom:-6px;left:50%;width:14px;height:6px;border-radius:0 0 4px 4px;transform:translateX(-50%);background:#e2ad9f;border:2px solid #b07c74;border-top:0;box-shadow:none}
 [data-welt="meer"] #ort .schild::after{display:none}
+/* Paket 18: die Urzeit hat eine Steintafel. Grauer Sandstein, ungleiche Ecken, eingemeißelte Schrift */
+[data-welt="urzeit"] #ort .schild{color:#3a2e24;text-shadow:0 1px 0 rgba(255,244,220,.45),0 -1px 0 rgba(0,0,0,.25);border:0;padding:5px 15px 6px;
+  border-radius:9px 5px 11px 4px / 6px 9px 5px 10px;
+  background:radial-gradient(circle at 22% 30%,rgba(255,255,255,.16) 0 2px,transparent 3px),radial-gradient(circle at 74% 66%,rgba(0,0,0,.12) 0 2px,transparent 3px),
+    radial-gradient(circle at 58% 22%,rgba(0,0,0,.1) 0 1px,transparent 2px),linear-gradient(170deg,#cdbfa6,#b3a286 60%,#9c8a6e);
+  box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,248,230,.5),inset 0 -2px 0 rgba(60,44,28,.35),inset 2px 0 0 rgba(255,248,230,.15)}
+[data-welt="urzeit"] #ort .schild::before{top:auto;bottom:3px;left:auto;right:9px;width:7px;height:1px;border-radius:0;background:rgba(60,44,28,.45);box-shadow:-3px -3px 0 rgba(60,44,28,.3);transform:rotate(-24deg)}
+[data-welt="urzeit"] #ort .schild::after{display:none}
 @media (prefers-reduced-motion: reduce){#ort .schild.da{animation:none;opacity:1}}
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(var(--grund),.55) 0,rgba(var(--grund),0) 22%,rgba(var(--grund),0) 70%,rgba(var(--grund),.5) 100%)}

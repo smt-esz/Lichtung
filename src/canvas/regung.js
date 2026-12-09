@@ -4,7 +4,7 @@
 import {artVon} from './bewegung.js';
 
 /* Große, schwere Tiere stampfen. Wer hoppelt, hoppelt. */
-const SCHWER=new Set(['Kuh','Yeti','Brachiosaurus','Triceratops','Stegosaurus','Tyrannosaurus','Ankylosaurus','Parasaurolophus','Drache','Eisdrache','Eisriese','Baumtroll',
+const SCHWER=new Set(['Kuh','Yeti','Brachiosaurus','Argentinosaurus','Lessemsaurus','Triceratops','Stegosaurus','Tyrannosaurus','Ankylosaurus','Parasaurolophus','Drache','Eisdrache','Eisriese','Baumtroll',
   'Riesenschildkröte','Deinosuchus','Steinbock','Elfenhirsch','Einhorn','Wasserpferd','Reh','Goldschaf','Schafe','Ziege']);
 const HOPPELT=new Set(['Hase','Feldhase','Schneehase','Mondhase','Frosch','Beelzebufo','Froschkönig','Kröte mit Krone','Kobold','Murmeltier','Compsognathus']);
 const SPRINGT=new Set(['Delfin']);

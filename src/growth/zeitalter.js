@@ -8,6 +8,8 @@ export const ZEITALTER=Object.freeze({
   'Pteranodon':'Flugsaurier, Kreide','Plesiosaurus':'Meeresreptil, Jura','Deinosuchus':'Riesenkrokodil, Kreide','Archelon':'Meeresschildkröte, Kreide',
   'Beelzebufo':'Riesenfrosch, Kreide','Meganeura':'Rieseninsekt, Karbon','Arthropleura':'Tausendfüßer, Karbon','Dunkleosteus':'Panzerfisch, Devon',
   'Trilobit':'Gliederfüßer, Kambrium bis Perm','Dimetrodon':'Verwandter der Säugetiere, Perm',
+  'Argentinosaurus':'Dinosaurier, Kreide','Lessemsaurus':'Dinosaurier, Trias','Rhamphorhynchus':'Flugsaurier, Jura','Quetzalcoatlus':'Flugsaurier, Kreide',
+  'Thililua':'Meeresreptil, Kreide','Hybodus':'Urhai, Trias bis Kreide',
   /* Pflanzen: wer heute noch lebt, steht so da */
   'Baumfarn':'lebt bis heute','Schachtelhalme':'leben bis heute','Palmfarn':'lebt bis heute','Ginkgo':'lebt bis heute','Araukarie':'lebt bis heute',
   'Metasequoia':'Urweltmammutbaum, lebt bis heute','Osmunda':'Königsfarn, lebt bis heute','Bärlapp':'lebt bis heute','Magnolie':'Blütenpflanze, seit der Kreide',
