@@ -73,7 +73,7 @@ const teil=name=>s.evaluate(name=>{const h=[...document.querySelectorAll('.muste
 const fantasyTeil=await teil('Fantasy-Welt'),urzeitTeil=await teil('Urzeit'),meerTeil=await teil('Meer');
 pruefe(fantasyTeil.length===10&&fantasyTeil.includes('Kristallberge'),`Musterbogen zeigt die Fantasy-Gebiete (${fantasyTeil.length})`);
 pruefe(urzeitTeil.length>=10&&urzeitTeil.includes('Feuerberge'),`Musterbogen zeigt die Urzeit-Gebiete (${urzeitTeil.length})`);
-pruefe(meerTeil.length===11&&meerTeil.includes('Kreideklippen'),`Musterbogen zeigt die Meer-Gebiete (${meerTeil.length})`);
+pruefe(meerTeil.length===12&&meerTeil.includes('Kreideklippen')&&meerTeil.includes('Vulkaninsel'),`Musterbogen zeigt die Meer-Gebiete (${meerTeil.length})`);
 await s.click('.musterbogen [data-a=zu]');
 pruefe(await s.evaluate(()=>!document.querySelector('.musterbogen')),'Musterbogen schließt');
 

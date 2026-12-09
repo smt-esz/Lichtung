@@ -150,7 +150,9 @@ const MEER={
     'Fischschwarm':'Wusch. Alle auf einmal.','Rochen':'Fffft. Flach und leise.','Qualle':'Pulsier. Pulsier.','Seekuh':'Mmmpf, Seegras.',
     'Kugelfisch':'Pff. Ich bin gar nicht dick.','Seeotter':'Knack. Muschel offen.','Seestern':'Nichts. Ein Seestern sagt nichts.',
     'Einsiedlerkrebs':'Klack klack. Neues Haus.','Hummer':'Klapp. Klapp.','Pelikan':'Schlupp. Fisch im Beutel.',
-    'Papageitaucher':'Örr örr.','Kormoran':'Grock. Flügel trocknen.'
+    'Papageitaucher':'Örr örr.','Kormoran':'Grock. Flügel trocknen.',
+    'Sanderling':'Tripp tripp tripp, vor der Welle weg.','Basstölpel':'Arr. Und dann kopfüber ins Meer.',
+    'Blaufußtölpel':'Pfiff. Schau mal, meine Füße.','Fregattvogel':'Brrrr. Der rote Sack ist für dich.','Rote Klippenkrabbe':'Tick tick, quer über den Stein.'
   }
 };
 

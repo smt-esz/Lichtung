@@ -9,8 +9,9 @@ const ARTEN=[['lichtung','Lichtung'],['flusslauf','Flusslauf'],['seeufer','Seeuf
 const BODEN={wiese:['#6f9b3d','#5c8833','#88b04c','#4b7329'],sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70'],schnee:['#e8eef2','#d6e0e8','#f7f9fb','#c6d3de'],
   moor:['#4e5e3a','#44532f','#5e6e44','#3a4628'],zauber:['#4f7a46','#446c3e','#628c52','#3a5c36'],
   basalt:['#4e484a','#423c3e','#5e5658','#2e2a2c'],farn:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28'],sumpf:['#5a6a3a','#4e5e32','#6a7a44','#3e4a2a'],teer:['#8a7a50','#7a6a44','#9a8a5c','#3a3430'],
-  lagune:['#5cc0c8','#4aaab4','#7ad4d8','#3a9aa6'],riff:['#3a90b0','#2a7898','#5aa8c4','#226a88'],kelp:['#2e6a7a','#265a6a','#3a7a88','#1e4a58'],kreide:['#e4e0d6','#d4cfc2','#f0ede6','#b8b2a4']};
-const bodenVon=art=>({kueste:BODEN.sand,insel:BODEN.sand,berge:BODEN.schnee,hexenmoor:BODEN.moor,zauberwald:BODEN.zauber,vulkan:BODEN.basalt,farnwald:BODEN.farn,sumpf:BODEN.sumpf,teergrube:BODEN.teer,lagune:BODEN.lagune,riff:BODEN.riff,kelpwald:BODEN.kelp,kreide:BODEN.kreide})[art]??BODEN.wiese;
+  lagune:['#5cc0c8','#4aaab4','#7ad4d8','#3a9aa6'],riff:['#3a90b0','#2a7898','#5aa8c4','#226a88'],kelp:['#2e6a7a','#265a6a','#3a7a88','#1e4a58'],kreide:['#e4e0d6','#d4cfc2','#f0ede6','#b8b2a4'],
+  schwarzsand:['#4a464a','#3e3a3e','#5a565a','#2e2a2e']};
+const bodenVon=art=>({kueste:BODEN.sand,insel:BODEN.sand,berge:BODEN.schnee,hexenmoor:BODEN.moor,zauberwald:BODEN.zauber,vulkan:BODEN.basalt,farnwald:BODEN.farn,sumpf:BODEN.sumpf,teergrube:BODEN.teer,lagune:BODEN.lagune,riff:BODEN.riff,kelpwald:BODEN.kelp,kreide:BODEN.kreide,vulkaninsel:BODEN.schwarzsand})[art]??BODEN.wiese;
 const ZELLE={bauwerk:[112,124],pflanze:[48,44],tier:[48,44],ueberraschung:[48,44]};
 const STUFEN={bauwerk:4,pflanze:3,tier:4,ueberraschung:2};
 

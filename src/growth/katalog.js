@@ -226,7 +226,7 @@ const URZEIT_1=Object.freeze({
    Lagunen, Kelpwälder, Kreideklippen statt Schneebergen. Pfahlhäuser, Stege, Leuchttürme und Wracks, Fische, Wale,
    Schildkröten, Korallen und Muscheln. Kein Schnee. Eingefroren, sobald die Welt für alle wählbar auf main liegt. */
 const MEER_LICHTUNG=thema([['Strandhütte',10],['Pfahlhaus',11],['Netzschuppen',10],['Holzsteg ins Meer',10],['Hütte aus Treibholz',11],['Leuchtfeuer am Hafen',12]],
-  ['Kokospalme','Strandwinde','Dünenrose','Strandnelke','Meerkohl','Strandkiefer'],['Einsiedlerkrebs','Pelikan','Seestern','Kormoran','Delfin','Papageitaucher'],
+  ['Kokospalme','Strandwinde','Dünenrose','Strandnelke','Meerkohl','Strandkiefer'],['Einsiedlerkrebs','Pelikan','Seestern','Kormoran','Sanderling','Papageitaucher'],   // Sanderling statt Delfin seit Paket 17: die Dünenlichtung hat oft kein Wasser
   ['Jakobsmuschel','Seeglas','Treibholz','Kompass im Sand','Sanddollar','Möwenfeder']);
 const MEER_1=Object.freeze({
   maxSchritteProTag:3,
@@ -248,6 +248,7 @@ const MEER_1=Object.freeze({
     {art:'flusslauf',name:'Flussmündung'},
     {art:'huegel',name:'Dünenhügel'},
     {art:'berge',name:'Kreideklippen'},
+    {art:'vulkaninsel',name:'Vulkaninsel'},
     {art:'seeufer',name:'Salzsee'},
     {art:'feld',name:'Strandwiese'}
   ],
@@ -270,7 +271,10 @@ const MEER_1=Object.freeze({
     huegel:thema([['Ausguck auf Stelzen',12],['Kapelle am Meer',13],['Vogelfelsen',11],['Hütte aus Treibholz',11]],
       ['Dünenrose','Strandkiefer','Strandnelke','Meerkohl'],['Papageitaucher','Kormoran','Pelikan','Einsiedlerkrebs'],['Fernrohr','Möwenfeder','Kompass im Sand','Treibholz']),
     berge:thema([['Leuchtturm auf der Klippe',14],['Klippenhaus',13],['Kreidehöhle',12],['Vogelfelsen',11],['Kapelle am Meer',13]],
-      ['Strandkiefer','Strandnelke','Meerkohl','Dünenrose'],['Papageitaucher','Kormoran','Seeotter','Pelikan'],['Fernrohr','Schiffsglocke','Möwenfeder','Anker im Sand']),
+      ['Strandkiefer','Strandnelke','Meerkohl','Dünenrose'],['Papageitaucher','Kormoran','Basstölpel','Pelikan'],['Fernrohr','Schiffsglocke','Möwenfeder','Anker im Sand']),   // Basstölpel statt Seeotter seit Paket 17
+    /* Seit Paket 17: Vulkaninsel mit dunklem Kegel, Lavastrom, schwarzem Strand */
+    vulkaninsel:thema([['Hütte aus Lavastein',11],['Dampfbad an der Quelle',10],['Wetterwarte am Krater',13],['Taucherhütte',11],['Leuchtboje',10]],
+      ['Silberschwert','Ohia-Baum','Lavakaktus','Kokospalme'],['Blaufußtölpel','Fregattvogel','Rote Klippenkrabbe','Meeresschildkröte'],['Bimsstein','Vulkanglas','Schwefelkristall','Buddelschiff']),
     feld:thema([['Netzschuppen',10],['Strandhütte',10],['Fischräucherei',12],['Werft am Strand',13]],
       ['Meerkohl','Strandnelke','Dünenrose','Queller'],['Einsiedlerkrebs','Pelikan','Seestern','Kormoran'],['Treibholz','Möwenfeder','Kompass im Sand','Sanddollar'])
   }

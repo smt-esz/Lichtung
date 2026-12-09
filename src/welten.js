@@ -37,8 +37,8 @@ export const WELTEN=Object.freeze([
     id:'meer',
     name:'Das Meer',
     erzaehlung:'Eine Düne, dahinter Wasser bis zum Horizont. Zwischen den Inseln stehen Pfahlhäuser und Stege, in der Lagune ist das Wasser türkis, und weiter draußen zieht ein Wal vorbei. Ab und zu spült die Flut etwas an den Strand.',
-    gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Salzsee','Strandwiese'],
-    besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',
+    gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Vulkaninsel','Salzsee','Strandwiese'],
+    besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack, und auf mancher Insel raucht ein Vulkan. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',
     stimmung:['stürmisch','grau','still','glitzernd','strahlend']
   }
 ]);

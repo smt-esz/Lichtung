@@ -122,6 +122,36 @@ const URZEIT={
 /* Meer (Paket 14, Nachtschicht 2026-12-09): Das Wasser steigt. Wo die Standardkarte flaches Land nahe am Meer hat, liegt hier
    Meer, nur rund um den Start bleibt das Land wie es war. Im Meer tauchen viele Inseln auf, an flachen Küsten wachsen Riffe,
    weiter draußen Kelpwälder. Seen werden zu türkisen Lagunen, Fels und Schnee zu weißen Kreideklippen. Kein Schnee. */
+/* Inselformen eines Gebiets im Meer (Paket 17), fest aus der Lage der Zelle (gx, gy in Gebieten ab dem Start).
+   Ergebnis: Ellipsen [{x, y, rx, ry, vulkan?, strom?}] in Kacheln ab dem Start. Anteile: Archipel 30, mittlere Insel 25,
+   große Insel in einer Ecke 23, Vulkaninsel 10 Prozent, und 12 Prozent offenes Meer mit nur einem Felsen (wird kein Gebiet).
+   Große Inseln reichen über den Rand in die Nachbarzellen. */
+const formMerk=new Map();
+export function inselFormen(gx,gy){
+  const k=`${gx},${gy}`;let f=formMerk.get(k);if(f)return f;
+  const h=s=>hash(gx,gy,s),x0=gx*KB,y0=gy*KH,w=h(70);f=[];
+  if(w<.3){
+    /* Archipel: fünf bis neun kleine Inseln als Gruppe um eine Stelle im Gebiet */
+    const n=5+Math.floor(h(71)*5),cx=x0+5+h(89)*(KB-10),cy=y0+4+h(90)*(KH-8);
+    for(let i=0;i<n;i++){const r=1.2+hash(gx*31+i,gy,72)*1.3,a=hash(gx,gy*17+i,73)*Math.PI*2,e=Math.sqrt(hash(gx*13+i,gy,74));
+      f.push({x:cx+Math.cos(a)*e*6.5,y:cy+Math.sin(a)*e*4.8,rx:r*1.25,ry:r})}
+  }else if(w<.55){
+    /* Mittlere Insel, irgendwo im Gebiet, mal klein, mal breit */
+    const rx=3.2+h(75)*3.4;f.push({x:x0+rx+1+h(76)*Math.max(0,KB-2*rx-2),y:y0+3+h(77)*(KH-6),rx,ry:Math.max(2.6,rx*(.6+h(78)*.3))});
+  }else if(w<.78){
+    /* Große Insel in einer Ecke, sie reicht weit über den Rand */
+    const ex=h(79)<.5?0:1,ey=h(80)<.5?0:1,rx=9+h(81)*5,ry=7+h(82)*4;
+    f.push({x:x0+(ex?KB-2-h(83)*3:2+h(83)*3),y:y0+(ey?KH-2-h(84)*2:2+h(84)*2),rx,ry});
+  }else if(w<.88){
+    /* Vulkaninsel: groß genug für Kegel, Wiese und Strand, nahe der Mitte. strom: Richtung des Lavastroms */
+    const rx=6.8+h(85)*1.6;f.push({x:x0+KB/2+(h(86)-.5)*3,y:y0+KH/2+(h(87)-.5)*2,rx,ry:rx*.8,vulkan:true,strom:(h(88)-.5)*Math.PI*2});
+  }else{
+    /* Offenes Meer: nur ein Fels mit Strand */
+    f.push({x:x0+4+h(91)*(KB-8),y:y0+3+h(92)*(KH-6),rx:1.4,ry:1.1});
+  }
+  if(formMerk.size>4000)formMerk.clear();
+  formMerk.set(k,f);return f;
+}
 const MEER={
   gelaende(g,x,y){
     /* Das steigende Wasser: dieselbe Rechnung wie das Meer der Standardkarte, nur mit höherem Spiegel */
@@ -134,17 +164,32 @@ const MEER={
       if(m<spiegel+.03&&g.art!=='fels'&&g.art!=='schnee'&&g.art!=='wasser')return {art:'strand',hoehe:g.hoehe};
     }
     if(g.art==='meer'){
-      /* In jedem Gebiet, das im Meer liegt, eine Insel nahe der Mitte. So bleibt immer ein Weg weiter, die Welt wächst
-         von Insel zu Insel und bleibt nie im offenen Meer stecken. */
-      const lx=x-K.ox,ly=y-K.oy,gx=Math.floor(lx/KB),gy=Math.floor(ly/KH);
-      const cx=gx*KB+KB/2+(hash(gx,gy,61)-.5)*4,cy=gy*KH+KH/2+(hash(gx,gy,62)-.5)*3;
-      const d=Math.hypot((lx-cx)/4.4,(ly-cy)/3.6)+(vn(x/3+6700,y/3+6700)-.5)*.5;
+      /* Seit Paket 17: Jedes Gebiet im Meer würfelt fest seine Inselform (inselFormen): ein Archipel aus kleinen Inseln,
+         eine mittlere Insel irgendwo, eine große Insel in einer Ecke oder eine Vulkaninsel. Jede Form bringt genug Land mit,
+         dass das Gebiet eine Insel wird, so bleibt die Welt nie im offenen Meer stecken. Große Inseln dürfen in die
+         Nachbarzelle reichen, darum zählen auch die Formen der acht Nachbarn. */
+      const lx=x-K.ox,ly=y-K.oy,gx=Math.floor(lx/KB),gy=Math.floor(ly/KH),rand=(vn(x/3+6700,y/3+6700)-.5)*.5;
+      let d=9,vulkan=null;
+      for(let ny=gy-1;ny<=gy+1;ny++)for(let nx=gx-1;nx<=gx+1;nx++)for(const f of inselFormen(nx,ny)){
+        const e=Math.hypot((lx-f.x)/f.rx,(ly-f.y)/f.ry)+rand*Math.min(1,2.2/Math.min(f.rx,f.ry));
+        if(e<d){d=e;vulkan=f.vulkan?{e,f}:null}}
+      if(vulkan&&d<1){
+        /* Vulkaninsel: in der Mitte ein Kegel aus dunklem Fels, oben ein glühender Krater, ein Lavastrom läuft zum Meer.
+           Darum Wiese mit dunkler Erde und ein schwarzer Strand. */
+        const {f}=vulkan,kx=(lx-f.x)/f.rx,ky=(ly-f.y)/f.ry,r=Math.hypot(kx,ky);
+        if(r<.16)return {art:'fels',hoehe:.8,merkmal:'lava'};
+        const da=Math.abs(((Math.atan2(ky,kx)-f.strom+3*Math.PI)%(2*Math.PI))-Math.PI),strom=da<.16+.05*Math.sin(r*9)&&r<.86;
+        if(strom)return {art:'fels',hoehe:.5,merkmal:'lava'};
+        if(r<.46+rand*.2)return {art:'fels',hoehe:.7,merkmal:'vulkan'};
+        if(d<.8)return {art:vn(x/4+6150,y/4)>.72?'wald':'wiese',hoehe:.35,merkmal:'vulkaninsel'};
+        return {art:'strand',hoehe:.3,merkmal:'vulkaninsel'};
+      }
       if(d<.78)return {art:vn(x/4+6150,y/4)>.66?'wald':'wiese',hoehe:.3,merkmal:'insel'};
       if(d<1)return {art:'strand',hoehe:.3,merkmal:'insel'};
-      /* Weitere Inseln mit Strand, Wiese und ein paar Bäumen */
+      /* Ein paar weitere kleine Inseln aus Rauschen, seltener als vorher, damit die Formen zu sehen sind */
       const i=vn(x/13+6100,y/13+6100);
-      if(i>.74)return {art:vn(x/4+6150,y/4)>.7?'wald':'wiese',hoehe:.3,merkmal:'insel'};
-      if(i>.70)return {art:'strand',hoehe:.3,merkmal:'insel'};
+      if(i>.835)return {art:vn(x/4+6150,y/4)>.7?'wald':'wiese',hoehe:.3,merkmal:'insel'};
+      if(i>.815)return {art:'strand',hoehe:.3,merkmal:'insel'};
       const t=g.tiefe??.5;
       /* Riff: Korallen im flachen Wasser vor der Küste */
       if(t<.55&&vn(x/9+6300,y/9+6300)>.6)return {...g,merkmal:'riff'};
@@ -160,6 +205,7 @@ const MEER={
     return g;
   },
   art(anteil,merkmal){
+    if(merkmal('vulkaninsel')+merkmal('vulkan')+merkmal('lava')>.12&&anteil('meer')>.2)return 'vulkaninsel';
     if(merkmal('insel')>.12&&anteil('meer')>.25)return 'insel';   // auch weit draußen: jedes Gebiet im Meer hat seine Insel
     if(anteil('meer')>.6)return null;
     if(merkmal('lagune')>.15)return 'lagune';

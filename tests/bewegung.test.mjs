@@ -55,10 +55,10 @@ test('Fest nach der Uhr: gleiche Zeit, gleicher Ort, auch mit neu gebautem Raste
   for(const s of [START+100,START+5000.5,START+40000])assert.deepEqual(tierOrt(W.R,a,s),tierOrt(W2.R,b,s));
 });
 
-test('Die Dünenlichtung hat einen Delfin: er wohnt im Meer, nicht auf der Wiese',()=>{
+test('Jeder Delfin der Meerwelt wohnt im Meer, nicht auf der Wiese (seit Paket 17 nicht mehr auf der Dünenlichtung)',()=>{
   let geprueft=0;
   for(let i=0;i<12;i++){const W=welt('meer',1400+i);
-    for(const t of tiereIn(W,regel(1,'meer')).filter(x=>x.name==='Delfin'&&x.g.nr===0)){geprueft++;
+    for(const t of tiereIn(W,regel(1,'meer')).filter(x=>x.name==='Delfin')){geprueft++;
       const b=bahnFuer(W.R,t.name,t.heim,t.saat);assert.ok(b,'keine Bahn');
       assert.ok([BODEN.MEER,BODEN.FLACH].includes(W.R.klasse(...b.haus)),'Zuhause nicht im Wasser')}}
   assert.ok(geprueft>=3,`${geprueft} Delfine geprüft`);

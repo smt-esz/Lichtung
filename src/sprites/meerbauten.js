@@ -215,3 +215,4 @@ export const MEER_BAUWERKE={
   'Segelboot am Steg':SEGELBOOT,'Wellenbrecher':WELLENBRECHER,'Inselhaus':INSELHAUS,'Hängebrücke zur Insel':HAENGEBRUECKE,'Leuchtboje':LEUCHTBOJE,
   'Taucherhütte':TAUCHERHUETTE,'Muschelturm':MUSCHELTURM,'Gezeitenbecken':GEZEITENBECKEN,'Wrack im Riff':WRACK_RIFF,'Korallenbogen':KORALLENBOGEN
 };
+export {meerbau,schatten as bauSchatten,holzwand,laterne,moewe,FELSG,LICHT_GELB};

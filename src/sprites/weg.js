@@ -27,37 +27,56 @@ export function zeichneSpur(c,punkte,wasserBei=null){
 }
 const BRUECKE={bohle:'#a77947',bohleL:'#c29262',fuge:'#7e5634',gelaender:'#583720',pfosten:'#7a4e2c'};
 
-/* c: Kontext, punkte: [[x,y],...] in Pixeln, anteil: wie weit der Weg schon reicht (0 bis 1),
-   nurSpur: erst ein paar Steine (erste Stufe des Pfads), wasserBei(x,y): ob dort Wasser ist (für die Brücke) */
-export function zeichneWeg(c,punkte,anteil=1,nurSpur=false,art='schotter',wasserBei=null){
-  const A=WEGARTEN[art],b=A.breite,h=b/2;
-  /* Punkte gleichmäßig alle 2 Pixel */
-  const proben=[];
-  for(let i=1;i<punkte.length;i++){const [ax,ay]=punkte[i-1],[bx,by]=punkte[i],l=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(l/2));
-    for(let k=0;k<n;k++)proben.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
-  const bis=Math.round(proben.length*anteil),gitter=v=>Math.round(v/2)*2;
-  if(nurSpur){for(let i=0;i<bis;i+=9){const [x,y]=proben[i];c.fillStyle=A.hell;c.fillRect(gitter(x)-2,gitter(y)-2,6,4);c.fillStyle=A.stein;c.fillRect(gitter(x)-2,gitter(y)+2,6,2)}return}
-  /* Brücke: Wasser unter dem Weg, mit etwas Vorlauf auf beiden Seiten */
-  const nass=proben.map(([x,y])=>!!wasserBei?.(x,y));
-  const bruecke=nass.map((_,i)=>{for(let k=-4;k<=4;k++)if(nass[i+k])return true;return false});
-  /* Weicher Rand: nicht jeder Randpunkt wird gesetzt, so franst der Weg leicht ins Gras aus */
-  for(let i=0;i<bis;i++){if(bruecke[i])continue;const [x,y]=proben[i],gx=gitter(x),gy=gitter(y);c.fillStyle=A.rand;
-    const r=hash(gx,gy,17);c.fillRect(gx-h+(r<.3?2:0),gy-h,b-(r>.7?2:0),b)}
-  for(let i=0;i<bis;i++){if(bruecke[i])continue;const [x,y]=proben[i];c.fillStyle=A.grund;c.fillRect(gitter(x)-h+2,gitter(y)-h+2,b-4,b-4)}
-  /* Fahrspur in der Mitte etwas heller, dazu Kies und einzelne Steine */
-  for(let i=0;i<bis;i+=2){if(bruecke[i])continue;const [x,y]=proben[i],gx=gitter(x),gy=gitter(y),r=hash(gx,gy,13);
-    if(r<.5){c.fillStyle=A.hell;c.fillRect(gx-2,gy-2,2,2)}
-    if(r>.82){c.fillStyle=A.stein;c.fillRect(gx+2+Math.round(r*2)*2-2,gy+Math.round(r*4)*2-4,2,2)}
-    else if(r>.7){c.fillStyle=A.dunkel;c.fillRect(gx-4,gy+2,2,2)}}
-  /* Bohlenbrücke */
-  for(let i=0;i<bis;i++){if(!bruecke[i])continue;
-    const [x,y]=proben[i];
-    c.fillStyle=BRUECKE.bohle;c.fillRect(gitter(x)-h,gitter(y)-h,b,b);
-  }
-  for(let i=0;i<bis;i++){if(!bruecke[i])continue;
-    const [x,y]=proben[i],[ax,ay]=proben[Math.max(0,i-1)],[bx,by]=proben[Math.min(proben.length-1,i+1)],l=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/l,ny=(bx-ax)/l;
-    if(i%2===0){c.fillStyle=i%4?BRUECKE.fuge:BRUECKE.bohleL;for(let t=-h+1;t<=h-1;t+=1)c.fillRect(Math.round(x+nx*t),Math.round(y+ny*t),1,1)}
-    c.fillStyle=BRUECKE.gelaender;for(const s of [-1,1])c.fillRect(Math.round(x+nx*(h+1)*s)-1,Math.round(y+ny*(h+1)*s)-1,2,2);
-    if(i%8===0){c.fillStyle=BRUECKE.pfosten;for(const s of [-1,1])c.fillRect(Math.round(x+nx*(h+1)*s)-1,Math.round(y+ny*(h+1)*s)-5,2,5)}
+/* Seit Paket 17: Wege eines Gebiets werden zusammen gezeichnet, erst alle Ränder, dann alle Flächen, dann Kies und Brücken.
+   So hat eine Abzweigung keine Kontur zwischen den Wegen, die Wege fließen ineinander.
+   Ein freies Ende (kein anderer Weg schließt dort an, sagt der Aufrufer) läuft aus: die Kontur löst sich auf, die Fläche
+   zerfällt in einzelnen Schotter, und ein paar Steine liegen noch ein Stück weiter im Gras, wie vom Weg gekickt. */
+export const AUSLAUF=40;
+/* c: Kontext. liste: [{punkte: [[x,y],...] in Pixeln, anteil (0 bis 1, wie weit der Weg schon reicht), nurSpur (erst ein
+   paar Steine), art, wasserBei(x,y) (für die Brücke), frei: [Anfang, Ende] laufen aus (Ende: das sichtbare Ende)}] */
+export function zeichneWege(c,liste){
+  const gitter=v=>Math.round(v/2)*2;
+  const W=[];
+  for(const w of liste){const A=WEGARTEN[w.art??'schotter'],b=A.breite,h=b/2,punkte=w.punkte;
+    const proben=[];
+    for(let i=1;i<punkte.length;i++){const [ax,ay]=punkte[i-1],[bx,by]=punkte[i],l=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(l/2));
+      for(let k=0;k<n;k++)proben.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
+    if(punkte.length===1)proben.push(punkte[0]);
+    const bis=Math.round(proben.length*(w.anteil??1));
+    if(w.nurSpur){for(let i=0;i<bis;i+=9){const [x,y]=proben[i];c.fillStyle=A.hell;c.fillRect(gitter(x)-2,gitter(y)-2,6,4);c.fillStyle=A.stein;c.fillRect(gitter(x)-2,gitter(y)+2,6,2)}continue}
+    const nass=proben.map(([x,y])=>!!w.wasserBei?.(x,y));
+    const bruecke=nass.map((_,i)=>{for(let k=-4;k<=4;k++)if(nass[i+k])return true;return false});
+    const frei=w.frei??[false,false],L=AUSLAUF/2;
+    const voll=i=>Math.max(0,Math.min(1,frei[0]?i/L:1,frei[1]?(bis-1-i)/L:1));
+    W.push({A,b,h,proben,bis,bruecke,voll,frei})}
+  /* 1. Ränder: im Weg ganz, zum freien Ende hin lückenhaft, im letzten Stück gar nicht mehr */
+  for(const {A,b,h,proben,bis,bruecke,voll} of W)for(let i=0;i<bis;i++){if(bruecke[i])continue;const t=voll(i);if(t<=.55)continue;
+    const [x,y]=proben[i],gx=gitter(x),gy=gitter(y);if(t<1&&hash(gx,gy,19)>(t-.55)*2.2)continue;
+    const r=hash(gx,gy,17);c.fillStyle=A.rand;c.fillRect(gx-h+(r<.3?2:0),gy-h,b-(r>.7?2:0),b)}
+  /* 2. Flächen: im Weg ganz, zum freien Ende hin in einzelnen Schotter zerfallen, immer lichter */
+  for(const {A,b,h,proben,bis,bruecke,voll} of W)for(let i=0;i<bis;i++){if(bruecke[i])continue;const t=voll(i),[x,y]=proben[i];
+    if(t>=1){c.fillStyle=A.grund;c.fillRect(gitter(x)-h+2,gitter(y)-h+2,b-4,b-4);continue}
+    const gx0=gitter(x)-h+2,gy0=gitter(y)-h+2;
+    for(let dy=0;dy<b-4;dy+=2)for(let dx=0;dx<b-4;dx+=2){const gx=gx0+dx,gy=gy0+dy,r=hash(gx,gy,33);
+      if(r>t*1.5-.1)continue;const f=hash(gy,gx,34);c.fillStyle=f<.15?A.hell:f>.88?A.stein:A.grund;c.fillRect(gx,gy,2,2)}}
+  /* 2b. Ein paar gekickte Steinchen gleich hinter jedem freien Ende */
+  for(const {A,b,proben,bis,frei} of W)for(const [an,ende] of [[frei[0],0],[frei[1],bis-1]]){if(!an||bis<3)continue;
+    const [ex,ey]=proben[ende],[vx,vy]=proben[ende===0?Math.min(bis-1,4):Math.max(0,bis-5)],l=Math.hypot(ex-vx,ey-vy)||1,dx=(ex-vx)/l,dy=(ey-vy)/l;
+    for(let k=0;k<7;k++){const s=hash(ex|0,ey|0,40+k),q=hash(ey|0,ex|0,60+k),weit=1+s*9,quer=(q-.5)*(b+weit);
+      const gx=gitter(ex+dx*weit-dy*quer),gy=gitter(ey+dy*weit+dx*quer);c.fillStyle=k%3===0?A.stein:k%2?A.hell:A.grund;c.fillRect(gx,gy,2,2)}}
+  /* 3. Fahrspur in der Mitte etwas heller, dazu Kies und einzelne Steine. Dann die Brücken. */
+  for(const {A,b,h,proben,bis,bruecke,voll} of W){
+    for(let i=0;i<bis;i+=2){if(bruecke[i]||voll(i)<.9)continue;const [x,y]=proben[i],gx=gitter(x),gy=gitter(y),r=hash(gx,gy,13);
+      if(r<.5){c.fillStyle=A.hell;c.fillRect(gx-2,gy-2,2,2)}
+      if(r>.82){c.fillStyle=A.stein;c.fillRect(gx+2+Math.round(r*2)*2-2,gy+Math.round(r*4)*2-4,2,2)}
+      else if(r>.7){c.fillStyle=A.dunkel;c.fillRect(gx-4,gy+2,2,2)}}
+    for(let i=0;i<bis;i++){if(!bruecke[i])continue;const [x,y]=proben[i];c.fillStyle=BRUECKE.bohle;c.fillRect(gitter(x)-h,gitter(y)-h,b,b)}
+    for(let i=0;i<bis;i++){if(!bruecke[i])continue;
+      const [x,y]=proben[i],[ax,ay]=proben[Math.max(0,i-1)],[bx,by]=proben[Math.min(proben.length-1,i+1)],l=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/l,ny=(bx-ax)/l;
+      if(i%2===0){c.fillStyle=i%4?BRUECKE.fuge:BRUECKE.bohleL;for(let s=-h+1;s<=h-1;s+=1)c.fillRect(Math.round(x+nx*s),Math.round(y+ny*s),1,1)}
+      c.fillStyle=BRUECKE.gelaender;for(const s of [-1,1])c.fillRect(Math.round(x+nx*(h+1)*s)-1,Math.round(y+ny*(h+1)*s)-1,2,2);
+      if(i%8===0){c.fillStyle=BRUECKE.pfosten;for(const s of [-1,1])c.fillRect(Math.round(x+nx*(h+1)*s)-1,Math.round(y+ny*(h+1)*s)-5,2,5)}}
   }
 }
+/* Ein einzelner Weg, wie vor Paket 17 aufgerufen (frei: siehe zeichneWege) */
+export function zeichneWeg(c,punkte,anteil=1,nurSpur=false,art='schotter',wasserBei=null,frei=[false,false]){zeichneWege(c,[{punkte,anteil,nurSpur,art,wasserBei,frei}])}

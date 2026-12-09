@@ -161,6 +161,12 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       if(n2>.996)return [110,150,80];
       return ((UY%5)+5)%5===0&&n<.5?[214,208,196]:mix(col,[236,232,222],.75);
     }
+    /* Seit Paket 17: Vulkaninsel. Schwarzer Sand, dunkle Erde mit kräftigem Grün, ab und zu ein Brocken Lava im Gras */
+    case 'vulkaninsel':{
+      if(a==='strand'){if(n2>.994)return [200,196,190];return mix(col,n<.5?[52,48,52]:[70,66,70],.82)}
+      if(a==='wiese'){if(n2>.992)return [62,56,60];if(n2>.986)return [216,64,64];return mix(col,[58,96,40],.4)}
+      return col;
+    }
     case 'insel':{
       if(a==='strand'&&n2>.992)return n<.5?[246,206,220]:[250,246,236];
       if(a==='wiese'&&n2>.985)return n<.5?[240,150,200]:[250,226,120];

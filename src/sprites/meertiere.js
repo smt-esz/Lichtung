@@ -170,4 +170,4 @@ const T={
 };
 const GROSS={'Wal':{b:48,h:40,fuss:4}};
 export const MEER_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,t,GROSS[n])]));
-export {wellen,riffstein,muschelschale};
+export {wellen,riffstein,muschelschale,klippennest,krabbelspur,schwimmfuss,ringe,auge};

@@ -73,9 +73,9 @@ const VM={
   wasser:['Mangrove','Riesentang','Seetang','Hirnkoralle','Fächerkoralle','Geweihkoralle','Seeanemone','Lagunenlilie','Queller',
     'Wal','Delfin','Meeresschildkröte','Anemonenfisch','Fischschwarm','Rochen','Qualle','Seekuh','Kugelfisch','Seeotter','Seestern','Hummer',
     'Seeglas','Sanddollar','Treibholz','Glaskugel vom Netz','Anker im Sand','Schiffsglocke','Spiralmuschel','Jakobsmuschel','Buddelschiff'],
-  waldrand:['Strandkiefer','Dünenrose','Kompass im Sand'],
-  feld:['Kokospalme','Schraubenpalme','Strandwinde','Strandnelke','Einsiedlerkrebs','Kaurischnecke','Seemannskiste'],
-  fels:['Meerkohl','Pelikan','Papageitaucher','Kormoran','Möwenfeder','Fernrohr']
+  waldrand:['Strandkiefer','Dünenrose','Kompass im Sand','Ohia-Baum'],
+  feld:['Kokospalme','Schraubenpalme','Strandwinde','Strandnelke','Einsiedlerkrebs','Kaurischnecke','Seemannskiste','Sanderling','Blaufußtölpel'],
+  fels:['Meerkohl','Pelikan','Papageitaucher','Kormoran','Möwenfeder','Fernrohr','Basstölpel','Fregattvogel','Rote Klippenkrabbe','Silberschwert','Lavakaktus','Vulkanglas','Schwefelkristall']
 };
 const VORLIEBE_MEER=Object.fromEntries(Object.entries(VM).flatMap(([k,l])=>l.map(n=>[n,k])));
 export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_MEER,...VORLIEBE_URZEIT,...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};

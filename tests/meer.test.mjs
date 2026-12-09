@@ -126,3 +126,17 @@ test('Das Meer spricht: eigener Vorrat, Geräusche für alle Tiere, Seemannskist
   for(const n of ['Seemannskiste','Jakobsmuschel'])assert.ok(OEFFNEN.has(n));
   assert.equal(Object.keys(SPRECHEN.meer.geraeusche).length,tiere.size);
 });
+
+/* Seit Paket 17 ist das Meer eingefroren wie Fantasy: Katalog und Landschaft ändern sich nicht mehr, sonst verschiebt sich,
+   was in bestehenden Meerwelten schon gewachsen ist. Wer hier etwas ändern will, braucht eine neue Regelversion. */
+test('Meer-Katalog ist eingefroren (Regel 1, feste Prüfsumme)', async ()=>{
+  const {createHash}=await import('node:crypto');
+  assert.equal(createHash('sha256').update(JSON.stringify(KATALOGE.meer[1])).digest('hex').slice(0,16),'3e6f1a989908b6dd');
+});
+test('Meer-Landschaft ist eingefroren (Gelände und Gebietsarten, feste Prüfsumme)', async ()=>{
+  const {createHash}=await import('node:crypto');
+  setzeKarte({start:{x:37,y:-11},felder:false,merkmale:'meer'});let s='';
+  for(let y=-90;y<90;y+=2)for(let x=-120;x<120;x+=2){const g=gelaende(x+.5,y+.5);s+=g.art+(g.merkmal??'')+'|'}
+  for(let gy=-5;gy<=5;gy++)for(let gx=-5;gx<=5;gx++)s+=zellenArt(gx,gy)+',';
+  assert.equal(createHash('sha256').update(s).digest('hex').slice(0,16),'2511a5c6f437c04d');
+});

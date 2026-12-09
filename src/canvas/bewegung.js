@@ -14,7 +14,7 @@
 import {gelaende,KB,KH} from '../growth/weltkarte.js';
 import {hash} from './rauschen.js';
 import {sonnenstand} from './sonne.js';
-import {VORLIEBE,SCHWIMMT,WASSERTIER} from './plaetze.js';
+import {VORLIEBE,SCHWIMMT,WASSERTIER,wasserPlatz} from './plaetze.js';
 import {ABLEITUNG} from '../sprites/fantasyliste.js';
 
 const KACHEL=32;
@@ -92,6 +92,7 @@ const ART_VON={
   'Urschildkröte':'wasser','Trilobit':'strand','Lavaechse':'berg',
   /* Meer */
   'Einsiedlerkrebs':'strand','Pelikan':'seevogel','Seestern':'strand','Kormoran':'seevogel','Papageitaucher':'seevogel','Hummer':'strand',
+  'Sanderling':'strand','Basstölpel':'seevogel','Blaufußtölpel':'seevogel','Fregattvogel':'seevogel','Rote Klippenkrabbe':'strand',
   'Wal':'tief','Delfin':'wasser','Meeresschildkröte':'wasser','Kugelfisch':'wasser','Anemonenfisch':'wasser','Rochen':'wasser','Seekuh':'wasser',
   'Qualle':'wasser','Seeotter':'wasser','Fischschwarm':'wasser'
 };
@@ -267,4 +268,34 @@ export function heimPlatz(plan,p,name,belegt=[]){
     best={w,x,y};
   }
   return best?{x:best.x,y:best.y}:p;
+}
+
+/* ---------- Meerestiere nie an Land (Paket 17) ---------- */
+/* Ein Meerestier schwimmt nur (Art wasser oder tief) oder zeigt sich scheu im Wasser (WASSERTIER). */
+export const schwimmtNur=name=>{const a=artVon(name);return a==='wasser'||a==='tief'};
+export const meerestier=name=>WASSERTIER.has(name)||schwimmtNur(name);
+/* Die nächste Kachel der offenen Karte, auf der das Tier im Wasser rasten kann (bis 40 Kacheln weit, keine Brücke).
+   x, y in Kartenpixeln der Welt. Ergebnis in Kartenpixeln der Welt oder null. */
+export function naechstesWasser(R,name,x,y,weit=40){
+  const r=ARTEN[artVon(name)]?.rast.filter(c=>c===FLACH||c===MEER),ok=new Set(r?.length?r:[FLACH,MEER]);
+  const hx=Math.floor(x/KACHEL),hy=Math.floor(y/KACHEL);let best=null;
+  for(let dy=-weit;dy<=weit;dy++)for(let dx=-weit;dx<=weit;dx++){const d=Math.hypot(dx,dy);if(d>weit||(best&&d>=best.d))continue;
+    const X=hx+dx,Y=hy+dy;if(!ok.has(R.klasse(X,Y)))continue;best={d,X,Y}}
+  return best?{x:(best.X+.5+(hash(best.X,best.Y,63)-.5)*.2)*KACHEL,y:(best.Y+.6+(hash(best.X,best.Y,64)-.5)*.2)*KACHEL}:null;
+}
+/* Wo ein Tier auf Stufe 1 bis 3 steht (Stufe 1 und 3: sein Unterschlupf, Stufe 2: die scheue Figur), in Kartenpixeln der Welt.
+   p: Platz im Gebiet nach heimPlatz. Für alle Tiere außer Meerestieren bleibt es dabei. Ein Meerestier steht im Wasser:
+   scheu in der nächsten nassen Kachel des Gebiets (wasserPlatz), und gibt es im Gebiet kein Wasser, im nächsten Wasser
+   der offenen Karte, auch jenseits des Gebietsrands (aussen). Wer nur schwimmt, wohnt auch dort; der Unterschlupf darf
+   außerdem auf einem Boden aus heimZiel stehen (das Nest der Meeresschildkröte im Sand). */
+export function tierStelle(R,plan,name,stufe,p){
+  const ox=plan.g.gx*KB*KACHEL,oy=plan.g.gy*KH*KACHEL,hier={x:ox+p.x,y:oy+p.y,aussen:false};
+  if(!meerestier(name)||!R)return hier;
+  const kl=q=>R.klasse(Math.floor(q.x/KACHEL),Math.floor(q.y/KACHEL)),nass=q=>{const c=kl(q);return c===FLACH||c===MEER};
+  let q=hier;
+  if(stufe===2){const w=wasserPlatz(plan,p,name);q={x:ox+w.x,y:oy+w.y,aussen:false};if(nass(q))return q}
+  else if(!schwimmtNur(name)||nass(q)||heimZiel(name).includes(kl(q)))return q;
+  const w=naechstesWasser(R,name,q.x,q.y);if(!w)return q;
+  const tx=Math.floor(w.x/KACHEL)-plan.g.gx*KB,ty=Math.floor(w.y/KACHEL)-plan.g.gy*KH;
+  return {...w,aussen:tx<0||ty<0||tx>=KB||ty>=KH};
 }
