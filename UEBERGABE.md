@@ -55,7 +55,9 @@ Stand: Paket 15 (Farben, v75) und 15b (Rodung, v76) sind in `main`. Neu in 15: J
 - Echte Namen der Dinosaurier und Pflanzen (Brachiosaurus, Triceratops, Stegosaurus und so weiter) statt Langhals, Dreihorn, Plattenrücken. Grafiken so nah an der Wirklichkeit wie im Pixelstil möglich, Sätze, Geräusche und Funde dazu passend (siehe PLAN.md "Urzeit").
 - Kartendesign neu: trockener, mehr Sand, Beige und Steppe, weniger Wald und Wiese, passend zu den Farben Sand und Glut (Rückmeldung während Paket 15). Betrifft Schicht `URZEIT` in `src/growth/weltkarte.js` und die Bodenfarben in `src/canvas/boden.js`, auch den Waldboden der Rodung.
 - Eigenes Schild für die Urzeit, Vorschlag Steintafel (wie Holzschild, Schriftrolle, Muschelschale).
-- Offen vor dem Bau: Wie viel Wald bleibt (Farnwald, Urwaldsumpf), welche Tiere und Pflanzen mit echtem Namen, ob alte Welten am iPhone umgerechnet werden müssen (Beta, Testdaten).
+- Schon entschieden (PLAN.md "Paket 18 vorbereitet"): wissenschaftliche Namen, Zeitalter gemischt mit echtem Zeitalter auf dem Schild, Karte etwa halb Sand und Steppe, ein Viertel Farn und Wasser, der Rest Feuerberge und Fels. Die Zuordnung der 17 Tiere steht dort als Vorschlag, vor dem Bau Namen und Zeitalter prüfen. Die Urzeit-Welt am iPhone darf sich dabei ändern (Beta, Testdaten).
+- Aufgaben in dieser Reihenfolge: (1) Karte trockener mit Bodenfarben Beige und Ocker, auch der Waldboden der Rodung, Vorher und Nachher im Chat. (2) Echte Namen in Katalog, Sprites, Plätzen, Sprechen und Musterbogen. (3) Grafiken mit echten Merkmalen, Bogen mit allen Tieren zum Ansehen. (4) Sätze, Geräusche und Funde sachlich passend, Unsicheres sagen. (5) Schild als Steintafel. (6) Prüfsumme setzen und Urzeit einfrieren, Tests, Artefakt, Push.
+- Weil die Rückfragen schon beantwortet sind, reicht beim Vorstellen die Aufgabenliste. Danach auf mein Okay warten.
 
 ### Danach
 Paket 21 (Feinschliff der Welten). Später: `theme-color` pro Welt, die Fledermaus (Höhle gehört bisher der Eule), der große Feinschliff der Grafiken (süß, sauber, etwas Glanz je nach Sonne), eigene Wörter für das Stimmungs-Set.
@@ -345,6 +347,11 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Animation:** Das Gerät merkt sich pro Welt und Gebiet, was gerodet ist (`localStorage['lichtung-rodung']`, Lauflängen). Ist eine Schneise neu oder länger, stehen die Bäume dort beim Öffnen der Karte noch einmal und weichen in etwa 2,5 Sekunden Feld für Feld, mit ein paar fallenden Blättern (wie beim Wald lichten). Beim Lichten nach Onboarding oder Umzug entfällt sie. Bei reduzierter Bewegung ist die Schneise einfach da. Beim ersten Öffnen nach dem Update roden sich alle bestehenden Schneisen einmal.
 - Nur Zeichnung: Wachstum, Plätze, Wege und Prüfsummen bleiben unverändert. Die Jahreszeitfarben gelten auch für den Waldboden.
 - Tests: `tests/rodung.mjs` (Browser, Schneise da, Animation einmal, gleiche Schneise nach Neuladen, keine Animation bei reduzierter Bewegung). Für Tests: `lichtungKarte.rodungJetzt()`, `rodetGerade()`.
+
+## Paket 18 vorbereitet (Nutzer, 2026-12-09)
+- **Entschieden vor dem Bau:** (1) Wissenschaftliche Namen ("Triceratops"), deutsch nur, wo es kein bekanntes Einzeltier gibt. (2) Zeitalter dürfen gemischt auf einer Karte leben, das Schild nennt das echte Zeitalter. (3) Karte etwa zur Hälfte Sand und Steppe, ein Viertel Farn und Wasser, der Rest Feuerberge und Fels.
+- **Vorschlag für die 17 Tiere** (`src/sprites/urzeittiere.js`, aus dem Gedächtnis, Gattungen und Zeitalter vor dem Bau prüfen): Langhals zu Brachiosaurus, Dreihorn zu Triceratops, Kleiner Flitzer zu Compsognathus, Entenschnabel zu Parasaurolophus, Panzerechse zu Ankylosaurus, Plattenrücken zu Stegosaurus, Flugsaurier zu Pteranodon, Meeresechse (langer Hals, Flossen) zu Plesiosaurus, Urkrokodil zu Deinosuchus, Riesenfrosch zu Beelzebufo, Urlibelle zu Meganeura, Riesentausendfüßer zu Arthropleura, Urfisch (Platten) zu Dunkleosteus, Trilobit bleibt, Urschildkröte zu Archelon, Großkopf zu Tyrannosaurus. Die Lavaechse hat kein echtes Vorbild: Vorschlag Dimetrodon (Segelrücken), dann ohne Glut.
+- Die Grafiken sind bisher rundlich und freundlich. Neu: echte Merkmale (Hals, Kragen, Platten, Keule, Kamm, Segel), im Pixelstil weiter freundlich.
 
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.

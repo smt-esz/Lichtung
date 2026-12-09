@@ -280,6 +280,11 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Nur Zeichnung: Wachstum, Plätze, Wege und Prüfsummen bleiben unverändert. Die Jahreszeitfarben gelten auch für den Waldboden.
 - Tests: `tests/rodung.mjs` (Browser, Schneise da, Animation einmal, gleiche Schneise nach Neuladen, keine Animation bei reduzierter Bewegung). Für Tests: `lichtungKarte.rodungJetzt()`, `rodetGerade()`.
 
+## Paket 18 vorbereitet (Nutzer, 2026-12-09)
+- **Entschieden vor dem Bau:** (1) Wissenschaftliche Namen ("Triceratops"), deutsch nur, wo es kein bekanntes Einzeltier gibt. (2) Zeitalter dürfen gemischt auf einer Karte leben, das Schild nennt das echte Zeitalter. (3) Karte etwa zur Hälfte Sand und Steppe, ein Viertel Farn und Wasser, der Rest Feuerberge und Fels.
+- **Vorschlag für die 17 Tiere** (`src/sprites/urzeittiere.js`, aus dem Gedächtnis, Gattungen und Zeitalter vor dem Bau prüfen): Langhals zu Brachiosaurus, Dreihorn zu Triceratops, Kleiner Flitzer zu Compsognathus, Entenschnabel zu Parasaurolophus, Panzerechse zu Ankylosaurus, Plattenrücken zu Stegosaurus, Flugsaurier zu Pteranodon, Meeresechse (langer Hals, Flossen) zu Plesiosaurus, Urkrokodil zu Deinosuchus, Riesenfrosch zu Beelzebufo, Urlibelle zu Meganeura, Riesentausendfüßer zu Arthropleura, Urfisch (Platten) zu Dunkleosteus, Trilobit bleibt, Urschildkröte zu Archelon, Großkopf zu Tyrannosaurus. Die Lavaechse hat kein echtes Vorbild: Vorschlag Dimetrodon (Segelrücken), dann ohne Glut.
+- Die Grafiken sind bisher rundlich und freundlich. Neu: echte Merkmale (Hals, Kragen, Platten, Keule, Kamm, Segel), im Pixelstil weiter freundlich.
+
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
