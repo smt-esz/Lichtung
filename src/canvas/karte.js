@@ -16,7 +16,7 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,wegZwischen} from './boden.js';
+import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon} from './plaetze.js';
 import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,tierStelle} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
@@ -275,10 +275,16 @@ export function erstelleKarte(canvas){
   /* Seit Paket 17: das andere Material einer Zelle (im Meer Wald auf dem Land, sonst Wasser auf dem Meer) als Bild, oder null.
      Abgetastet mit vier Punkten pro Kachel, weich hochskaliert, gemerkt pro Karte und Wald. */
   const ahnungMerk=new Map();let ahnungSchluessel='';
+  function zeichneAhnung(c,a,x,y){
+    if(!a.klein){c.drawImage(a,x,y);return}
+    const vor=c.imageSmoothingEnabled;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(a,x-1,y-1,GEBIET_B+2,GEBIET_H+2);c.imageSmoothingEnabled=vor}
   function ahnung(gx,gy){
     const imMeer=welt?.welt==='meer',schl=`${kartenKennung()}|${waldKey}`;
     if(schl!==ahnungSchluessel){ahnungMerk.clear();ahnungSchluessel=schl}
     const key=`${gx},${gy}`;if(ahnungMerk.has(key))return ahnungMerk.get(key);
+    /* Seit Paket 18: In der Urzeit liegt unter dem Nebel die echte Landschaft, grob und weich (klein, wird groß gezeichnet) */
+    if(welt?.welt==='urzeit'){const b=erzeugeAhnung(gx,gy);b.klein=true;if(ahnungMerk.size>600)ahnungMerk.clear();ahnungMerk.set(key,b);return b}
     const N=4,mw=KB*N,mh=KH*N,mask=document.createElement('canvas');mask.width=mw;mask.height=mh;
     const mc=mask.getContext('2d'),img=mc.createImageData(mw,mh);let n=0;
     for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const meer=gelaende(gx*KB+(x+.5)/N,gy*KH+(y+.5)/N).art==='meer';
@@ -368,13 +374,14 @@ export function erstelleKarte(canvas){
     const sicht={x0:-ox/s,y0:-oy/s,x1:(W-ox)/s,y1:(H-oy)/s};
     const sichtbar=[];
     /* 1. Wald unter allem, durchgehend gekachelt */
-    for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
+    const ahnt=welt?.welt==='urzeit';   // seit Paket 18: dort liegt statt Wald die Ahnung der Landschaft
+    if(!ahnt)for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
       for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++)c.drawImage(wald,gx*GEBIET_B,gy*GEBIET_H);
     /* 1b. Seit Paket 17: Unerforschtes zeigt seine Form. Unter dem Nebel ist Land Wald und Meer Wasser, in allen Welten.
        Im Meer liegt darum Wald auf dem Land der Inseln (sonst wäre eine Insel am Gebietsrand abgeschnitten), in den
        anderen Welten Wasser auf dem Meer (sonst läge eine Küste im Wald). Auch unter den offenen Gebieten, deren Rand durchsichtig ist. */
     for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
-      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++){const a=ahnung(gx,gy);if(a)c.drawImage(a,gx*GEBIET_B,gy*GEBIET_H)}
+      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++){const a=ahnung(gx,gy);if(a)zeichneAhnung(c,a,gx*GEBIET_B,gy*GEBIET_H)}
     /* 2. Gebiete (am Rand durchsichtig) und Meer jenseits der Küsten */
     for(let gy=Math.floor(sicht.y0/GEBIET_H)-1;gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
       for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
@@ -554,18 +561,19 @@ export function erstelleKarte(canvas){
     for(const T of L.teile){
       const roh=Math.min(1,Math.max(0,(jetzt-L.t0-T.ab)/L.dauer));if(roh>=1)continue;offen=true;
       const ox=T.g.gx*GEBIET_B,oy=T.g.gy*GEBIET_H;
-      if(roh<=0){c.drawImage(wald,ox,oy);continue}   // noch ganz zu
+      const urzeit=welt?.welt==='urzeit',decke=urzeit?ahnung(T.g.gx,T.g.gy):wald;   // seit Paket 18: in der Urzeit legt sich Dunst
+      if(roh<=0){zeichneAhnung(c,decke,ox,oy);continue}   // noch ganz zu
       const p=roh*roh*(3-2*roh)*1.08,d=L.img.data;
       for(let i=0;i<L.schwelle.length;i++){const a=Math.max(0,Math.min(1,(L.schwelle[i]-p)/.07));d[i*4+3]=Math.round(a*255)}
       L.maske.getContext('2d').putImageData(L.img,0,0);
       const sc=L.schicht.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,GEBIET_B,GEBIET_H);
-      sc.imageSmoothingEnabled=false;sc.drawImage(wald,0,0);
+      sc.imageSmoothingEnabled=false;if(decke.klein){sc.imageSmoothingEnabled=true;sc.drawImage(decke,0,0,GEBIET_B,GEBIET_H)}else sc.drawImage(decke,0,0);
       sc.globalCompositeOperation='destination-in';sc.imageSmoothingEnabled=true;sc.drawImage(L.maske,0,0,GEBIET_B,GEBIET_H);
       sc.globalCompositeOperation='source-over';
       c.drawImage(L.schicht,ox,oy);
-      /* Blätter an der Kante: steigen kurz auf und sinken, wo der Wald gerade weicht (im Meer keine) */
+      /* Blätter an der Kante: steigen kurz auf und sinken, wo der Wald gerade weicht (im Meer keine, in der Urzeit Staub) */
       if(welt?.welt!=='meer')for(const b of L.blaetter){const k=(p-b.s)/.12;if(k<0||k>1)continue;
-        c.globalAlpha=Math.sin(k*Math.PI);c.fillStyle=['#2f5a2c','#3f6e3a','#88b04c'][b.f];
+        c.globalAlpha=Math.sin(k*Math.PI)*(urzeit?.7:1);c.fillStyle=(urzeit?['#c8b080','#a89060','#e2d0a4']:['#2f5a2c','#3f6e3a','#88b04c'])[b.f];
         c.fillRect(Math.round((ox+b.x+Math.sin(k*6+b.x)*6)/2)*2,Math.round((oy+b.y-Math.sin(k*Math.PI)*14+k*6)/2)*2,2,2)}
       c.globalAlpha=1;
     }

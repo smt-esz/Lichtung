@@ -240,15 +240,15 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
-  const saum=aktuelleKarte().merkmale!=='meer';
-  const urzeit=aktuelleKarte().merkmale==='urzeit';             // seit Paket 18: trockener Waldboden in der Schneise                  // seit Paket 14: im Meer kein Saum aus Baumkronen, draußen ist Wasser
+  const saum=aktuelleKarte().merkmale!=='meer';                  // seit Paket 14: im Meer kein Saum aus Baumkronen, draußen ist Wasser
+  const urzeit=aktuelleKarte().merkmale==='urzeit';              // seit Paket 18: trockener Waldboden, Büsche statt Kronen am Saum
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
     const rand=abstandZu(tx,ty),schwelle=.8+1.6*vn(X*.35,Y*.35);
     const n=hash(UX,UY,1),n2=hash(UX,UY,2);
     if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
-      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:saum&&rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,G.art==='wald'&&KRONE_EIGEN[G.merkmal]])}continue}
+      if(n<.04){const G=gelaende(X,Y),w=G.art==='wald';if(w?n<.035:saum&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,w?KRONE_EIGEN[G.merkmal]:urzeit&&'busch'])}continue}
     const G=bodenArt(X,Y,wege),a=G.art;
     let col,frei=false;
     if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
@@ -275,7 +275,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
-    if(saum&&a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY]);
+    if(saum&&a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,urzeit&&'busch']);
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
     const ueber=Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
@@ -302,14 +302,15 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
    kacheln=true: am Rand wiederholen, damit das Stück nahtlos gekachelt werden kann. */
 const KRONEN_ZAUBER=['#1a1630','#2c2452','#47407e','#9fe6d8'];
 /* Seit Paket 13: eigene Kronen pro Merkmal. Urwald und Farnwald der Urzeit: sattes Grün mit hellen Wedeln, ohne Schnee. */
-const KRONEN={zauber:KRONEN_ZAUBER,farn:['#14301a','#1f4a22','#2f6a2c','#7ab84a'],urwald:['#122a16','#1c401f','#2c5a28','#5a9a3a']};
+/* Seit Paket 18: dürre Büsche am Rand zum Unerforschten in der Urzeit, statt Baumkronen */
+const KRONEN={busch:['#3a3020','#5e4c2a','#7e6c3a','#b4a464'],zauber:KRONEN_ZAUBER,farn:['#14301a','#1f4a22','#2f6a2c','#7ab84a'],urwald:['#122a16','#1c401f','#2c5a28','#5a9a3a']};
 const KRONE_EIGEN={zauber:'zauber',farn:'farn',urwald:'urwald'};
 
 function kronen(c,punkte,winter,kacheln,eigen=null){
   const P=eigen??(winter?['#16302a','#22403a','#3a5a54','#dfe8ee']:['#0f2416','#1b3a24','#2a5230','#3f6e3a']);
   punkte.sort((a,b)=>a[1]-b[1]);
   for(const [x0,y0,,wx,wy] of punkte){
-    const r=4+Math.floor(hash(wx??x0,wy??y0,3)*4);
+    const r=(eigen===KRONEN.busch?2:4)+Math.floor(hash(wx??x0,wy??y0,3)*(eigen===KRONEN.busch?3:4));   // Büsche kleiner
     const lagen=kacheln?[[0,0],[UB,0],[-UB,0],[0,UH],[0,-UH],[UB,UH],[-UB,-UH],[UB,-UH],[-UB,UH]]:[[0,0]];
     for(const [dx,dy] of lagen){const x=x0+dx,y=y0+dy;
       if(x<-r||y<-r||x>UB+r||y>UH+r)continue;
@@ -346,6 +347,28 @@ export function erzeugeWald(){
     nebel[y*UB+x]=.1+vn(Math.cos(a)*2+5,Math.sin(a)*2+Math.cos(b)*2)*.06}
   vernebeln(c,nebel);
   return alsBild(cv);
+}
+
+/* Seit Paket 18: Ahnung der Landschaft unter dem Nebel (zuerst in der Urzeit). Statt Wald liegt dort die echte Landschaft,
+   grob abgetastet (vier Proben pro Kachel), weich hochskaliert und etwas gedämpft, wie durch Dunst gesehen.
+   Ergebnis: ein kleines Bild, vier Pixel pro Kachel. */
+const AHNUNG={
+  steppe:[184,160,108],wueste:[210,188,136],sandstein:[164,114,78],vulkan:[72,64,64],lava:[214,96,42],teer:[44,38,34],
+  farn:[78,104,50],urwald:[54,72,38],sumpf:[82,96,58],
+  wasser:[74,112,120],meer:[44,92,120],ufer:[150,132,92],strand:[210,192,142],wiese:[150,150,90],huegel:[170,142,96],
+  wald:[56,74,40],fels:[120,112,100],schnee:[220,224,226],feld:[190,170,90]};
+export function erzeugeAhnung(gx,gy){
+  const N=4,w=KB*N,h=KH*N,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const X=gx*KB+(x+.5)/N,Y=gy*KH+(y+.5)/N,G=gelaende(X,Y);
+    let f=(G.merkmal&&AHNUNG[G.merkmal]&&!(G.merkmal==='sumpf'&&G.art==='wasser'))?AHNUNG[G.merkmal]:AHNUNG[G.art]??AHNUNG.steppe;
+    if(G.art==='wasser'&&G.merkmal==='sumpf')f=[70,92,70];
+    const j=(hash(Math.floor(X*N),Math.floor(Y*N),95)-.5)*14;
+    const DU=[150,134,104],k=.42,i=(y*w+x)*4;   // Dunst: Farben zur Mitte gezogen und etwas dunkler
+    for(let q=0;q<3;q++)d[i+q]=(f[q]+(DU[q]-f[q])*k)*.9+j;d[i+3]=255}
+  c.putImageData(img,0,0);
+  return cv;   // klein (72 x 60), die Karte zeichnet es weich auf Gebietsgröße
 }
 
 /* Seit Paket 14: In der Meereswelt liegt unter der ganzen Karte offenes Meer statt Wald. Nahtlos kachelbar,
