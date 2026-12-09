@@ -1,11 +1,12 @@
 /* Fingerbedienung der Karte (Paket 4), über Pointer Events.
    Ein Finger verschiebt, zwei Finger zoomen um ihre Mitte, Doppeltippen wechselt zwischen nah und Überblick.
+   Ein einzelner Tipp (Paket 12) meldet sich erst, wenn kein zweiter mehr folgt, damit Doppeltippen unverändert bleibt.
    Am Rechner: Mausrad zoomt, Ziehen verschiebt.
    Damit Safari die Seite dabei nicht selbst zoomt oder scrollt, hat die Fläche touch-action: none (in app.css).
    Zusätzlich wird das WebKit-eigene Ereignis gesturestart abgefangen (gibt es nur in Safari). */
-export function verbindeGesten(el,{verschiebe,zoome,ende,doppeltipp}){
+export function verbindeGesten(el,{verschiebe,zoome,ende,doppeltipp,tipp=null}){
   const finger=new Map();
-  let letzterTipp=null,start=null,bewegt=false;
+  let letzterTipp=null,start=null,bewegt=false,warte=null;
   const pos=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   const mitteUndAbstand=()=>{const [a,b]=[...finger.values()];return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])}};
   let vorher=null;
@@ -13,7 +14,7 @@ export function verbindeGesten(el,{verschiebe,zoome,ende,doppeltipp}){
   el.addEventListener('pointerdown',e=>{
     el.setPointerCapture?.(e.pointerId);
     finger.set(e.pointerId,pos(e));
-    if(finger.size===1){start={p:pos(e),t:performance.now()};bewegt=false}
+    if(finger.size===1){start={p:pos(e),t:performance.now()};bewegt=false}else{bewegt=true;clearTimeout(warte)}
     vorher=finger.size===2?mitteUndAbstand():null;
   });
   el.addEventListener('pointermove',e=>{
@@ -37,8 +38,9 @@ export function verbindeGesten(el,{verschiebe,zoome,ende,doppeltipp}){
     if(finger.size===0){
       const p=pos(e),t=performance.now();
       if(!bewegt&&start&&t-start.t<300){
-        if(letzterTipp&&t-letzterTipp.t<320&&Math.hypot(p[0]-letzterTipp.p[0],p[1]-letzterTipp.p[1])<30){letzterTipp=null;doppeltipp(p[0],p[1]);return}
+        if(letzterTipp&&t-letzterTipp.t<320&&Math.hypot(p[0]-letzterTipp.p[0],p[1]-letzterTipp.p[1])<30){clearTimeout(warte);letzterTipp=null;doppeltipp(p[0],p[1]);return}
         letzterTipp={p,t};
+        if(tipp){clearTimeout(warte);warte=setTimeout(()=>{if(letzterTipp&&letzterTipp.t===t){tipp(p[0],p[1])}},330)}
       }else letzterTipp=null;
       ende();
     }

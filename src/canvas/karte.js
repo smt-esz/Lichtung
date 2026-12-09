@@ -68,12 +68,14 @@ export function erstelleKarte(canvas){
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
   const wegeVon=g=>verbindungen.filter(([a,b])=>a===g||b===g).map(([a,b])=>wegZwischen(a,b));
   let verbindungen=[],naechstes=null;
-  function baueGebiet(g){
+  /* ohne: ein Ding, das gerade angetippt wackelt (Paket 12). Es fehlt im Bild und wird beweglich darüber gezeichnet. */
+  function baueGebiet(g,ohne=null){
+    const merk=ohne!=null?gezeichnet:null;if(merk)gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
     const b=boden(g,wegeVon(g));
     const leer=()=>{const cv=document.createElement('canvas');cv.width=GEBIET_B;cv.height=GEBIET_H;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;return [cv,x]};
     /* gc: Boden mit Wegen, bc: die Dinge darauf (getrennt, damit die Schatten dazwischen liegen) */
     const [grund,gc]=leer(),[dingeBild,bc]=leer(),werfer=[];gc.drawImage(b.bild,0,0);
-    const ox=g.gx*GEBIET_B,oy=g.gy*GEBIET_H,tiere=[],lichter=[],arbeit=[],rauch=[],winter=g.art==='berge';
+    const ox=g.gx*GEBIET_B,oy=g.gy*GEBIET_H,tiere=[],lichter=[],arbeit=[],rauch=[],tippbar=[],winter=g.art==='berge';
 
     /* Wege zu den Nachbarn: ganz. Weg zum nächsten Gebiet (der Pfad, der gerade gebaut wird): Spur, dann bis zum Waldrand.
        Ein Weg ist eine Linie in der Welt, beide Gebiete zeichnen dieselbe Linie (sprites/weg.js). */
@@ -110,10 +112,11 @@ export function erstelleKarte(canvas){
       (d.fertig?gezeichnet.fertig:gezeichnet.baustellen).push(d.id);
       /* Tiere, die bleiben, laufen in ihrem Revier umher. Ihr Schatten wird darum jedes Bild neu gezeichnet. */
       const laeuft=d.art==='tier'&&d.stufe===3;
-      {const sp=spriteVon(d.art,d.stufe,info);if(sp&&!laeuft)werfer.push({s:sp,x:d.x,y:d.y})}
-      if(d.art==='tier'&&d.stufe>=2)tiere.push({x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
+      const weg=d.id===ohne;
+      {const sp=spriteVon(d.art,d.stufe,info);if(sp&&!laeuft&&!weg)werfer.push({s:sp,x:d.x,y:d.y})}
+      if(d.art==='tier'&&d.stufe>=2)tiere.push({id:d.id,x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
         ziele:laeuft?revier(b.plan,d,d.name):null,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
-      else ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info);
+      else{tippbar.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:!!d.fertig,x:ox+d.x,y:oy+d.y,info});if(!weg)ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info)}
       for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
       const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
     }
@@ -121,8 +124,9 @@ export function erstelleKarte(canvas){
     const glitzern=b.wasser.filter((_,i)=>i%Math.max(1,Math.ceil(b.wasser.length/50))===0).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,3)*6}));
     const gras=b.gras.slice(0,30).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,6)*6}));
     const fluege=b.fluege.map(([x,y],i)=>({x:ox+x,y:oy+y-8,p:hash(i,g.nr,7)*6,s:.6+hash(i,g.nr,8)*.8}));
-    const x={g,grundRoh:grund,dingeRoh:dingeBild,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege};
+    const x={g,grundRoh:grund,dingeRoh:dingeBild,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege,tippbar,ohne};
     jahreszeitAnwenden(x);zusammensetzen(x);
+    if(merk)gezeichnet=merk;
     return x;
   }
 
@@ -206,7 +210,7 @@ export function erstelleKarte(canvas){
     verbindungen=[...lage.slice(1).map(g=>[lage[g.von],g]),...(naechstes?[[lage[naechstes.von],naechstes]]:[])];
     for(const [key,m] of meerZellen)meerZellen.set(key,{...m,bild:null});
     for(const m of meerZellen.values())m.bild=boden(m,[]).bild;
-    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
+    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};wackel=null;
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
     waldAnwenden();{const nw=welt?.welt==='fantasy';if(!nebelBild||nebelWelt!==nw){nebelBild=nw?erzeugeNebel([214,198,244]):erzeugeNebel();nebelWelt=nw}}
@@ -251,7 +255,7 @@ export function erstelleKarte(canvas){
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
     const cssW=W*q/dpr+'px',cssH=H*q/dpr+'px';
     if(canvas.style.width!==cssW){canvas.style.width=cssW;canvas.style.height=cssH}
-    const ox=Math.round(W/2-k.x*s),oy=Math.round(H/2-k.y*s);
+    const ox=Math.round(W/2-k.x*s),oy=Math.round(H/2-k.y*s);abbildung={q,s,ox,oy,dpr};
     c.setTransform(1,0,0,1,0,0);c.fillStyle='#0c1912';c.fillRect(0,0,W,H);
     if(!welt)return;
     c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
@@ -274,13 +278,16 @@ export function erstelleKarte(canvas){
     for(const x of sichtbar)for(const a of x.tiere){
       /* Wo das Tier gerade ist (fest aus der Uhr gerechnet, siehe plaetze.js). Bei reduzierter Bewegung bleibt es an seinem Platz. */
       const p=a.ziele&&!still?tierBei(a.ziele,a.saat,jetzt):null;
-      const tx=p?a.ox+Math.round(p.x):a.x,ty=p?a.oy+Math.round(p.y):a.y,dreh=p?.schaut===1;
+      /* Angetippt (Paket 12): zwei kleine Sprünge, dabei dreht es sich einmal um */
+      const w=wackel&&wackel.id===a.id?Math.min(1,(performance.now()-wackel.t0)/WACKEL_MS):null;
+      const tx=p?a.ox+Math.round(p.x):a.x,ty=(p?a.oy+Math.round(p.y):a.y)-(w!=null&&!still?Math.round(Math.abs(Math.sin(w*Math.PI*2))*6/2)*2:0),dreh=(p?.schaut===1)!==(w!=null&&w>.25&&w<.75);
       const regung=p?.laeuft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
       if(a.sprite&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
       zeichneTier(c,tx,ty,a.info,a.stufe,regung);
       if(dreh)c.restore()}
+    if(wackel&&wackel.ding)zeichneWackel(c,still);
     /* Feinheiten */
     if(!still){
       for(const x of sichtbar){
@@ -421,7 +428,8 @@ export function erstelleKarte(canvas){
     const bewegt=anim||schwung||anfassen||bitte;
     if(laeuft&&!ruhig.matches&&!bewegt&&jetzt-letztesBild<BILDABSTAND-2){raf=requestAnimationFrame(bild);return}
     bitte=false;schritt(jetzt);letztesBild=jetzt;zeichne(jetzt/1000);
-    if((laeuft&&!ruhig.matches)||anim||schwung||lichten)raf=requestAnimationFrame(bild);
+    if(wackel&&performance.now()-wackel.t0>WACKEL_MS)wackelEnde();
+    if((laeuft&&!ruhig.matches)||anim||schwung||lichten||wackel)raf=requestAnimationFrame(bild);
   }
   function bitteZeichnen(){bitte=true;if(!raf)raf=requestAnimationFrame(bild)}
 
@@ -436,12 +444,101 @@ export function erstelleKarte(canvas){
     const ziel=begrenze({x:(ohneRand.x0+ohneRand.x1)/2,y:(ohneRand.y0+ohneRand.y1)/2,z:st.min},vw,vh,grenze,st);
     if(ruhig.matches){k=ziel;bitteZeichnen();return}
     anim={von:{...k},nach:ziel,t0:performance.now(),dauer:300};bitteZeichnen()}
+  /* ---------- Antippen (Paket 12) ---------- */
+  /* Ein Tipp auf ein Ding oder Tier: es bewegt sich kurz, und wer zuhört (ort.js), zeigt eine Sprechblase.
+     Kamera und Zoom bleiben dabei, wie sie sind. */
+  function inWelt(cx,cy){const a=abbildung;if(!a)return null;return {x:(cx*a.dpr/a.q-a.ox)/a.s,y:(cy*a.dpr/a.q-a.oy)/a.s}}
+  function aufSchirm(wx,wy){const a=abbildung;return {x:(wx*a.s+a.ox)*a.q/a.dpr,y:(wy*a.s+a.oy)*a.q/a.dpr}}
+  /* Deckender Rahmen eines Bildes, bezogen auf seinen Fußpunkt (einmal gerechnet, dann gemerkt) */
+  const rahmenMerk=new WeakMap();
+  function rahmen(sp){
+    if(!sp)return {x0:-12,y0:-24,x1:12,y1:2};
+    let r=rahmenMerk.get(sp.bild);if(r)return r;
+    const W=sp.bild.width,H=sp.bild.height;let x0=W,y0=H,x1=-1,y1=-1;
+    let deck=null;
+    try{const d=sp.bild.getContext('2d').getImageData(0,0,W,H).data;deck=new Uint8Array(W*H);
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>40){deck[y*W+x]=1;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}catch{x0=0;y0=0;x1=W-1;y1=H-1}
+    if(x1<0){x0=0;y0=0;x1=W-1;y1=H-1}
+    r={x0:x0-sp.ax,y0:y0-sp.ay,x1:x1+1-sp.ax,y1:y1+1-sp.ay,deck,W,H,ax:sp.ax,ay:sp.ay};rahmenMerk.set(sp.bild,r);return r;
+  }
+  /* Liegt in der Nähe des Punkts (dx,dy relativ zum Fußpunkt) ein deckendes Pixel? */
+  function deckt(r,dx,dy,rad){
+    if(!r.deck)return true;
+    const cx=Math.round(dx+r.ax),cy=Math.round(dy+r.ay),R=Math.ceil(rad);
+    for(let y=Math.max(0,cy-R);y<=Math.min(r.H-1,cy+R);y++)for(let x=Math.max(0,cx-R);x<=Math.min(r.W-1,cx+R);x++)if(r.deck[y*r.W+x])return true;
+    return false;
+  }
+  function tierOrt(a){const p=a.ziele&&!ruhig.matches?tierBei(a.ziele,a.saat,Date.now()/1000):null;return p?{x:a.ox+Math.round(p.x),y:a.oy+Math.round(p.y)}:{x:a.x,y:a.y}}
+  /* Alles, was sich gerade antippen lässt, mit Rahmen in Weltpixeln */
+  function tippbare(){
+    const out=[];
+    for(const x of gebiete.values()){
+      for(const a of x.tiere){const o=tierOrt(a),r=rahmen(a.sprite??spriteVon('tier',a.stufe,a.info));
+        out.push({id:a.id,art:'tier',name:a.info.name,stufe:a.stufe,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1})}
+      for(const d of x.tippbar){const r=rahmen(spriteVon(d.art,d.stufe,d.info));out.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:d.fertig,gebiet:x.g.nr,x:d.x,y:d.y,r,info:d.info,tier:0})}
+    }
+    return out;
+  }
+  /* Was liegt unter dem Finger? Zuerst, was dort wirklich zu sehen ist (deckende Pixel, ein paar Pixel Spielraum):
+     Tiere vor Dingen, sonst das vorderste (weiter unten steht weiter vorn). Sonst das kleinste, in dessen Rahmen der Finger liegt. */
+  function findeBei(cx,cy){
+    const p=inWelt(cx,cy);if(!p)return null;
+    const pad=6*abbildung.dpr/k.z;
+    const imRahmen=tippbare().filter(t=>p.x>=t.x+t.r.x0-pad&&p.x<=t.x+t.r.x1+pad&&p.y>=t.y+t.r.y0-pad&&p.y<=t.y+t.r.y1+pad);
+    if(!imRahmen.length)return null;
+    const genau=imRahmen.filter(t=>deckt(t.r,p.x-t.x,p.y-t.y,pad*(t.tier?1.6:1)));
+    if(genau.length)return genau.sort((a,b)=>(b.tier-a.tier)||(b.y-a.y))[0];
+    const fl=t=>(t.r.x1-t.r.x0)*(t.r.y1-t.r.y0);
+    return imRahmen.sort((a,b)=>fl(a)-fl(b))[0];
+  }
+  const WACKEL_MS=760;
+  let wackel=null,abbildung=null,beiTipp=null,beiBewegung=null;
+  function tippe(cx,cy){return tippeDing(findeBei(cx,cy))}
+  function tippeDing(t){
+    const oben=t?aufSchirm(t.x,t.y+t.r.y0):null,unten=t?aufSchirm(t.x,t.y+t.r.y1):null;
+    const antwort=beiTipp?.(t?{id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,schirm:{x:oben.x,y:oben.y,unten:unten.y}}:null);
+    if(!t)return null;
+    starteWackel(t,antwort?.bewegung??(t.tier?'huepfen':'wackeln'));
+    return t;
+  }
+  function starteWackel(t,art){
+    if(wackel)wackelEnde();
+    wackel={id:t.id,art,t0:performance.now(),gebiet:t.gebiet,ding:null};
+    if(!t.tier){const x=gebiete.get(t.gebiet);
+      gebiete.set(t.gebiet,baueGebiet(x.g,t.id));
+      let sp=spriteVon(t.art,t.stufe,t.info);
+      if(sp&&jz){const g=faerbeLaub(sp.bild,jz,t.x-sp.ax,t.y-sp.ay);sp={...sp,bild:g}}
+      wackel.ding={x:t.x,y:t.y,sp,art:t.art,stufe:t.stufe,info:t.info}}
+    bitteZeichnen();
+  }
+  function wackelEnde(){
+    const w=wackel;wackel=null;
+    if(w?.ding){const x=gebiete.get(w.gebiet);if(x&&x.ohne===w.id)gebiete.set(w.gebiet,baueGebiet(x.g))}
+    bitteZeichnen();
+  }
+  function zeichneWackel(c,still){
+    const w=wackel,d=w.ding,p=Math.min(1,(performance.now()-w.t0)/WACKEL_MS);
+    let dy=0,dreh=0;
+    if(!still){
+      if(w.art==='huepfen')dy=-Math.round(Math.abs(Math.sin(p*Math.PI*2))*3)*2;
+      else if(w.art==='oeffnen'){dy=-Math.round(Math.sin(Math.min(1,p*2)*Math.PI)*2)*2;dreh=Math.sin(p*Math.PI*6)*.05*(1-p)}
+      else dreh=Math.sin(p*Math.PI*5)*.09*(1-p);
+    }
+    c.save();c.translate(Math.round(d.x),Math.round(d.y)+dy);if(dreh)c.rotate(dreh);
+    if(d.sp)c.drawImage(d.sp.bild,-d.sp.ax,-d.sp.ay);else ZEICHNER[d.art]?.[d.stufe]?.(c,0,0,d.info);
+    c.restore();
+    /* Beim Öffnen steigen ein paar helle Funken auf */
+    if(w.art==='oeffnen'&&!still){const r=d.sp?rahmen(d.sp):{y0:-16};
+      for(let i=0;i<6;i++){const a=(p*1.3+i/6)%1,fx=d.x+Math.sin(i*2.4+p*3)*8,fy=d.y+r.y0-a*22;
+        c.globalAlpha=(1-a)*.9;c.fillStyle=i%2?'#fff3c4':'#ffe08a';c.fillRect(Math.round(fx/2)*2,Math.round(fy/2)*2,2,2)}
+      c.globalAlpha=1}
+  }
   let tempo={vx:0,vy:0,t:0};
   verbindeGesten(canvas.parentElement,{
-    verschiebe(dx,dy){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;
+    verschiebe(dx,dy){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;beiBewegung?.();
       k=begrenze({x:k.x-dx*dpr/k.z,y:k.y-dy*dpr/k.z,z:k.z},vw,vh,grenze,{...st,min:st.min*.85});
       const t=performance.now(),d=Math.max(8,t-tempo.t);tempo={vx:dx*dpr/d,vy:dy*dpr/d,t};bitteZeichnen()},
-    zoome(f,x,y){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;fokusPunkt=[x*dpr,y*dpr];
+    zoome(f,x,y){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;fokusPunkt=[x*dpr,y*dpr];beiBewegung?.();
       const nz=Math.min(st.max*1.15,Math.max(st.min*.85,k.z*f));
       k=begrenze(zoomUm(k,nz,x*dpr,y*dpr,vw,vh),vw,vh,grenze,{...st,min:st.min*.85});tempo={vx:0,vy:0,t:0};bitteZeichnen()},
     ende(){anfassen=false;const z=rasten(k.z,st);
@@ -451,7 +548,8 @@ export function erstelleKarte(canvas){
       fokusPunkt=null},
     doppeltipp(x,y){const {dpr}=groesse();anfassen=false;
       /* Nah: zum Überblick. Im Überblick (oder irgendwo anders): zurück dorthin, wo gerade gebaut wird */
-      if(k.z>=st.nah&&st.min<st.nah)ueberblick();else zumFokus(true)}
+      beiBewegung?.();if(k.z>=st.nah&&st.min<st.nah)ueberblick();else zumFokus(true)},
+    tipp(x,y){tippe(x,y)}
   });
   new ResizeObserver(()=>{if(welt){neuVermessen();bitteZeichnen()}}).observe(canvas.parentElement);
 
@@ -473,6 +571,15 @@ export function erstelleKarte(canvas){
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
       return {kamera:{...k},stufen:{...st},grenze:{...grenze},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
         naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),ms,fps,leinwand:[canvas.width,canvas.height]}},
+    /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */
+    beiTipp(fn){beiTipp=fn},
+    beiBewegung(fn){beiBewegung=fn},
+    /* Für Tests: an einer Stelle (CSS-Pixel in der Fläche) tippen, und was gerade sichtbar antippbar ist, in CSS-Pixeln */
+    tippe(x,y){const t=tippe(x,y);return t&&{id:t.id,art:t.art,name:t.name}},
+    tippeAuf(id){const t=tippeDing(tippbare().find(t=>t.id===id)??null);return t&&{id:t.id,art:t.art,name:t.name}},
+    wackelt:()=>wackel&&{id:wackel.id,art:wackel.art},
+    tippbar(alle=false){if(!abbildung)return [];const {vw,vh,dpr}=groesse(),bw=vw/dpr,bh=vh/dpr;
+      return tippbare().map(t=>{const wy=t.y+(t.r.y0+t.r.y1)/2,m=aufSchirm(t.x,wy);return {id:t.id,art:t.art,name:t.name,stufe:t.stufe,x:m.x,y:m.y,wx:t.x,wy}}).filter(t=>alle||(t.x>0&&t.y>0&&t.x<bw&&t.y<bh))},
     /* Nur für Tests: Kamera direkt setzen (wird wie ein Finger begrenzt) */
     setzeKamera(neu){const {vw,vh}=groesse();k=begrenze({...k,...neu},vw,vh,grenze,st);bitteZeichnen()}
   };

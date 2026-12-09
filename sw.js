@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v53';
+const VERSION='v54';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',
@@ -14,7 +14,7 @@ const DATEIEN=[
   'src/canvas/rauschen.js','src/canvas/tageszeit.js','src/canvas/sonne.js','src/canvas/uhr.js','src/canvas/jahreszeitfarben.js',
   'src/sprites/himmel.js','src/sprites/platzhalter.js','src/sprites/weg.js','src/sprites/feld.js','src/sprites/pinsel.js','src/sprites/farben.js','src/sprites/bauwerke.js','src/sprites/arbeit.js','src/sprites/zeichner.js','src/sprites/tiere.js','src/sprites/pflanzen.js','src/sprites/ueberraschungen.js','src/sprites/bauwerke2.js','src/ui/sichern.js','src/ui/mond.js','src/ui/wunsch.js','src/ui/symbole.js','src/ui/bibliothek.js','src/ui/symbolliste.js','src/ui/vorschlag.js','src/ui/symbolwahl.js','src/ui/aktivitaetenliste.js','src/ui/zielprompt.js','src/ui/zielfeld.js','src/ui/kopieren.js','src/views/onboarding.js','src/data/erststart.js','src/data/testhaken.js','src/ui/aktualisieren.js','src/ui/passeein.js','src/ui/zieleingabe.js','src/ui/kuerzen.js','src/growth/rueckschau.js','src/ui/zielfenster.js','src/welten.js','src/sprites/fantasy.js','src/sprites/fantasybauten.js','src/sprites/fantasytiere.js','src/sprites/fantasypflanzen.js','src/sprites/fantasywesen.js','src/sprites/fantasyfunde.js','src/sprites/fantasybauten2.js','src/canvas/drache.js','src/sprites/fantasyliste.js',
   'src/data/modell.js','src/data/format.js','src/data/ziele.js','src/data/speicher.js','src/data/teilen.js','src/data/beispiel.js',
-  'src/growth/zufall.js','src/growth/vorschlag.js','src/growth/rueckblick.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js','src/growth/weltkarte.js'
+  'src/growth/zufall.js','src/growth/vorschlag.js','src/growth/sprechen.js','src/growth/rueckblick.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js','src/growth/weltkarte.js'
 ];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(DATEIEN)).then(()=>self.skipWaiting()));

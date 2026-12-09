@@ -16,6 +16,8 @@ import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,e
 import {merkeAktivitaet} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
+import {erstelleSprecher} from '../growth/sprechen.js';
+import {weltVon} from '../growth/welt.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -24,7 +26,7 @@ export function erstelleOrt(){
   const el=document.createElement('section');
   el.id='ort';el.className='view';el.setAttribute('aria-label','Karte');
   el.innerHTML=`
-    <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick."></canvas></div>
+    <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick. Einmal tippen, und Dinge und Tiere sagen etwas."></canvas><div class="blase" role="status" aria-live="polite" hidden></div></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
     ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
     <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="ja" data-ja>Ja</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
@@ -57,6 +59,32 @@ export function erstelleOrt(){
     passeSpaeter();
   }
   const karte=erstelleKarte(el.querySelector('canvas'));
+  /* Paket 12: Antippen. Die Blase liegt über der Karte, fängt aber keine Finger ab. Verschieben oder Zoomen lässt sie verschwinden. */
+  const blase=el.querySelector('.blase');
+  let sprecher=erstelleSprecher('standard'),sprecherWelt='standard',blasenUhr=null;
+  const blaseWeg=()=>{clearTimeout(blasenUhr);blase.hidden=true;blase.classList.remove('da')};
+  karte.beiBewegung(blaseWeg);
+  karte.beiTipp(ding=>{
+    if(!ding){blaseWeg();return null}
+    const a=sprecher.tippe(ding);
+    const zeilen=[`<p class="bt"></p>`];
+    if(a.gedanke)zeilen.push(`<p class="bg"></p>`);
+    if(a.offen)zeilen.push(`<p class="bh">Noch einmal tippen für die Auflösung.</p>`);
+    blase.innerHTML=zeilen.join('');
+    blase.querySelector('.bt').textContent=a.text;
+    if(a.gedanke)blase.querySelector('.bg').textContent=a.gedanke;
+    blase.dataset.art=a.art;
+    const szene=el.querySelector('.scene'),breite=szene.clientWidth,x=Math.max(130,Math.min(breite-130,ding.schirm.x));
+    blase.style.left=x+'px';blase.style.setProperty('--zipfel',(ding.schirm.x-x)+'px');
+    blase.hidden=false;
+    /* Über dem Ding, außer dort ist kein Platz (Datum und Knöpfe oben): dann darunter */
+    const oberkante=Math.max(...[...el.querySelectorAll('.top,.messung,.zeitfach')].map(e=>e.getBoundingClientRect().bottom-szene.getBoundingClientRect().top))+8;
+    const unten=ding.schirm.y-6-blase.offsetHeight-12<oberkante;
+    blase.classList.toggle('unten',unten);
+    blase.style.top=(unten?ding.schirm.unten+6:ding.schirm.y-6)+'px';blase.classList.remove('da');void blase.offsetWidth;blase.classList.add('da');
+    clearTimeout(blasenUhr);blasenUhr=setTimeout(blaseWeg,a.gedanke?9000:a.offen?8000:4500);
+    return a;
+  });
   if(werkstatt){verbindeZeitFach(el,()=>aktualisieren());
     /* Werkstatt, Regel 3: das Lichten nochmal ansehen, oder dieselben Einträge an einem anderen Ort wachsen lassen */
     el.querySelector('[data-lichten]').addEventListener('click',()=>{karte.ueberblick();karte.lichte(3200)});
@@ -73,7 +101,8 @@ export function erstelleOrt(){
       el.querySelector('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv);
       zeigeVorschlag(stand,meta);
       const w=berechneWelt(stand);
-      karte.setWelt(w);
+      karte.setWelt(w);blaseWeg();
+      {const wn=weltVon(stand);if(wn!==sprecherWelt){sprecher=erstelleSprecher(wn);sprecherWelt=wn}sprecher.setzeStand(stand,logischerTag())}
       el.dataset.bereit='1';
       /* Regel 3: Beim ersten Öffnen nach dem Onboarding wird der Wald über dem ersten Gebiet gelichtet. Nur einmal (Merker in der Meta),
          nur in einer leeren Welt.
@@ -105,7 +134,7 @@ export function erstelleOrt(){
   return {el,karte,
     zeigen(){letztesZeichen='';aktualisieren();takt();karte.start();welt();
       if(werkstatt){clearInterval(messUhr);messUhr=setInterval(()=>{const i=karte.info();el.querySelector('.messung').textContent=`${Math.round(i.fps)} Bilder/s · ${i.ms.toFixed(1)} ms · Zoom ${+i.kamera.z.toFixed(2)}`},1000)}},
-    verbergen(){karte.stop();clearInterval(messUhr);clearInterval(lichtUhr)}};
+    verbergen(){blaseWeg();karte.stop();clearInterval(messUhr);clearInterval(lichtUhr)}};
 }
 
 /* ---------- Werkstatt: Datum, Uhrzeit, Zeitraffer und Breitengrad zum Ausprobieren (Paket 9) ---------- */

@@ -40,6 +40,20 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #ort{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #ort .scene{position:absolute;inset:0;overflow:hidden;touch-action:none;background:#0c1912;-webkit-tap-highlight-color:transparent}
 #ort .scene canvas{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;touch-action:none}
+/* Sprechblase beim Antippen (Paket 12): fängt keine Finger ab, steht über dem Ding, der Zipfel zeigt darauf */
+#ort .blase{position:absolute;z-index:3;transform:translate(-50%,-100%);width:max-content;max-width:min(240px,calc(100vw - 32px));padding:9px 13px;border-radius:14px;background:rgba(250,246,236,.96);color:#2c2a33;font-size:.92rem;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;opacity:0;margin-top:-10px}
+#ort .blase.da{animation:blaseAuf .22s ease-out forwards}
+#ort .blase::after{content:"";position:absolute;left:calc(50% + var(--zipfel,0px) - 7px);bottom:-7px;border:7px solid transparent;border-bottom:0;border-top-color:rgba(250,246,236,.96)}
+#ort .blase[hidden]{display:none}
+#ort .blase.unten{transform:translate(-50%,0);margin-top:10px}
+#ort .blase.unten::after{bottom:auto;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:rgba(250,246,236,.96)}
+#ort .blase.unten.da{animation-name:blaseAb}
+@keyframes blaseAb{from{opacity:0;margin-top:4px}to{opacity:1;margin-top:10px}}
+#ort .blase p{margin:0}
+#ort .blase .bg{margin-top:5px;font-style:italic;color:#4a3f66}
+#ort .blase .bh{margin-top:5px;font-size:.78rem;color:#6d6878}
+@keyframes blaseAuf{from{opacity:0;margin-top:-4px}to{opacity:1;margin-top:-10px}}
+@media (prefers-reduced-motion: reduce){#ort .blase.da{animation:none;opacity:1}}
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(17,26,23,.55) 0,rgba(17,26,23,0) 22%,rgba(17,26,23,0) 70%,rgba(17,26,23,.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}
