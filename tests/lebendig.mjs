@@ -41,7 +41,7 @@ const kamera=s=>s.evaluate(()=>window.lichtungKarte.info().kamera);
 const blase=s=>s.evaluate(()=>{const b=document.querySelector('#ort .blase');return b.hidden?null:{text:b.textContent,art:b.dataset.art}});
 const szene=async s=>(await s.locator('#ort .scene').boundingBox());
 
-for(const welt of ['standard','fantasy','urzeit']){
+for(const welt of ['standard','fantasy','urzeit','meer']){
   const s=await seite(welt);
   await s.evaluate(()=>window.lichtungKarte.zumFokus());await s.waitForTimeout(300);
   const r=await szene(s);

@@ -111,10 +111,53 @@ const URZEIT={
   }
 };
 
-export const SPRECHEN=Object.freeze({standard:STANDARD,fantasy:FANTASY,urzeit:URZEIT});
+/* Seit Paket 14: das Meer. Salzig, weit, ein bisschen verschlafen. */
+const MEER={
+  saetze:[
+    'Die Flut kommt sowieso. Man muss ihr nicht entgegenlaufen.','Heute hat das Meer eine Muschel an den Strand gelegt. Für dich, glaube ich.',
+    'Der Wal ist vorhin vorbeigezogen. Er hat nicht gewunken, aber er hat es gemeint.','Sand in den Schuhen ist ein gutes Zeichen.',
+    'Im Riff wohnen so viele Farben, dass mir der Kopf summt.','Die Möwen streiten wieder. Um eine Pommes, die es nicht gibt.',
+    'Ich habe heute dem Wasser beim Glitzern zugesehen. Das zählt als Arbeit.','Der Leuchtturm passt auf. Du darfst ruhig schlafen.',
+    'Die Seekuh hat heute zwei Stunden gefrühstückt. Ich finde das richtig.','Wellen kommen immer wieder. Du darfst das auch.',
+    'Am Steg riecht es nach Holz, Salz und ein bisschen nach Fisch.','Die Schildkröte ist schon hundert Mal hier vorbeigeschwommen. Sie mag den Weg.',
+    'Hinter der Düne ist der Wind leiser. Komm kurz rein.','Das Wrack hat schon viele Stürme gesehen. Jetzt wohnen Fische darin.',
+    'Ich habe eine Flaschenpost geschrieben. Es steht nur drin: alles gut.','Heute ist Ebbe. Man sieht, was sonst unter Wasser liegt.',
+    'Die Seeotter halten sich beim Schlafen an den Pfoten. Damit keiner wegtreibt.','Ein bisschen Salz auf der Haut, und der Tag ist fertig.',
+    'Schön, dass du da bist. Die Lagune ist gleich ein Stück türkiser.','Der Horizont ist weit weg. Das macht nichts, wir müssen da nicht hin.'
+  ],
+  witze:[
+    ['Was sagt das Meer zum Strand?','Nichts, es winkt nur.'],['Warum ist das Meer so salzig?','Weil die Fische nicht ordentlich abtrocknen.'],
+    ['Warum schwimmt der Kugelfisch nie schnell?','Er will nicht aus der Form geraten.'],['Was macht ein Krebs im Kino?','Er sitzt seitlich.'],
+    ['Wie nennt man einen Fisch ohne Auge?','Fsch.'],['Warum lacht die Muschel nie?','Sie ist zu verschlossen.'],
+    ['Was liest ein Wal am liebsten?','Die Wellenzeitung.'],['Wo telefonieren Fische am liebsten?','Im Netz.'],
+    ['Warum ist der Leuchtturm so gut gelaunt?','Ihm geht ständig ein Licht auf.'],['Was sagt der Seestern zum Taucher?','Fünf gewinnt.'],
+    ['Warum ist die Qualle nie aufgeregt?','Sie hat keine Nerven. Fast keine.'],['Warum gehen Pelikane nicht einkaufen?','Sie haben schon einen Beutel dabei.']
+  ],
+  raetsel:[
+    ['Ich komme zweimal am Tag und gehe zweimal am Tag, und doch bin ich nie weg. Wer bin ich?','Die Flut.'],
+    ['Ich habe ein Haus, aber keine Tür, und trage es überall hin. Wer bin ich?','Eine Schnecke.'],
+    ['Ich stehe am Meer, habe ein Auge oben und schlafe nur am Tag. Wer bin ich?','Ein Leuchtturm.'],
+    ['Ich bin voller Löcher und halte trotzdem Fische fest. Was bin ich?','Ein Netz.'],
+    ['Ich habe fünf Arme und keinen Ellenbogen. Wer bin ich?','Ein Seestern.'],
+    ['Man hört mich, wenn man mich ans Ohr hält, und doch bin ich still. Was bin ich?','Eine Muschel.'],
+    ['Ich trage ein Schiff und habe es nie gesehen, denn ich bin in einer Flasche. Was bin ich?','Ein Buddelschiff.'],
+    ['Was wird nass, während es trocknet?','Ein Handtuch.'],
+    ['Ich bin schwer, ich bin aus Eisen, und das Schiff braucht mich, damit es bleibt. Was bin ich?','Ein Anker.'],
+    ['Ich bin blau, ich bin groß, und auf mir fährt man, ohne dass ich mich bewege. Was bin ich?','Das Meer.']
+  ],
+  geraeusche:{
+    'Wal':'Uuuuuuh. Ganz tief.','Delfin':'Ki ki ki, und hopp.','Meeresschildkröte':'Ganz in Ruhe.','Anemonenfisch':'Blubb, und zurück ins Haus.',
+    'Fischschwarm':'Wusch. Alle auf einmal.','Rochen':'Fffft. Flach und leise.','Qualle':'Pulsier. Pulsier.','Seekuh':'Mmmpf, Seegras.',
+    'Kugelfisch':'Pff. Ich bin gar nicht dick.','Seeotter':'Knack. Muschel offen.','Seestern':'Nichts. Ein Seestern sagt nichts.',
+    'Einsiedlerkrebs':'Klack klack. Neues Haus.','Hummer':'Klapp. Klapp.','Pelikan':'Schlupp. Fisch im Beutel.',
+    'Papageitaucher':'Örr örr.','Kormoran':'Grock. Flügel trocknen.'
+  }
+};
 
-/* Diese Dinge lassen sich öffnen und zeigen ein Fundstück (seit 13 auch Bernstein und Riesenmuschel der Urzeit) */
-export const OEFFNEN=new Set(['Schatztruhe','Flaschenpost','Wunschmuschel','Perlenmuschel','Zauberbuch','Schatzkarte','Bernstein','Riesenmuschel']);
+export const SPRECHEN=Object.freeze({standard:STANDARD,fantasy:FANTASY,urzeit:URZEIT,meer:MEER});
+
+/* Diese Dinge lassen sich öffnen und zeigen ein Fundstück (seit 13 auch Bernstein und Riesenmuschel der Urzeit, seit 14 Seemannskiste und Jakobsmuschel) */
+export const OEFFNEN=new Set(['Schatztruhe','Flaschenpost','Wunschmuschel','Perlenmuschel','Zauberbuch','Schatzkarte','Bernstein','Riesenmuschel','Seemannskiste','Jakobsmuschel']);
 
 const RUHIGE_FUNDE=[
   'Darin liegt ein glatter Stein, noch warm von der Sonne.','Darin liegt eine Feder. Sonst nichts. Das ist schön genug.',

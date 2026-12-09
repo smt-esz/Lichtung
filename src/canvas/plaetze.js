@@ -68,7 +68,17 @@ const VU={
   fels:['Feuerfarn','Aschenblume','Araukarie','Flugsaurier','Panzerechse','Lavaechse','Großkopf','Feuerstein','Obsidian','Glutstein','Fußabdruck im Stein']
 };
 const VORLIEBE_URZEIT=Object.fromEntries(Object.entries(VU).flatMap(([k,l])=>l.map(n=>[n,k])));
-export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_URZEIT,...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
+/* Seit Paket 14: Vorlieben der Meer-Dinge. Fast alles will ans Wasser, die Vögel auf die Felsen. */
+const VM={
+  wasser:['Mangrove','Riesentang','Seetang','Hirnkoralle','Fächerkoralle','Geweihkoralle','Seeanemone','Lagunenlilie','Queller',
+    'Wal','Delfin','Meeresschildkröte','Anemonenfisch','Fischschwarm','Rochen','Qualle','Seekuh','Kugelfisch','Seeotter','Seestern','Hummer',
+    'Seeglas','Sanddollar','Treibholz','Glaskugel vom Netz','Anker im Sand','Schiffsglocke','Spiralmuschel','Jakobsmuschel','Buddelschiff'],
+  waldrand:['Strandkiefer','Dünenrose','Kompass im Sand'],
+  feld:['Kokospalme','Schraubenpalme','Strandwinde','Strandnelke','Einsiedlerkrebs','Kaurischnecke','Seemannskiste'],
+  fels:['Meerkohl','Pelikan','Papageitaucher','Kormoran','Möwenfeder','Fernrohr']
+};
+const VORLIEBE_MEER=Object.fromEntries(Object.entries(VM).flatMap(([k,l])=>l.map(n=>[n,k])));
+export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_MEER,...VORLIEBE_URZEIT,...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
 /* Diese Tiere schwimmen: Sie bringen ihr Wasser mit und laufen nur auf dem Wasser umher */
 export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filter(([,[b]])=>b==='Ente'||b==='Schwan').map(([n])=>n)]);
 

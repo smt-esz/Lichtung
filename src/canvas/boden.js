@@ -133,6 +133,34 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
         if(dy===-1&&Math.abs(dx)===3)return c}
       return mix(col,[74,120,40],.3);
     }
+    /* Meer (Paket 14): Riff mit Korallenflecken im hellen Wasser, Kelp als dunkle Bänder, türkise Lagune, weiße Kreide */
+    case 'riff':{
+      if(a!=='meer'&&a!=='wasser')return col;
+      const k=muster(UX,UY,5,81,.16);
+      if(k){const {dx,dy,h}=k,f=h<.33?[232,112,138]:h<.66?[240,160,80]:[168,104,200];
+        if(Math.abs(dx)+Math.abs(dy)<=1)return dy===-1?mix(f,[255,255,255],.3):f}
+      if(n2>.993)return [224,246,252];
+      return mix(col,[60,170,190],.45);
+    }
+    case 'kelp':{
+      if(a!=='meer'&&a!=='wasser')return col;
+      const band=Math.sin(UX*.5+vn(UX/10+4600,UY/10+4600)*5);
+      if(band>.55)return mix(col,[40,96,52],.55);
+      if(band>.35)return mix(col,[70,120,60],.35);
+      return mix(col,[20,60,70],.2);
+    }
+    case 'lagune':{
+      if(a==='wasser'||a==='meer'){if(n2>.992)return [236,252,252];return mix(col,[70,196,200],.6)}
+      if(a==='strand'&&n2>.993)return [246,214,226];
+      return col;
+    }
+    case 'kreide':{
+      const unten=kante(UX,UY,'kreide',1);
+      if(unten===1)return [150,144,132];if(unten===2)return [196,190,178];
+      if(n<.02)return [170,164,150];
+      if(n2>.996)return [110,150,80];
+      return ((UY%5)+5)%5===0&&n<.5?[214,208,196]:mix(col,[236,232,222],.75);
+    }
     case 'insel':{
       if(a==='strand'&&n2>.992)return n<.5?[246,206,220]:[250,246,236];
       if(a==='wiese'&&n2>.985)return n<.5?[240,150,200]:[250,226,120];
@@ -168,13 +196,14 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
+  const saum=aktuelleKarte().merkmale!=='meer';                  // seit Paket 14: im Meer kein Saum aus Baumkronen, draußen ist Wasser
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
     const rand=abstandZu(tx,ty),schwelle=.8+1.6*vn(X*.35,Y*.35);
     const n=hash(UX,UY,1),n2=hash(UX,UY,2);
     if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
-      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,G.art==='wald'&&KRONE_EIGEN[G.merkmal]])}continue}
+      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:saum&&rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,G.art==='wald'&&KRONE_EIGEN[G.merkmal]])}continue}
     const G=bodenArt(X,Y,wege),a=G.art;
     let col,frei=false;
     if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
@@ -201,7 +230,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
-    if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY]);
+    if(saum&&a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY]);
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
     const ueber=Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
@@ -265,6 +294,26 @@ export function erzeugeWald(){
   const nebel=new Float32Array(UB*UH);
   for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;
     nebel[y*UB+x]=.1+vn(Math.cos(a)*2+5,Math.sin(a)*2+Math.cos(b)*2)*.06}
+  vernebeln(c,nebel);
+  return alsBild(cv);
+}
+
+/* Seit Paket 14: In der Meereswelt liegt unter der ganzen Karte offenes Meer statt Wald. Nahtlos kachelbar,
+   tiefes Blau mit langsamen Wellenkämmen und ein paar Schaumkronen. Der Nebel liegt darüber wie über dem Wald. */
+export function erzeugeMeer(){
+  const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
+  const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data,P=PAL.meer;
+  for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;
+    const t=vn(Math.cos(a)*1.6+12,Math.sin(a)*1.6+Math.cos(b)*1.6+Math.sin(b)*.8);
+    const w=Math.sin(y*.9+Math.sin(a*3)*2+Math.cos(b*2)*3);
+    let col=mix(P[1],[20,58,84],.35+t*.3);
+    if(w>.93&&hash(x>>2,y,91)>.45)col=mix(col,P[2],.7);
+    if(hash(x,y,92)>.9985)col=P[3];
+    const i=(y*UB+x)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255}
+  c.putImageData(img,0,0);
+  const nebel=new Float32Array(UB*UH);
+  for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;
+    nebel[y*UB+x]=.12+vn(Math.cos(a)*2+5,Math.sin(a)*2+Math.cos(b)*2)*.08}
   vernebeln(c,nebel);
   return alsBild(cv);
 }

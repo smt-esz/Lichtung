@@ -10,12 +10,13 @@ import {UEBERRASCHUNG_GRAFIK} from './ueberraschungen.js';
 import {spriteBild,stempel} from './pinsel.js';
 import {fantasyGrafiken} from './fantasy.js';
 import {URZEIT} from './urzeit.js';
+import {MEER} from './meer.js';
 
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
 const FANTASY=fantasyGrafiken(STANDARD);
 /* Seit Paket 13: Grafiken der Urzeit. Namen sind über alle Welten eindeutig (Test in urzeit.test.mjs), Standard geht vor. */
-const GRAFIK=Object.fromEntries(Object.keys(STANDARD).map(a=>[a,{...URZEIT[a],...FANTASY[a],...STANDARD[a]}]));
+const GRAFIK=Object.fromEntries(Object.keys(STANDARD).map(a=>[a,{...MEER[a],...URZEIT[a],...FANTASY[a],...STANDARD[a]}]));
 const MASS={bauwerk:{b:64,h:56,fuss:8},pflanze:{b:32,h:32,fuss:4},tier:{b:32,h:32,fuss:4},ueberraschung:{b:32,h:32,fuss:4}};
 
 export const grafikVon=(art,name)=>GRAFIK[art]?.[name]??null;

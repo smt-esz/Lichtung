@@ -4,7 +4,7 @@
    Die Stimmung bleibt in den Einträgen eine Zahl von 0 bis 4. Nur die Wörter (und später die Zeichen) wechseln.
 
    nurWerkstatt: Die Welt ist noch nicht fertig und nur in der Werkstatt wählbar. Fantasy ist seit Paket 11b für alle wählbar,
-   die Urzeit seit Paket 13 (auf dem Arbeitsbranch). */
+   die Urzeit seit Paket 13 und das Meer seit Paket 14 (auf dem Arbeitsbranch). */
 
 import {STANDARDWELT} from './growth/katalog.js';
 
@@ -32,6 +32,14 @@ export const WELTEN=Object.freeze([
     gebiete:['Farnlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Felsenhügel','Palmfarnsteppe','Urmeerküste','Feuerberge'],
     besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu eine Meeresechse auf. Dinosaurier gibt es in groß und klein, mit langem Hals, mit Hörnern und mit Platten auf dem Rücken.',
     stimmung:['aschig','dampfig','still','sonnig','glühend']
+  },
+  {
+    id:'meer',
+    name:'Das Meer',
+    erzaehlung:'Eine Düne, dahinter Wasser bis zum Horizont. Zwischen den Inseln stehen Pfahlhäuser und Stege, in der Lagune ist das Wasser türkis, und weiter draußen zieht ein Wal vorbei. Ab und zu spült die Flut etwas an den Strand.',
+    gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Salzsee','Strandwiese'],
+    besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',
+    stimmung:['stürmisch','grau','still','glitzernd','strahlend']
   }
 ]);
 

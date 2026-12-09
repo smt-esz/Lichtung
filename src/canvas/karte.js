@@ -16,7 +16,7 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,erzeugeNebel,wegZwischen} from './boden.js';
+import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,wegZwischen} from './boden.js';
 import {stelleDinge,revier,tierBei,FELD_AN,feldVon} from './plaetze.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet} from '../growth/welt.js';
@@ -41,7 +41,7 @@ const BILDABSTAND=1000/30;
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
-  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
+  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,meerRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
   /* Seit Paket 13: Welten ohne Winter (Urzeit, Meer). Die Jahreszeit bleibt, Schnee und fallendes Laub fallen weg. */
   /* Welten ohne Winter (seit Paket 13): kein Schnee, kein fallendes Laub, die Pflanzen bleiben das ganze Jahr grün */
   const IMMERGRUEN=Object.freeze({frisch:0,bluete:0,trocken:0,herbst:0,kahl:0,matt:0,fallend:0});
@@ -195,7 +195,9 @@ export function erstelleKarte(canvas){
   }
   function waldAnwenden(){
     waldRoh??=erzeugeWald();
-    const zauber=welt?.welt==='fantasy',urzeit=welt?.welt==='urzeit',key=jahreszeitSchluessel(jz)+(zauber?'|z':urzeit?'|u':'');if(wald&&waldKey===key)return;
+    const zauber=welt?.welt==='fantasy',urzeit=welt?.welt==='urzeit',meer=welt?.welt==='meer',key=jahreszeitSchluessel(jz)+(zauber?'|z':urzeit?'|u':meer?'|m':'');if(wald&&waldKey===key)return;
+    /* Seit Paket 14: In der Meereswelt liegt jenseits der Gebiete offenes Meer */
+    if(meer){waldKey=key;meerRoh??=erzeugeMeer();wald=meerRoh;return}
     waldKey=key;wald=jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75,kronenSchnee:true}):waldRoh;
     /* Seit Paket 11b: In der Fantasy-Welt schimmert der unerforschte Wald violett */
     if(zauber){const cv=document.createElement('canvas');cv.width=wald.width;cv.height=wald.height;const x=cv.getContext('2d');
@@ -221,7 +223,7 @@ export function erstelleKarte(canvas){
     gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};wackel=null;
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
-    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[222,214,192]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw}}
+    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[222,214,192],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw}}
     loch=nebelLoch();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();

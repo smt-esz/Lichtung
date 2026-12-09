@@ -222,11 +222,65 @@ const URZEIT_1=Object.freeze({
   }
 });
 
+/* Meer, Regel 1 (Paket 14, Nachtschicht 2026-12-09): wächst wie Fantasy und Urzeit. Das Wasser überwiegt: Inseln, Riffe,
+   Lagunen, Kelpwälder, Kreideklippen statt Schneebergen. Pfahlhäuser, Stege, Leuchttürme und Wracks, Fische, Wale,
+   Schildkröten, Korallen und Muscheln. Kein Schnee. Eingefroren, sobald die Welt für alle wählbar auf main liegt. */
+const MEER_LICHTUNG=thema([['Strandhütte',10],['Pfahlhaus',11],['Netzschuppen',10],['Holzsteg ins Meer',10],['Hütte aus Treibholz',11],['Leuchtfeuer am Hafen',12]],
+  ['Kokospalme','Strandwinde','Dünenrose','Strandnelke','Meerkohl','Strandkiefer'],['Einsiedlerkrebs','Pelikan','Seestern','Kormoran','Delfin','Papageitaucher'],
+  ['Jakobsmuschel','Seeglas','Treibholz','Kompass im Sand','Sanddollar','Möwenfeder']);
+const MEER_1=Object.freeze({
+  maxSchritteProTag:3,
+  bauwerkeProGebiet:3,
+  plaetze:REGEL_1.plaetze,
+  pfad:{name:'Pfad über die Dünen',schritte:4,stufen:['Spur','Pfad','Lichtung dahinter']},
+  ...MEER_LICHTUNG,
+  erstesGebiet:{art:'lichtung',name:'Dünenlichtung'},
+  karte:true,
+  startFrei:true,
+  merkmale:'meer',   // eigene Schicht über dem Gelände (weltkarte.js): höheres Meer, Inseln, Riffe, Kelp, Lagunen, Kreide
+  gebiete:[
+    {art:'lichtung',name:'Dünenlichtung'},
+    {art:'insel',name:'Inseln'},
+    {art:'lagune',name:'Türkise Lagune'},
+    {art:'riff',name:'Korallenriff'},
+    {art:'kelpwald',name:'Kelpwald'},
+    {art:'kueste',name:'Weite Küste'},
+    {art:'flusslauf',name:'Flussmündung'},
+    {art:'huegel',name:'Dünenhügel'},
+    {art:'berge',name:'Kreideklippen'},
+    {art:'seeufer',name:'Salzsee'},
+    {art:'feld',name:'Strandwiese'}
+  ],
+  themen:{
+    lichtung:MEER_LICHTUNG,
+    insel:thema([['Inselhaus',11],['Hängebrücke zur Insel',12],['Leuchtboje',10],['Taucherhütte',11],['Muschelturm',13]],
+      ['Kokospalme','Schraubenpalme','Mangrove','Strandwinde'],['Meeresschildkröte','Einsiedlerkrebs','Delfin','Seestern','Papageitaucher'],['Seemannskiste','Buddelschiff','Kaurischnecke','Jakobsmuschel']),
+    lagune:thema([['Lagunenhaus',11],['Pfahlhaus',11],['Floßhaus',11],['Haus auf Stelzen',12],['Gezeitenbecken',10]],
+      ['Lagunenlilie','Mangrove','Seeanemone','Schraubenpalme'],['Kugelfisch','Anemonenfisch','Rochen','Seekuh'],['Seeglas','Spiralmuschel','Kaurischnecke','Sanddollar']),
+    riff:thema([['Wrack im Riff',12],['Korallenbogen',12],['Taucherhütte',11],['Gezeitenbecken',10],['Leuchtboje',10]],
+      ['Hirnkoralle','Fächerkoralle','Geweihkoralle','Seeanemone'],['Anemonenfisch','Rochen','Kugelfisch','Meeresschildkröte','Qualle'],['Spiralmuschel','Kaurischnecke','Jakobsmuschel','Glaskugel vom Netz']),
+    kelpwald:thema([['Schiffswrack',11],['Hafenmauer',11],['Wellenbrecher',10],['Leuchtfeuer am Hafen',12]],
+      ['Riesentang','Seetang','Seeanemone','Fächerkoralle'],['Seeotter','Wal','Qualle','Fischschwarm','Hummer'],['Anker im Sand','Schiffsglocke','Glaskugel vom Netz','Buddelschiff']),
+    kueste:thema([['Leuchtturm auf der Klippe',14],['Schiffswrack',11],['Werft am Strand',13],['Segelboot am Steg',11],['Wellenbrecher',10]],
+      ['Kokospalme','Strandwinde','Seetang','Strandnelke'],['Wal','Delfin','Meeresschildkröte','Seestern','Einsiedlerkrebs'],['Anker im Sand','Seemannskiste','Buddelschiff','Schiffsglocke','Jakobsmuschel']),
+    flusslauf:thema([['Bootssteg mit Kahn',11],['Fischräucherei',12],['Hafenmauer',11],['Haus auf Stelzen',12]],
+      ['Mangrove','Queller','Strandwinde','Lagunenlilie'],['Seeotter','Kormoran','Seekuh','Fischschwarm'],['Treibholz','Seeglas','Glaskugel vom Netz','Spiralmuschel']),
+    seeufer:thema([['Lagunenhaus',11],['Holzsteg ins Meer',10],['Floßhaus',11],['Strandhütte',10]],
+      ['Lagunenlilie','Queller','Mangrove','Schraubenpalme'],['Pelikan','Seekuh','Kugelfisch','Anemonenfisch'],['Seeglas','Sanddollar','Spiralmuschel','Kaurischnecke']),
+    huegel:thema([['Ausguck auf Stelzen',12],['Kapelle am Meer',13],['Vogelfelsen',11],['Hütte aus Treibholz',11]],
+      ['Dünenrose','Strandkiefer','Strandnelke','Meerkohl'],['Papageitaucher','Kormoran','Pelikan','Einsiedlerkrebs'],['Fernrohr','Möwenfeder','Kompass im Sand','Treibholz']),
+    berge:thema([['Leuchtturm auf der Klippe',14],['Klippenhaus',13],['Kreidehöhle',12],['Vogelfelsen',11],['Kapelle am Meer',13]],
+      ['Strandkiefer','Strandnelke','Meerkohl','Dünenrose'],['Papageitaucher','Kormoran','Seeotter','Pelikan'],['Fernrohr','Schiffsglocke','Möwenfeder','Anker im Sand']),
+    feld:thema([['Netzschuppen',10],['Strandhütte',10],['Fischräucherei',12],['Werft am Strand',13]],
+      ['Meerkohl','Strandnelke','Dünenrose','Queller'],['Einsiedlerkrebs','Pelikan','Seestern','Kormoran'],['Treibholz','Möwenfeder','Kompass im Sand','Sanddollar'])
+  }
+});
+
 /* Kataloge pro Welt (Paket 11a). Jede Welt zählt ihre Regeln selbst ab 1. Die Standardwelt behält 1, 2 und 3 unverändert.
    Ein Stand merkt sich die Welt in wachstum.welt (fehlt es, gilt 'standard') und die Regel in wachstum.regelVersion. */
 export const STANDARDWELT='standard';
-export const KATALOGE=Object.freeze({standard:REGELN,fantasy:Object.freeze({1:FANTASY_1}),urzeit:Object.freeze({1:URZEIT_1})});
-export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:1,urzeit:1});
+export const KATALOGE=Object.freeze({standard:REGELN,fantasy:Object.freeze({1:FANTASY_1}),urzeit:Object.freeze({1:URZEIT_1}),meer:Object.freeze({1:MEER_1})});
+export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:1,urzeit:1,meer:1});
 export const aktuelleRegelVon=(welt=STANDARDWELT)=>AKTUELLE_REGEL[welt]??AKTUELLE_REGEL_VERSION;
 
 export function regel(version=AKTUELLE_REGEL_VERSION,welt=STANDARDWELT){

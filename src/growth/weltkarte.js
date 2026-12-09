@@ -119,7 +119,56 @@ const URZEIT={
     return undefined;
   }
 };
-const MERKMALE={fantasy:FANTASY,urzeit:URZEIT};
+/* Meer (Paket 14, Nachtschicht 2026-12-09): Das Wasser steigt. Wo die Standardkarte flaches Land nahe am Meer hat, liegt hier
+   Meer, nur rund um den Start bleibt das Land wie es war. Im Meer tauchen viele Inseln auf, an flachen Küsten wachsen Riffe,
+   weiter draußen Kelpwälder. Seen werden zu türkisen Lagunen, Fels und Schnee zu weißen Kreideklippen. Kein Schnee. */
+const MEER={
+  gelaende(g,x,y){
+    /* Das steigende Wasser: dieselbe Rechnung wie das Meer der Standardkarte, nur mit höherem Spiegel */
+    if(g.art!=='meer'){
+      const nahStart=Math.max(0,1-Math.hypot(x-9,y-7.5)/45);
+      const m=vn(x/60+300,y/60+300)+nahStart*.6;
+      const hier=Math.max(0,1-Math.hypot((x-K.ox-KB/2)/KB,(y-K.oy-KH/2)/KH)/1.6);   // rund um den Start bleibt Land
+      const spiegel=.52-hier*.14;
+      if(m<spiegel&&g.art!=='fels'&&g.art!=='schnee')return MEER.gelaende({art:'meer',tiefe:Math.min(1,(spiegel-m)*12),hoehe:g.hoehe},x,y);
+      if(m<spiegel+.03&&g.art!=='fels'&&g.art!=='schnee'&&g.art!=='wasser')return {art:'strand',hoehe:g.hoehe};
+    }
+    if(g.art==='meer'){
+      /* In jedem Gebiet, das im Meer liegt, eine Insel nahe der Mitte. So bleibt immer ein Weg weiter, die Welt wächst
+         von Insel zu Insel und bleibt nie im offenen Meer stecken. */
+      const lx=x-K.ox,ly=y-K.oy,gx=Math.floor(lx/KB),gy=Math.floor(ly/KH);
+      const cx=gx*KB+KB/2+(hash(gx,gy,61)-.5)*4,cy=gy*KH+KH/2+(hash(gx,gy,62)-.5)*3;
+      const d=Math.hypot((lx-cx)/4.4,(ly-cy)/3.6)+(vn(x/3+6700,y/3+6700)-.5)*.5;
+      if(d<.78)return {art:vn(x/4+6150,y/4)>.66?'wald':'wiese',hoehe:.3,merkmal:'insel'};
+      if(d<1)return {art:'strand',hoehe:.3,merkmal:'insel'};
+      /* Weitere Inseln mit Strand, Wiese und ein paar Bäumen */
+      const i=vn(x/13+6100,y/13+6100);
+      if(i>.74)return {art:vn(x/4+6150,y/4)>.7?'wald':'wiese',hoehe:.3,merkmal:'insel'};
+      if(i>.70)return {art:'strand',hoehe:.3,merkmal:'insel'};
+      const t=g.tiefe??.5;
+      /* Riff: Korallen im flachen Wasser vor der Küste */
+      if(t<.55&&vn(x/9+6300,y/9+6300)>.6)return {...g,merkmal:'riff'};
+      /* Kelpwald: lange Tangbänder weiter draußen */
+      if(t>.35&&vn(x/16+6500,y/16+6500)>.66)return {...g,merkmal:'kelp'};
+      return g;
+    }
+    /* Lagunen: stille Seen mit türkisem Wasser und weißem Sand */
+    if(g.art==='wasser'&&!g.fluss)return {...g,merkmal:'lagune'};
+    if(g.art==='strand'&&vn(x/12+700,y/12+700)>.74)return {...g,merkmal:'lagune'};
+    /* Kreideklippen statt Schneeberge */
+    if(g.art==='fels'||g.art==='schnee')return {art:'fels',hoehe:g.hoehe,merkmal:'kreide'};
+    return g;
+  },
+  art(anteil,merkmal){
+    if(merkmal('insel')>.12&&anteil('meer')>.25)return 'insel';   // auch weit draußen: jedes Gebiet im Meer hat seine Insel
+    if(anteil('meer')>.6)return null;
+    if(merkmal('lagune')>.15)return 'lagune';
+    if(anteil('meer')>.08&&merkmal('riff')>.07)return 'riff';
+    if(anteil('meer')>.08&&merkmal('kelp')>.06)return 'kelpwald';
+    return undefined;
+  }
+};
+const MERKMALE={fantasy:FANTASY,urzeit:URZEIT,meer:MEER};
 
 /* Das Gelände der ganzen großen Karte, ohne Verschub */
 function roh(x,y,felder=true){
