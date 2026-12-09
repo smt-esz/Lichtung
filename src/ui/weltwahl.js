@@ -14,7 +14,10 @@ export const BILD=Object.freeze({
   standard:{bauwerk:'Hütte mit Kamin',pflanze:'Lavendel',tier:'Reh',boden:['#6f9b3d','#5c8833','#88b04c','#4b7329']},
   fantasy:{bauwerk:'Feenturm',pflanze:'Mondblumen',tier:'Einhorn',boden:['#4f7a46','#446c3e','#628c52','#3a5c36']},
   urzeit:{bauwerk:'Höhle am Hang',pflanze:'Baumfarn',tier:'Langhals',boden:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28']},
-  meer:{bauwerk:'Pfahlhaus',pflanze:'Kokospalme',tier:'Delfin',boden:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']}
+  /* Das Meer: Wasser rundherum, eine Sandinsel mit Haus und Palme, der Delfin schwimmt daneben */
+  meer:{bauwerk:'Pfahlhaus',pflanze:'Kokospalme',tier:'Delfin',boden:['#3a96b0','#3389a3','#52aec4','#2a7690'],
+    insel:{cx:42,cy:66,rx:38,ry:22,sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']},
+    lage:{bauwerk:[36,78],pflanze:[68,58],tier:[102,62]}}
 });
 const B=120,H=96;   // Kartenpixel, auf der Kachel etwa doppelt so groß und scharf
 
@@ -22,12 +25,18 @@ export function weltBild(id){
   const cv=document.createElement('canvas');cv.width=B;cv.height=H;cv.className='weltbild';cv.setAttribute('aria-hidden','true');
   const b=BILD[id]??BILD.standard,c=cv.getContext('2d');c.imageSmoothingEnabled=false;
   const saat=id.length*7;
-  for(let y=0;y<H;y+=2)for(let x=0;x<B;x+=2){const n=hash(x,y,saat);c.fillStyle=n<.08?b.boden[3]:n>.93?b.boden[2]:n<.5?b.boden[0]:b.boden[1];c.fillRect(x,y,2,2)}
+  const I=b.insel,farbe=(P,n)=>n<.08?P[3]:n>.93?P[2]:n<.5?P[0]:P[1];
+  for(let y=0;y<H;y+=2)for(let x=0;x<B;x+=2){
+    const n=hash(x,y,saat);let P=b.boden;
+    if(I){const d=((x-I.cx)/I.rx)**2+((y-I.cy)/I.ry)**2+(hash(x>>2,y>>2,saat+1)-.5)*.35;
+      if(d<1)P=I.sand;else if(d<1.18){c.fillStyle=n<.5?'#e8f4f2':'#9fd6dc';c.fillRect(x,y,2,2);continue}}   // Schaum am Ufer
+    c.fillStyle=farbe(P,n);c.fillRect(x,y,2,2)}
   const info=name=>({name,gebietArt:'lichtung',farbe:farbeVon(name)});
+  const L=b.lage??{bauwerk:[48,H-14],pflanze:[100,H-34],tier:[96,H-8]};
   try{
-    ZEICHNER.bauwerk[3]?.(c,48,H-14,info(b.bauwerk));
-    ZEICHNER.pflanze[2]?.(c,100,H-34,info(b.pflanze));
-    zeichneTier(c,96,H-8,info(b.tier),3);
+    ZEICHNER.bauwerk[3]?.(c,L.bauwerk[0],L.bauwerk[1],info(b.bauwerk));
+    ZEICHNER.pflanze[2]?.(c,L.pflanze[0],L.pflanze[1],info(b.pflanze));
+    zeichneTier(c,L.tier[0],L.tier[1],info(b.tier),3);
   }catch(f){console.warn('Weltbild:',f.message)}
   return cv;
 }
