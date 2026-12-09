@@ -58,11 +58,13 @@ pruefe((await seite.textContent('.zeichen')).trim()===''&&!/Heute wird gebaut/.t
 }
 /* Gedanke als Einladung (Paket 19b) */
 pruefe(await seite.textContent('.gedankekopf')==='Ein Gedanke für heute'&&await seite.isVisible('#eintragen textarea')&&await seite.isHidden('.anlass'),'Ein Gedanke für heute: das Feld steht gleich offen, ohne Frage');
-pruefe(!/wenn du magst/i.test(await seite.textContent('#eintragen .gedanke'))&&await seite.getAttribute('#eintragen textarea','placeholder')===null,'Kein "Wenn du magst" und kein Platzhalter im Feld');
+pruefe(!/wenn du magst|ein satz reicht/i.test(await seite.textContent('#eintragen .gedanke')+await seite.getAttribute('#eintragen textarea','placeholder')),'Kein "Wenn du magst" und kein "Ein Satz reicht" mehr');
 {
   const f=await seite.locator('#eintragen .feld textarea').boundingBox(),k=await seite.locator('.innen').boundingBox();
   const mitte=Math.abs((k.y+k.height/2)-(f.y+f.height/2));
   pruefe(k.x+k.width<=f.x+f.width&&mitte<=1&&k.height>=44,`Pille "Frag mich" rechts im Feld, senkrecht mittig (Abweichung ${mitte.toFixed(1)} px), ${Math.round(k.height)} px hoch`);
+  const st=await seite.locator('#eintragen .feld .stift').boundingBox();
+  pruefe(Math.abs((st.y+st.height/2)-(f.y+f.height/2))<=1,'Stift senkrecht mittig im Feld');
 }
 await seite.fill('#eintragen textarea','Der Himmel war klar.');
 await seite.clock.runFor(1200);     // Pause nach dem Tippen, dann wird gespeichert
@@ -113,10 +115,10 @@ pruefe(await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','N
 await seite.click('[data-tag="-1"]');await seite.click('[data-tag="-1"]');
 const {erste,zweite}=await seite.evaluate(async()=>{const m=await import('./src/growth/schreibanlaesse.js');return {erste:m.frageFuer('2026-12-06',0),zweite:m.frageFuer('2026-12-06',1)}});
 await seite.click('.innen');
-pruefe((await seite.textContent('.anlass p'))===erste&&(await seite.textContent('.innen'))==='Andere','Frag mich: Frage des Tages über dem Feld, die Pille heißt jetzt Andere: '+erste);
+pruefe((await seite.textContent('.anlass p'))===erste&&await seite.isHidden('.innen')&&await seite.isVisible('.anlass [data-anlass]')&&await seite.isVisible('[data-ohne]'),'Frag mich: Frage über dem Feld, Pille weg, Mischen und × daneben: '+erste);
 pruefe(!JSON.parse(await ladeStand()).eintraege['2026-12-06'],'Nur eine Frage ohne Gedanke legt keinen Tag an');
-await seite.click('.innen');
-pruefe((await seite.textContent('.anlass p'))===zweite,'Andere Frage: '+zweite);
+await seite.click('.anlass [data-anlass]');
+pruefe((await seite.textContent('.anlass p'))===zweite,'Mischen: andere Frage: '+zweite);
 await seite.fill('#eintragen textarea','Eine Antwort.');
 await seite.clock.runFor(1200);
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-06']?.gedanke==='Eine Antwort.'});
@@ -126,7 +128,7 @@ await seite.click('[data-tag="-1"]');await seite.click('[data-tag="-1"]');
 pruefe((await seite.textContent('.anlass p'))===zweite&&await seite.inputValue('#eintragen textarea')==='Eine Antwort.','Nach Neuladen: Frage und Gedanke stehen da');
 await seite.click('[data-ohne]');
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return !('frage' in s.eintraege['2026-12-06'])});
-pruefe(await seite.isHidden('.anlass')&&(await seite.textContent('.innen'))==='Frag mich','Ohne Frage (×): Frage weg, auch im Speicher');
+pruefe(await seite.isHidden('.anlass')&&await seite.isVisible('.innen'),'Ohne Frage (×): Frage weg, auch im Speicher, die Pille ist wieder da');
 await seite.click('[data-heute]');
 
 /* Fertig: Lichtzeichen, dann die Karte */
