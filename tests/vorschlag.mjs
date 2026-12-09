@@ -80,7 +80,7 @@ await seite.click('.chip[data-id=gitarre]');
 await seite.clock.runFor(300);
 await seite.goto(basis+'#ort');
 await seite.waitForSelector('#ort[data-bereit]');
-await seite.evaluate(()=>location.reload());
+await seite.reload();
 await seite.waitForSelector('#ort[data-bereit]');
 pruefe(await ort.isHidden(),'Nach dem Abhaken des Vorschlags kommt kein zweiter');
 
@@ -89,7 +89,7 @@ await seite.goto(basis+'#eintragen');
 await seite.waitForSelector('#eintragen .chip');
 for(const id of ['yoga','radfahren','lesen','putzen','bad-putzen'])await seite.click(`.chip[data-id=${id}]`);
 await seite.clock.runFor(300);
-await seite.evaluate(()=>location.reload());
+await seite.reload();                                    // wartet, bis die Seite geladen ist (vorher: location.reload() lief manchmal in das folgende goto, net::ERR_ABORTED)
 await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]');
 pruefe(await ort.isHidden(),'Alles heute getan: kein Vorschlag');
 
