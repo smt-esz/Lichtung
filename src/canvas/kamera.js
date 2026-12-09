@@ -9,7 +9,7 @@
 /* vw, vh: Größe des Bildschirms in Gerätepixeln. gebiete: Fläche ohne Rand. grenze: Fläche mit Rand. dpr: Gerätepixel pro CSS-Pixel. */
 export function zoomStufen(vw,vh,gebiete,dpr=1){
   const passt=Math.min(vw/(gebiete.x1-gebiete.x0),vh/(gebiete.y1-gebiete.y0));
-  const min=passt>=1?Math.floor(passt):Math.floor(passt*100)/100;
+  const min=passt>=1?Math.floor(passt):Math.max(.01,Math.floor(passt*100)/100);   // nie 0 (Paket 16: sonst zeichnet die Karte endlos)
   const max=Math.max(min,Math.round(2*dpr));
   const nah=Math.min(max,Math.max(min,Math.round(dpr)));
   return {min,max,nah};

@@ -18,7 +18,7 @@ const BILD=process.env.BILD_ORDNER;
 let fehler=0;
 const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
 const browser=await chromium.launch();
-const neu=async(extra={})=>{const k=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:BILD?2:1,serviceWorkers:'block',...extra});const s=await k.newPage();
+const neu=async(extra={})=>{const k=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:BILD?2:1,serviceWorkers:'block',...extra});const s=await k.newPage();s.setDefaultTimeout(10000);
   s.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});return {k,s}};
 const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand())));
 

@@ -246,7 +246,12 @@ export function erstelleKarte(canvas){
     return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL};
   }
 
-  function neuVermessen(){const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=begrenze({...k,z:rasten(k.z,st)},vw,vh,grenze,st)}
+  /* Seit Paket 16: Wird die Welt neu gesetzt, während die Karte nicht zu sehen ist (Umzug oder Neubeginn im Rückblick),
+     ist ihr Rahmen 0 mal 0. Dann ergäbe sich der Zoom 0 und das Zeichnen liefe endlos. Die Rechnung wartet deshalb,
+     bis die Karte wieder zu sehen ist (ResizeObserver unten). */
+  let spaeterVermessen=false;
+  const zuSehen=()=>{const r=canvas.parentElement.getBoundingClientRect();return r.width>0&&r.height>0};
+  function neuVermessen(){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=begrenze({...k,z:rasten(k.z,st)},vw,vh,grenze,st)}
 
   /* Start dort, wo heute gearbeitet wird, sonst beim Bauwerk im aktuellen Gebiet, sonst in der Mitte des aktuellen Gebiets */
   function fokus(){
@@ -254,13 +259,14 @@ export function erstelleKarte(canvas){
     if(ak.arbeit.length)return ak.arbeit[0];
     const g=ak.g;return {x:g.gx*GEBIET_B+GEBIET_B/2,y:g.gy*GEBIET_H+GEBIET_H/2};
   }
-  function zumFokus(gleitend=false){const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=begrenze({x:f.x,y:f.y,z:st.nah},vw,vh,grenze,st);
+  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=begrenze({x:f.x,y:f.y,z:st.nah},vw,vh,grenze,st);
     if(gleitend&&!ruhig.matches)anim={von:{...k},nach:ziel,t0:performance.now(),dauer:420};else{anim=null;k=ziel}bitteZeichnen()}
 
   /* ---------- Zeichnen ---------- */
   function zeichne(zeit){
     const t0=performance.now();
     const {vw,vh,dpr}=groesse();
+    if(!(k.z>0)||vw<=1||vh<=1)return;                // nicht zu sehen oder noch nicht vermessen (siehe neuVermessen)
     const q=k.z>=1?Math.floor(k.z):2, W=Math.ceil(vw/q), H=Math.ceil(vh/q), s=k.z/q;
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
     const cssW=W*q/dpr+'px',cssH=H*q/dpr+'px';
@@ -561,7 +567,9 @@ export function erstelleKarte(canvas){
       beiBewegung?.();if(k.z>=st.nah&&st.min<st.nah)ueberblick();else zumFokus(true)},
     tipp(x,y){tippe(x,y)}
   });
-  new ResizeObserver(()=>{if(welt){neuVermessen();bitteZeichnen()}}).observe(canvas.parentElement);
+  new ResizeObserver(()=>{if(!welt)return;
+    if(spaeterVermessen&&zuSehen()){spaeterVermessen=false;neuVermessen();zumFokus()}else neuVermessen();
+    bitteZeichnen()}).observe(canvas.parentElement);
 
   return {
     setWelt,zumFokus,ueberblick,
