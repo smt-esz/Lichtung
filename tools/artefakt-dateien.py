@@ -18,6 +18,9 @@ pfade=[p for p in re.findall(r"'([^']+)'",block) if p!='./']+['sw.js']
 html=open(os.path.join(wurzel,'index.html')).read()
 html=html.replace('<html lang="de">','<html lang="de" data-werkstatt>',1)
 html=html.replace('<title>Lichtung</title>','<title>Lichtung</title>\n<meta name="claude:search" content="Arbeitsstand der Lichtung, einer ruhigen Pixel-Landschaft, die mit kleinen täglichen Gewohnheiten wächst. Man trägt Stimmung und Aktivitäten ein, und auf einer Karte wachsen Häuser, Pflanzen und Tiere. Werkstatt mit Testknöpfen.">',1)
+# Im Artefakt ein kleiner Verweis auf die Übersicht der Nachtschicht, falls es sie gibt
+if os.path.exists(os.path.join(aus,'nachtschicht.html')):
+  html=html.replace('</body>','<a href="nachtschicht.html" style="position:fixed;left:8px;bottom:8px;z-index:99;font:12px system-ui;color:#fff;background:rgba(40,30,60,.7);padding:4px 8px;border-radius:8px;text-decoration:none">Nachtschicht</a>\n</body>',1)
 os.makedirs(aus,exist_ok=True)
 open(os.path.join(aus,'index.html'),'w').write(html)
 neu=[]
