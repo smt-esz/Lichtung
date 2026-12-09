@@ -2,6 +2,8 @@
 
 Stand 2026-12-09. Jede Stelle habe ich in einer gemeinfreien englischen Übersetzung nachgeschlagen (Quellen unten). Der deutsche Satz ist meine eigene Übertragung, sinngemäß und gekürzt, kein Wortlaut aus einer deutschen Ausgabe. In der App stünde: deutscher Satz, darunter Name und Stelle.
 
+**Auswahl des Nutzers (2026-12-09):** M4, M5, M8, M9, M11, E2, E3, S3, S4, S6, S7. Nur diese stehen in der App (`ZITATE` in `src/growth/sprechen.js`). S6 steht dort ohne Absatz (Brief 71), weil die Absatzzählung unklar ist.
+
 ## M1. Mark Aurel, Selbstbetrachtungen 2,5
 Deutsch (meine Übertragung): Tu jede Handlung, als wäre sie die letzte deines Lebens.
 Englisch, wörtlich (Long): thou doest every act of thy life as if it were the last

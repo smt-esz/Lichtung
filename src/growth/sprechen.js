@@ -22,13 +22,28 @@ export const STOISCH=[
   'Was die anderen tun, ist ihre Sache. Wie du lebst, ist deine.','Wenn es stürmt, halt dich an dem fest, was in dir ruhig ist.',
   'Deine Gelassenheit kann dir niemand nehmen. Du kannst sie höchstens vergessen.','Ein guter Tag braucht keine Zuschauer.',
   'Alles, was kommt, geht auch wieder.','Du musst nicht gewinnen. Gut handeln reicht.','Abends fragen: Was war heute gut? Morgens: Was liegt bei mir?',
-  'Was du hast, hast du jetzt. Schau es dir an.','Die Zeit ist das Einzige, was dir wirklich gehört. Geh freundlich mit ihr um.',
-  'Ein Hindernis ist manchmal einfach der Weg.','Du kannst nicht alles kontrollieren. Das ist auch eine Erleichterung.',
+  'Was du hast, hast du jetzt. Schau es dir an.','Du darfst langsam sein und trotzdem ankommen.',
+  'Was zählt, ist, wie du heute handelst. Wie es ausgeht, liegt nicht nur bei dir.','Du kannst nicht alles kontrollieren. Das ist auch eine Erleichterung.',
   'Wer sich selbst nicht hetzt, wird schwer gehetzt.'
 ];
 
-/* Zitate echter Menschen. Nur die, die der Nutzer nach seinem Gegencheck aus ZITATE.md ausgewählt hat. {text, wer, stelle} */
-export const ZITATE=[];
+/* Zitate echter Menschen. Nur die, die der Nutzer nach seinem Gegencheck aus ZITATE.md ausgewählt hat (2026-12-09:
+   M4, M5, M8, M9, M11, E2, E3, S3, S4, S6, S7). Jede Stelle ist in einer gemeinfreien englischen Übersetzung nachgeschlagen
+   (Long, Higginson, Gummere, Basore), der deutsche Satz ist eine eigene, sinngemäße Übertragung. Bei Brief 71 ist die
+   Absatzzählung der Quelle unklar, darum ohne Absatz. {text, wer, stelle} */
+export const ZITATE=[
+  {text:'Lebe nicht, als hättest du zehntausend Jahre. Solange du lebst und es kannst, sei gut.',wer:'Mark Aurel',stelle:'Selbstbetrachtungen 4,17'},
+  {text:'Sei wie der Felsen am Meer, an dem sich die Wellen brechen. Er steht fest, und um ihn wird das Wasser ruhig.',wer:'Mark Aurel',stelle:'Selbstbetrachtungen 4,49'},
+  {text:'Schau nach innen. Dort ist die Quelle des Guten, und sie sprudelt immer, wenn du weiter gräbst.',wer:'Mark Aurel',stelle:'Selbstbetrachtungen 7,59'},
+  {text:'Für ein glückliches Leben braucht es nur sehr wenig.',wer:'Mark Aurel',stelle:'Selbstbetrachtungen 7,67'},
+  {text:'Rede nicht länger darüber, wie ein guter Mensch sein sollte. Sei einer.',wer:'Mark Aurel',stelle:'Selbstbetrachtungen 10,16'},
+  {text:'Nicht die Dinge beunruhigen die Menschen, sondern ihre Sicht auf die Dinge.',wer:'Epiktet',stelle:'Handbüchlein 5'},
+  {text:'Verlange nicht, dass alles geschieht, wie du willst. Wünsch dir, dass es geschieht, wie es geschieht, dann geht es dir gut.',wer:'Epiktet',stelle:'Handbüchlein 8'},
+  {text:'Arm ist nicht, wer zu wenig hat, sondern wer mehr begehrt.',wer:'Seneca',stelle:'Briefe an Lucilius 2,6'},
+  {text:'Was ich erreicht habe? Ich habe begonnen, mir selbst ein Freund zu sein.',wer:'Hekaton, bei Seneca',stelle:'Briefe an Lucilius 6,7'},
+  {text:'Wer nicht weiß, welchen Hafen er ansteuert, für den ist kein Wind der richtige.',wer:'Seneca',stelle:'Briefe an Lucilius 71'},
+  {text:'Wir haben nicht zu wenig Zeit. Wir verschwenden viel davon.',wer:'Seneca',stelle:'Von der Kürze des Lebens 1'}
+];
 
 /* Kurze Sprüche einzelner Tiere, Gebäude und Pflanzen, nach Namen. Wer hier fehlt, nimmt die ruhigen Sätze seiner Welt. */
 export const SPRUECHE={

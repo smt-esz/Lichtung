@@ -129,3 +129,10 @@ test('was sich öffnen lässt, kommt in den Katalogen auch vor',()=>{
 });
 
 test('Datum als Text',()=>{assert.equal(datumText('2026-03-07'),'7. März')});
+
+test('Paket 19: Zitate kommen vor, mit Name und Stelle',()=>{
+  assert.equal(ZITATE.length,11);
+  const sp=erstelleSprecher('standard'),z=new Set();
+  for(let i=0;i<400;i++){const a=sp.tippe({id:'z'+i,art:'bauwerk',name:'Haus',stufe:3,fertig:true},i*100000);if(a.art==='zitat'){assert.ok(a.quelle.includes(','));z.add(a.text)}}
+  assert.equal(z.size,ZITATE.length);
+});
