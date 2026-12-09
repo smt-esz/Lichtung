@@ -60,7 +60,7 @@ Stand: Paket 15 (Farben, v75) und 15b (Rodung, v76) sind in `main`. Neu in 15: J
 - Weil die Rückfragen schon beantwortet sind, reicht beim Vorstellen die Aufgabenliste. Danach auf mein Okay warten.
 
 ### Danach
-Paket 21 (Feinschliff der Welten). Später: `theme-color` pro Welt, die Fledermaus (Höhle gehört bisher der Eule), der große Feinschliff der Grafiken (süß, sauber, etwas Glanz je nach Sonne), eigene Wörter für das Stimmungs-Set.
+Paket 21 (Feinschliff der Welten). Später: `theme-color` pro Welt, die Fledermaus (Höhle gehört bisher der Eule), der große Feinschliff der Grafiken (süß, sauber, etwas Glanz je nach Sonne), eigene Wörter für das Stimmungs-Set. Paket 22 (Namen und Texte) wird erst in einem eigenen Chat vorbereitet, den Ergebnisblock bringe ich mit.
 
 ---
 
@@ -487,6 +487,7 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 19b | Schreibanlässe | Gedanke zum Tag ohne "wenn du magst": eine freiwillige Frage (etwa "Möchtest du noch einen Gedanken für heute festhalten?"), mit Ja erscheint das Schreibfeld. Dazu ein Knopf für einen Schreibanlass aus einem Vorrat an Fragen: Reflexion, Dankbarkeit, "Was hat dich heute glücklich gemacht?", "Was war heute dein Highlight?" | Opus 5.5 | mir Frage und Schreibanlässe beim Eintragen gefallen |
 | 20 | Stimmungs-Set | Stimmungssymbole und Wörter zum Zusammenstellen (siehe Wünsche), dazu das Stimmungsbild im Rückblick | Opus 5.5 | ich mein eigenes Set gewählt habe |
 | 21 | Feinschliff der Welten | Was in einzelnen Welten auffällt, gesammelt in "Rückmeldung nach Paket 17": Dinge, die ihr eigenes Wasser mitbringen, obwohl rundum Land ist (Meer und Fantasy). Nebel über dem Unerforschten im Meer: Wasser frei lassen, nur Inseln bedecken, und zwar nicht mit Bäumen. Beim Aufdecken verschwindet Wasser, das an Land lag. Land und Wasser in den Welten passen noch nicht zusammen | Opus 5.5 | jede Welt in sich stimmig aussieht |
+| 22 | Namen und Texte | App-Name, Name der Karte und der Reiter, Namen und Erzählungen der Welten, Onboarding mit Begrüßung, einheitliche Begriffe (Baustelle, Gebiet, Nebel und so weiter). Zuerst in einem eigenen Chat ohne Code nachdenken (Übergabe `UEBERGABE-TEXTE.md`, Artefakt "Lichtung Namen und Texte", https://claude.ai/artifact/HqWXTVCWGMztYyDE8RMtyn), dann bringt der Ergebnisblock den Bau | Opus 5.5 | mir Namen und Texte gefallen und sie überall gleich sind |
 
 Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11a, 11b, 12, 13, 14 (alle in `main` seit 2026-12-09), dann 16, 17, 19 (in `main`), dann 19b und 20 (in `main`), danach die Welten: 15 (mit 15b Rodung, in `main`), 18, 21 (Wunsch des Nutzers 2026-12-09 nach Paket 17: erst die allgemeine Mechanik und das Grundgerüst, dann die einzelnen Welten, zum Schluss der Feinschliff pro Welt). Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
 
