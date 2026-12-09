@@ -1,7 +1,7 @@
 # Übergabe: Lichtung, nächste Sitzung
 
 Diesen ganzen Text als erste Nachricht in eine neue Claude-Code-Sitzung im Repository `smt-esz/Lichtung` kopieren.
-Empfohlenes Modell für diese Pakete: **Opus 5.5**
+Empfohlenes Modell für dieses Paket: **Opus 5.5**
 
 ---
 
@@ -35,29 +35,30 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 15: Farben. Danach Paket 18 (Urzeit echt) und Paket 21 (Feinschliff der Welten).**
+**Paket 18: Urzeit echt. Danach Paket 21 (Feinschliff der Welten).**
 
-Stand: Paket 20 (Stimmungs-Set) ist abgenickt und in `main`, v73. Neu in 20: Fünf Zeichenreihen (Gesichter, Mond, Stern, Wetter, Meer) und fünf Wortreihen, getrennt wählbar. Maßstab ist mies, naja, okay, gut, super, jede Welt übersetzt das in ihr Bild (Mitte: im Lot, klar, mild, ruhig). Schritt "Deine Stimmung" im Onboarding nach der Welt, Fach "Stimmung" im Rückblick, die Wahl steht als freiwilliges Feld `stimmungsSet` im Stand. Code in `src/stimmung.js`, `src/ui/stimmungszeichen.js`, `src/ui/stimmungswahl.js`. Vorschau im Artefakt "Lichtung Stimmungs-Sets".
+Stand: Paket 15 (Farben, v75) und 15b (Rodung, v76) sind in `main`. Neu in 15: Jede Welt hat eigene Akzentfarben und einen eigenen Grund, auch für Eintragen und Rückblick. Lichtung Salbei mit etwas Gold, ohne Lila. Fantasy Nachtlila mit Gold. Meer Kobalt. Urzeit Sand und Glut auf dunkelbraunem Grund. Neu in 15b: Wege durch Wald liegen in einer Schneise mit Waldboden und Baumstümpfen, Breite nach Wegart. Eine neue Schneise rodet sich beim Öffnen einmal mit kurzer Animation. Code in `src/canvas/rodung.js`, zweite Bodenfassung `frei` in `src/canvas/boden.js`.
 
 ### Zuerst
-- Am iPhone noch offen: das Stimmungs-Set aus 20 (Fach Stimmung, lange Wörter bei schmalem Bildschirm), die Schreibanlässe aus 19b, Schild, Stimmen und Bewegungen aus 19 (Delfin, Wal, Fische, Zuhause), aus 17 der Knopf "Erledigt", die Unterschlüpfe und die Wegenden.
-- Dann Paket 15 kurz mit Aufgabenliste vorstellen und auf mein Okay warten.
+- Am iPhone noch offen: die Farben aus 15 in allen vier Welten, die Rodung aus 15b (wirken die Schneisen bei Schotter und Pflaster zu breit, die Breite steht in `SCHNEISE`), dazu die älteren Punkte: Stimmungs-Set aus 20, Schreibanlässe aus 19b, Schild, Stimmen und Bewegungen aus 19, aus 17 der Knopf "Erledigt", die Unterschlüpfe und die Wegenden.
+- Dann Paket 18 kurz mit Aufgabenliste vorstellen und auf mein Okay warten.
 
 ### Regeln
 - Arbeite auf einem eigenen Branch von `main`. Nach `main` erst, wenn ich das Paket abgenickt habe.
 - Nach jedem Paket: alle Tests grün (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` alle Browser-Tests in `tests/*.mjs` außer `testdaten-*`), `VERSION` in `sw.js` erhöhen, neue Dateien in `DATEIEN`, `node tools/pruefe-cache.mjs`, Commit und Push, Status in `PLAN.md`, neuer Stand der App ins Artefakt "Lichtung Arbeitsstand". Vorher und Nachher zeigst du mir im Chat. Keine Paketberichte und keine Links darauf in der App im Artefakt, sie verdecken die Reiter.
-- Die Standardwelt darf sich nicht ändern. `tests/welten.test.mjs` prüft Prüfsummen. Wenn sich die Standardwelt ändern muss, vorher fragen und die Prüfsumme bewusst neu setzen. Die Farben der Oberfläche prüft keine Prüfsumme. In Paket 15 dürfen sich auch die Standardfarben ändern, aber nur bewusst, mit Vorher und Nachher.
-- Zieldatei abwärtskompatibel (`art: ziele`, `formatVersion` 1), Sicherungsformat unverändert (`formatVersion` 2). Fantasy und Meer sind eingefroren (Prüfsummen). Die Urzeit darf sich in Paket 18 ändern, danach einfrieren.
+- Beta: Jede Änderung ist erlaubt, auch an der Standardwelt und an eingefrorenen Welten. Prüfsummen in `tests/welten.test.mjs` werden dann bewusst neu gesetzt, die Änderung steht im Chat und in `PLAN.md`. Nicht vorher um Erlaubnis fragen. Die Daten am iPhone sind Testdaten.
+- Zieldatei abwärtskompatibel (`art: ziele`, `formatVersion` 1), Sicherungsformat unverändert (`formatVersion` 2). Nach Paket 18 die Urzeit einfrieren (Prüfsumme wie bei Fantasy).
 - Repository öffentlich: keine persönlichen Daten. Texte ruhig, ohne Ausrufezeichen, ohne Gedankenstriche. Keine Namen aus Büchern, Filmen oder Spielen. Echte wissenschaftliche Namen (Dinosaurier, Pflanzen) sind erlaubt.
+- Tests lesen Konsolenwarnungen mit. Eine Fläche nicht mehrfach mit `getImageData` auslesen, sonst warnt Chrome und `tests/karte.mjs` und `tests/jahreszeiten.mjs` schlagen fehl.
 
-### Paket 15: Farben
-- Farben der Standardwelt und aller Welten neu angehen, mit Entwürfen nebeneinander (siehe PLAN.md "Welten", Abschnitt Farben, und "Rückmeldung zur Nachtschicht"): Das Blau des Meeres ist gut getroffen. Die Lichtung eher grün. Fantasy und Urzeit noch einmal ansehen.
-- Die lila Töne sind Zahlentripel-Variablen in `styles/app.css` (`--perl`, `--nebel`, `--schein`, `--vio1` bis `--vio5`, `--tief1` bis `--tief3`, `--dunkel1` bis `--dunkel4`, `--gruen`, `--perlHell`), `[data-welt="..."]` überschreibt sie. Die Werkstatt hat Knöpfe für Farbentwürfe (Fantasy E, B, C).
-- Offen vor dem Bau: Was heißt "eher grün" für Knöpfe und gewählte Zustände der Lichtung (bisher Perlflieder als einziger Akzent)? Bleibt der Knopf "Fertig" voll in der Akzentfarbe? Wie sehen die Stimmungszeichen aus Paket 20 in den neuen Farben aus (gewählt in `--acc`)?
-- Wenn ich die Fledermaus haben will (die Höhle gehört bisher der Eule), passt sie hier mit hinein.
+### Paket 18: Urzeit echt
+- Echte Namen der Dinosaurier und Pflanzen (Brachiosaurus, Triceratops, Stegosaurus und so weiter) statt Langhals, Dreihorn, Plattenrücken. Grafiken so nah an der Wirklichkeit wie im Pixelstil möglich, Sätze, Geräusche und Funde dazu passend (siehe PLAN.md "Urzeit").
+- Kartendesign neu: trockener, mehr Sand, Beige und Steppe, weniger Wald und Wiese, passend zu den Farben Sand und Glut (Rückmeldung während Paket 15). Betrifft Schicht `URZEIT` in `src/growth/weltkarte.js` und die Bodenfarben in `src/canvas/boden.js`, auch den Waldboden der Rodung.
+- Eigenes Schild für die Urzeit, Vorschlag Steintafel (wie Holzschild, Schriftrolle, Muschelschale).
+- Offen vor dem Bau: Wie viel Wald bleibt (Farnwald, Urwaldsumpf), welche Tiere und Pflanzen mit echtem Namen, ob alte Welten am iPhone umgerechnet werden müssen (Beta, Testdaten).
 
 ### Danach
-Paket 18 (Urzeit echt, mit eigenem Schild, etwa einer Steintafel, und Sprüchen für die Tiere mit echten Namen), Paket 21 (Feinschliff der Welten). Eigene Wörter für das Stimmungs-Set frei eintippen ist gewünscht, aber noch keinem Paket zugeordnet.
+Paket 21 (Feinschliff der Welten). Später: `theme-color` pro Welt, die Fledermaus (Höhle gehört bisher der Eule), der große Feinschliff der Grafiken (süß, sauber, etwas Glanz je nach Sonne), eigene Wörter für das Stimmungs-Set.
 
 ---
 
@@ -331,6 +332,20 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Vorschau aller Sets im Artefakt "Lichtung Stimmungs-Sets" (https://claude.ai/artifact/4TrTMYHoa7s3nP2UhhFVY8, Slug `1c0b3b39-74cd-4d57-8d1a-6c22f8f023ed`).
 - Tests: neu `tests/stimmung.test.mjs` (6 Logik-Tests) und `tests/stimmung.mjs` (Browser: Onboarding, Fach, Raster, Mosaik, Breiten), angepasst `tests/onboarding.mjs`, `tests/welten.mjs`, `tests/eintragen.mjs`, `tests/welten.test.mjs`.
 
+## Farben (entschieden in Paket 15, 2026-12-09)
+- **Gewählt** (Entwürfe nebeneinander im Artefakt "Lichtung Farben", https://claude.ai/artifact/3aCp4jyf4FB8cnZBY1prvX, Slug `14d519cd-f51b-40cf-92ca-284477da113c`): Lichtung Salbei mit etwas Gold im Schein und in den Funken, grüner Grund, kein Lila mehr (auch Aura und Schleier nach "Fertig" grün, Glas auf der Karte grün). Fantasy Nachtlila mit Gold auf violettem Grund. Urzeit Sand und Glut auf warmem dunkelbraunem Grund, ohne Grün. Meer Kobalt auf tiefblauem Grund.
+- **Grund pro Welt:** Neben den Akzenttönen bringt jede Welt seit Paket 15 auch ihren Grund mit: `--bg`, `--bg2`, `--bg3`, `--shell` und die Tripel `--grund`, `--schale`, `--flaeche`, `--tiefgrund`, `--schwarz` (vorher feste Werte wie `rgba(17,26,23,...)` in `styles/app.css`). Die Standardwerte stehen in `:root` und noch einmal in `[data-welt="standard"]` (für die Kachel der Weltwahl).
+- **"Fertig"** bleibt voll in der Akzentfarbe. Die Stimmungszeichen zeigen die gewählte Stufe in `--acc`.
+- Die Farbentwürfe der Fantasy aus 11a (D, E, B, C) und die Werkstatt-Knöpfe dafür sind entfernt.
+- **Offen:** `theme-color` in `index.html` und im Manifest ist noch das Waldgrün `#111a17`, für alle Welten gleich. Pro Welt ginge es nur per Code.
+
+## Rodung (entschieden in Paket 15b, 2026-12-09)
+- **Fehler:** Ein Weg durch ein Waldstück lag über den Baumkronen, weil der Wald mit seinen Kronen in den Boden gemalt wird und die Wege danach kommen.
+- **Lösung:** `erzeugeBoden` (`src/canvas/boden.js`) liefert eine zweite Fassung `frei`, in der Wald Waldboden ist (Moos, Erde, Nadeln, in hohen Lagen Schnee) und keine Kronen stehen. `roden` in `src/canvas/rodung.js` setzt entlang jedes Wegs einen Streifen aus dieser Fassung ein, nur wo vorher Wald oder eine Krone war (Wiese, Felder, Wasser bleiben). Breite der Schneise nach Wegart (`SCHNEISE`): Schotter und Pflaster 26 Pixel (Weg 14), Trampelpfad 18 (Weg 8), Fußspur 14. Die Kante franst aus, angeschnittene Kronen bekommen einen dunklen Rand, am Rand stehen ein paar Baumstümpfe. Der Pfad im Bau rodet nur so weit, wie er reicht. Fußspuren werden seit 15b nach der Rodung gezeichnet.
+- **Animation:** Das Gerät merkt sich pro Welt und Gebiet, was gerodet ist (`localStorage['lichtung-rodung']`, Lauflängen). Ist eine Schneise neu oder länger, stehen die Bäume dort beim Öffnen der Karte noch einmal und weichen in etwa 2,5 Sekunden Feld für Feld, mit ein paar fallenden Blättern (wie beim Wald lichten). Beim Lichten nach Onboarding oder Umzug entfällt sie. Bei reduzierter Bewegung ist die Schneise einfach da. Beim ersten Öffnen nach dem Update roden sich alle bestehenden Schneisen einmal.
+- Nur Zeichnung: Wachstum, Plätze, Wege und Prüfsummen bleiben unverändert. Die Jahreszeitfarben gelten auch für den Waldboden.
+- Tests: `tests/rodung.mjs` (Browser, Schneise da, Animation einmal, gleiche Schneise nach Neuladen, keine Animation bei reduzierter Bewegung). Für Tests: `lichtungKarte.rodungJetzt()`, `rodetGerade()`.
+
 ## Stil (entschieden in Paket 0)
 - 32-px-Kacheln.
 - Draufsicht von schräg oben wie in klassischen Rollenspielen, aber einen Ticken steiler als im Stiltest: senkrechte Flächen (Wände, Dachfront) etwas kürzer, Dachflächen und Böden etwas tiefer.
@@ -415,6 +430,7 @@ Den ganzen Tag sichtbar, immer nur eine Frage auf einmal. Freundlich formuliert,
 - Zweitmeinungen anderer KIs sind Hilfe, keine Pflicht. Was nicht belegt ist, bleibt als offen notiert.
 
 ## Regeln für jede Sitzung
+- **Beta (Nutzer, 2026-12-09):** Es gibt noch keine Version 1.0, die Daten am iPhone sind Testdaten. Jede Änderung ist erlaubt, auch an der Standardwelt und an eingefrorenen Welten (Fantasy, Meer, später Urzeit). Prüfsummen werden dann bewusst neu gesetzt, die Änderung steht im Chat und hier. Nicht mehr vorher um Erlaubnis fragen.
 - Wenn ich etwas klären will, das zu einem späteren Paket gehört, weist Claude darauf hin, in welches Paket es gehört, und beantwortet es trotzdem kurz, statt es mit "kommt noch" abzutun.
 - Ein Arbeitspaket pro Sitzung. Erst Vorschlag zeigen, nach meinem Okay bauen.
 - Vanilla JavaScript, ES-Module, kein Build-Schritt.
@@ -456,15 +472,16 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 13 | Urzeit-Welt | Dinosaurier, Vulkane, Farnwälder, alte Pflanzen, eigene Karte (etwa zwei Drittel wie Standard) | Opus 5.5 | ich die Urzeit-Welt wählen kann und sie wächst |
 | 14 | Meereswelt | Inseln, Riffe, eigene Karte | Opus 5.5 | ich die Meereswelt wählen kann und sie wächst |
 | 15 | Farben | Farben der Standardwelt und aller Welten neu angehen, mit Entwürfen nebeneinander | Opus 5.5 | mir die Farben gefallen |
+| 15b | Rodung | Wege durch Wald liegen in einer Schneise statt über den Kronen, Breite nach Wegart, Baumstümpfe, einmalige Animation, wenn eine Schneise neu ist | Opus 5.5 | kein Weg mehr über Baumkronen liegt |
 | 16 | Weltwahl und Umzug | Weltwahl ans Ende des Onboardings (erst Einführung in die Mechanik, dann die Welt), vier Welten als kleine Kacheln nebeneinander, Antippen öffnet die große Karte als Fenster, kaum Scrollen. Umzug in eine andere Welt später möglich, alle Einträge und der Fortschritt ziehen mit | Opus 5.5 | ich eine Welt ohne Scrollen wählen und später umziehen kann |
 | 17 | Inseln und Wege | Meer: Inseln zufälliger (Archipel mit vielen kleinen, mal eine große Insel in der Ecke, verschiedene Größen, auch mal ein Vulkan auf einer Insel), Fische und Meerestiere nicht mehr an Land. Wege in allen Welten: Enden laufen weich aus statt abrupt | Opus 5.5 | das Meer nicht mehr gleichmäßig verteilt aussieht und kein Fisch an Land liegt |
-| 18 | Urzeit echt | Echte Namen der Dinosaurier und Pflanzen (Brachiosaurus, Triceratops, Stegosaurus und so weiter), Grafiken so nah an der Wirklichkeit wie im Pixelstil möglich, Sätze und Funde dazu passend | Opus 5.5 | die Urzeit nach echter Urzeit aussieht |
+| 18 | Urzeit echt | Echte Namen der Dinosaurier und Pflanzen (Brachiosaurus, Triceratops, Stegosaurus und so weiter), Grafiken so nah an der Wirklichkeit wie im Pixelstil möglich, Sätze und Funde dazu passend. Seit Paket 15: Kartendesign neu, trockener, mehr Sand, Beige und Steppe, weniger Wald und Wiese, passend zu den Farben Sand und Glut | Opus 5.5 | die Urzeit nach echter Urzeit aussieht |
 | 19 | Schild und Stimmen | Antippen zeigt unter dem Ding ein kleines Schild mit Namen und einem kurzen Satz dazu. Was gesagt wird, neu sortieren: stoische Sätze und kurze Gedankensprüche bei manchen Tieren und Gebäuden, gute Zitate (nur sicher belegte), kleine Rätsel, nicht alles spricht (drei Punkte, schläft gerade), Tiere nur zu ihrer Zeit da (Eule nachts, Biber nicht immer). Was noch entsteht (Fußspur, Baustelle), sagt nichts, Antippen gibt dort nur eine Bewegung. Mehr Bewegungen als das Wackeln, Tiere mit tiertypischer Bewegung (der Delfin springt aus dem Wasser). Der Nutzer hat noch Anmerkungen zur Auswahl | Opus 5.5 | mir Schild und Stimmen am iPhone gefallen |
 | 19b | Schreibanlässe | Gedanke zum Tag ohne "wenn du magst": eine freiwillige Frage (etwa "Möchtest du noch einen Gedanken für heute festhalten?"), mit Ja erscheint das Schreibfeld. Dazu ein Knopf für einen Schreibanlass aus einem Vorrat an Fragen: Reflexion, Dankbarkeit, "Was hat dich heute glücklich gemacht?", "Was war heute dein Highlight?" | Opus 5.5 | mir Frage und Schreibanlässe beim Eintragen gefallen |
 | 20 | Stimmungs-Set | Stimmungssymbole und Wörter zum Zusammenstellen (siehe Wünsche), dazu das Stimmungsbild im Rückblick | Opus 5.5 | ich mein eigenes Set gewählt habe |
 | 21 | Feinschliff der Welten | Was in einzelnen Welten auffällt, gesammelt in "Rückmeldung nach Paket 17": Dinge, die ihr eigenes Wasser mitbringen, obwohl rundum Land ist (Meer und Fantasy). Nebel über dem Unerforschten im Meer: Wasser frei lassen, nur Inseln bedecken, und zwar nicht mit Bäumen. Beim Aufdecken verschwindet Wasser, das an Land lag. Land und Wasser in den Welten passen noch nicht zusammen | Opus 5.5 | jede Welt in sich stimmig aussieht |
 
-Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11a, 11b, 12, 13, 14 (alle in `main` seit 2026-12-09), dann 16, 17, 19 (in `main`), dann 19b und 20 (in `main`), danach die Welten: 15, 18, 21 (Wunsch des Nutzers 2026-12-09 nach Paket 17: erst die allgemeine Mechanik und das Grundgerüst, dann die einzelnen Welten, zum Schluss der Feinschliff pro Welt). Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
+Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11a, 11b, 12, 13, 14 (alle in `main` seit 2026-12-09), dann 16, 17, 19 (in `main`), dann 19b und 20 (in `main`), danach die Welten: 15 (mit 15b Rodung, in `main`), 18, 21 (Wunsch des Nutzers 2026-12-09 nach Paket 17: erst die allgemeine Mechanik und das Grundgerüst, dann die einzelnen Welten, zum Schluss der Feinschliff pro Welt). Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
 
 ## Rückmeldung zur Nachtschicht (Nutzer, 2026-12-09)
 Abgenickt: 11b, 12, 13 und 14, nach `main` übernommen. Das offene Meer statt Wald unter der Karte findet er "absolut richtig". Die bewegte, antippbare Welt gefällt ihm sehr, auch das Wackeln.
@@ -494,6 +511,11 @@ Abgenickt: 11b, 12, 13 und 14, nach `main` übernommen. Das offene Meer statt Wa
 - **Land und Wasser in den Welten (Paket 21):** funktioniert noch nicht richtig, für später.
 - Mir fiel im selben Screenshot auf (nicht geprüft): Breite helle Sandstreifen laufen durch das Gebiet, und darauf liegen zwei Seekühe. Laut Test steht keine Seekuh auf Land. Vielleicht ist dort Wasser im Raster, aber als Sand gezeichnet. In Paket 21 ansehen.
 
+## Rückmeldung während Paket 15 (Nutzer, 2026-12-09)
+- **Farben gewählt:** Lichtung Salbei mit Gold im Schein und grünem Grund, kein Lila mehr (auch nicht in Aura und Schleier). Fantasy Nachtlila mit Gold auf violettem Grund. Meer Kobalt auf tiefblauem Grund. Urzeit Sand und Glut auf dunkelbraunem Grund, ohne Grün. Die Akzentfarbe gibt auch den Grund von Eintragen und Rückblick.
+- **Urzeit-Karte (Paket 18):** Die Landschaft ist zu grün. Es war viel Dürre und Sand, also mehr Beigetöne. Das Kartendesign der Urzeit insgesamt noch einmal angehen.
+- **Wege durch Wald (Fehler, alle Welten, erledigt in 15b):** Ein Weg durch ein Waldstück liegt einfach über den Baumkronen. Dort muss gerodet werden, die Bäume weichen, gern mit einer Animation wie beim Wald lichten, dann entsteht der Weg.
+
 ## Paket 19: vorab entschieden (Nutzer, 2026-12-09)
 - **Schild:** direkt unter dem Ding, ploppt kurz auf und bleibt einen Moment stehen. Es passt zur Welt: Holzschild in der Standardwelt, Schriftrolle in Fantasy, Muschelschale im Meer (Urzeit bekommt ihr Schild mit Paket 18, etwa eine Steintafel, Vorschlag). Auf dem Schild steht der Name (zum Beispiel "Eichhörnchen"), darüber die Sprechblase.
 - **Stimmen:** Stoische Gedanken sind das Wichtigste. Dazu kurze Gedankensprüche, kleine Rätsel, weniger Witze.
@@ -506,6 +528,7 @@ Erledigt in Paket 10c: Platzierung, Tiere laufen im Revier, Glas auf der Karte l
 Erledigt in Paket 10b (siehe Abschnitt "Feinschliff nach der ersten Benutzung (Paket 10b)"): Datum mittig, klarere Tageszeit-Zeichen, Knopf "Auf neue Version prüfen", Eintragen-Knopf durchsichtiger, Ziele und Sichern getrennt, Ziele in einer Zeile, Namen höchstens zwei Zeilen, Plus im Ziele-Fach, Tagesvorschlag mit "Ja", Kürzen-Hilfe, Rückschau statt Logbuch.
 
 Noch offen:
+- **Großer Feinschliff der Grafiken (Wunsch 2026-12-09):** Alle Grafiken sollen süß, sauber und poliert aussehen, gern mit etwas Spiegelung und Glanz je nach Sonnenstand. Passt zu Paket 21 oder einem eigenen Paket danach.
 - **Viele Ziele (Wunsch 2026-12-09, noch keinem Paket zugeordnet):** Zwei Spalten mit höchstens vier bis fünf Zeilen sind gut. Hat jemand mehr als etwa 10 Ziele, sollen die Tippflächen in Eintragen in drei Spalten stehen und dann nur noch das Symbol zeigen. Vor dem Bau klären: ab welcher Zahl genau, wie man den Namen trotzdem erfährt (etwa kurz unter dem Symbol beim Antippen oder bei langem Druck), gilt es auch für "Nicht vergessen", und was passiert im Wochenraster. Passt in ein kleines eigenes Paket nach 20 oder zu 21.
 - **Feinschliff, gesammelt:** Grasen beim Rasten gefällt, das Kopfnicken beim Laufen ist entfernt. Der Knopf "Ja" beim Vorschlag ist seit dem Ende von 10c so leise wie "Heute nicht". Im Arbeitsstand von 10d war er kurz wieder voll lila, weil der Zweig von 10d vor dieser Änderung abging. Seit dem Zusammenführen ist er wieder leise.
 - **Paket 12, Lebendige Karte:** Tiere bewegen sich im Gebiet (seit 10c erledigt, nur Darstellung). Antippen: Sprechblase mit Geräusch ("Muh"), Pflanzen erzählen Witze, Truhen und Flaschenpost enthalten Rätsel oder Fundstücke. Die festen Entscheidungen "keine Schrift in der Landschaft" und "Rätsel nicht in Version 1" sind für Antippen und Fundstücke aufgehoben (Nutzer, 2026-12-08). Fundstücke aus den eigenen Einträgen ("Damals schriebst du ...", "An diesem Tag hast du Yoga gemacht") bleiben auf dem Gerät und passen zur Rückschau ("Vor einem Monat"). Witze und Rätsel sind feste Texte im Code, von Claude geschrieben (ein paar Dutzend am Anfang). Der Nutzer will einen tieferen Nutzen über das Wachsen hinaus: "Was macht man dann damit?"
@@ -597,6 +620,8 @@ Der Nutzer schlief, diese Punkte habe ich ohne Rückfrage entschieden. Jeder lä
 | 19 | fertig, abgenickt, in `main` (2026-12-09) | Schild mit Namen unter dem Ding (Holz, Schriftrolle, Muschel), stoische Gedanken als größter Teil, elf ausgewählte Zitate mit Name und Stelle, Sprüche für 70 Dinge, drei Punkte, "entsteht noch" ohne Blase, Zuhause sagt "Schläft gerade", Bewegungen nach Tierart (Delfin springt, Wal bläst, Fische tauchen ab). 201 Logik-Tests und alle 15 Browser-Tests grün (neu `src/canvas/regung.js`), v65. Standardwelt unverändert (Prüfsummen). |
 | 19b | abgenickt, in `main` (2026-12-09) | Gedanke als offenes Feld mit Pille "Frag mich", 39 Schreibanlässe in sieben Gruppen, Frage wird mit dem Gedanken gespeichert (freiwilliges Feld `frage`, Format bleibt 2) und im Rückblick gezeigt. 206 Logik-Tests und alle 15 Browser-Tests grün (neu `schreibanlaesse.test.mjs`), v71. Standardwelt unverändert (Prüfsummen). Nach Rückmeldung als v67 neu gestaltet, v68 Stift mit Linie, Fragen auch in den Blasen, Beispieldaten mit Fragen, v69 alles mittig, Platzhalter "Schreib hier los", mit Frage Mischen und × statt Pille, v70 Mischen und × gleich groß, mittig, mit schimmerndem Rand, v71 die Frage in einer Kiste mit fester Höhe von zwei Zeilen, Schimmer um die Kiste, die Zeichen leuchten selbst, zwei Fragen gekürzt. |
 | 20 | abgenickt, in `main` (2026-12-09) | Stimmungs-Set: fünf Zeichenreihen (Gesichter, Mond, Stern, Wetter, Meer) und fünf Wortreihen, getrennt wählbar, die Mitte jeder Welt auf okay gemünzt (im Lot, klar, mild, ruhig). Schritt im Onboarding nach der Welt, Fach Stimmung im Rückblick, Wahl als freiwilliges Feld `stimmungsSet` im Stand (Format bleibt 2). 212 Logik-Tests und alle 16 Browser-Tests grün (neu `stimmung.test.mjs`, `stimmung.mjs`), v73. Standardwelt unverändert (Prüfsummen), nur die Wörter der Lichtung haben eine neue Mitte. |
+| 15 | in `main` (2026-12-09), wartet auf Blick am iPhone | Farben aller vier Welten neu, jede Welt mit eigenem Grund (siehe Farben). Lichtung Salbei mit Gold, Fantasy Nachtlila mit Gold, Urzeit Sand und Glut, Meer Kobalt. v75. Tests grün, `tests/welten.mjs` auf die neuen Farbwerte gesetzt. |
+| 15b | in `main` (2026-12-09), wartet auf Blick am iPhone | Rodung unter Wegen durch Wald mit Waldboden, Stümpfen und einmaliger Animation (siehe Rodung). v76, neu `tests/rodung.mjs`. |
 | Zusammenführen | in `main` (2026-12-09), v57 | Arbeitsbranch der Nacht und `main` (Erledigt-Knopf, Welt neu beginnen, Streifen) zusammengeführt. Dabei behoben: Welt neu beginnen machte Fantasy, Urzeit und Meer zur Standardwelt. 168 Logik-Tests und alle 14 Browser-Tests grün. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
