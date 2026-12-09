@@ -58,7 +58,7 @@ pruefe((await seite.textContent('.zeichen')).trim()===''&&!/Heute wird gebaut/.t
 }
 /* Gedanke als Einladung (Paket 19b) */
 pruefe(await seite.textContent('.gedankekopf')==='Ein Gedanke für heute'&&await seite.isVisible('#eintragen textarea')&&await seite.isHidden('.anlass'),'Ein Gedanke für heute: das Feld steht gleich offen, ohne Frage');
-pruefe(!/wenn du magst/i.test(await seite.textContent('#eintragen .gedanke'))&&!/wenn du magst/i.test(await seite.getAttribute('#eintragen textarea','placeholder')),'Kein "Wenn du magst" mehr beim Gedanken');
+pruefe(!/wenn du magst/i.test(await seite.textContent('#eintragen .gedanke'))&&await seite.getAttribute('#eintragen textarea','placeholder')===null,'Kein "Wenn du magst" und kein Platzhalter im Feld');
 {
   const f=await seite.locator('#eintragen .feld textarea').boundingBox(),k=await seite.locator('.innen').boundingBox();
   const mitte=Math.abs((k.y+k.height/2)-(f.y+f.height/2));

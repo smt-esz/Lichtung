@@ -243,6 +243,7 @@ div.zelle{cursor:default}
 .tfliste .symbol{width:20px;height:20px}
 .tagfenster textarea{width:100%;margin:12px 0 0;padding:11px 13px;border:0;border-radius:14px;background:rgba(10,16,14,.35);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.16);color:var(--ink);font:16px/1.4 var(--body);resize:none}
 .tagfenster .tffrage{margin:12px 0 0;color:var(--mute);font:italic 500 16px/1.3 var(--display)}
+.blase .bfrage{display:block;margin-top:2px;color:var(--mute);font:italic 500 13px/1.25 var(--display)}
 .erinnerung .efrage{display:block;color:var(--mute);font:italic 500 14px/1.3 var(--display)}
 .tagfenster textarea::placeholder{color:var(--mute);opacity:.75}
 .tagfenster textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}

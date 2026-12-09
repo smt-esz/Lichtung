@@ -166,7 +166,7 @@ export function erstelleRueckblick(){
     }
     if(e?.frage&&e.gedanke.trim())box.append(el_('p','tffrage',e.frage));
     feld=document.createElement('textarea');feld.rows=3;feld.maxLength=2000;feld.dataset.tag=gewaehlt;
-    feld.placeholder='Wenn dir noch etwas dazu einfällt';feld.setAttribute('aria-label','Gedanke zu diesem Tag');
+    feld.setAttribute('aria-label','Gedanke zu diesem Tag');
     feld.value=e?e.gedanke:'';
     feld.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(sichereGedanke,900)});
     feld.addEventListener('blur',sichereGedanke);
@@ -196,7 +196,7 @@ export function erstelleRueckblick(){
       const z=el_('button','blase glas');z.type='button';z.dataset.log=b.datum;
       z.style.setProperty('--rot',((zahlAus('rot|'+b.datum)-.5)*3).toFixed(2)+'deg');
       z.style.setProperty('--verz',(zahlAus('verz|'+b.datum)*-6).toFixed(2)+'s');
-      z.append(el_('span','bdatum',tagText(b.datum,h)),el_('span','btext',b.text));
+      z.append(el_('span','bdatum',tagText(b.datum,h)),...(b.frage?[el_('span','bfrage',b.frage)]:[]),el_('span','btext',b.text));
       z.setAttribute('aria-label',`${datumKurz(b.datum,h)}. ${b.text}. Antippen zum Öffnen.`);
       box.append(z);
     });

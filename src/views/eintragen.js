@@ -16,7 +16,7 @@ import {oeffneOnboarding} from './onboarding.js';
 import {frageFuer,schrittVon} from '../growth/schreibanlaesse.js';
 
 /* Kleine Linienzeichen für das Schreibfeld (Paket 19b) */
-const STIFT='<svg class="stift" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>';
+const STIFT='<svg class="stift" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/><path d="M13 20h7"/></svg>';
 const FUNKELN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 function tagLabel(tag,heute){
@@ -54,7 +54,7 @@ export function erstelleEintragen(){
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute</h3>
       <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="weg" data-ohne aria-label="Ohne Frage">×</button></div>
-      <div class="feld">${STIFT}<textarea rows="2" maxlength="2000" placeholder="Ein Satz reicht" aria-label="Gedanke"></textarea>
+      <div class="feld">${STIFT}<textarea rows="2" maxlength="2000" aria-label="Gedanke"></textarea>
         <button type="button" class="innen" data-anlass>${FUNKELN}<span>Frag mich</span></button></div></div>
     <div class="fuss"><p class="zeichen" aria-live="polite"></p><button type="button" class="primary" data-fertig>Fertig</button></div>`;
 

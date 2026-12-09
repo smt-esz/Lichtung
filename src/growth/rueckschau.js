@@ -16,7 +16,7 @@ export function gedankenBlasen(stand,heute,{tage=35,max=4,salz=0}={}){
   let pool=alle.filter(k=>k>=grenze);
   if(pool.length<max)pool=alle;
   const gemischt=pool.map(k=>({k,z:zahlAus(`blase|${heute}|${salz}|${k}`)})).sort((a,b)=>a.z-b.z).slice(0,max);
-  return gemischt.sort((a,b)=>b.k.localeCompare(a.k)).map(({k})=>({datum:k,text:kurz(stand.eintraege[k].gedanke,80)}));
+  return gemischt.sort((a,b)=>b.k.localeCompare(a.k)).map(({k})=>({datum:k,text:kurz(stand.eintraege[k].gedanke,80),...(stand.eintraege[k].frage?{frage:kurz(stand.eintraege[k].frage,70)}:{})}));
 }
 
 /* Ein Monat als Raster, Wochen von Montag bis Sonntag. null steht für Zellen außerhalb des Monats. */

@@ -39,3 +39,13 @@ test('Feld frage: nur mit Gedanke, sonst still weg, fremde Werte abgewiesen', ()
   assert.throws(()=>pruefeEintrag({...e,frage:3},'2026-12-06'));
   assert.throws(()=>pruefeEintrag({...e,frage:'x'.repeat(301)},'2026-12-06'));
 });
+
+test('Rückschau: Blasen und Erinnerung bringen die Frage mit', async()=>{
+  const {gedankenBlasen,erinnerungsKarte}=await import('../src/growth/rueckschau.js');
+  const e=(datum,gedanke,frage)=>({datum,stimmung:null,erledigt:[],gedanke,...(frage?{frage}:{}),geaendert:'2026-12-01T08:00:00Z'});
+  const stand={aktivitaeten:[],eintraege:{'2026-12-05':e('2026-12-05','Auf den Spaziergang.','Worauf freust du dich morgen?'),'2026-12-06':e('2026-12-06','Ruhig.'),'2026-11-09':e('2026-11-09','Tee.','Wie war das Licht heute?')}};
+  const bl=gedankenBlasen(stand,'2026-12-09');
+  assert.equal(bl.find(b=>b.datum==='2026-12-05').frage,'Worauf freust du dich morgen?');
+  assert.ok(!('frage' in bl.find(b=>b.datum==='2026-12-06')));
+  assert.equal(erinnerungsKarte(stand,'2026-12-09').frage,'Wie war das Licht heute?');
+});
