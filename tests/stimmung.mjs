@@ -31,7 +31,7 @@ const woerterEintragen=s=>s.$$eval('#eintragen .mondknopf .wort',l=>l.map(e=>e.t
 {
   const {k,s}=await neu();
   await s.goto(basis);await s.waitForSelector('.onboarding[data-schritt]');
-  await s.click('[data-weiter]');await s.fill('.obname','Lesen');await s.click('[data-hinzu]');await s.click('[data-weiter]');
+  await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
   await s.click('.onboarding .weltkachel[data-welt=fantasy]');await s.click('[data-weltja]');
   await s.click('[data-weiter]');
@@ -48,6 +48,8 @@ const woerterEintragen=s=>s.$$eval('#eintragen .mondknopf .wort',l=>l.map(e=>e.t
   pruefe(tasten.every(h=>h>=44),'Jede Reihe ist mindestens 44 px hoch');
   if(BILD)await s.screenshot({path:BILD+'/2-gemischt.png',fullPage:true});
   await s.click('[data-weiter]');
+  await s.waitForFunction(()=>document.querySelector('.onboarding')?.dataset.schritt==='ziele');
+  await s.fill('.obname','Lesen');await s.click('[data-hinzu]');await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding')?.dataset.schritt==='fertig');
   pruefe(JSON.stringify((await stand(s)).stimmungsSet)==='{"zeichen":"gesicht","woerter":"fantasy"}','Die Wahl steht im Stand');
   await s.click('[data-weiter]');await s.waitForSelector('.onboarding',{state:'detached'});

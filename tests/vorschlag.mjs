@@ -40,7 +40,7 @@ await seite.evaluate(async()=>{
 const neuLaden=async()=>{await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]')};
 await neuLaden();
 pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Mit Einträgen kommt zuerst noch die Erinnerung');
-pruefe((await seite.textContent('#ort [data-ja]')).trim()==='Erledigt','Bei einer Erinnerung heißt der Knopf Erledigt');
+pruefe((await seite.textContent('#ort [data-ja]')).trim()==='Gemacht','Bei einer Erinnerung heißt der Knopf Gemacht');
 await seite.click('[data-heute-nicht]');
 await seite.waitForFunction(()=>/Gitarre/.test(document.querySelector('#ort .vsatz').textContent));
 pruefe(await ort.isVisible(),'Nach "Heute nicht" bei der Erinnerung erscheint der Vorschlag');

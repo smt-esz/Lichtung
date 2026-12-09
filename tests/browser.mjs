@@ -91,7 +91,7 @@ await seite.click('.fach-ziele .frage [data-a=ja]');
 await seite.waitForSelector('.fach-ziele .frage:not([hidden])');
 console.log('      Übersicht: '+await seite.textContent('.fach-ziele .frage p'));
 await seite.click('.fach-ziele .frage [data-a=ja]');
-await seite.waitForFunction(()=>/Ziele übernommen/.test(document.querySelector('.fach-ziele .meldung').textContent));
+await seite.waitForFunction(()=>/Vorhaben übernommen/.test(document.querySelector('.fach-ziele .meldung').textContent));
 await seite.waitForFunction(()=>/· Spazieren gehen/.test(document.querySelector('.stand').textContent));
 pruefe(/· Spazieren gehen/.test(await seite.textContent('.stand')),'Ziele übernommen');
 

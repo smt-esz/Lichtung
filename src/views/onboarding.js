@@ -1,5 +1,5 @@
 /* Onboarding, Teil Ziele (Paket 7c). Eine Schicht über der App, Schritt für Schritt, ohne Fortschrittsbalken.
-   Die Schritte stehen in der Liste SCHRITTE. Seit Paket 16 kommt "Deine Welt" nach den Zielen, wenn man weiß, wie die App funktioniert
+   Die Schritte stehen in der Liste SCHRITTE. Seit Paket 22 kommt "Deine Welt" gleich nach der Begrüßung, dann Stimmung und Vorhaben
    (nur wenn es mehr als eine Welt zur Wahl gibt und noch nichts gewachsen ist).
    Ziele einrichten auf drei Wegen: von Hand, Text einfügen, Prompt für die eigene KI. */
 import {ladeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speichereWachstum} from '../data/speicher.js';
@@ -65,17 +65,37 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   async function speichereSet(){if(z.set)await speichereStimmungsSet(z.set)}
 
   /* ---------- Schritte ---------- */
+  /* Reihenfolge seit Paket 22: Einführung, Welt, Stimmung, Vorhaben, Fertig */
   const SCHRITTE=[
     {id:'willkommen',weiter:'Weiter',zeige(){
-      inhalt.append(el_('h2',null,'Lichtung'),
-        el_('p','obtext','Hier wächst eine Landschaft mit dem, was du tust. Ohne Druck. Nichts geht verloren, nichts stirbt, auch nach einer langen Pause nicht.'),
-        el_('p','obtext','So geht es: Du tippst an, was du heute gemacht hast. Jedes Häkchen bringt eine Baustelle ein Stück weiter, höchstens drei am Tag. Am nächsten Morgen siehst du, was daraus geworden ist.'),
-        el_('p','obtext','Als Nächstes legst du fest, was du antippen möchtest. Danach suchst du dir eine Welt aus und wie du deine Stimmung festhältst.'));
+      /* Paket 22: Begrüßung aus dem Chat über Namen und Texte. Den Satz zur Welt gibt es nur, wenn die Weltwahl auch kommt. */
+      inhalt.append(el_('h2',null,'Herzlich willkommen in der Lichtung'),
+        el_('p','obtext','Schön, dass du da bist. Hier erschaffst du deine Landschaft aus dem, was du tust. Hier geht nichts verloren, alles ist immer da.'),
+        el_('p','obtext','Tipp an, was du heute gemacht hast, und über Nacht tut sich etwas auf der Karte. Überall warten kleine Überraschungen auf dich. Schau dich um und sieh, was wächst.'));
+      if(welten.length>1&&z.weltWaehlbar)inhalt.append(el_('p','obtext','Wähle zuerst deine Welt.'));
+    }},
+    {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
+      inhalt.append(el_('h2',null,'Deine Welt'),
+        el_('p','obtext','Wo soll deine Landschaft wachsen? Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
+      const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
+        if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
+        z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
+        z.set=null;                                                   // die Stimmung folgt dem Vorschlag der neuen Welt
+      }});
+      inhalt.append(kacheln.el);
+    }},
+    {id:'stimmung',weiter:'Weiter',vorWeiter:speichereSet,zeige(){
+      inhalt.append(el_('h2',null,'Deine Stimmung'),
+        el_('p','obtext','Jeden Tag kannst du antippen, wie es dir geht, in fünf Stufen. Zeichen und Wörter kannst du mischen, bis es zu dir passt. Ändern geht später im Rückblick.'));
+      const wahl=erstelleStimmungswahl({beiWahl:set=>{z.set=set}});
+      wahl.setze(z.welt??'standard',z.set);
+      if(!z.set)z.set=wahl.wahl();
+      inhalt.append(wahl.el);
     }},
     {id:'ziele',weiter:'Weiter',erlaubt:()=>z.ziele.length>0,zeige(neuZeichnen){
-      inhalt.append(el_('h2',null,'Deine Ziele'),
+      inhalt.append(el_('h2',null,'Deine Vorhaben'),
         el_('p','obtext','Was möchtest du tun, oder nicht vergessen? Nimm den Weg, der gerade passt. Du kannst sie mischen.'));
-      const liste=el_('ul','zielzeilen');liste.setAttribute('aria-label','Bisherige Ziele');
+      const liste=el_('ul','zielzeilen');liste.setAttribute('aria-label','Bisherige Vorhaben');
       const zeichneListe=()=>{
         liste.replaceChildren();
         if(!z.ziele.length){const li=el_('li','leer','Noch nichts drin.');liste.append(li)}
@@ -104,28 +124,8 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         vorhanden:n=>z.ziele.some(x=>x.name.toLowerCase()===n.toLowerCase()),weg:z.weg});
       inhalt.append(eingabe.el);
     }},
-    {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
-      inhalt.append(el_('h2',null,'Deine Welt'),
-        el_('p','obtext','Wo soll deine Landschaft wachsen? Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
-      const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
-        if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
-        z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
-        z.set=null;                                                   // die Stimmung folgt dem Vorschlag der neuen Welt
-      }});
-      inhalt.append(kacheln.el);
-    }},
-    {id:'stimmung',weiter:'Weiter',vorWeiter:speichereSet,zeige(){
-      inhalt.append(el_('h2',null,'Deine Stimmung'),
-        el_('p','obtext','Jeden Tag kannst du antippen, wie es dir geht, in fünf Stufen. Zeichen und Wörter kannst du mischen, bis es zu dir passt. Ändern geht später im Rückblick.'));
-      const wahl=erstelleStimmungswahl({beiWahl:set=>{z.set=set}});
-      wahl.setze(z.welt??'standard',z.set);
-      if(!z.set)z.set=wahl.wahl();
-      inhalt.append(wahl.el);
-    }},
     {id:'fertig',weiter:'Zur Lichtung',zeige(){
-      const n=z.ziele.length;
       inhalt.append(el_('h2',null,'Fertig'),
-        el_('p','obtext',`${n} ${n===1?'Ziel steht':'Ziele stehen'} bereit. Symbole, Wochenzahlen und neue Ziele änderst du später im Rückblick, ganz unten.`),
         el_('p','obtext','Es gibt keine Pflicht. Heute etwas antippen reicht, und auch das nur, wenn du magst.'));
     }}
   ];

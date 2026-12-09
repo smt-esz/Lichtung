@@ -29,7 +29,7 @@ export function erstelleStimmungswahl({beiWahl}){
     }
     /* Vorschau */
     const {woerter}=aufloesen(set);
-    const vorschau=el_('div','smvorschau');vorschau.setAttribute('aria-label','So sieht es in Eintragen aus');
+    const vorschau=el_('div','smvorschau');vorschau.setAttribute('aria-label','So sieht es unter Heute aus');
     woerter.forEach((w,i)=>{const k=el_('span','smstufe');k.append(stimmungsZeichen(i,set),el_('span',w.length>9?'wort lang':'wort',w));vorschau.append(k)});
 
     /* Zeichen */

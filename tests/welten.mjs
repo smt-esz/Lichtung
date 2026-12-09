@@ -29,13 +29,20 @@ const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import
 const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--acc').trim());
 
-/* Seit Paket 16: Willkommen, Ziele, dann die Welt. Bis zur Weltwahl laufen. */
-const zurWelt=async(s,ziel='Lesen')=>{
-  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
-  await s.click('[data-weiter]');
-  await s.fill('.obname',ziel);await s.click('[data-hinzu]');
+/* Seit Paket 22: Willkommen, Welt, Stimmung, Vorhaben, Fertig. Bis zur Weltwahl laufen. */
+const BEGRUESSUNG='Herzlich willkommen in der Lichtung';
+const zurWelt=async s=>{
+  await s.waitForFunction(t=>document.querySelector('.onboarding h2')?.textContent===t,BEGRUESSUNG);
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
+};
+/* Von der Welt aus: Stimmung, ein Vorhaben, Fertig, schließen */
+const bisFertig=async(s,ziel='Lesen')=>{
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
+  await s.fill('.obname',ziel);await s.click('[data-hinzu]');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Fertig');
+  await s.click('[data-weiter]');
 };
 /* Kachel antippen, im Fenster "Diese Welt" */
 const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=${id}]`);await s.click(`.weltfenster [data-weltja=${id}]`);await s.waitForSelector('.weltfenster',{state:'detached'})};
@@ -45,7 +52,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   const {k,s}=await neu();
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Das Onboarding beginnt mit der Einführung, nicht mit der Welt');
+  pruefe((await s.textContent('.onboarding h2'))===BEGRUESSUNG,'Das Onboarding beginnt mit der Begrüßung, nicht mit der Welt');
   await zurWelt(s);
   pruefe(await s.locator('.onboarding .weltkachel').count()===4,'Vier Kacheln: Standard, Fantasy, Urzeit und Meer');
   pruefe(await acc(s)==='#b8d6a6','Standardfarbe Salbei (Paket 15)');
@@ -76,13 +83,12 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');
   await s.click('[data-weiter]');
-  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Fertig');
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
   const w=(await stand(s)).wachstum;
   pruefe(w.welt==='fantasy'&&w.regelVersion===1,'Nach Weiter: Welt fantasy, Regel 1 gespeichert');
   await s.click('[data-zurueck]');await s.click('[data-zurueck]');
   pruefe((await s.textContent('.onboarding h2'))==='Deine Welt'&&await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
-  await s.click('[data-weiter]');await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Fertig');
-  await s.click('[data-weiter]');
+  await bisFertig(s);
   await s.waitForSelector('.onboarding',{state:'detached'});
   pruefe(true,'Onboarding abgeschlossen');
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
@@ -115,7 +121,9 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),b=await import('./src/data/beispiel.js');await sp.ersetzeStand(b.beispielStand({tage:20}))});
   await s.evaluate(async()=>(await import('./src/views/onboarding.js')).oeffneOnboarding());
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Mit Einträgen beginnt es ohne Weltwahl');
+  pruefe((await s.textContent('.onboarding h2'))===BEGRUESSUNG&&!/Wähle zuerst deine Welt/.test(await s.textContent('.obinhalt')),'Mit Einträgen beginnt es ohne Weltwahl und ohne den Satz zur Welt');
+  await s.click('[data-weiter]');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Stimmung','Nach der Begrüßung kommt gleich die Stimmung');
   await k.close();
 }
 
@@ -125,12 +133,12 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   const meldungen=[];s.on('pageerror',e=>meldungen.push(e.message));s.on('console',m=>{if(m.type()==='error')meldungen.push(m.text())});
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  await zurWelt(s,'Laufen');
+  await zurWelt(s);
   await s.click('.onboarding .weltkachel[data-weltwahl=urzeit]');
   pruefe(/Feuerberge/.test(await s.textContent('.weltfenster')),'Die Urzeit-Karte nennt ihre Gebiete');
   await s.click('.weltfenster [data-weltja=urzeit]');
   pruefe(await s.getAttribute('html','data-welt')==='urzeit','Diese Welt färbt in die Urzeit um');
-  await s.click('[data-weiter]');await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await bisFertig(s,'Laufen');
   await s.waitForSelector('.onboarding',{state:'detached'});
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
   pruefe((await stand(s)).wachstum.welt==='urzeit','Die Urzeit ist gespeichert und hat einen Start');
@@ -153,12 +161,12 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   const meldungen=[];s.on('pageerror',e=>meldungen.push(e.message));s.on('console',m=>{if(m.type()==='error')meldungen.push(m.text())});
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  await zurWelt(s,'Laufen');
+  await zurWelt(s);
   await s.click('.onboarding .weltkachel[data-weltwahl=meer]');
   pruefe(/Kreideklippen/.test(await s.textContent('.weltfenster')),'Die Meer-Karte nennt ihre Gebiete');
   await s.click('.weltfenster [data-weltja=meer]');
   pruefe(await s.getAttribute('html','data-welt')==='meer','Diese Welt färbt ins Meer um');
-  await s.click('[data-weiter]');await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await bisFertig(s,'Laufen');
   await s.waitForSelector('.onboarding',{state:'detached'});
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
   pruefe((await stand(s)).wachstum.welt==='meer','Das Meer ist gespeichert und hat einen Start');

@@ -35,7 +35,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     <p class="hinweis" aria-live="polite"></p>
     <div class="knoepfe">
       ${sicher?`<button type="button" class="leise" data-tun="export">Sicherung erstellen</button>
-      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>`:`<button type="button" class="leise" data-tun="ziele">Ziele einspielen</button>`}
+      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>`:`<button type="button" class="leise" data-tun="ziele">Vorhaben einspielen</button>`}
     </div>
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
@@ -116,7 +116,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     },
     async ziele(){
       const extra=erstelleZielfeld().el;
-      const ok=await frage('Ziele einfügen. Was nicht mehr drinsteht, wird nur ausgeblendet, deine Einträge bleiben.','Weiter','Abbrechen',extra);
+      const ok=await frage('Vorhaben einfügen. Was nicht mehr drinsteht, wird nur ausgeblendet, deine Einträge bleiben.','Weiter','Abbrechen',extra);
       if(!ok)return melde('');
       const ziele=leseZiele(ok.querySelector('textarea').value);
       const stand=await ladeStand();
@@ -159,7 +159,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
         return k?{...rest,symbol:k}:rest;                          // ohne Vorschlag und ohne Wahl: kein Feld, der Anfangsbuchstabe steht
       });
       await speichereAktivitaeten(fertig);
-      melde(unbekannt.length?'Ziele übernommen. Unbekannte Symbole werden durch den Anfangsbuchstaben ersetzt.':'Ziele übernommen.');
+      melde(unbekannt.length?'Vorhaben übernommen. Unbekannte Symbole werden durch den Anfangsbuchstaben ersetzt.':'Vorhaben übernommen.');
     },
     async beispiel(){
       const welt=weltVon(await ladeStand()),s=beispielStand({tage:90,bis:new Date()});

@@ -29,7 +29,7 @@ export function leseSicherung(text,umstellungen=UMSTELLUNGEN,zielVersion=FORMAT_
   let roh;
   try{roh=JSON.parse(text)}catch{throw new Error('Die Datei lässt sich nicht lesen. Ist es die richtige?')}
   if(!roh||roh.app!=='lichtung')throw new Error('Das ist keine Sicherung von Lichtung.');
-  if(roh.art==='ziele')throw new Error('Das ist eine Zieldatei. Die gehört zu "Ziele einspielen".');
+  if(roh.art==='ziele')throw new Error('Das ist eine Liste mit Vorhaben. Die gehört zu "Vorhaben einspielen".');
   if(roh.art!=='sicherung')throw new Error('Das ist keine Sicherung von Lichtung.');
   let v=roh.formatVersion;
   if(!Number.isInteger(v)||v<1)throw new Error('In der Sicherung fehlt die Versionsnummer.');

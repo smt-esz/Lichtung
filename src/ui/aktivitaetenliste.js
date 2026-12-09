@@ -13,7 +13,7 @@ const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.cl
 
 export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
-  el.innerHTML=`<div class="akttitel"><h3>Aktivitäten und Symbole</h3><button type="button" class="plus" data-neu aria-label="Ziel hinzufügen"><span aria-hidden="true">+</span></button></div>
+  el.innerHTML=`<div class="akttitel"><h3>Aktivitäten und Symbole</h3><button type="button" class="plus" data-neu aria-label="Vorhaben hinzufügen"><span aria-hidden="true">+</span></button></div>
     <p class="akthinweis">Auf den Namen tippen für ein anderes Symbol. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
@@ -32,7 +32,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     /* Wochenzahl: freiwillig, wirkt nur auf die Anzeige im Rückblick ("2 von 3") */
     const w=el_('label','wochenziel');
     const sel=document.createElement('select');sel.dataset.id=a.id;sel.setAttribute('aria-label',`${a.name}, Zahl pro Woche`);
-    sel.innerHTML=`<option value="">Ohne Ziel</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}× pro Woche</option>`).join('')}`;
+    sel.innerHTML=`<option value="">Ohne Zahl</option>${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">${n}× pro Woche</option>`).join('')}`;
     sel.value=a.proWoche!=null?String(a.proWoche):'';
     w.append(sel);
     li.append(b,w);return li;

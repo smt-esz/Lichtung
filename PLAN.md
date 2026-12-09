@@ -399,6 +399,17 @@ Den ganzen Tag sichtbar, immer nur eine Frage auf einmal. Freundlich formuliert,
 - **Tiere im Mittelpunkt** (Rückmeldung nach dem ersten Blick, 2026-12-09): In der Urzeit gibt es statt des zweiten Pflanzenplatzes einen zweiten Tierplatz (`tier-b`), Gewichte Bauwerk 34, Pflanze 14, Tiere 22 und 18, Fund 12. Gemessen nach 300 Tagen Beispieldaten: 50 statt 17 Tiere, 22 statt 50 Pflanzen, 5 statt 6 Gebiete. Der Parasaurolophus hat jetzt dünne, kürzere Arme und kräftige Hinterbeine. Standardwelt, Fantasy und Meer unverändert (Prüfsummen).
 - **Eingefroren:** Katalog und Landschaft mit Prüfsumme. Die Weltwahl zeigt für die Urzeit jetzt Triceratops auf Sand statt Brachiosaurus auf Gras.
 
+## Namen und Texte (entschieden im Chat vom 2026-12-09, gebaut in Paket 22)
+- **App-Name:** Lichtung bleibt, bis etwas Besseres kommt. Ob der Name als Marke oder Domain frei ist, wurde nicht geprüft.
+- **Reiter:** Karte, Heute, Rückblick. "Heute" ist der frühere Reiter "Eintragen" (Adresse `#eintragen` und Dateinamen bleiben intern gleich). Der große Knopf auf der Karte heißt auch "Heute". Im Tagesfenster des Rückblicks heißt der Knopf "Tag öffnen" statt "In Eintragen öffnen".
+- **Welten:** Die Lichtung, Das Zauberland, Die Urzeit, Das Meer bleiben. Neue Erzählung der Urzeit: "Ganz am Anfang war es warm, und das Land wurde trockener. Zwischen Palmfarnen und Sand ziehen Riesen vorbei, am Wasserloch wird gedrängelt, und hoch über den Felsen kreisen Flugsaurier. Statt Häusern gibt es hier Höhlen, Nester und riesige Fußspuren im Schlamm." Dinosauriernamen stehen nicht in der Erzählung, nur auf dem Schild beim Antippen.
+- **Onboarding:** Reihenfolge Einführung, Welt, Stimmung, Vorhaben, Fertig. Begrüßung "Herzlich willkommen in der Lichtung". Der Satz "Wähle zuerst deine Welt." steht nur da, wenn die Weltwahl auch kommt (nicht bei einem Stand mit Einträgen). Fertig zeigt nur noch "Es gibt keine Pflicht. ...", die Zahl der Vorhaben steht dort nicht mehr. "Höchstens drei am Tag" wird im Onboarding bewusst nicht mehr erklärt.
+- **Begriffe:** Ziele heißen Vorhaben (überall in der Oberfläche, auch im Prompt für die eigene KI und in den Meldungen beim Einspielen; das Dateiformat bleibt `art: ziele`). Häkchen heißen Schritt (kam nur im Onboarding vor, dort jetzt gestrichen). Der Knopf "Erledigt" beim Tagesvorschlag heißt "Gemacht", "Heute nicht" bleibt. Schreibanlass heißt Anstoß (kommt in der Oberfläche bisher nicht als Wort vor). "Welt neu beginnen" heißt "Neuer Startpunkt". Die Auswahl "Ohne Ziel" bei der Wochenzahl heißt "Ohne Zahl". Bleiben: Baustelle, Gebiet, Nebel, Weg, Fußspur, Gedanke zum Tag, Stimmung, Rückblick, Umzug, Werkstatt.
+- **Ton:** Du-Form, ruhig, warm, ein Hauch Augenzwinkern, kein Pathos, kein Lob, kein Druck, für Fremde ohne Vorwissen verständlich.
+- **Noch nicht gebaut:** die drei kleinen Texte (Morgen auf der Karte "Guten Morgen. Ist über Nacht was Neues passiert?", leerer Tag "Heute passiert nicht viel. Die Landschaft döst.", Rückkehr nach langer Pause "Hey, herzlich willkommen zurück. Zieh mal eine Runde durch deine Ländereien."). Offen: wo sie erscheinen und ab wie vielen Tagen eine Pause lang ist.
+- **Neuer Startpunkt:** Im Chat gewünscht ist, den Ort auf der Karte selbst auszusuchen. Gebaut ist das noch nicht, der Ort wird weiter zufällig gewählt. Der Text sagt darum vorerst "an einem anderen Ort weiterwachsen" und nicht "Such dir auf der Karte einen Ort".
+- **Offen aus dem Chat:** Gebietsnamen der Urzeit (Urwaldsumpf, Schachtelhalmsee, Farnwald, Teergruben) passen evtl. nicht mehr zur trockenen Welt. Welche Dinosaurier es gibt, ist offen (echte Arten, verschiedene Zeitalter sind gewollt). Wo "höchstens drei Schritte am Tag" erklärt wird, ist offen.
+
 ## Arbeitspakete
 Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höher gehen.
 
@@ -496,7 +507,7 @@ Noch offen:
 - **Werkstatt:** Für Benutzer entfernt. Nur noch ein Testhaken in `src/data/testhaken.js`.
 
 ## Offene Fragen
-- Name der App.
+- Name der App: bleibt Lichtung, bis etwas Besseres kommt (Chat vom 2026-12-09). Marke und Domain ungeprüft.
 - Sonnenformel (Paket 9): erledigt. Zweitmeinung einer anderen KI liegt vor, dazu eine unabhängige Gegenrechnung (Deklinationen und Azimut stimmen). Nur die iOS-Angaben bleiben ungeprüft, bis sie am iPhone gesehen sind.
 - Paket 9 auf dem iPhone: Bildrate mit Schatten, Schnee und Blättern messen (Werkstatt zeigt sie). Wenn es ruckelt, zuerst Schneefall und fallende Blätter zurücknehmen.
 - Standardbranch: erledigt, der Nutzer hat ihn selbst auf `main` gestellt (2026-12-08).
@@ -578,6 +589,7 @@ Der Nutzer schlief, diese Punkte habe ich ohne Rückfrage entschieden. Jeder lä
 | 15 | in `main` (2026-12-09), wartet auf Blick am iPhone | Farben aller vier Welten neu, jede Welt mit eigenem Grund (siehe Farben). Lichtung Salbei mit Gold, Fantasy Nachtlila mit Gold, Urzeit Sand und Glut, Meer Kobalt. v75. Tests grün, `tests/welten.mjs` auf die neuen Farbwerte gesetzt. |
 | 18 | fertig, abgenickt, in `main` (2026-12-09) | Urzeit echt: trockene Karte mit Steppe, Wüste und roten Felsen, Nebel mit Ahnung des Geländes, echte Namen mit Zeitalter auf dem Schild, 23 Tiere naturnah in echten Größen (sechs neu), Sauropoden stapfen weit, Pflanzen nach Vorbild, sachliche Sätze, Steintafel, eingefroren, doppelt so viele Tierplätze wie Pflanzenplätze. 216 Logik-Tests und alle 17 Browser-Tests grün, v79. Standardwelt unverändert (Prüfsummen). |
 | 15b | in `main` (2026-12-09), wartet auf Blick am iPhone | Rodung unter Wegen durch Wald mit Waldboden, Stümpfen und einmaliger Animation (siehe Rodung). v76, neu `tests/rodung.mjs`. |
+| 22 | fertig, wartet auf Abnicken (2026-12-09), v80 | Namen und Texte aus dem Chat eingebaut (siehe Namen und Texte): Reiter Heute, Vorhaben statt Ziele, Gemacht statt Erledigt, Neuer Startpunkt, neue Begrüßung und Reihenfolge im Onboarding, Urzeit-Erzählung, `ANLEITUNG.md`. 216 Logik-Tests und alle Browser-Tests grün. Noch nicht gebaut: die drei kleinen Texte und der Startpunkt auf der Karte zum Aussuchen. |
 | Zusammenführen | in `main` (2026-12-09), v57 | Arbeitsbranch der Nacht und `main` (Erledigt-Knopf, Welt neu beginnen, Streifen) zusammengeführt. Dabei behoben: Welt neu beginnen machte Fantasy, Urzeit und Meer zur Standardwelt. 168 Logik-Tests und alle 14 Browser-Tests grün. |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).

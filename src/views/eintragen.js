@@ -41,7 +41,7 @@ function funken(host,n=4){
 
 export function erstelleEintragen(){
   const el=document.createElement('section');
-  el.id='eintragen';el.className='view';el.setAttribute('aria-label','Eintragen');
+  el.id='eintragen';el.className='view';el.setAttribute('aria-label','Heute');
   el.innerHTML=`
     <header class="top"><h2></h2><p class="sub"></p></header>
     <div class="tagwahl">
@@ -50,7 +50,7 @@ export function erstelleEintragen(){
       <button type="button" class="rund" data-tag="1" aria-label="Einen Tag vor">›</button>
     </div>
     <div class="block"><h3>Stimmung</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
-    <div class="block leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div>
+    <div class="block leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3>Was du getan hast</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute</h3>

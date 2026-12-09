@@ -93,7 +93,7 @@ export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand'}={}){
           beiNeu({name:ziel.name,bereich:ziel.bereich,...(ziel.proWoche?{proWoche:ziel.proWoche}:{}),...(s?{symbol:s}:{})});
         }
         feld.leeren();
-        meld.textContent=`${ziele.length} ${ziele.length===1?'Ziel':'Ziele'} übernommen.`+(fremd.length?` Bei ${fremd.join(', ')} kannte die App das Symbol nicht, dort steht ein Vorschlag.`:'');
+        meld.textContent=`${ziele.length} Vorhaben übernommen.`+(fremd.length?` Bei ${fremd.join(', ')} kannte die App das Symbol nicht, dort steht ein Vorschlag.`:'');
         
       }catch(f){meld.textContent=f.message;meld.classList.add('fehler')}
     });

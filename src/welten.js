@@ -28,7 +28,7 @@ export const WELTEN=Object.freeze([
   {
     id:'urzeit',
     name:'Die Urzeit',
-    erzaehlung:'Lange vor uns war das Land weit und trocken. Durch die Steppe zieht ein Brachiosaurus, am Fluss stehen Baumfarne, und über den roten Felsen kreist ein Pteranodon. Statt Häusern wachsen hier Höhlen, Nester und Zeichen im Stein.',
+    erzaehlung:'Ganz am Anfang war es warm, und das Land wurde trockener. Zwischen Palmfarnen und Sand ziehen Riesen vorbei, am Wasserloch wird gedrängelt, und hoch über den Felsen kreisen Flugsaurier. Statt Häusern gibt es hier Höhlen, Nester und riesige Fußspuren im Schlamm.',
     gebiete:['Steppenlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Rote Felsen','Sandebene','Urmeerküste','Feuerberge'],
     besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu ein Plesiosaurus auf. Die Tiere stammen aus verschiedenen Zeitaltern, vom Devon bis zur Kreide. Das Schild sagt, aus welchem.',
     stimmung:['düster','bewölkt','mild','sonnig','glühend']

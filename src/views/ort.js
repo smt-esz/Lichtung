@@ -30,7 +30,7 @@ export function erstelleOrt(){
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick. Einmal tippen, und Dinge und Tiere sagen etwas."></canvas><div class="blase" role="status" aria-live="polite" hidden></div><div class="schild" aria-hidden="true" hidden><span class="sn"></span><span class="se">entsteht noch</span></div></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p></header>
     ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
-    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="ja" data-ja>Ja</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div><a class="primary glasknopf" href="#eintragen">Eintragen</a></div>`;
+    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="ja" data-ja>Ja</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div><a class="primary glasknopf" href="#eintragen">Heute</a></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const vorschlagEl=el.querySelector('.vorschlag');
   /* "Heute nicht": bei einer Erinnerung ruht nur diese, dann kommt die nächste Frage. Bei der Aktivität bleibt es bis morgen still. */
@@ -44,7 +44,7 @@ export function erstelleOrt(){
     }catch(f){console.warn('Vorschlag:',f.message)}
   });
   /* "Ja" bei der Aktivität bleibt auf der Karte (seit 16b): die Frage verschwindet, Eintragen hebt die Aktivität für heute hervor.
-     Bei einer Erinnerung (Nicht vergessen) heißt der Knopf "Erledigt" und hakt sie gleich hier ab,
+     Bei einer Erinnerung (Nicht vergessen) heißt der Knopf "Gemacht" (seit Paket 22, vorher "Erledigt") und hakt sie gleich hier ab,
      dann kommt die nächste Frage (Wunsch des Nutzers, 10d). */
   el.querySelector('[data-ja]').addEventListener('click',async()=>{
     const a=vorgeschlagen;if(!a)return;
@@ -64,7 +64,7 @@ export function erstelleOrt(){
     if(!a)return;
     /* Die Aktivität des Tages festhalten, damit nach dem Abhaken keine zweite nachrückt */
     if(!istErinnerung(a)&&meta?.[MERKER_HEUTE]?.tag!==tag)setzeMeta(merkerVorschlagHeute(tag,a.id)).catch(f=>console.warn('Vorschlag:',f.message));
-    el.querySelector('[data-ja]').textContent=istErinnerung(a)?'Erledigt':jaWort(tag);
+    el.querySelector('[data-ja]').textContent=istErinnerung(a)?'Gemacht':jaWort(tag);
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
     el.querySelector('.vsatz').textContent=istErinnerung(a)?erinnerungSatz(a.name):vorschlagSatz(tag,a.name);
     passeSpaeter();

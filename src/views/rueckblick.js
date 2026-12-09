@@ -68,7 +68,7 @@ export function erstelleRueckblick(){
       <label class="suchfeld"><span class="vh">Gedanken durchsuchen</span><input type="search" class="suche" placeholder="In deinen Gedanken suchen" autocomplete="off" enterkeyhint="search"></label>
       <div class="suchtreffer" aria-live="polite"></div>
     </section>
-    <details class="fach fach-ziele"><summary><span class="fachname">Ziele</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
+    <details class="fach fach-ziele"><summary><span class="fachname">Vorhaben</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
     <details class="fach fach-welt"><summary><span class="fachname">Welt</span><span class="fachhinweis"></span></summary></details>
     <details class="fach fach-stimmung"><summary><span class="fachname">Stimmung</span><span class="fachhinweis"></span></summary></details>
     <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
@@ -188,7 +188,7 @@ export function erstelleRueckblick(){
     feld.addEventListener('blur',sichereGedanke);
     box.append(feld,el_('p','zeichen'));
     const fuss=el_('div','tffuss');
-    const b=el_('button','leise','In Eintragen öffnen');b.type='button';b.dataset.oeffne=gewaehlt;
+    const b=el_('button','leise','Tag öffnen');b.type='button';b.dataset.oeffne=gewaehlt;
     fuss.append(b);box.append(fuss);
   }
 

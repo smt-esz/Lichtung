@@ -31,7 +31,7 @@ test('Sicherung trägt Versionsnummer und Datum',()=>{
 test('Kaputte und fremde Dateien werden ruhig abgelehnt',()=>{
   assert.throws(()=>leseSicherung('{kaputt'),/nicht lesen/);
   assert.throws(()=>leseSicherung('{"app":"andere"}'),/keine Sicherung/);
-  assert.throws(()=>leseSicherung(JSON.stringify({app:'lichtung',art:'ziele'})),/Zieldatei/);
+  assert.throws(()=>leseSicherung(JSON.stringify({app:'lichtung',art:'ziele'})),/Liste mit Vorhaben/);
   assert.throws(()=>leseSicherung(JSON.stringify({app:'lichtung',art:'sicherung',formatVersion:99,daten:{}})),/neueren Version/);
   const s=JSON.parse(sicherungAlsText(beispielStand()));
   const k=Object.keys(s.daten.eintraege)[0];
@@ -96,7 +96,7 @@ test('Zieldatei: Fehler werden verständlich gemeldet',()=>{
   assert.throws(()=>leseZiele('["Yoga","yoga"]'),/doppelt/);
   assert.throws(()=>leseZiele('[{"name":"Yoga","bereich":"irgendwo"}]'),/Bereich/);
   assert.throws(()=>leseZiele('[{"name":"Yoga","proWoche":9}]'),/1 bis 7/);
-  assert.throws(()=>leseZiele('[]'),/keine Aktivitäten/);
+  assert.throws(()=>leseZiele('[]'),/keine Vorhaben/);
 });
 
 test('Ziele lassen sich als Text ausgeben und wieder lesen',()=>{

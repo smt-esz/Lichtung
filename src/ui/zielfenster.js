@@ -9,10 +9,10 @@ export function oeffneZielFenster({beiAenderung=null}={}){
   if(document.querySelector('.zielfenster'))return;
   const davor=document.activeElement;
   const hinten=el_('div','symbolwahl zielfenster');
-  hinten.setAttribute('role','dialog');hinten.setAttribute('aria-modal','true');hinten.setAttribute('aria-label','Ziele hinzufügen');
+  hinten.setAttribute('role','dialog');hinten.setAttribute('aria-modal','true');hinten.setAttribute('aria-label','Vorhaben hinzufügen');
   const blatt=el_('div','swblatt');hinten.append(blatt);
   const kopf=el_('div','swkopf');
-  const titel=el_('div','swtitel');titel.append(el_('span','swklein','Ziele'),el_('span','swname','Neu hinzufügen'));
+  const titel=el_('div','swtitel');titel.append(el_('span','swklein','Vorhaben'),el_('span','swname','Neu hinzufügen'));
   const zu=el_('button','leise klein swzu','Fertig');zu.type='button';
   kopf.append(titel,zu);
   const neu=el_('ul','zielzeilen zfneu');neu.setAttribute('aria-label','Gerade hinzugefügt');

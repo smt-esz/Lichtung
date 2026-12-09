@@ -149,7 +149,7 @@ await seite.click('.symbolvorschau .aktzeile[data-id="xyzzy"]');            // W
 await seite.click('.swkein');
 await seite.waitForSelector('.symbolwahl',{state:'detached'});
 await seite.click('.sichern .frage [data-a="ja"]');
-await seite.waitForFunction(()=>/Ziele übernommen/.test(document.querySelector('.sichern .meldung').textContent));
+await seite.waitForFunction(()=>/Vorhaben übernommen/.test(document.querySelector('.sichern .meldung').textContent));
 const nach=await seite.evaluate(async()=>Object.fromEntries((await (await import('./src/data/speicher.js')).ladeStand()).aktivitaeten.map(a=>[a.id,a.symbol??null])));
 pruefe(nach.meditation==='herz'&&nach['spanisch-lernen']==='sprachen','Geändert und übernommen: Meditation herz, Spanisch sprachen');
 pruefe(nach.zebrapflege===null,'Unbekannter Schlüssel wird nicht gespeichert, Ersatzsymbol');

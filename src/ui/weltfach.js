@@ -16,9 +16,9 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
   const welten=waehlbareWelten(istWerkstatt());
   const kacheln=erstelleKacheln({welten,beiTipp:w=>tippe(w)});
   const neu=el_('div','neubeginn');
-  neu.innerHTML=`<p>Oder in derselben Welt an einem neuen Ort anfangen. Die jetzige Landschaft kommt dann nur über eine Sicherung zurück.</p>
-    <button type="button" class="leise" data-tun="neubeginn">Welt neu beginnen</button>
-    <div class="frage" hidden><p></p><div class="knoepfe"><button type="button" class="primary klein" data-a="ja">Neu beginnen</button><button type="button" class="leise" data-a="nein">Abbrechen</button></div></div>`;
+  neu.innerHTML=`<p>Oder in derselben Welt an einem anderen Ort weiterwachsen. Alles, was du bisher gemacht hast, kommt mit. Die Landschaft wächst dort neu daraus, die jetzige kommt nur über eine Sicherung zurück.</p>
+    <button type="button" class="leise" data-tun="neubeginn">Neuer Startpunkt</button>
+    <div class="frage" hidden><p></p><div class="knoepfe"><button type="button" class="primary klein" data-a="ja">Hier neu starten</button><button type="button" class="leise" data-a="nein">Abbrechen</button></div></div>`;
   const meldung=el_('p','meldung');meldung.setAttribute('aria-live','polite');
   el.append(wohnt,kacheln.el,meldung,neu);
 
@@ -37,7 +37,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
     if(w.id===welt){await oeffneWeltfenster(w,{knopf:null,hinweis:'Hier wohnst du gerade.'});return}
     const warSchon=!!stand.wachstum?.frueher?.[w.id];
     const hinweis=(warSchon?'Du warst schon einmal hier. Die Landschaft von damals wartet so, wie du sie verlassen hast.'
-      :'Deine Einträge und Ziele ziehen mit. Die Landschaft wächst hier aus ihnen neu, an einer eigenen Stelle.')
+      :'Deine Einträge und Vorhaben ziehen mit. Die Landschaft wächst hier aus ihnen neu, an einer eigenen Stelle.')
       +` ${weltInfo(welt).name} bleibt gemerkt, du kannst jederzeit zurück.`;
     if(!await oeffneWeltfenster(w,{knopf:warSchon?'Zurückziehen':'Hierher umziehen',hinweis}))return;
     beschaeftigt=true;
@@ -54,7 +54,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
   /* Welt neu beginnen: Rückfrage im Fach selbst, wie im Fach Sichern */
   const frage=neu.querySelector('.frage'),knopf=neu.querySelector('[data-tun]');
   knopf.addEventListener('click',()=>{
-    frage.querySelector('p').textContent=`${weltInfo(welt).name} neu beginnen? Deine Einträge und Ziele bleiben. Die Landschaft wächst an einem neuen Ort noch einmal aus ihnen.`;
+    frage.querySelector('p').textContent=`Neuer Startpunkt in ${weltInfo(welt).name}? Deine Einträge und Vorhaben bleiben. Die Landschaft wächst an einem anderen Ort noch einmal aus ihnen.`;
     frage.hidden=false;knopf.hidden=true;frage.scrollIntoView?.({block:'nearest',behavior:'smooth'});
   });
   frage.addEventListener('click',async e=>{
@@ -66,7 +66,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
       await speichereWachstum(neuBeginnen(aktuell.wachstum,zufallDesGeraets));
       await setzeMeta({waldGelichtet:false,neuBegonnen:true});
       await auffrischen();
-      fertig('Die Welt beginnt neu. Auf der Karte lichtet sich der Wald.');
+      fertig('Neuer Startpunkt gesetzt. Auf der Karte lichtet sich der Wald.');
     }catch(f){meldung.textContent=f?.message||'Das hat nicht geklappt.'}
   });
 

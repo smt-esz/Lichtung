@@ -35,10 +35,10 @@ export function leseZiele(text){
   const liste=Array.isArray(roh)?roh:roh?.aktivitaeten;
   if(!Array.isArray(roh)){
     if(roh?.art==='sicherung')throw new Error('Das ist eine Sicherung. Die gehört zu "Sicherung einspielen".');
-    if(roh?.app!=='lichtung'||roh?.art!=='ziele')throw new Error('Das ist keine Zieldatei von Lichtung.');
-    if(roh.formatVersion>ZIELE_VERSION)throw new Error('Diese Zieldatei ist für eine neuere Version der App.');
+    if(roh?.app!=='lichtung'||roh?.art!=='ziele')throw new Error('Das ist keine Liste mit Vorhaben für Lichtung.');
+    if(roh.formatVersion>ZIELE_VERSION)throw new Error('Diese Liste mit Vorhaben ist für eine neuere Version der App.');
   }
-  if(!Array.isArray(liste)||!liste.length)throw new Error('In der Zieldatei stehen keine Aktivitäten.');
+  if(!Array.isArray(liste)||!liste.length)throw new Error('In der Liste stehen keine Vorhaben.');
   const namen=new Set();
   return liste.map(z=>{
     const name=typeof z==='string'?z:z?.name;

@@ -11,21 +11,21 @@ Lichtung ist eine ruhige Pixel-Landschaft. Was du tust, lässt sie langsam wachs
 
 Eine neue Version kommt von selbst. Beim nächsten Start mit Netz wird sie geladen, beim übernächsten Öffnen ist sie da. Deine Einträge bleiben dabei erhalten.
 
-## Ziele einrichten
+## Vorhaben einrichten
 
 Beim ersten Start führt dich das Onboarding durch. Es gibt drei Wege:
 
 - Von Hand: Name eintippen, ein Symbol dazu (die App schlägt eins vor), optional "wie oft pro Woche".
-- Text einfügen: Wenn dir eine KI eine Zieldatei geschrieben hat, fügst du den Text ein.
-- Prompt kopieren: Ein Knopf kopiert einen fertigen Text für deine KI. Damit handelst du deine Ziele mit ihr aus und bekommst am Ende einen Block zum Einfügen.
+- Text einfügen: Wenn dir eine KI eine Liste mit Vorhaben geschrieben hat, fügst du den Text ein.
+- Prompt kopieren: Ein Knopf kopiert einen fertigen Text für deine KI. Damit handelst du deine Vorhaben mit ihr aus und bekommst am Ende einen Block zum Einfügen.
 
-Mit "Später" überspringst du alles. Auf der Karte und in Eintragen steht dann ein Hinweis mit dem Knopf "Ziele einrichten".
+Mit "Später" überspringst du alles. Auf der Karte und unter "Heute" steht dann ein Hinweis mit dem Knopf "Vorhaben einrichten".
 
-Ändern kannst du die Ziele später im Rückblick, ganz unten im Fach "Sichern" (Liste "Aktivitäten und Symbole" und "Ziele einspielen").
+Ändern kannst du die Vorhaben später im Rückblick, im Fach "Vorhaben" (Liste "Aktivitäten und Symbole" und "Vorhaben einspielen").
 
-## Eintragen
+## Heute
 
-Unten auf "Eintragen" tippen. Du wählst die Stimmung (optional), tippst die Dinge an, die du getan hast, und schreibst bei Lust einen Gedanken. Alles wird sofort gespeichert, es gibt keinen Speichern-Knopf. Mit "Fertig" geht es zurück zur Landschaft. Die Pfeile oben holen einen anderen Tag, falls du etwas nachtragen willst.
+Unten auf "Heute" tippen. Du wählst die Stimmung (optional), tippst die Dinge an, die du getan hast, und schreibst bei Lust einen Gedanken. Alles wird sofort gespeichert, es gibt keinen Speichern-Knopf. Mit "Fertig" geht es zurück zur Landschaft. Die Pfeile oben holen einen anderen Tag, falls du etwas nachtragen willst.
 
 Der Tag endet um 4 Uhr nachts. Was du davor einträgst, zählt noch für den Vortag.
 

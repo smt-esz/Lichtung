@@ -38,7 +38,7 @@ await seite.waitForSelector('[data-tun=neubeginn]');
 pruefe(await seite.locator('.fach-sichern [data-tun=neubeginn]').count()===0,'Neu beginnen steht nicht mehr im Fach Sichern');
 await seite.click('[data-tun=neubeginn]');
 await seite.waitForSelector('.fach-welt .frage:not([hidden])');
-pruefe(/Einträge und Ziele bleiben/.test(await seite.textContent('.fach-welt .frage p')),'Rückfrage nennt, dass Einträge und Ziele bleiben');
+pruefe(/Einträge und Vorhaben bleiben/.test(await seite.textContent('.fach-welt .frage p')),'Rückfrage nennt, dass Einträge und Vorhaben bleiben');
 await seite.click('.fach-welt .frage [data-a=nein]');
 await seite.waitForTimeout(200);
 pruefe((await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).wachstum.regelVersion))===2,'Abbrechen ändert nichts');
