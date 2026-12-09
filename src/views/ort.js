@@ -4,7 +4,8 @@ import {erstelleKarte} from '../canvas/karte.js';
 import {lichtZustand} from '../canvas/tageszeit.js';
 import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiAenderung} from '../canvas/uhr.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
-import {ladeStand,ladeMeta,setzeMeta,speichereWachstum} from '../data/speicher.js';
+import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,speichereEintrag} from '../data/speicher.js';
+import {neuerEintrag} from '../data/modell.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {logischerTag} from '../growth/tag.js';
@@ -42,9 +43,18 @@ export function erstelleOrt(){
       else await setzeMeta(merkerFuerHeuteNicht(tag));
     }catch(f){console.warn('Vorschlag:',f.message)}
   });
-  el.querySelector('[data-ja]').addEventListener('click',()=>{
-    if(!vorgeschlagen)return;
-    merkeAktivitaet(vorgeschlagen.id);location.hash='#eintragen';
+  /* "Ja" führt nach Eintragen. Bei einer Erinnerung (Nicht vergessen) heißt der Knopf "Erledigt" und hakt sie gleich hier ab,
+     dann kommt die nächste Frage (Wunsch des Nutzers, 10d). */
+  el.querySelector('[data-ja]').addEventListener('click',async()=>{
+    const a=vorgeschlagen;if(!a)return;
+    if(!istErinnerung(a)){merkeAktivitaet(a.id);location.hash='#eintragen';return}
+    vorschlagEl.hidden=true;
+    try{
+      const tag=logischerTag(),stand=await ladeStand();
+      const e=stand.eintraege[tag]??neuerEintrag(tag);
+      if(!e.erledigt.includes(a.id))await speichereEintrag({...e,erledigt:[...e.erledigt,a.id]});
+    }catch(f){console.warn('Vorschlag:',f.message)}
+    welt();
   });
   function zeigeVorschlag(stand,meta){
     const tag=logischerTag(),a=tagesvorschlag(stand,tag,meta);
@@ -53,7 +63,7 @@ export function erstelleOrt(){
     if(!a)return;
     /* Die Aktivität des Tages festhalten, damit nach dem Abhaken keine zweite nachrückt */
     if(!istErinnerung(a)&&meta?.[MERKER_HEUTE]?.tag!==tag)setzeMeta(merkerVorschlagHeute(tag,a.id)).catch(f=>console.warn('Vorschlag:',f.message));
-    el.querySelector('[data-ja]').textContent=jaWort(tag);
+    el.querySelector('[data-ja]').textContent=istErinnerung(a)?'Erledigt':jaWort(tag);
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
     el.querySelector('.vsatz').textContent=istErinnerung(a)?erinnerungSatz(a.name):vorschlagSatz(tag,a.name);
     passeSpaeter();
@@ -108,10 +118,11 @@ export function erstelleOrt(){
          nur in einer leeren Welt.
          Bei reduzierter Bewegung liegt die Wiese einfach da. */
       if(w.startFrei&&meta.onboardingFertig&&!meta.waldGelichtet){
-        await setzeMeta({waldGelichtet:true});
+        await setzeMeta({waldGelichtet:true,neuBegonnen:false});
         /* Nur eine Welt, in der noch nichts gewachsen ist, beginnt mit dem Lichten. Wer schon Einträge hat, sieht seine Welt wie gewohnt. */
         const leer=w.schritteGesamt===0&&!w.inArbeit.length;
-        if(leer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200)}
+        /* Nach "Welt neu beginnen" (Fach Sichern) lichtet er sich auch über einer Welt mit Einträgen, einmal */
+        if((leer||meta.neuBegonnen)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200)}
       }
     }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
   }

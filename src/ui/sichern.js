@@ -12,6 +12,7 @@ import {pruefeAufNeueVersion,zeigeVersion} from './aktualisieren.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {erstelleZielfeld} from './zielfeld.js';
 import {oeffneOnboarding} from '../views/onboarding.js';
+import {waehleStart} from '../growth/weltkarte.js';
 
 const TAG=86400000;
 const tagesbeginn=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
@@ -40,7 +41,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
     ${sicher?`<div class="version"><p class="hinweis" data-version aria-live="polite"></p>
-      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>`:''}
+      <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>
+    <div class="knoepfe neubeginn"><button type="button" class="leise" data-tun="neubeginn">Welt neu beginnen</button></div>`:''}
     ${sicher&&werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
       <button type="button" class="leise" data-tun="beispiel">Beispieldaten anlegen</button>
       <button type="button" class="leise" data-tun="heute">Heute eintragen</button>
@@ -184,6 +186,16 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       const t0=performance.now();
       await speichereEintrag({datum:tagesSchluessel(),stimmung:3,erledigt:['lesen','yoga','gitarre'],gedanke:''});
       melde(`Heute gespeichert in ${Math.round(performance.now()-t0)} ms.`);
+    },
+    /* Neuer Ort nach der aktuellen Regel der Welt (Standard: Regel 3): Einträge und Ziele bleiben, die Landschaft wächst an der neuen Stelle aus ihnen, der Wald lichtet sich einmal */
+    async neubeginn(){
+      if(!await frage('Welt neu beginnen? Deine Einträge und Ziele bleiben. Die Landschaft wächst an einem neuen Ort noch einmal aus ihnen. Die alte Landschaft kommt nur über eine Sicherung zurück.','Neu beginnen'))return;
+      const stand=await ladeStand();
+      const zufall=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+      await speichereWachstum(wachstumFuerWelt({start:waehleStart(zufall)},weltVon(stand)));   // die Welt bleibt (Standard: Regel 3, sonst die aktuelle Regel der Welt)
+      await setzeMeta({waldGelichtet:false,neuBegonnen:true});
+      melde('Die Welt beginnt neu. Auf der Karte lichtet sich der Wald.');
+      setTimeout(()=>{location.hash='#ort'},900);
     },
     async onboarding(){await setzeMeta({onboardingFertig:false});oeffneOnboarding()},
     async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},

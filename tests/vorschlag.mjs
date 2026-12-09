@@ -40,6 +40,7 @@ await seite.evaluate(async()=>{
 const neuLaden=async()=>{await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]')};
 await neuLaden();
 pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Mit Einträgen kommt zuerst noch die Erinnerung');
+pruefe((await seite.textContent('#ort [data-ja]')).trim()==='Erledigt','Bei einer Erinnerung heißt der Knopf Erledigt');
 await seite.click('[data-heute-nicht]');
 await seite.waitForFunction(()=>/Gitarre/.test(document.querySelector('#ort .vsatz').textContent));
 pruefe(await ort.isVisible(),'Nach "Heute nicht" bei der Erinnerung erscheint der Vorschlag');
@@ -111,6 +112,16 @@ await seite.clock.setSystemTime(new Date(2026,11,10,4,0));
 await neuLaden();
 pruefe(await ort.isVisible(),'Ab 4:00 ist der Vorschlag wieder da');
 pruefe(!(await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()))).includes('vorschlagAusBis'),'Der Merker liegt nur in der Meta, nicht im Stand');
+
+/* Erledigt bei einer Erinnerung hakt sie gleich auf der Karte ab */
+await seite.clock.setSystemTime(new Date(2026,11,11,10,0));
+await neuLaden();
+pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Am nächsten Tag ist die Erinnerung wieder da');
+await seite.click('#ort [data-ja]');
+await seite.waitForFunction(()=>!/Frühstück/.test(document.querySelector('#ort .vsatz').textContent)||document.querySelector('#ort .vorschlag').hidden);
+const abgehakt=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']?.erledigt??[]);
+pruefe(abgehakt.includes('fruehstueck-vorbereiten'),'Erledigt trägt die Erinnerung für heute ein: '+JSON.stringify(abgehakt));
+pruefe(await seite.evaluate(()=>location.hash)!=='#eintragen','Erledigt bleibt auf der Karte');
 
 /* Ohne Ziele (Später): kein Vorschlag, nur der Hinweis */
 await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.speichereAktivitaeten([])});

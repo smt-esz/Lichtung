@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v56';
+const VERSION='v57';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',
@@ -16,8 +16,10 @@ const DATEIEN=[
   'src/data/modell.js','src/data/format.js','src/data/ziele.js','src/data/speicher.js','src/data/teilen.js','src/data/beispiel.js',
   'src/growth/zufall.js','src/growth/vorschlag.js','src/growth/sprechen.js','src/growth/rueckblick.js','src/growth/tag.js','src/growth/katalog.js','src/growth/welt.js','src/growth/weltkarte.js'
 ];
+/* cache:'reload' (seit v49): beim Ablegen immer frisch vom Server holen, nicht aus dem Browser-Cache.
+   GitHub Pages erlaubt etwa 10 Minuten Browser-Cache, sonst kann eine neue Version alte Dateien unter neuem Namen ablegen. */
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(DATEIEN)).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(DATEIEN.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('lichtung-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));

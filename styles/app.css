@@ -10,7 +10,7 @@
   --acc:#cdbbf0;--accInk:#1b1530;--glow:rgba(var(--schein),.36);
   --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
   --body:Figtree,system-ui,-apple-system,'Segoe UI',sans-serif;
-  --r:18px;--rp:999px;--tabsH:calc(60px + env(safe-area-inset-bottom) * .6);
+  --r:18px;--rp:999px;--tabsH:44px;
   --edge:0 0 0 1px var(--line);
   --edgeAcc:0 0 0 1px var(--acc),0 0 18px var(--glow);
 }
@@ -20,8 +20,14 @@ html{background:var(--shell)}
 /* Fest an allen vier Rändern statt 100dvh (10c): Als Home-Bildschirm-App mit durchscheinender Statusleiste war die Höhe
    auf dem iPhone um die Statusleiste zu kurz, unten blieb ein schwarzer Streifen (Vermutung, am iPhone zu prüfen).
    Nachtrag 10d: Der Streifen kam am iPhone wieder, in der Farbe von --shell (also Seitenhintergrund unter der App).
-   Ursache nicht geklärt. Absicherung: --shell hat jetzt die Farbe der Reiterleiste unten, html bekommt sie auch. */
+   Ursache nicht geklärt. --shell hat die Farbe der Reiterleiste unten. Eine Verlängerung der Leiste über den Rand hinaus
+   wurde probiert und wieder entfernt (sah nach einem breiten Balken aus). Die Messzeile im Fach Sichern soll die Ursache zeigen. */
 body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);position:fixed;inset:0;height:auto;overflow:hidden;-webkit-text-size-adjust:100%}
+/* Ursache des Streifens (gemessen am iPhone mit der Messzeile, Nachtrag 10d): In der Home-App ist der Bildschirm 812 hoch,
+   die Seite aber nur 762 (innerHeight, svh, dvh), es fehlen genau die 50 der Statusleiste. Versuche mit 100lvh (v48 bis v50)
+   zeigten: iOS zeichnet unterhalb von 762 nichts von der App, dort erscheint nur der Seitenhintergrund (html), und Berührungen
+   kommen dort nicht an. Darum bleibt die App, wie sie ist, und die Reiterleiste läuft unten deckend in genau die Farbe
+   von --shell aus. Leiste und Streifen sehen so aus wie eine Fläche. */
 #app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
 .aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(var(--vio2),.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(var(--gruen),.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(var(--vio5),.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
@@ -77,12 +83,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .leer p{margin:0}
 
 /* Tabs */
-/* Nachtrag 10d: Die Leiste hängt nicht mehr an der App (die schneidet ab), sondern fest am Bildschirm, und reicht mit
-   ::after noch ein gutes Stück über den unteren Rand hinaus. Wenn die App am iPhone kürzer ist als der Bildschirm,
-   liegt in der Lücke also die Leiste selbst und kein Seitenhintergrund. */
-.tabs{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:calc(env(safe-area-inset-bottom) * .6);background:linear-gradient(to top,rgba(20,28,26,.62),rgba(26,36,32,.34));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
-.tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:160px;background:var(--shell);pointer-events:none}
-.tabs a{display:flex;align-items:center;justify-content:center;min-height:60px;color:var(--mute);font:600 15px var(--body);text-decoration:none}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:0;background:linear-gradient(to top,var(--shell),rgba(28,37,43,.86) 38%,rgba(26,36,32,.4));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 -8px 24px rgba(0,0,0,.2)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--mute);font:600 16px var(--body);text-decoration:none}
 .tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
