@@ -62,15 +62,22 @@ pruefe(await seite.locator('#ort .vorschlag').count()===1,'Genau ein Vorschlag')
   const jb=await ja.boundingBox();
   pruefe(['Ja','Gern','Mach ich'].includes((await ja.textContent()).trim())&&jb.height>=44,`"Ja" ist da und mindestens 44 px hoch: "${(await ja.textContent()).trim()}" (${Math.round(jb.height)})`);
   await ja.click();
-  await seite.waitForSelector('#eintragen .chip');
-  pruefe(await seite.evaluate(()=>location.hash)==='#eintragen','"Ja" führt nach Eintragen');
-  pruefe(await seite.locator('.chip[data-id=gitarre].vor').count()===1,'Die Gitarre ist hervorgehoben');
+  await seite.waitForFunction(()=>document.querySelector('#ort .vorschlag').hidden);
+  await seite.waitForTimeout(200);
+  pruefe(await seite.evaluate(()=>location.hash)!=='#eintragen','Seit 16b: "Ja" bleibt auf der Karte, die Frage verschwindet');
+  await neuLaden();
+  pruefe(await ort.isHidden(),'Nach Neuladen fragt sie heute nicht noch einmal');
+  await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip.vor');
+  pruefe(await seite.locator('.chip[data-id=gitarre].vor').count()===1,'In Eintragen ist die Gitarre hervorgehoben');
   pruefe(await seite.getAttribute('.chip[data-id=gitarre]','aria-pressed')==='false','Sie ist nicht abgehakt');
   pruefe(await seite.locator('.chip.vor').count()===1,'Nur eine ist hervorgehoben');
   await seite.click('.chip[data-id=gitarre]');
-  pruefe(await seite.locator('.chip.vor').count()===0,'Nach dem Antippen leuchtet nichts mehr');
+  pruefe(await seite.locator('.chip.vor').count()===0,'Nach dem Abhaken leuchtet nichts mehr');
   await seite.click('.chip[data-id=gitarre]');
+  pruefe(await seite.locator('.chip[data-id=gitarre].vor').count()===1,'Wieder abgewählt: wieder hervorgehoben');
   await seite.clock.runFor(300);
+  /* Für die folgenden Prüfungen den Merker zurücksetzen, als wäre die Frage heute noch offen */
+  await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.setzeMeta({vorschlagHeute:null})});
   await seite.goto(basis+'#ort');await seite.waitForSelector('#ort[data-bereit]');
 }
 

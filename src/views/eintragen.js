@@ -5,11 +5,12 @@
    Kein Zähler, keine Serie, kein "noch nicht eingetragen". */
 import {datumText} from '../ui/datum.js';
 import {passeSpaeter} from '../ui/passeein.js';
-import {ladeStand,speichereEintrag} from '../data/speicher.js';
+import {ladeStand,ladeMeta,speichereEintrag} from '../data/speicher.js';
+import {vorgemerkt} from '../growth/vorschlag.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {stimmungen,mondSvg} from '../ui/mond.js';
-import {nimmWunsch,nimmAktivitaet} from '../ui/wunsch.js';
+import {nimmWunsch} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
 
@@ -135,8 +136,8 @@ export function erstelleEintragen(){
     }
     if(t.classList.contains('chip')){
       const id=t.dataset.id, an=eintrag.erledigt.includes(id);
-      if(id===vorId){vorId=null;t.classList.remove('vor')}
       eintrag.erledigt=an?eintrag.erledigt.filter(x=>x!==id):[...eintrag.erledigt,id];
+      t.classList.toggle('vor',id===vorId&&an&&tag===heute());   // abgehakt: leuchtet nicht mehr, wieder abgewählt: wieder vorgemerkt
       sichere();
       t.setAttribute('aria-pressed',String(!an));
       if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
@@ -180,9 +181,10 @@ export function erstelleEintragen(){
   async function lade(){
     const nr=++ladeNr;
     try{await kette}catch{}
-    const s=await ladeStand();
+    const [s,meta]=await Promise.all([ladeStand(),ladeMeta().catch(()=>({}))]);
     if(nr!==ladeNr)return;
     stand=s;beschrifteMonde();
+    vorId=vorgemerkt(meta,heute());   // seit 16b: "Ja" beim Tagesvorschlag, gilt den ganzen Tag
     /* Nach längerer Pause wieder auf heute stellen, sonst bleibt der gewählte Tag stehen */
     if(wunschTag&&wunschTag<=heute()){tag=wunschTag}
     else if(tag==null||tag>heute()||Date.now()-verborgenSeit>10*60*1000)tag=heute();
@@ -193,7 +195,7 @@ export function erstelleEintragen(){
   return {
     el,
     /* Ein Tag, den der Rückblick vorgemerkt hat (src/ui/wunsch.js) */
-    zeigen(){vorId=nimmAktivitaet();const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(!stand)q('h2').textContent=datumText();lade()},
+    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(!stand)q('h2').textContent=datumText();lade()},
     verbergen(){gedankeSichern();verborgenSeit=Date.now()},
     /* nur für Tests */
     _tag:()=>tag

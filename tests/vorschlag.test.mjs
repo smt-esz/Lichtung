@@ -152,3 +152,19 @@ test('jaWort: bleibt den Tag über gleich und wechselt über die Tage',async()=>
   assert.equal(benutzt.size,JA_WOERTER.length);
   for(const w of JA_WOERTER)assert.doesNotMatch(w,/[!–—\d]/);
 });
+
+test('Seit 16b: "Ja" bei der Aktivität beantwortet die Frage für den Tag, Eintragen kennt die vorgemerkte',async()=>{
+  const {merkerVorschlagJa,vorgemerkt}=await import('../src/growth/vorschlag.js');
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-05':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  const tag='2026-12-09',a=tagesvorschlag(s,tag);
+  assert.equal(a.id,'gitarre');
+  const meta=merkerVorschlagJa(tag,a.id);
+  assert.equal(tagesvorschlag(s,tag,meta),null,'nach Ja keine Frage mehr');
+  assert.equal(vorgemerkt(meta,tag),'gitarre');
+  assert.equal(vorgemerkt(meta,tagPlus(tag,1)),null,'am nächsten Tag nicht mehr');
+  assert.equal(vorgemerkt(merkerVorschlagHeute(tag,a.id),tag),null,'nur gezeigt ist nicht vorgemerkt');
+  assert.equal(id(tagesvorschlag(s,tagPlus(tag,1),meta)),'gitarre','am nächsten Tag fragt sie wieder');
+  /* Erinnerungen kommen trotzdem */
+  const mitE=mit({'2026-12-01':['gitarre']},{erinnerung:true});
+  assert.equal(tagesvorschlag(mitE,tag,meta).bereich,'nicht-vergessen');
+});

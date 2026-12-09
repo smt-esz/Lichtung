@@ -81,6 +81,27 @@ const VORLIEBE_MEER=Object.fromEntries(Object.entries(VM).flatMap(([k,l])=>l.map
 export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_MEER,...VORLIEBE_URZEIT,...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
 /* Diese Tiere schwimmen: Sie bringen ihr Wasser mit und laufen nur auf dem Wasser umher */
 export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filter(([,[b]])=>b==='Ente'||b==='Schwan').map(([n])=>n)]);
+/* Seit 16b: Diese Tiere leben ganz im Wasser (Meer und Urzeit). Ihr Platz rückt vom Ufer ins nächste offene Wasser
+   (Meer, See, Fluss), und sie schwimmen nur dort. Strand und Ufer zählen nicht. Ente und Schwan bleiben wie bisher. */
+export const WASSERTIER=new Set(['Wal','Delfin','Meeresschildkröte','Anemonenfisch','Fischschwarm','Rochen','Qualle','Seekuh','Kugelfisch','Seeotter',
+  'Meeresechse','Urfisch','Urschildkröte']);
+const NASS=new Set(['wasser','meer']);
+/* Die Mitte der Kachel (drei mal drei Proben, ohne den äußersten Rand) ist Wasser: so passen auch schmale Bäche */
+const ganzNass=(X,Y)=>{for(const a of [.25,.5,.75])for(const b of [.3,.5,.7])if(!NASS.has(gelaende(X+a,Y+b).art))return false;return true};
+/* Der Platz eines Wassertiers: die nächste Kachel im Gebiet, deren Mitte Wasser ist (auch am Rand des Gebiets, dort ist das Meer offen).
+   Gibt es keine, bleibt der Platz am Ufer. Ergebnis in Pixeln im Gebiet. */
+export function wasserPlatz(plan,heim,name){
+  if(!WASSERTIER.has(name))return heim;
+  const x0=plan.g.gx*KB,y0=plan.g.gy*KH,hx=heim.x/KACHEL,hy=heim.y/KACHEL;
+  let best=null;
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
+    const cx=tx+.5,cy=ty+.5,d=Math.hypot(cx-hx,cy-hy);if(best&&d>=best.d)continue;
+    const k=plan.kacheln[ty*KB+tx];if(k.rand<0||plan.unterHaus(tx,ty))continue;   // nicht hinter dem Rand des Gebiets, nicht unter einem Haus
+    if(!ganzNass(x0+tx,y0+ty))continue;
+    best={d,x:cx+(hash(tx+x0,ty+y0,63)-.5)*.2,y:cy+(hash(tx+x0,ty+y0,64)-.5)*.2};
+  }
+  return best?{x:best.x*KACHEL,y:best.y*KACHEL}:heim;
+}
 
 /* ---------- Gelände pro Kachel ---------- */
 const FREI_ART=new Set(['wiese','strand','schnee','huegel']);
@@ -380,21 +401,22 @@ export function wegAbstandPx(plan,x,y){
    begehbar sein (an Land: kein Wasser, kein Feld, kein Wald, kein Haus; beim Schwimmen: nur Wasser).
    Ergebnis: [[x, y], ...] in Pixeln im Gebiet, der Platz selbst zuerst. */
 export function revier(plan,heim,name){
-  const schwimmt=SCHWIMMT.has(name),x0=plan.g.gx*KB,y0=plan.g.gy*KH,v=VORLIEBE[name];
+  const nass=WASSERTIER.has(name),schwimmt=nass||SCHWIMMT.has(name),x0=plan.g.gx*KB,y0=plan.g.gy*KH,v=VORLIEBE[name];
   const ziele=[];
-  const begehbar=(X,Y)=>{const a=gelaende(X,Y).art;return schwimmt?a==='wasser':FREI_ART.has(a)||a==='ufer'};
+  const begehbar=(X,Y)=>{const a=gelaende(X,Y).art;return nass?NASS.has(a):schwimmt?a==='wasser':FREI_ART.has(a)||a==='ufer'};
   const inHaus=(x,y)=>plan.unterHaus(Math.floor(x),Math.floor(y));
   const linieFrei=(ax,ay,bx,by)=>{const n=Math.ceil(Math.hypot(bx-ax,by-ay)*5);
     for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;
       if(x<.3||y<.3||x>KB-.3||y>KH-.3)return false;
-      if(!(schwimmt&&i<4)&&!begehbar(x0+x,y0+y))return false;   // die Ente startet an Land und gleitet ins Wasser
+      if(!(schwimmt&&!nass&&i<4)&&!begehbar(x0+x,y0+y))return false;   // die Ente startet an Land und gleitet ins Wasser, Wassertiere nie
       if(inHaus(x,y))return false}return true};
   const hx=heim.x/KACHEL,hy=heim.y/KACHEL;
   const kand=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
     const cx=tx+.5,cy=ty+.5,d=Math.hypot(cx-hx,cy-hy);if(d<1.5||d>4.2)continue;
     const k=plan.kacheln[ty*KB+tx];if(k.weg<ABSTAND_TIER)continue;
-    if(schwimmt){if(!(k.art==='wasser'&&[...artenIn(x0+tx,y0+ty)].every(a=>a==='wasser')))continue}
+    if(nass){if(k.rand<0||!ganzNass(x0+tx,y0+ty))continue}
+    else if(schwimmt){if(!(k.art==='wasser'&&[...artenIn(x0+tx,y0+ty)].every(a=>a==='wasser')))continue}
     else{if(!k.frei||inHaus(cx,cy))continue}
     if(!linieFrei(hx,hy,cx,cy))continue;
     const gut=schwimmt||passt(k,v);

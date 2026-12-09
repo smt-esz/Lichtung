@@ -9,6 +9,8 @@
      es rückt also kein zweiter Kandidat nach.
    - Solange es noch gar keinen eingetragenen Haken gibt, wird keine Aktivität vorgeschlagen (kein Drängen am ersten Tag).
    - "Heute nicht" bei der Aktivität merkt sich den nächsten logischen Tag (vorschlagAusBis). Davor bleibt alles still.
+   - "Ja" bei der Aktivität (seit 16b) bleibt auf der Karte: der Merker vorschlagHeute bekommt ja:true, die Frage verschwindet
+     für den Tag, und Eintragen hebt die Aktivität den ganzen Tag hervor, bis sie abgehakt ist (vorgemerkt).
    - proWoche wirkt nicht auf den Vorschlag. */
 import {zahlAus} from './zufall.js';
 import {naechsterTag} from './tag.js';
@@ -34,7 +36,7 @@ export function tagesvorschlag(stand,tag,meta={}){
   const gemerkt=meta?.[MERKER_HEUTE];
   if(gemerkt?.tag===tag){
     const a=kandidaten.find(x=>x.id===gemerkt.id);
-    if(a)return heute.includes(a.id)?null:a;
+    if(a)return heute.includes(a.id)||gemerkt.ja?null:a;
   }
   const tage=Object.keys(eintraege).filter(k=>k<=tag).sort();
   if(!tage.some(k=>eintraege[k].erledigt?.length))return null;
@@ -52,6 +54,10 @@ export function tagesvorschlag(stand,tag,meta={}){
 
 /* Meta, wenn eine Aktivität gezeigt wird: sie bleibt für den Tag die einzige */
 export const merkerVorschlagHeute=(tag,id)=>({[MERKER_HEUTE]:{tag,id}});
+/* Meta, wenn bei der Aktivität "Ja" getippt wird: die Frage ist für den Tag beantwortet */
+export const merkerVorschlagJa=(tag,id)=>({[MERKER_HEUTE]:{tag,id,ja:true}});
+/* Die Aktivität, zu der heute "Ja" gesagt wurde (für die Hervorhebung in Eintragen), sonst null */
+export const vorgemerkt=(meta,tag)=>{const g=meta?.[MERKER_HEUTE];return g?.tag===tag&&g.ja&&typeof g.id==='string'?g.id:null};
 /* Meta, wenn bei einer Erinnerung "Heute nicht" getippt wird: nur diese ruht bis morgen */
 export function merkerErinnerungWeg(tag,id,meta={}){
   const aus=meta?.[MERKER_ERINNERUNG];

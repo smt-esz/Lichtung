@@ -329,3 +329,17 @@ export function erzeugeNebel(f=PAL.nebel[0]){   // f: Farbe, seit Paket 11b pro 
   return cv;   // klein, wird weich auf 4-fache Größe gestreckt
 }
 
+/* Seit 16b: eine einzelne Wolke aus Nebel, die ab und zu über die ganze Karte zieht. Weiße weiche Flecken auf durchsichtigem Grund,
+   die Farbe kommt beim Zeichnen dazu (source-in). n: Nummer, jede Wolke hat eine etwas andere Form. */
+export function erzeugeWolke(n=0){
+  const W=128,H=80,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const c=cv.getContext('2d');
+  for(let i=0;i<9;i++){
+    const x=W*(.2+.6*hashW(n,i,1)),y=H*(.32+.36*hashW(n,i,2)),r=H*(.2+.2*hashW(n,i,3));
+    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(.6,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  }
+  return cv;
+}
+const hashW=(a,b,c)=>{let h=Math.imul(a*374761393+b*668265263+c*2246822519,1)>>>0;h=Math.imul(h^h>>>13,1274126177)>>>0;return ((h^h>>>16)>>>0)/4294967296};
+

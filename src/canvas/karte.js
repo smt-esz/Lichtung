@@ -16,8 +16,8 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,wegZwischen} from './boden.js';
-import {stelleDinge,revier,tierBei,FELD_AN,feldVon} from './plaetze.js';
+import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,wegZwischen} from './boden.js';
+import {stelleDinge,revier,tierBei,wasserPlatz,FELD_AN,feldVon} from './plaetze.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet} from '../growth/welt.js';
 import {drachenFlug,zeichneDrachenschatten} from './drache.js';
@@ -50,7 +50,7 @@ export function erstelleKarte(canvas){
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
-  let loch=null,nebelFlaeche=null;
+  let loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
   let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
   const mess={bilder:[],fps:0,ms:0};
@@ -106,7 +106,9 @@ export function erstelleKarte(canvas){
        auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
     const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*4+GRUPPEN.indexOf(d.platz);
     const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
-    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y}
+    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y;
+      /* Seit 16b: Wassertiere (ab Stufe 2 sichtbar) wohnen im offenen Wasser, nicht am Strand. Spuren bleiben am Ufer. */
+      if(d.art==='tier'&&d.stufe>=2){const w=wasserPlatz(b.plan,p,d.name);d.x=w.x;d.y=w.y}}
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
@@ -223,7 +225,7 @@ export function erstelleKarte(canvas){
     gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};wackel=null;
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
-    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[222,214,192],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw}}
+    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[222,214,192],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw;wolkenTon=ton??null}}
     loch=nebelLoch();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();
@@ -353,11 +355,14 @@ export function erstelleKarte(canvas){
         r=r?{x0:Math.min(r.x0,a),y0:Math.min(r.y0,b),x1:Math.max(r.x1,a+GEBIET_B),y1:Math.max(r.y1,b+GEBIET_H)}:{x0:a,y0:b,x1:a+GEBIET_B,y1:b+GEBIET_H}}
       const f=drachenFlug(z,r);if(f){c.globalAlpha=T.vogel;zeichneDrachenschatten(c,f);c.globalAlpha=1}
     }
-    /* Wald lichten (Paket 10d): beim ersten Öffnen nach dem Onboarding liegt über dem ersten Gebiet noch Wald, der von der Mitte aus weicht */
+    /* Wald lichten (Paket 10d): beim ersten Öffnen nach dem Onboarding liegt über dem ersten Gebiet noch Wald, der von der Mitte aus weicht.
+       Seit 16b nach Umzug oder Neubeginn über allen offenen Gebieten, nacheinander. */
     if(lichten)zeichneLichten(c,performance.now());
     /* Nebel über der ganzen Karte: eine weiche, nahtlose Schicht, die langsam zieht (bei reduzierter Bewegung steht sie) */
     /* Seit Paket 5 nur über dem Unerforschten: dort liegt ein heller Schleier mit ziehenden Schwaden, die offenen Gebiete bleiben klar. */
-    {const NB=GEBIET_B*2.5,NH=GEBIET_H*2.5,dx=(z*6)%NB,dy=(z*2.5)%NH;
+    /* Seit 16b zieht er deutlicher: eine zweite, größere Schicht treibt schräg dagegen und atmet, und ab und zu zieht
+       eine Wolke über alles, auch über die offenen Gebiete und die Dinge. */
+    {const NB=GEBIET_B*2.5,NH=GEBIET_H*2.5,dx=(z*14)%NB,dy=(z*5)%NH;
       if(!nebelFlaeche)nebelFlaeche=document.createElement('canvas');
       const NF=4,nw=Math.ceil(W/NF),nh=Math.ceil(H/NF);   // Nebel ist weich, ein Viertel der Auflösung reicht
       if(nebelFlaeche.width!==nw||nebelFlaeche.height!==nh){nebelFlaeche.width=nw;nebelFlaeche.height=nh}
@@ -365,7 +370,12 @@ export function erstelleKarte(canvas){
       n.setTransform(1,0,0,1,0,0);n.clearRect(0,0,nw,nh);n.setTransform(s/NF,0,0,s/NF,ox/NF,oy/NF);n.imageSmoothingEnabled=true;
       const sn=J?.schnee??0,[nr,ng,nb]=T.nebel.map((v,i)=>v+([236,242,248][i]-v)*sn*.45);   // im Winter weißern.fillStyle=`rgba(${nr},${ng},${nb},.42)`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
       for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)n.drawImage(nebelBild,x,y,NB+1,NH+1);
+      {const NB2=NB*1.6,NH2=NH*1.6,dx2=((-z*9)%NB2+NB2)%NB2+NB2*.37,dy2=(z*7)%NH2+NH2*.21;
+        n.globalAlpha=.55+.35*Math.sin(z/11);
+        for(let y=Math.floor((sicht.y0-dy2)/NH2)*NH2+dy2;y<sicht.y1;y+=NH2)for(let x=Math.floor((sicht.x0-dx2)/NB2)*NB2+dx2;x<sicht.x1;x+=NB2)n.drawImage(nebelBild,x,y,NB2+1,NH2+1);
+        n.globalAlpha=1}
       if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
+      if(!still){const w=wolkenTon??[236,240,244],m=(a,b)=>Math.round(a*.4+b*.6);zeichneWolken(n,sicht,jetzt,`rgb(${m(nr,w[0])},${m(ng,w[1])},${m(nb,w[2])})`)}   // Wolken: halb Licht der Tageszeit, halb Farbe der Welt
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
       c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1}
     /* Seit Paket 11b: Irrlichter im unerforschten Wald der Fantasy-Welt, nah am Rand, ab und zu */
@@ -396,39 +406,64 @@ export function erstelleKarte(canvas){
     const dauer=performance.now()-t0;mess.bilder.push([t0,dauer]);if(mess.bilder.length>60)mess.bilder.shift();
   }
 
+  /* ---------- Wolken (16b) ---------- */
+  /* Ein Feld aus Zellen (2,5 mal 2 Gebiete), in jeder höchstens eine Wolke an fester Stelle. Das ganze Feld treibt mit dem Wind
+     (Uhr des Geräts, darum nach dem Neuladen an derselben Stelle). An einem Punkt zieht so etwa alle zwei, drei Minuten eine vorbei. */
+  const WZ_B=GEBIET_B*2.5,WZ_H=GEBIET_H*2,WIND_X=12,WIND_Y=3;
+  function zeichneWolken(n,sicht,t,farbe){
+    if(!wolken)wolken=[0,1,2,3].map(i=>{const w=erzeugeWolke(i),f=document.createElement('canvas');f.width=w.width;f.height=w.height;return {w,f,farbe:null}});
+    const ox=t*WIND_X,oy=t*WIND_Y;
+    const x0=Math.floor((sicht.x0-ox)/WZ_B)-1,x1=Math.floor((sicht.x1-ox)/WZ_B)+1,y0=Math.floor((sicht.y0-oy)/WZ_H)-1,y1=Math.floor((sicht.y1-oy)/WZ_H)+1;
+    for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+      if(hash(cx,cy,91)<.3)continue;   // nicht in jeder Zelle eine Wolke
+      const v=wolken[Math.floor(hash(cx,cy,92)*4)],gross=GEBIET_B*(1+hash(cx,cy,93)*.7),hoch=gross*.62;
+      const x=cx*WZ_B+ox+hash(cx,cy,94)*(WZ_B-gross),y=cy*WZ_H+oy+hash(cx,cy,95)*(WZ_H-hoch);
+      if(x>sicht.x1||y>sicht.y1||x+gross<sicht.x0||y+hoch<sicht.y0)continue;
+      if(v.farbe!==farbe){const g=v.f.getContext('2d');g.clearRect(0,0,v.f.width,v.f.height);g.drawImage(v.w,0,0);g.globalCompositeOperation='source-in';g.fillStyle=farbe;g.fillRect(0,0,v.f.width,v.f.height);g.globalCompositeOperation='source-over';v.farbe=farbe}
+      n.globalAlpha=.9;n.drawImage(v.f,x,y,gross,hoch);n.globalAlpha=1;
+    }
+  }
+
   /* ---------- Wald lichten (Paket 10d) ---------- */
   /* Eine Maske in groben Feldern (8 x 8 Pixel): jedes Feld hat eine Schwelle, die nach außen wächst, mit etwas Zufall.
      Fortschritt p von 0 bis 1: wo die Schwelle unter p liegt, ist der Wald schon weg. An der Kante fallen ein paar Blätter. */
   const LM=8,LW=GEBIET_B/LM,LH=GEBIET_H/LM;
   let lichten=null;
-  function starteLichten(dauer=3200){
-    const g=lage[0];if(!g||!wald)return false;
+  /* Seit 16b: alle=true (nach Umzug oder Neubeginn) deckt alle offenen Gebiete zu und lichtet sie nacheinander,
+     in der Reihenfolge, in der sie frei wurden. Zusammen höchstens etwa 6 Sekunden, ein Tipp auf die Karte springt ans Ende. */
+  function starteLichten(dauer=3200,{alle=false}={}){
+    const gs=alle?lage.slice():lage.slice(0,1);if(!gs.length||!wald)return false;
+    const n=gs.length,gesamt=n===1?dauer:Math.min(6000,dauer+(n-1)*700),je=n===1?dauer:Math.min(dauer,2200),abstand=n===1?0:(gesamt-je)/(n-1);
     const schwelle=new Float32Array(LW*LH);
     for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const dx=(x+.5)/LW-.5,dy=(y+.5)/LH-.5;
       schwelle[y*LW+x]=Math.min(1,Math.hypot(dx*1.15,dy*1.3)*1.45)*.8+hash(x>>1,y>>1,51)*.14+hash(x,y,52)*.06}
     const maske=document.createElement('canvas');maske.width=LW;maske.height=LH;
     const schicht=document.createElement('canvas');schicht.width=GEBIET_B;schicht.height=GEBIET_H;
     const blaetter=Array.from({length:70},(_,i)=>{const x=hash(i,3,53)*GEBIET_B,y=hash(i,4,54)*GEBIET_H;return {x,y,s:schwelle[Math.min(LH-1,Math.floor(y/LM))*LW+Math.min(LW-1,Math.floor(x/LM))],f:i%3}});
-    lichten={g,t0:performance.now(),dauer,schwelle,maske,schicht,blaetter,img:maske.getContext('2d').createImageData(LW,LH)};
+    lichten={teile:gs.map((g,i)=>({g,ab:i*abstand})),t0:performance.now(),dauer:je,schwelle,maske,schicht,blaetter,img:maske.getContext('2d').createImageData(LW,LH)};
     bitteZeichnen();return true;
   }
   function zeichneLichten(c,jetzt){
-    const L=lichten,roh=Math.min(1,(jetzt-L.t0)/L.dauer),p=roh*roh*(3-2*roh)*1.08;
-    if(roh>=1){lichten=null;return}
-    const d=L.img.data;
-    for(let i=0;i<L.schwelle.length;i++){const a=Math.max(0,Math.min(1,(L.schwelle[i]-p)/.07));d[i*4+3]=Math.round(a*255)}
-    L.maske.getContext('2d').putImageData(L.img,0,0);
-    const sc=L.schicht.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,GEBIET_B,GEBIET_H);
-    sc.imageSmoothingEnabled=false;sc.drawImage(wald,0,0);
-    sc.globalCompositeOperation='destination-in';sc.imageSmoothingEnabled=true;sc.drawImage(L.maske,0,0,GEBIET_B,GEBIET_H);
-    sc.globalCompositeOperation='source-over';
-    const ox=L.g.gx*GEBIET_B,oy=L.g.gy*GEBIET_H;
-    c.drawImage(L.schicht,ox,oy);
-    /* Blätter an der Kante: steigen kurz auf und sinken, wo der Wald gerade weicht */
-    for(const b of L.blaetter){const k=(p-b.s)/.12;if(k<0||k>1)continue;
-      c.globalAlpha=Math.sin(k*Math.PI);c.fillStyle=['#2f5a2c','#3f6e3a','#88b04c'][b.f];
-      c.fillRect(Math.round((ox+b.x+Math.sin(k*6+b.x)*6)/2)*2,Math.round((oy+b.y-Math.sin(k*Math.PI)*14+k*6)/2)*2,2,2)}
-    c.globalAlpha=1;
+    const L=lichten;let offen=false;
+    for(const T of L.teile){
+      const roh=Math.min(1,Math.max(0,(jetzt-L.t0-T.ab)/L.dauer));if(roh>=1)continue;offen=true;
+      const ox=T.g.gx*GEBIET_B,oy=T.g.gy*GEBIET_H;
+      if(roh<=0){c.drawImage(wald,ox,oy);continue}   // noch ganz zu
+      const p=roh*roh*(3-2*roh)*1.08,d=L.img.data;
+      for(let i=0;i<L.schwelle.length;i++){const a=Math.max(0,Math.min(1,(L.schwelle[i]-p)/.07));d[i*4+3]=Math.round(a*255)}
+      L.maske.getContext('2d').putImageData(L.img,0,0);
+      const sc=L.schicht.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,GEBIET_B,GEBIET_H);
+      sc.imageSmoothingEnabled=false;sc.drawImage(wald,0,0);
+      sc.globalCompositeOperation='destination-in';sc.imageSmoothingEnabled=true;sc.drawImage(L.maske,0,0,GEBIET_B,GEBIET_H);
+      sc.globalCompositeOperation='source-over';
+      c.drawImage(L.schicht,ox,oy);
+      /* Blätter an der Kante: steigen kurz auf und sinken, wo der Wald gerade weicht (im Meer keine) */
+      if(welt?.welt!=='meer')for(const b of L.blaetter){const k=(p-b.s)/.12;if(k<0||k>1)continue;
+        c.globalAlpha=Math.sin(k*Math.PI);c.fillStyle=['#2f5a2c','#3f6e3a','#88b04c'][b.f];
+        c.fillRect(Math.round((ox+b.x+Math.sin(k*6+b.x)*6)/2)*2,Math.round((oy+b.y-Math.sin(k*Math.PI)*14+k*6)/2)*2,2,2)}
+      c.globalAlpha=1;
+    }
+    if(!offen)lichten=null;
   }
 
   /* ---------- Bewegung ---------- */
@@ -565,7 +600,7 @@ export function erstelleKarte(canvas){
     doppeltipp(x,y){const {dpr}=groesse();anfassen=false;
       /* Nah: zum Überblick. Im Überblick (oder irgendwo anders): zurück dorthin, wo gerade gebaut wird */
       beiBewegung?.();if(k.z>=st.nah&&st.min<st.nah)ueberblick();else zumFokus(true)},
-    tipp(x,y){tippe(x,y)}
+    tipp(x,y){if(lichten){lichten=null;bitteZeichnen();return}tippe(x,y)}   // ein Tipp während des Lichtens springt ans Ende
   });
   new ResizeObserver(()=>{if(!welt)return;
     if(spaeterVermessen&&zuSehen()){spaeterVermessen=false;neuVermessen();zumFokus()}else neuVermessen();
@@ -574,8 +609,9 @@ export function erstelleKarte(canvas){
   return {
     setWelt,zumFokus,ueberblick,
     /* Wald über dem ersten Gebiet lichten (einmal nach dem Onboarding). Gibt false zurück, wenn es nichts zu lichten gibt. */
-    lichte(dauer){return starteLichten(dauer)},
+    lichte(dauer,wie){return starteLichten(dauer,wie)},
     lichtetGerade:()=>!!lichten,
+    lichtetGebiete:()=>lichten?lichten.teile.length:0,
     /* t: Name (alt) oder Zustand aus lichtZustand(). Jahreszeit und Schatten werden nur bei merklicher Änderung neu gesetzt. */
     setTod(t){tod=t;
       const neu=t&&typeof t==='object'?t.jahreszeit??null:null;

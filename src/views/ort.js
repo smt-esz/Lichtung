@@ -13,8 +13,7 @@ import {waehleStart} from '../growth/weltkarte.js';
 
 /* Echter Zufall für den Startpunkt der eigenen Welt (einmal pro Person, danach gespeichert) */
 const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,MERKER_HEUTE} from '../growth/vorschlag.js';
-import {merkeAktivitaet} from '../ui/wunsch.js';
+import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE} from '../growth/vorschlag.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
@@ -43,12 +42,13 @@ export function erstelleOrt(){
       else await setzeMeta(merkerFuerHeuteNicht(tag));
     }catch(f){console.warn('Vorschlag:',f.message)}
   });
-  /* "Ja" führt nach Eintragen. Bei einer Erinnerung (Nicht vergessen) heißt der Knopf "Erledigt" und hakt sie gleich hier ab,
+  /* "Ja" bei der Aktivität bleibt auf der Karte (seit 16b): die Frage verschwindet, Eintragen hebt die Aktivität für heute hervor.
+     Bei einer Erinnerung (Nicht vergessen) heißt der Knopf "Erledigt" und hakt sie gleich hier ab,
      dann kommt die nächste Frage (Wunsch des Nutzers, 10d). */
   el.querySelector('[data-ja]').addEventListener('click',async()=>{
     const a=vorgeschlagen;if(!a)return;
-    if(!istErinnerung(a)){merkeAktivitaet(a.id);location.hash='#eintragen';return}
     vorschlagEl.hidden=true;
+    if(!istErinnerung(a)){try{await setzeMeta(merkerVorschlagJa(logischerTag(),a.id))}catch(f){console.warn('Vorschlag:',f.message)}return}
     try{
       const tag=logischerTag(),stand=await ladeStand();
       const e=stand.eintraege[tag]??neuerEintrag(tag);
@@ -122,7 +122,7 @@ export function erstelleOrt(){
         /* Nur eine Welt, in der noch nichts gewachsen ist, beginnt mit dem Lichten. Wer schon Einträge hat, sieht seine Welt wie gewohnt. */
         const leer=w.schritteGesamt===0&&!w.inArbeit.length;
         /* Nach "Welt neu beginnen" (Fach Sichern) lichtet er sich auch über einer Welt mit Einträgen, einmal */
-        if((leer||meta.neuBegonnen)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200)}
+        if((leer||meta.neuBegonnen)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200,{alle:!!meta.neuBegonnen})}
       }
     }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
   }

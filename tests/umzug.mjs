@@ -86,12 +86,17 @@ const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import
   await s.waitForSelector('#ort[data-bereit="1"]');
   const lichtet=await s.waitForFunction(()=>window.lichtungKarte?.lichtetGerade?.(),null,{timeout:4000}).then(()=>true,()=>false);
   pruefe(lichtet,'Nach dem Umzug lichtet sich der Wald');
+  {const n=await s.evaluate(()=>window.lichtungKarte.lichtetGebiete()),g=await s.evaluate(async()=>{const w=await import('./src/growth/welt.js'),sp=await import('./src/data/speicher.js');return w.berechneWelt(await sp.ladeStand()).gebiete.length});
+   pruefe(n>1&&n===g,`Seit 16b: alle offenen Gebiete liegen erst zu und öffnen sich nacheinander (${n} von ${g})`);}
+  if(BILD){await s.waitForTimeout(1200);await s.screenshot({path:BILD+'/7a-aufdecken.png'})}
   const imMeer=await stand(s);
   pruefe(imMeer.wachstum.welt==='meer'&&Number.isInteger(imMeer.wachstum.start?.x),'Jetzt im Meer, mit eigenem Start');
   pruefe(JSON.stringify(imMeer.wachstum.frueher)===JSON.stringify({standard:{regelVersion:3,start:{x:219,y:3848}}}),'Die Lichtung ist gemerkt');
   pruefe(Object.keys(imMeer.eintraege).length===Object.keys(vorher.eintraege).length&&imMeer.aktivitaeten.length===vorher.aktivitaeten.length,'Einträge und Ziele sind mitgezogen');
   pruefe(await s.getAttribute('html','data-welt')==='meer','Die Farben sind die des Meeres');
-  await s.waitForTimeout(3500);
+  {const box=await s.locator('#ort .scene canvas').boundingBox();await s.mouse.click(box.x+box.width/2,box.y+box.height*.4);await s.waitForTimeout(600);
+   pruefe(!(await s.evaluate(()=>window.lichtungKarte.lichtetGerade())),'Ein Tipp auf die Karte springt ans Ende des Aufdeckens');}
+  await s.waitForTimeout(1500);
   if(BILD)await s.screenshot({path:BILD+'/7-meer-karte.png'});
   /* Sicherung mit frueher übersteht Export und Import */
   const roh=await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),f=await import('./src/data/format.js');
