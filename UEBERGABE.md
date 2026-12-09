@@ -56,6 +56,11 @@ Wenn ich doch zwischendurch etwas schreibe: Arbeitsmodus aus `PLAN.md` (einordne
 - Lies `PLAN.md` ganz, besonders "Welten (entschieden in Paket 11a)", "Stil", "Arbeitsmodus" und den Status von 11a und 11b.
 - Der erste Schub von 11b ist angefangen: Jedes Fantasy-Ding hat eine abgeleitete Grafik (`src/sprites/fantasyliste.js`, `src/sprites/fantasy.js`). Das ist nur der Boden. Eigene Grafiken kommen in eine Tabelle `NEU` in `fantasy.js`, die vor der Ableitung gilt.
 
+### Stand der Nacht (nach jedem Schub nachgeführt)
+Fertig und gepusht auf `claude/clever-hopper-14sdh7`: 11b Schübe 1 bis 4 (Leitfiguren, Drache, Boden mit Eiswall und Drachenklippen, violetter Wald mit Irrlichtern, eigene Grafiken für alle 149 Fantasy-Namen), v51.
+
+**Nächster offener Schritt:** 11b Schub 5 (Katalog prüfen und einfrieren, `VORLIEBE` für Fantasy-Namen), danach Schub 6 (Musterbogen) und 7 (für alle wählbar), dann Paket 12.
+
 ### Schritt 1: Paket 11b, Fantasy-Welt fertig zeichnen
 Stimmung nach meinen Vorbildern: Herr der Ringe (Auenland mit Hügelhäusern, Elfen, Zwergenhallen), Fourth Wing (Drachenreiter, Festung auf Klippen), Drachenwelten, die Eiswelt aus Game of Thrones (Eiswall, Wachtürme, Schattenwölfe), ACOTAR (Feenhöfe, Sternenhof, Nachtpalast).
 
@@ -429,6 +434,15 @@ Noch offen:
 - Paket 10d: Einige Feld-Bauwerke bekommen kein Feld, wenn neben dem Haus kein Platz ist (im Test 9 von 10 mit Feld). Gebiete mit viel Wasser haben manchmal wenige Bauplätze. `tests/vorschlag.mjs` bricht etwa einmal in zehn Läufen mit `net::ERR_ABORTED` ab, das war schon vor 10d so.
 - Paket 6 ist noch nicht auf dem iPhone gegen die Uhr geprüft ("ein Eintrag unter 1 Minute"). Das ist deine Prüfung in der echten Nutzung.
 
+## Entschieden in der Nachtschicht (2026-12-09)
+Der Nutzer schlief, diese Punkte habe ich ohne Rückfrage entschieden. Jeder lässt sich ändern.
+- **Arbeitsbranch** `claude/clever-hopper-14sdh7`, abgeleitet von `claude/brave-galileo-csk02e`: Die Sitzung durfte nur auf diesen Branch schieben, der Stand von 11a ist vollständig enthalten.
+- **Drache am Himmel:** alle 180 Sekunden ein Überflug von 22 Sekunden, meist im Gleitflug mit kurzem Flügelschlag, nur in der Fantasy-Welt und nur bei Tag. So bleibt er selten wie gewünscht, ohne Zufall pro Gerät.
+- **Eiswall und Drachenklippen** sind Merkmale auf der Gebietsart Fels (`merkmal: 'eiswall'` und `'klippe'`): Es braucht keine neue Gebietsart, und begehbar bleibt es wie jeder Fels.
+- **Nebel-Fehler gelassen:** In `karte.js` verschluckt der Kommentar "im Winter weißer" die Grundfüllung des Nebels. Ich habe es nicht geändert, weil es die Standardwelt betrifft, die sich nicht ändern darf. Zum Ansehen bei Gelegenheit.
+- **Eigene statt abgeleiteter Grafiken für alle 149 Fantasy-Namen:** Tiere erben nur Spuren und Unterschlupf von ihrer Vorlage, Bauwerke am Wasser nur das Wasser der Vorlage. So stehen sie dort, wo Platzierung und Vorliebe sie erwarten, und sehen trotzdem eigen aus.
+- **Wo eine Standardform passt** (Hase, Eule, Reh, Schwan), bekommt die Fantasy-Figur ein eigenes prägendes Merkmal (Mondsichel, Brille und Buch, leuchtendes Geweih, Krone) statt einer ganz neuen Form, damit sie zum übrigen Stil passt.
+
 ## Status
 | Nr. | Stand | Notiz |
 |---|---|---|
@@ -450,7 +464,7 @@ Noch offen:
 | 10c | fertig, in `main` (2026-12-08) | Platzierung in `src/canvas/plaetze.js` (eigene Nummer `PLATZIERUNG`, keine neue Regelversion), Wegsuche um Felder mit Feldrain als Notlösung, Abstände und Vorlieben, Tiere laufen im Revier (aus Paket 12 vorgezogen), Glas auf der Karte ohne Unschärfe, Reiterleiste tiefer, Höhe fest an den Rändern. 110 Logik-Tests (neu `tests/platzierung.test.mjs`) und alle 10 Browser-Tests grün, `pruefe-cache` ok (v43). Im Artefakt und am iPhone angesehen: Streifen weg, Pille läuft mit. Funken im Vorschlag noch nicht ganz gelungen. |
 | 10d | fertig, in `main` (2026-12-08) | Regel 3: zufälliger Start pro Person an Land (auch Berge oder Fluss), Wald wird nach dem Onboarding gelichtet, kahle Wiese, Felder nur an Scheune, Kornspeicher und Bienenhaus, Wege durch Einträge (Fußspur, Trampelpfad, Schotter), kleine Dinge weiter verteilt. Dazu Reiter "Karte", Reiterleiste über den Rand hinaus, Vorschlag in Eintragen in zwei fließenden Farben, Vorschlag auf der Karte erst Nicht vergessen, dann genau eine Aktivität. 124 Logik-Tests (neu `tests/regel3.test.mjs`) und alle 11 Browser-Tests grün (neu `tests/alleswaechst.mjs`), `pruefe-cache` ok (v46). Im Artefakt angesehen, Streifen am iPhone noch nicht bestätigt. |
 | 11a | fertig, auf dem Arbeitsbranch, nicht in `main` (2026-12-08) | Welt im Stand, Katalog, Landschaft, Farben und Stimmungswörter pro Welt, Weltwahl im Onboarding, Fantasy-Entwurf mit Zauberwald, Hexenmoor, Feeninseln, Kristallbergen. 136 Logik-Tests und 12 Browser-Tests grün (neu `welten.test.mjs`, `welten.mjs`), `pruefe-cache` ok (v47). Standardwelt nachweislich unverändert. Im Artefakt vom Nutzer angesehen ("richtig cool"). Freigabe für `main` steht aus. Farben offen (Paket 15). |
-| 11b | begonnen (2026-12-08), auf dem Arbeitsbranch | Erster Schub angefangen: Jedes Fantasy-Ding hat eine abgeleitete Grafik (`src/sprites/fantasyliste.js`: Name zu Vorlage, Ton, Zusatz; `src/sprites/fantasy.js`: Umfärben des Pinsels und Zusätze wie Horn, Krone, Fahne, Flügel, Funkeln; `pinsel.js` gibt dafür `flaeche`, `fx`, `fy` heraus). Fantasy-Dinge erben Vorliebe und Schwimmen von der Vorlage (`plaetze.js`). Neue Dinge nach den Vorbildern des Nutzers im Katalog (Hügelhaus mit runder Tür, Drachenreiter-Festung, Eiswall, Sternenhof ...). Tests grün (136 Logik, `grafiken`, `karte`, `welten`, `alleswaechst`), v48. Noch nicht im Artefakt, noch nicht angesehen. `tests/grafiken.mjs` prüft die Fantasy-Namen noch nicht. |
+| 11b | in Arbeit (2026-12-09), auf dem Arbeitsbranch `claude/clever-hopper-14sdh7` | Schübe 1 bis 4 fertig: eigene Leitfiguren (`fantasybauten.js`, `fantasytiere.js`), fliegender Drache als Schatten (`src/canvas/drache.js`), Boden der Merkmale mit Eiswall und Drachenklippen, violetter Wald und Nebel mit Irrlichtern, eigene Grafiken für alle übrigen Pflanzen, Tiere, Überraschungen und Bauwerke (`fantasypflanzen.js`, `fantasywesen.js`, `fantasyfunde.js`, `fantasybauten2.js`). Keine Fantasy-Grafik ist mehr eine bloße Umfärbung (Test in `tests/fantasy.test.mjs`). `tests/grafiken.mjs` prüft auch die Fantasy-Namen. 141 Logik-Tests und die Browser-Tests grün, v51. Offen: Schub 5 (Katalog, `VORLIEBE`), 6 (Musterbogen), 7 (für alle wählbar). |
 
 GitHub: Push funktioniert seit 2026-12-08. Das Repository ist öffentlich, also keine persönlichen Daten hinein. Pages veröffentlicht seit 2026-12-08 von `main` (`https://smt-esz.github.io/Lichtung/`).
 
