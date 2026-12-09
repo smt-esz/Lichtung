@@ -153,7 +153,8 @@ export function tierEintrag(name,t,mass={b:32,h:30,fuss:4}){
   const heim=typeof t.heim==='function'?t.heim:HEIM[t.heim];
   const schattenVon=u=>t.schatten?u.E(0,0,t.schatten,1.6,SCHATTEN):schatten(u,name);
   const figur=(o,u,info,b=0)=>{if(t.wasser)wasserfleck(u);else schattenVon(u);t.fig(o,b,w(info))};
-  return {mass,figur,stufen:[
+  /* nurFigur (Paket 16): das Tier ohne Schatten und ohne mitgebrachtes Wasser, für die Kacheln der Weltwahl */
+  return {mass,figur,nurFigur:(o,u,info)=>t.fig(Object.assign(Object.create(o),{ohneWellen:true}),0,w(info)),stufen:[
     (o,u,info)=>typeof t.spur==='function'?t.spur(u,info):spuren(u,t.spur,info),
     (o,u,info)=>heim(o,u,w(info)),
     (o,u,info)=>{if(t.wasser)wasserfleck(u);t.fig(verschoben(o,3),0,w(info));deckung(o,info,t)},

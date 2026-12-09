@@ -46,7 +46,7 @@ function delfin(o,b){
   o.L(-5,-6+y,-9,-5.2+y,R,1);o.R(-10,-5.5+y,2,1,R);auge(o,-5,-6.8+y);o.L(-6,-5+y,-9,-4.6+y,D,.3);
   o.L(1,-9+y,3,-12+y,D,.8);o.L(3,-12+y,4,-9+y,D,.6);
   o.L(7,-6+y,10,-8+y,R,.8);o.L(10,-8+y,11,-5+y,D,.6);
-  wellen(o,0,9);if(b){o.P(-8,-2,GISCHT);o.P(6,-2.5,GISCHT)}
+  if(!o.ohneWellen)wellen(o,0,9);if(b){o.P(-8,-2,GISCHT);o.P(6,-2.5,GISCHT)}   // ohneWellen: Kachel der Weltwahl (Paket 16)
 }
 function meeresschildkroete(o,b){
   const P='#6a7a4a',PD='#4a5a32',PL='#8a9a62',H='#9ab08a',HD='#6a806a';

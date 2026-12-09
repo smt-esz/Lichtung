@@ -3,7 +3,8 @@
    Gebraucht im Onboarding (letzter Schritt vor "Fertig") und im Rückblick, Fach "Welt" (Umzug). */
 import {WELTEN} from '../welten.js';
 import {mondSvg,MONDE} from './mond.js';
-import {ZEICHNER,zeichneTier,farbeVon} from '../sprites/zeichner.js';
+import {ZEICHNER,zeichneTier,farbeVon,grafikVon} from '../sprites/zeichner.js';
+import {spriteBild,stempel} from '../sprites/pinsel.js';
 import {hash} from '../canvas/rauschen.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
@@ -16,28 +17,40 @@ export const BILD=Object.freeze({
   urzeit:{bauwerk:'Höhle am Hang',pflanze:'Baumfarn',tier:'Langhals',boden:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28']},
   /* Das Meer: Wasser rundherum, eine Sandinsel mit Haus und Palme, der Delfin schwimmt daneben */
   meer:{bauwerk:'Pfahlhaus',pflanze:'Kokospalme',tier:'Delfin',boden:['#3a96b0','#3389a3','#52aec4','#2a7690'],
-    insel:{cx:42,cy:66,rx:38,ry:22,sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']},
-    lage:{bauwerk:[36,78],pflanze:[68,58],tier:[102,62]}}
+    insel:{cx:86,cy:138,rx:38,ry:22,sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']},
+    lage:{bauwerk:[80,150],pflanze:[112,130],tier:[146,128]}}
 });
-const B=120,H=96;   // Kartenpixel, auf der Kachel etwa doppelt so groß und scharf
+const B=144,H=126,RAND=4;   // Kartenpixel, auf der Kachel etwa doppelt so groß und scharf
 
+/* Erst alle drei Dinge auf eine große durchsichtige Ebene zeichnen, dann messen, wo deckende Pixel liegen,
+   und die Gruppe mittig in das Bild setzen. So ist nichts am Rand abgeschnitten. */
 export function weltBild(id){
   const cv=document.createElement('canvas');cv.width=B;cv.height=H;cv.className='weltbild';cv.setAttribute('aria-hidden','true');
   const b=BILD[id]??BILD.standard,c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  const saat=id.length*7;
-  const I=b.insel,farbe=(P,n)=>n<.08?P[3]:n>.93?P[2]:n<.5?P[0]:P[1];
+  const ebene=document.createElement('canvas');ebene.width=240;ebene.height=200;
+  const e=ebene.getContext('2d');e.imageSmoothingEnabled=false;
+  const info=name=>({name,gebietArt:'lichtung',farbe:farbeVon(name)});
+  const L=b.lage??{bauwerk:[90,150],pflanze:[138,128],tier:[138,156]};
+  try{
+    ZEICHNER.bauwerk[3]?.(e,L.bauwerk[0],L.bauwerk[1],info(b.bauwerk));
+    ZEICHNER.pflanze[2]?.(e,L.pflanze[0],L.pflanze[1],info(b.pflanze));
+    const g=grafikVon('tier',b.tier);
+    if(g?.nurFigur)stempel(e,spriteBild(`weltwahl|${b.tier}`,(o,u)=>g.nurFigur(o,u,info(b.tier)),g.mass),L.tier[0],L.tier[1]);
+    else zeichneTier(e,L.tier[0],L.tier[1],info(b.tier),3);
+  }catch(f){console.warn('Weltbild:',f.message)}
+  /* deckende Pixel messen */
+  const d=e.getImageData(0,0,ebene.width,ebene.height).data;let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(let y=0;y<ebene.height;y++)for(let x=0;x<ebene.width;x++)if(d[(y*ebene.width+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  const dx=x1<0?0:Math.round((B-(x1-x0+1))/2-x0),dy=x1<0?0:Math.round((H-(y1-y0+1))/2-y0);
+  cv.dataset.mass=`${x1-x0+1}x${y1-y0+1}`;cv.dataset.passt=String(x1<0||(x1-x0+1<=B-2*RAND&&y1-y0+1<=H-2*RAND));   // für den Test
+  /* Boden, beim Meer Wasser mit einer Sandinsel unter Haus und Palme (die Insel rückt mit) */
+  const saat=id.length*7,I=b.insel,farbe=(P,n)=>n<.08?P[3]:n>.93?P[2]:n<.5?P[0]:P[1];
   for(let y=0;y<H;y+=2)for(let x=0;x<B;x+=2){
     const n=hash(x,y,saat);let P=b.boden;
-    if(I){const d=((x-I.cx)/I.rx)**2+((y-I.cy)/I.ry)**2+(hash(x>>2,y>>2,saat+1)-.5)*.35;
-      if(d<1)P=I.sand;else if(d<1.18){c.fillStyle=n<.5?'#e8f4f2':'#9fd6dc';c.fillRect(x,y,2,2);continue}}   // Schaum am Ufer
+    if(I){const ix=x-dx,iy=y-dy,q=((ix-I.cx)/I.rx)**2+((iy-I.cy)/I.ry)**2+(hash(ix>>2,iy>>2,saat+1)-.5)*.35;
+      if(q<1)P=I.sand;else if(q<1.18){c.fillStyle=n<.5?'#e8f4f2':'#9fd6dc';c.fillRect(x,y,2,2);continue}}   // Schaum am Ufer
     c.fillStyle=farbe(P,n);c.fillRect(x,y,2,2)}
-  const info=name=>({name,gebietArt:'lichtung',farbe:farbeVon(name)});
-  const L=b.lage??{bauwerk:[48,H-14],pflanze:[100,H-34],tier:[96,H-8]};
-  try{
-    ZEICHNER.bauwerk[3]?.(c,L.bauwerk[0],L.bauwerk[1],info(b.bauwerk));
-    ZEICHNER.pflanze[2]?.(c,L.pflanze[0],L.pflanze[1],info(b.pflanze));
-    zeichneTier(c,L.tier[0],L.tier[1],info(b.tier),3);
-  }catch(f){console.warn('Weltbild:',f.message)}
+  c.drawImage(ebene,dx,dy);
   return cv;
 }
 
