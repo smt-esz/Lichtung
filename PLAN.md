@@ -395,6 +395,12 @@ Abgenickt: 11b, 12, 13 und 14, nach `main` übernommen. Das offene Meer statt Wa
 - **Land und Wasser in den Welten (Paket 21):** funktioniert noch nicht richtig, für später.
 - Mir fiel im selben Screenshot auf (nicht geprüft): Breite helle Sandstreifen laufen durch das Gebiet, und darauf liegen zwei Seekühe. Laut Test steht keine Seekuh auf Land. Vielleicht ist dort Wasser im Raster, aber als Sand gezeichnet. In Paket 21 ansehen.
 
+## Paket 19: vorab entschieden (Nutzer, 2026-12-09)
+- **Schild:** direkt unter dem Ding, ploppt kurz auf und bleibt einen Moment stehen. Es passt zur Welt: Holzschild in der Standardwelt, Schriftrolle in Fantasy, Muschelschale im Meer (Urzeit bekommt ihr Schild mit Paket 18, etwa eine Steintafel, Vorschlag). Auf dem Schild steht der Name (zum Beispiel "Eichhörnchen"), darüber die Sprechblase.
+- **Stimmen:** Stoische Gedanken sind das Wichtigste. Dazu kurze Gedankensprüche, kleine Rätsel, weniger Witze.
+- **Zitate echter Menschen:** gewünscht. Entwurf mit 21 nachgeschlagenen Stellen (Mark Aurel, Epiktet, Seneca) in `ZITATE.md` und im Artefakt "Lichtung Zitate" (https://claude.ai/artifact/RzFt7vocWJXi6JfcYgqJu2, Slug `ca59e4c9-8026-4fc9-8c6b-2d1a5c8b2f3d`). Jede Stelle ist in einer gemeinfreien englischen Übersetzung geprüft (Long, Higginson, Gummere, Basore), der deutsche Satz ist eine eigene Übertragung. Der Nutzer lässt die Liste von einer anderen KI gegenprüfen und wählt aus. Erst danach kommen Zitate in die App, nur die ausgewählten, mit Name und Stelle.
+- **Nachschlagen:** Die Cloud-Umgebung "lichtung" erlaubt www.gutenberg.org und en.wikisource.org. Neue Zitate nur mit Fundstelle dort.
+
 ## Wünsche nach der ersten Benutzung (laufend, Stand 2026-12-08)
 Erledigt in Paket 10d (siehe Abschnitt "Alles wächst"): Regel 3 mit zufälligem Start, Reiter "Karte", Reiterleiste über den unteren Rand hinaus, Vorschlag in Eintragen fließt in zwei Farben, erst Nicht vergessen und dann genau eine Aktivität.
 Erledigt in Paket 10c: Platzierung, Tiere laufen im Revier, Glas auf der Karte live, schwarzer Streifen unten weg, Reiterleiste tiefer, Funken statt Pulsieren, Gern statt Jo (siehe Abschnitt "Platzierung und Tierbewegung").

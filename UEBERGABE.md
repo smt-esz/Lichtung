@@ -37,7 +37,7 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 **Paket 19: Schild und Stimmen, danach Pakete 19b und 20, in dieser Reihenfolge. Paket 18 (Urzeit echt) kommt später mit den Welten.**
 
-Stand: Paket 17 (Inseln und Wege) ist abgenickt und in `main` (v64). Reihenfolge seit 2026-12-09: erst die allgemeine Mechanik (19, 19b, 20), dann die Welten (15, 18, 21). Arbeitsstand im Artefakt "Lichtung Arbeitsstand", Seite "Paket 17". Neu in 17: Inseln in fünf Formen, Vulkaninsel als eigene Gebietsart, Meerestiere im Wasser (`tierStelle` in `src/canvas/bewegung.js`), Unerforschtes als Wald und Wasser unter Nebel (`ahnung` in `src/canvas/karte.js`), Wege zusammen gezeichnet ohne Kontur an Abzweigungen, freie Enden zerfallen in Schotter, Wege beginnen an der Haustür (`zeichneWege` in `src/sprites/weg.js`). Das Meer ist jetzt eingefroren. Die Pakete 19, 19b und 20 machen wir nacheinander, jedes für sich mit Vorstellen, Okay, Bauen, Abschluss nach Teil A.
+Stand: Paket 17 (Inseln und Wege) ist abgenickt und in `main` (v64). Reihenfolge seit 2026-12-09: erst die allgemeine Mechanik (19, 19b, 20), dann die Welten (15, 18, 21). Arbeitsstand im Artefakt "Lichtung Arbeitsstand", Seite "Paket 17". Neu in 17: Inseln in fünf Formen, Vulkaninsel als eigene Gebietsart, Meerestiere im Wasser (`tierStelle` in `src/canvas/bewegung.js`), Unerforschtes als Wald und Wasser unter Nebel (`ahnung` in `src/canvas/karte.js`), Wege zusammen gezeichnet ohne Kontur an Abzweigungen, freie Enden zerfallen in Schotter, Wege beginnen an der Haustür (`zeichneWege` in `src/sprites/weg.js`). Das Meer ist jetzt eingefroren. Paket 19 habe ich schon vorgestellt bekommen, die Entscheidungen stehen unten. Stell es trotzdem kurz mit Aufgabenliste vor und warte auf mein Okay. Die Pakete 19, 19b und 20 machen wir nacheinander, jedes für sich mit Vorstellen, Okay, Bauen, Abschluss nach Teil A.
 
 ### Zuerst
 - Am iPhone noch offen: Knopf "Erledigt" (nur im Artefakt mit Testdaten zu sehen), die Tiere mit ihren Unterschlüpfen, die neuen Wegenden.
@@ -56,8 +56,9 @@ Stand: Paket 17 (Inseln und Wege) ist abgenickt und in `main` (v64). Reihenfolge
 - Sätze, Geräusche und Funde dazu passend. Danach Urzeit einfrieren (Katalog und Landschaft, wie in `tests/meer.test.mjs`).
 
 ### Paket 19: Schild und Stimmen
-- Antippen zeigt unten an der Sprechblase oder unter dem Ding ein kleines Schild mit dem Namen und einem kurzen Satz (zum Beispiel "Feenturm. Hier wohnen die Feen des Hains."). Für alle Dinge aller Welten. Die Sätze schreibst du, ruhig und kurz.
-- Stimmen neu sortieren: weniger Witze, dazu stoische, philosophische Sätze wie in der App "Stoic", kurze Gedankensprüche bei manchen Tieren und Gebäuden, gute Zitate, kleine Rätsel. Zitate echter Menschen nur, wenn sie sicher belegt sind, sonst eigene Sätze ohne Namen. Ich habe noch eigene Anmerkungen zur Auswahl, frag mich, bevor du viele Texte schreibst.
+- Vorab entschieden, siehe PLAN.md "Paket 19: vorab entschieden": Das Schild steht direkt unter dem Ding, ploppt kurz auf und passt zur Welt (Holzschild, Schriftrolle, Muschelschale). Darauf steht der Name, darüber die Sprechblase. Für alle Dinge in Standard, Fantasy und Meer. Die Urzeit bekommt ihr Schild mit Paket 18.
+- Stoische Gedanken sind das Wichtigste. Dazu kurze Gedankensprüche bei manchen Tieren und Gebäuden, kleine Rätsel, weniger Witze.
+- Zitate: Frag mich zuerst, welche aus `ZITATE.md` (Artefakt "Lichtung Zitate") ich nach meinem Gegencheck behalte. Nur die kommen in die App, mit Name und Stelle. Neue Zitate nur mit nachgeschlagener Fundstelle (Umgebung "lichtung" erlaubt Gutenberg und Wikisource).
 - Was noch entsteht (Fußspuren, Baustellen, erste Stufen), sagt nichts. Antippen gibt dort nur eine Bewegung.
 - Mehr Bewegungen als das Wackeln. Tiere mit tiertypischer Bewegung, zum Beispiel springt der Delfin aus dem Wasser.
 - Nicht alles spricht: mal nur drei Punkte, mal "schläft gerade". Seit 16c schlafen Tiere nach ihrer Art im Unterschlupf (`wachVon`, `schlaeftBei` in `bewegung.js`), schlafende sind nicht antippbar. Der Unterschlupf kann dann "schläft gerade" sagen.
@@ -469,6 +470,12 @@ Abgenickt: 11b, 12, 13 und 14, nach `main` übernommen. Das offene Meer statt Wa
 - **Nebel im Meer (Paket 21):** Das Unerforschte wirkt falsch. Besser: Wasser nicht bedecken, nur die Inseln, und zwar mit etwas anderem als Bäumen. Beim Aufdecken spielt die Wasseranimation, Wasser verschwindet, obwohl dort Land ist.
 - **Land und Wasser in den Welten (Paket 21):** funktioniert noch nicht richtig, für später.
 - Mir fiel im selben Screenshot auf (nicht geprüft): Breite helle Sandstreifen laufen durch das Gebiet, und darauf liegen zwei Seekühe. Laut Test steht keine Seekuh auf Land. Vielleicht ist dort Wasser im Raster, aber als Sand gezeichnet. In Paket 21 ansehen.
+
+## Paket 19: vorab entschieden (Nutzer, 2026-12-09)
+- **Schild:** direkt unter dem Ding, ploppt kurz auf und bleibt einen Moment stehen. Es passt zur Welt: Holzschild in der Standardwelt, Schriftrolle in Fantasy, Muschelschale im Meer (Urzeit bekommt ihr Schild mit Paket 18, etwa eine Steintafel, Vorschlag). Auf dem Schild steht der Name (zum Beispiel "Eichhörnchen"), darüber die Sprechblase.
+- **Stimmen:** Stoische Gedanken sind das Wichtigste. Dazu kurze Gedankensprüche, kleine Rätsel, weniger Witze.
+- **Zitate echter Menschen:** gewünscht. Entwurf mit 21 nachgeschlagenen Stellen (Mark Aurel, Epiktet, Seneca) in `ZITATE.md` und im Artefakt "Lichtung Zitate" (https://claude.ai/artifact/RzFt7vocWJXi6JfcYgqJu2, Slug `ca59e4c9-8026-4fc9-8c6b-2d1a5c8b2f3d`). Jede Stelle ist in einer gemeinfreien englischen Übersetzung geprüft (Long, Higginson, Gummere, Basore), der deutsche Satz ist eine eigene Übertragung. Der Nutzer lässt die Liste von einer anderen KI gegenprüfen und wählt aus. Erst danach kommen Zitate in die App, nur die ausgewählten, mit Name und Stelle.
+- **Nachschlagen:** Die Cloud-Umgebung "lichtung" erlaubt www.gutenberg.org und en.wikisource.org. Neue Zitate nur mit Fundstelle dort.
 
 ## Wünsche nach der ersten Benutzung (laufend, Stand 2026-12-08)
 Erledigt in Paket 10d (siehe Abschnitt "Alles wächst"): Regel 3 mit zufälligem Start, Reiter "Karte", Reiterleiste über den unteren Rand hinaus, Vorschlag in Eintragen fließt in zwei Farben, erst Nicht vergessen und dann genau eine Aktivität.
