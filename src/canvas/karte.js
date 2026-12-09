@@ -33,6 +33,7 @@ import {zeichneArbeit} from '../sprites/arbeit.js';
 import {zeichneLicht,zustandVon} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
+import {regungVon,verlauf,teilchen,DAUER} from './regung.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
 
 const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung'];
@@ -148,7 +149,9 @@ export function erstelleKarte(canvas){
         continue}
       {const sp=spriteVon(d.art,d.stufe,info);if(sp&&!laeuft&&!weg)werfer.push({s:sp,x:d.x,y:d.y})}
       /* Seit 16c: Wer bleibt, hat sein Zuhause sichtbar an seinem Platz (der Unterschlupf aus Stufe 1) und zieht von dort über die Karte */
-      if(laeuft){const hs=spriteVon('tier',1,info);if(hs)werfer.push({s:hs,x:d.x,y:d.y});ZEICHNER.tier?.[1]?.(bc,d.x,d.y,info)}
+      if(laeuft){const hs=spriteVon('tier',1,info);if(hs)werfer.push({s:hs,x:d.x,y:d.y});ZEICHNER.tier?.[1]?.(bc,d.x,d.y,info);
+        /* Paket 19: Das Zuhause lässt sich antippen. Schläft das Tier, sagt es das. */
+        tippbar.push({id:d.id+'~heim',tierId:d.id,art:'heim',name:d.name,stufe:1,fertig:true,x:ox+d.x,y:oy+d.y,info})}
       if(d.art==='tier'&&d.stufe>=2)tiere.push({id:d.id,x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
         laeuft,bahn:undefined,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
       else{tippbar.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:!!d.fertig,x:ox+d.x,y:oy+d.y,info});if(!weg)ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info)}
@@ -383,14 +386,22 @@ export function erstelleKarte(canvas){
     unterwegs.sort((u,v)=>u[1].y-v[1].y);
     for(const [a,p] of unterwegs){
       /* Angetippt (Paket 12): zwei kleine Sprünge, dabei dreht es sich einmal um */
-      const w=wackel&&wackel.id===a.id?Math.min(1,(performance.now()-wackel.t0)/WACKEL_MS):null;
-      const tx=p.x,ty=p.y-(w!=null&&!still?Math.round(Math.abs(Math.sin(w*Math.PI*2))*6/2)*2:0),dreh=(p.schaut===1)!==(w!=null&&w>.25&&w<.75);
+      /* Seit Paket 19 nach Art: hoppeln, stampfen, flattern, abtauchen, aus dem Wasser springen, blasen, trippeln */
+      const w=wackel&&wackel.id===a.id&&!still?Math.min(1,(performance.now()-wackel.t0)/wackel.dauer):null;
+      const v=w!=null?verlauf(wackel.art,w):null;
+      const tx=p.x+(v?.dx??0)*(p.schaut===1?-1:1),ty=p.y+(v?.dy??0),dreh=(p.schaut===1)!==!!v?.spiegeln;
+      if(v&&wackel.art!=='springen'&&wackel.art!=='blasen')zeichneTeilchen(c,teilchen(wackel.art,w,-12),p.x,p.y);
+      if(v&&v.sicht<1)c.globalAlpha=v.sicht;
+      if(v?.dreh){c.save();c.translate(tx,ty);c.rotate(v.dreh*(dreh?-1:1));c.translate(-tx,-ty)}
       const regung=p.laeuft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
       if(a.sprite&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
       zeichneTier(c,tx,ty,a.info,a.stufe,regung);
-      if(dreh)c.restore()}
+      if(dreh)c.restore();
+      if(v?.dreh)c.restore();
+      c.globalAlpha=1;
+      if(v&&(wackel.art==='springen'||wackel.art==='blasen'))zeichneTeilchen(c,teilchen(wackel.art,w,-14).map(t=>({...t,x:t.x*(p.schaut===1?-1:1)})),p.x,p.y)}
     if(wackel&&wackel.ding)zeichneWackel(c,still);
     /* Feinheiten */
     if(!still){
@@ -565,7 +576,7 @@ export function erstelleKarte(canvas){
     const bewegt=anim||schwung||anfassen||bitte;
     if(laeuft&&!ruhig.matches&&!bewegt&&jetzt-letztesBild<BILDABSTAND-2){raf=requestAnimationFrame(bild);return}
     bitte=false;schritt(jetzt);letztesBild=jetzt;zeichne(jetzt/1000);
-    if(wackel&&performance.now()-wackel.t0>WACKEL_MS)wackelEnde();
+    if(wackel&&performance.now()-wackel.t0>wackel.dauer)wackelEnde();
     if((laeuft&&!ruhig.matches)||anim||schwung||lichten||wackel)raf=requestAnimationFrame(bild);
   }
   function bitteZeichnen(){bitte=true;if(!raf)raf=requestAnimationFrame(bild)}
@@ -619,9 +630,11 @@ export function erstelleKarte(canvas){
   function tippbare(){
     const out=[];
     for(const x of gebiete.values()){
-      for(const a of x.tiere){if(a.heim)continue;const o=tierOrt(a),r=rahmen(a.sprite??spriteVon('tier',a.stufe,a.info));
-        out.push({id:a.id,art:'tier',name:a.info.name,stufe:a.stufe,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1})}
-      for(const d of x.tippbar){const r=rahmen(spriteVon(d.art,d.stufe,d.info));out.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:d.fertig,gebiet:x.g.nr,x:d.x,y:d.y,r,info:d.info,tier:0})}
+      for(const a of x.tiere){
+        if(a.heim){out.push({id:a.id+'~heim',tierId:a.id,art:'heim',name:a.info.name,stufe:1,fertig:true,gebiet:x.g.nr,x:a.x,y:a.y,r:rahmen(spriteVon('tier',1,a.info)),info:a.info,tier:0,fest:1});continue}
+        const o=tierOrt(a),r=rahmen(a.sprite??spriteVon('tier',a.stufe,a.info));
+        out.push({id:a.id,art:'tier',name:a.info.name,stufe:a.stufe,fertig:a.stufe===3,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1})}
+      for(const d of x.tippbar){const r=rahmen(spriteVon(d.art==='heim'?'tier':d.art,d.stufe,d.info));out.push({id:d.id,tierId:d.tierId,art:d.art,name:d.name,stufe:d.stufe,fertig:d.fertig,gebiet:x.g.nr,x:d.x,y:d.y,r,info:d.info,tier:0})}
     }
     return out;
   }
@@ -637,19 +650,22 @@ export function erstelleKarte(canvas){
     const fl=t=>(t.r.x1-t.r.x0)*(t.r.y1-t.r.y0);
     return imRahmen.sort((a,b)=>fl(a)-fl(b))[0];
   }
-  const WACKEL_MS=760;
-  let wackel=null,abbildung=null,beiTipp=null,beiBewegung=null;
+    let wackel=null,abbildung=null,beiTipp=null,beiBewegung=null;
   function tippe(cx,cy){return tippeDing(findeBei(cx,cy))}
+  /* Schläft das Tier zu diesem Zuhause gerade (dann ist es im Unterschlupf)? */
+  function schlaeftTier(id){for(const x of gebiete.values())for(const a of x.tiere)if(a.id===id&&!a.heim&&a.laeuft)return !ortVonTier(a);return false}
   function tippeDing(t){
     const oben=t?aufSchirm(t.x,t.y+t.r.y0):null,unten=t?aufSchirm(t.x,t.y+t.r.y1):null;
-    const antwort=beiTipp?.(t?{id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,schirm:{x:oben.x,y:oben.y,unten:unten.y}}:null);
+    const antwort=beiTipp?.(t?{id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,schlaeft:t.art==='heim'?schlaeftTier(t.tierId):undefined,
+      schirm:{x:oben.x,y:oben.y,unten:unten.y}}:null);
     if(!t)return null;
-    starteWackel(t,antwort?.bewegung??(t.tier?'huepfen':'wackeln'));
+    const art=antwort?.bewegung??regungVon(t);
+    if(art!=='keine')starteWackel(t,art);
     return t;
   }
   function starteWackel(t,art){
     if(wackel)wackelEnde();
-    wackel={id:t.id,art,t0:performance.now(),gebiet:t.gebiet,ding:null};
+    wackel={id:t.id,art,t0:performance.now(),dauer:DAUER[art]||760,gebiet:t.gebiet,ding:null};
     if(!t.tier){const x=gebiete.get(t.gebiet);
       gebiete.set(t.gebiet,baueGebiet(x.g,t.id));
       let sp=spriteVon(t.art,t.stufe,t.info);
@@ -663,22 +679,17 @@ export function erstelleKarte(canvas){
     bitteZeichnen();
   }
   function zeichneWackel(c,still){
-    const w=wackel,d=w.ding,p=Math.min(1,(performance.now()-w.t0)/WACKEL_MS);
-    let dy=0,dreh=0;
-    if(!still){
-      if(w.art==='huepfen')dy=-Math.round(Math.abs(Math.sin(p*Math.PI*2))*3)*2;
-      else if(w.art==='oeffnen'){dy=-Math.round(Math.sin(Math.min(1,p*2)*Math.PI)*2)*2;dreh=Math.sin(p*Math.PI*6)*.05*(1-p)}
-      else dreh=Math.sin(p*Math.PI*5)*.09*(1-p);
-    }
-    c.save();c.translate(Math.round(d.x),Math.round(d.y)+dy);if(dreh)c.rotate(dreh);
+    const w=wackel,d=w.ding,p=Math.min(1,(performance.now()-w.t0)/w.dauer);
+    const v=still?verlauf('',0):verlauf(w.art,p);
+    c.save();c.translate(Math.round(d.x)+v.dx,Math.round(d.y)+v.dy);if(v.dreh)c.rotate(v.dreh);
     if(d.sp)c.drawImage(d.sp.bild,-d.sp.ax,-d.sp.ay);else ZEICHNER[d.art]?.[d.stufe]?.(c,0,0,d.info);
     c.restore();
-    /* Beim Öffnen steigen ein paar helle Funken auf */
-    if(w.art==='oeffnen'&&!still){const r=d.sp?rahmen(d.sp):{y0:-16};
-      for(let i=0;i<6;i++){const a=(p*1.3+i/6)%1,fx=d.x+Math.sin(i*2.4+p*3)*8,fy=d.y+r.y0-a*22;
-        c.globalAlpha=(1-a)*.9;c.fillStyle=i%2?'#fff3c4':'#ffe08a';c.fillRect(Math.round(fx/2)*2,Math.round(fy/2)*2,2,2)}
-      c.globalAlpha=1}
+    /* Funken beim Öffnen, Staub oder Rauch bei Bauwerken */
+    if(!still){const r=d.sp?rahmen(d.sp):{y0:-16};zeichneTeilchen(c,teilchen(w.art,p,r.y0),Math.round(d.x),Math.round(d.y))}
   }
+  function zeichneTeilchen(c,liste,x,y){
+    for(const t of liste){if(t.alpha<=0)continue;c.globalAlpha=Math.min(1,t.alpha);c.fillStyle=t.farbe;c.fillRect(x+t.x,y+t.y,2,2)}
+    c.globalAlpha=1}
   let tempo={vx:0,vy:0,t:0};
   verbindeGesten(canvas.parentElement,{
     verschiebe(dx,dy){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;beiBewegung?.();
@@ -731,7 +742,7 @@ export function erstelleKarte(canvas){
     tippeAuf(id){const t=tippeDing(tippbare().find(t=>t.id===id)??null);return t&&{id:t.id,art:t.art,name:t.name}},
     wackelt:()=>wackel&&{id:wackel.id,art:wackel.art},
     tippbar(alle=false){if(!abbildung)return [];const {vw,vh,dpr}=groesse(),bw=vw/dpr,bh=vh/dpr;
-      return tippbare().map(t=>{const wy=t.y+(t.r.y0+t.r.y1)/2,m=aufSchirm(t.x,wy);return {id:t.id,art:t.art,name:t.name,stufe:t.stufe,x:m.x,y:m.y,wx:t.x,wy}}).filter(t=>alle||(t.x>0&&t.y>0&&t.x<bw&&t.y<bh))},
+      return tippbare().map(t=>{const wy=t.y+(t.r.y0+t.r.y1)/2,m=aufSchirm(t.x,wy);return {id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,x:m.x,y:m.y,wx:t.x,wy}}).filter(t=>alle||(t.x>0&&t.y>0&&t.x<bw&&t.y<bh))},
     /* Nur für Tests: Kamera direkt setzen (wird wie ein Finger begrenzt) */
     setzeKamera(neu){const {vw,vh}=groesse();k=begrenze({...k,...neu},vw,vh,grenze,st);bitteZeichnen()}
   };

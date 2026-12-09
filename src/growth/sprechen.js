@@ -1,8 +1,113 @@
-/* Lebendige Karte (Paket 12): was Dinge und Tiere sagen, wenn man sie antippt. Reine Logik, in Node testbar.
-   Pro Welt ein Vorrat aus ruhigen Sätzen, kleinen Witzen und Rätseln (mindestens 40). Tiere haben dazu ihr Geräusch.
-   Ein Rätsel löst sich beim zweiten Tipp auf dasselbe Ding. Truhen und Flaschenpost öffnen sich und zeigen ein Fundstück:
-   einen eigenen Gedanken aus einem früheren Eintrag, sonst einen ruhigen Satz. Alles bleibt auf dem Gerät.
+/* Lebendige Karte (Paket 12, neu geordnet in Paket 19): was Dinge und Tiere sagen, wenn man sie antippt. Reine Logik, in Node testbar.
+   Seit Paket 19: Stoische Gedanken sind das Wichtigste. Dazu kurze Sprüche (eigene bei manchen Tieren und Gebäuden, sonst die ruhigen
+   Sätze der Welt), kleine Rätsel, wenige Witze, und manchmal sagt etwas gar nichts (drei Punkte). Was noch entsteht, sagt nichts.
+   Ein Zuhause sagt, ob sein Tier gerade schläft. Tiere haben ihr Geräusch. Ein Rätsel löst sich beim zweiten Tipp auf dasselbe Ding.
+   Truhen und Flaschenpost öffnen sich und zeigen ein Fundstück: einen eigenen Gedanken aus einem früheren Eintrag, sonst einen
+   ruhigen Satz. Alles bleibt auf dem Gerät.
    Ton: freundlich, kein Druck, kein Lob für Leistung, keine Ausrufezeichen. */
+import {regungVon} from '../canvas/regung.js';
+
+/* Stoische Gedanken, eigene Worte, für alle Welten. Keine Zitate: die stehen in ZITATE, mit Name und Stelle. */
+export const STOISCH=[
+  'Was du nicht ändern kannst, darfst du liegen lassen.','Du musst heute nicht alles verstehen.','Ein Schritt reicht. Der nächste kommt morgen.',
+  'Was andere denken, liegt nicht in deiner Hand. Was du tust, schon.','Ärger ist ein schwerer Rucksack. Du darfst ihn absetzen.',
+  'Wie du antwortest, entscheidest du.','Gut reicht. Perfekt muss nichts sein.','Die meisten Sorgen treffen nie ein.',
+  'Den Wind bestimmst du nicht. Nur, wie du dich hinstellst.','Frag dich: Liegt das bei mir? Wenn nicht, lass es ziehen.',
+  'Du hast schon schwerere Tage geschafft als diesen.','Freundlich bleiben kostet weniger, als man denkt.',
+  'Heute wäre ein guter Tag, eine Sache gut zu machen. Nur eine.','Nicht alles braucht eine Meinung von dir.',
+  'Ruhe ist keine Belohnung. Du darfst sie dir einfach nehmen.','Du bist nicht deine Gedanken. Du kannst sie anschauen.',
+  'Was dir heute passiert, ist Übungsstoff.','Wer wenig braucht, hat viel.','Du kannst etwas verlieren und trotzdem ganz bleiben.',
+  'Erst atmen. Dann antworten.','Zufrieden wird man da, wo das Vergleichen aufhört.','Gestern ist erledigt. Morgen ist noch nicht da. Jetzt ist genug Platz.',
+  'Ein Fehler ist ein Hinweis, kein Urteil.','Du darfst ein Ziel haben und den Weg trotzdem mögen.',
+  'Was die anderen tun, ist ihre Sache. Wie du lebst, ist deine.','Wenn es stürmt, halt dich an dem fest, was in dir ruhig ist.',
+  'Deine Gelassenheit kann dir niemand nehmen. Du kannst sie höchstens vergessen.','Ein guter Tag braucht keine Zuschauer.',
+  'Alles, was kommt, geht auch wieder.','Du musst nicht gewinnen. Gut handeln reicht.','Abends fragen: Was war heute gut? Morgens: Was liegt bei mir?',
+  'Was du hast, hast du jetzt. Schau es dir an.','Die Zeit ist das Einzige, was dir wirklich gehört. Geh freundlich mit ihr um.',
+  'Ein Hindernis ist manchmal einfach der Weg.','Du kannst nicht alles kontrollieren. Das ist auch eine Erleichterung.',
+  'Wer sich selbst nicht hetzt, wird schwer gehetzt.'
+];
+
+/* Zitate echter Menschen. Nur die, die der Nutzer nach seinem Gegencheck aus ZITATE.md ausgewählt hat. {text, wer, stelle} */
+export const ZITATE=[];
+
+/* Kurze Sprüche einzelner Tiere, Gebäude und Pflanzen, nach Namen. Wer hier fehlt, nimmt die ruhigen Sätze seiner Welt. */
+export const SPRUECHE={
+  /* Standard */
+  'Hütte mit Kamin':['Ein warmer Ofen fragt nicht, was du heute geschafft hast.','Drinnen ist es still. Komm, wann du willst.'],
+  'Brunnen':['Tief unten ist das Wasser ruhig, egal wie es oben aussieht.'],
+  'Holzbrücke':['Ich verbinde zwei Ufer. Mehr muss ich nicht.'],
+  'Laternenturm':['Ein kleines Licht reicht, um den nächsten Schritt zu sehen.'],
+  'Wassermühle':['Das Wasser kommt und geht. Ich drehe mich einfach weiter.'],
+  'Windmühle':['Den Wind mache ich nicht. Ich stelle nur die Flügel richtig.'],
+  'Leuchtturm':['Ich stehe hier und leuchte. Wer kommt, der kommt.'],
+  'Sternwarte':['Von weit weg sehen die meisten Sorgen sehr klein aus.'],
+  'Kapelle':['Hier darf man einfach sitzen. Ohne Grund.'],
+  'Aussichtsturm':['Von hier oben sieht man, wie weit du schon gegangen bist.'],
+  'Bienenhaus':['Jede Biene trägt nur ein bisschen. Zusammen wird es Honig.'],
+  'Bienenstock':['Jede Biene trägt nur ein bisschen. Zusammen wird es Honig.'],
+  'Steg am Fluss':['Der Fluss nimmt mit, was du ihm gibst.'],
+  'Berghütte':['Der Gipfel läuft nicht weg. Erst mal Tee.'],
+  'Iglu':['Aus kaltem Schnee kann ein warmes Haus werden.'],
+  'Reh':['Wenn ich nicht weiß, wohin, bleibe ich stehen. Das ist auch eine Antwort.'],
+  'Fuchs':['Klug ist, wer weiß, wann er Pause macht.'],
+  'Igel':['Stacheln sind in Ordnung. Darunter bin ich weich.'],
+  'Eule':['Wer viel zuhört, muss wenig reden.'],
+  'Schildkröte':['Mein Zuhause habe ich immer dabei. Du auch, irgendwie.'],
+  'Biber':['Ein Ast nach dem anderen. So entsteht ein Damm.'],
+  'Kuh':['Ich kaue alles zweimal. Gedanken auch.'],
+  'Steinbock':['Steil heißt nur: langsamer gehen.'],
+  'Apfelbaum':['Erst Blüte, dann Frucht. Dazwischen viel Warten.'],
+  'Birke':['Ich biege mich im Wind und breche nicht.'],
+  'Sonnenblumen':['Wir drehen uns zum Licht. Das darfst du auch.'],
+  'Edelweiß':['Ich wachse da, wo es karg ist. Es geht.'],
+  'Steinkreis':['Wir stehen schon sehr lange hier. Eile kennen wir nicht.'],
+  'Schneemann':['Ich weiß, dass ich taue. Heute stehe ich trotzdem gern hier.'],
+  'Bank am Hang':['Setz dich. Die Aussicht wartet nicht auf einen besseren Moment.'],
+  /* Fantasy */
+  'Feenturm':['Hoch oben ist es leiser. Unten auch, wenn man hinhört.'],
+  'Hügelhaus mit runder Tür':['Ein gutes Zuhause hat immer einen Kessel auf dem Feuer.'],
+  'Gasthaus am Hügel':['Jeder Weg wird kürzer mit einer Pause in der Mitte.'],
+  'Zauberwerkstatt':['Die meisten Zauber sind Übung. Sehr viel Übung.'],
+  'Sprechender Baum':['Ich spreche selten. Dann lohnt es sich.'],
+  'Weise Eule':['Ich weiß vieles nicht. Das macht mich ruhig.'],
+  'Einhorn':['Besonders sein heißt nicht, dass man sich beeilen muss.'],
+  'Drache':['Auf seinem Gold schläft ein Drache auch nicht besser als du in deinem Bett.'],
+  'Kleiner Drache':['Groß werde ich noch. Erst mal übe ich Rauchkringel.'],
+  'Zwerg':['Gutes Gestein braucht Zeit. Gute Tage auch.'],
+  'Burg':['Mauern schützen. Die Tür muss man trotzdem selbst aufmachen.'],
+  'Weißer Wächterbaum':['Ich wache. Du darfst schlafen.'],
+  'Schwert im Stein':['Manches löst man nicht mit Kraft.'],
+  'Wunschstein':['Wünsch dir etwas, das in deiner Hand liegt.'],
+  'Eisriese':['Ich bin groß und langsam. Das passt gut zusammen.'],
+  'Mondbrunnen':['Im stillen Wasser sieht man den Mond erst, wenn es ruhig wird.'],
+  'Zaubertrank':['Die Zutat für heute: ein Löffel Geduld.'],
+  'Krummbaum':['Krumm gewachsen und trotzdem ein Baum.'],
+  /* Urzeit (die Tiere bekommen ihre Sprüche mit den echten Namen in Paket 18) */
+  'Ginkgo':['Ich habe schon viele Zeiten überstanden. Eilig hatte ich es nie.'],
+  'Ammonit':['Ich wachse in Kreisen. Jeder Kreis ein bisschen weiter.'],
+  /* Meer */
+  'Leuchtturm auf der Klippe':['Ich stehe hier und leuchte. Wer kommt, der kommt.'],
+  'Leuchtfeuer am Hafen':['Ein Licht am Hafen sagt nur: Hier ist Ruhe.'],
+  'Strandhütte':['Sand an den Füßen, und heute muss nichts mehr.'],
+  'Pfahlhaus':['Wenn die Flut kommt, bleibe ich trotzdem trocken. Dafür sind die Pfähle da.'],
+  'Schiffswrack':['Ich fahre nicht mehr. Jetzt bin ich ein Zuhause für Fische.'],
+  'Wellenbrecher':['Die Wellen kommen jeden Tag. Ich nehme sie nicht persönlich.'],
+  'Meeresschildkröte':['Ich finde immer zurück. Lass dir Zeit.'],
+  'Wal':['Tief unten ist es ruhig, egal wie hoch die Wellen sind.'],
+  'Delfin':['Spielen ist auch ernst gemeint.'],
+  'Seekuh':['Ich fresse langsam, ich schwimme langsam. Mir fehlt nichts.'],
+  'Seeotter':['Halt dich an jemandem fest, wenn die Strömung zieht.'],
+  'Einsiedlerkrebs':['Wird das Haus zu klein, zieht man um. Ganz ohne Drama.'],
+  'Seestern':['Ich bewege mich kaum und komme trotzdem an.'],
+  'Qualle':['Ich lasse mich treiben. Das ist kein Aufgeben.'],
+  'Kokospalme':['Im Sturm biege ich mich. Danach stehe ich wieder.'],
+  'Mangrove':['Meine Wurzeln halten das Ufer. Halt geben ist leise Arbeit.'],
+  'Hirnkoralle':['Ich wachse jedes Jahr ein kleines Stück. Das reicht.'],
+  'Gezeitenbecken':['Bei Ebbe sieht man, was sonst verborgen ist.']
+};
+
+/* Was ein Zuhause sagt, wenn man es antippt */
+export const ZUHAUSE={schlaeft:'Schläft gerade.',weg:'Gerade unterwegs.'};
 
 const STANDARD={
   saetze:[
@@ -171,11 +276,16 @@ const RUHIGE_FUNDE=[
 const misch=(...z)=>{let h=2166136261;for(const n of z){h^=n>>>0;h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,1274126177);return ((h^h>>>16)>>>0)/4294967296};
 const zahl=t=>{let h=0;for(const ch of String(t))h=Math.imul(h,31)+ch.charCodeAt(0)|0;return h>>>0};
 
-/* Vorrat einer Welt als eine Liste: Sätze, Witze und Rätsel. Für Welten ohne eigenen Vorrat gilt der Standard. */
+/* Vorrat einer Welt als eine Liste: stoische Gedanken, Zitate, ruhige Sätze, Witze und Rätsel. Für Welten ohne eigenen Vorrat gilt der Standard. */
 export function vorrat(welt='standard'){
   const v=SPRECHEN[welt]??STANDARD;
-  return [...v.saetze.map(t=>({art:'satz',text:t})),...v.witze.map(([f,a])=>({art:'witz',text:f,aufloesung:a})),...v.raetsel.map(([f,a])=>({art:'raetsel',text:f,aufloesung:a}))];
+  return [...STOISCH.map(t=>({art:'stoisch',text:t})),...ZITATE.map(z=>({art:'zitat',text:z.text,quelle:`${z.wer}, ${z.stelle}`})),
+    ...v.saetze.map(t=>({art:'satz',text:t})),...v.witze.map(([f,a])=>({art:'witz',text:f,aufloesung:a})),...v.raetsel.map(([f,a])=>({art:'raetsel',text:f,aufloesung:a}))];
 }
+
+/* Mischung (Paket 19, mit dem Nutzer abgestimmt): auf 20 Tipps etwa 9 stoische Gedanken (davon ein Drittel Zitate, sobald es welche gibt),
+   4 Sprüche, 3 Rätsel, 2 Witze und 2 stille. Die Folge ist fest gemischt, jede Sorte geht ihren eigenen Vorrat der Reihe nach durch. */
+export const MISCHUNG=Object.freeze({stoisch:9,spruch:4,raetsel:3,witz:2,still:2});
 
 /* Datum eines Eintrags als ruhiger Text, etwa "3. Dezember" */
 const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -190,26 +300,49 @@ export function fundstueck(stand,heute,n=0){
 }
 
 /* Wer gerade spricht. Merkt sich, wie oft getippt wurde und welches Rätsel offen ist.
-   tippe({id, name, art, stufe, fertig}, jetzt) gibt {art, text, aufloesung?, gedanke?, bewegung} zurück.
-   bewegung: 'huepfen' (Tiere drehen sich dabei), 'wackeln' oder 'oeffnen'. */
+   tippe({id, name, art, stufe, fertig, schlaeft?}, jetzt) gibt {art, text, aufloesung?, gedanke?, quelle?, bewegung} zurück.
+   art: stoisch, zitat, satz (Spruch), witz, raetsel, aufloesung, geraeusch, fund, still (drei Punkte), entsteht (keine Blase), zuhause.
+   bewegung kommt aus regungVon (src/canvas/regung.js). */
 export function erstelleSprecher(welt='standard',{stand=null,heute=''}={}){
-  const v=SPRECHEN[welt]??STANDARD,liste=vorrat(welt),gesehen=new Map();
-  let n=0,offen=null,funde=0;
-  /* Reihenfolge: jede Welt mischt ihren Vorrat einmal fest durch und geht ihn dann der Reihe nach durch, damit sich nichts schnell wiederholt */
-  const folge=liste.map((_,i)=>i).sort((a,b)=>misch(a,zahl(welt))-misch(b,zahl(welt)));
+  const v=SPRECHEN[welt]??STANDARD,gesehen=new Map(),seed=zahl(welt);
+  const gemischt=(liste,salz)=>liste.map((_,i)=>i).sort((a,b)=>misch(a,seed,salz)-misch(b,seed,salz)).map(i=>liste[i]);
+  const topf={
+    stoisch:gemischt(STOISCH.map(t=>({art:'stoisch',text:t})),1),
+    zitat:gemischt(ZITATE.map(z=>({art:'zitat',text:z.text,quelle:`${z.wer}, ${z.stelle}`})),2),
+    satz:gemischt(v.saetze.map(t=>({art:'satz',text:t})),3),
+    witz:gemischt(v.witze.map(([f,a])=>({art:'witz',text:f,aufloesung:a})),4),
+    raetsel:gemischt(v.raetsel.map(([f,a])=>({art:'raetsel',text:f,aufloesung:a})),5)
+  };
+  const zeiger={};const nimm=s=>{const l=topf[s];const i=zeiger[s]=(zeiger[s]??-1)+1;return l[i%l.length]};
+  const folge=gemischt(Object.entries(MISCHUNG).flatMap(([s,n])=>Array(n).fill(s)),6);
+  let n=0,offen=null,funde=0,stoischN=0;
+  const eigen=new Map();
   return {
     setzeStand(s,h){stand=s;heute=h},
     tippe(d,jetzt=Date.now()){
-      const bewegung=d.art==='tier'?'huepfen':OEFFNEN.has(d.name)&&d.art==='ueberraschung'&&d.stufe>=1?'oeffnen':'wackeln';
+      const offnet=OEFFNEN.has(d.name)&&d.art==='ueberraschung'&&d.stufe>=1;
+      const bewegung=offnet?'oeffnen':regungVon(d);
+      /* Ein Zuhause: Schläft das Tier, sagt es das. Sonst ist es unterwegs. */
+      if(d.art==='heim'){offen=null;return {art:'zuhause',text:d.schlaeft?ZUHAUSE.schlaeft:ZUHAUSE.weg,schlaeft:!!d.schlaeft,bewegung}}
+      /* Was noch entsteht, sagt nichts. Es bewegt sich nur, das Schild zeigt den Namen. */
+      if(d.fertig===false){offen=null;return {art:'entsteht',text:'',bewegung}}
       /* Zweiter Tipp auf dasselbe Ding: die Auflösung */
       if(offen&&offen.id===d.id&&jetzt-offen.t<60000){const a=offen;offen=null;return {art:'aufloesung',text:a.aufloesung,bewegung}}
       offen=null;
       const mal=(gesehen.get(d.id)??0)+1;gesehen.set(d.id,mal);
-      if(bewegung==='oeffnen'&&mal%2===1)return {...fundstueck(stand,heute,funde++),bewegung};
+      if(offnet&&mal%2===1)return {...fundstueck(stand,heute,funde++),bewegung};
       if(d.art==='tier'&&v.geraeusche[d.name]&&mal%3===1)return {art:'geraeusch',text:v.geraeusche[d.name],bewegung};
-      const e=liste[folge[n++%folge.length]];
-      if(e.art!=='satz')offen={id:d.id,t:jetzt,aufloesung:e.aufloesung};
-      return {...e,bewegung,aufloesung:undefined,offen:e.art!=='satz'};
+      let sorte=folge[n++%folge.length],e;
+      if(sorte==='still')return {art:'still',text:'…',bewegung};
+      if(sorte==='stoisch')e=topf.zitat.length&&stoischN++%3===2?nimm('zitat'):nimm('stoisch');
+      else if(sorte==='spruch'){const eig=SPRUECHE[d.name];
+        if(eig){const k=eigen.get(d.name)??0;eigen.set(d.name,k+1);e={art:'satz',text:eig[k%eig.length]};
+          /* Nach dem eigenen Spruch einmal ein Satz der Welt, damit es nicht immer dasselbe ist */
+          if(k%2===1)e=nimm('satz')}
+        else e=nimm('satz')}
+      else e=nimm(sorte);
+      if(e.aufloesung)offen={id:d.id,t:jetzt,aufloesung:e.aufloesung};
+      return {...e,bewegung,aufloesung:undefined,offen:!!e.aufloesung};
     }
   };
 }

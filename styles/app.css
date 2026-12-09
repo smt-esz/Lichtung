@@ -60,6 +60,32 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 #ort .blase .bh{margin-top:5px;font-size:.78rem;color:#6d6878}
 @keyframes blaseAuf{from{opacity:0;margin-top:-4px}to{opacity:1;margin-top:-10px}}
 @media (prefers-reduced-motion: reduce){#ort .blase.da{animation:none;opacity:1}}
+#ort .blase .bq{margin-top:5px;font-size:.78rem;color:#6d6878;font-style:italic}
+#ort .blase[data-art="still"] .bt{letter-spacing:.2em;font-weight:700;color:#6d6878}
+/* Schild unter dem Ding (Paket 19): ploppt kurz auf. Standard und Urzeit: Holzschild. Fantasy: Schriftrolle. Meer: Muschelschale. */
+#ort .schild{position:absolute;z-index:3;transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;
+  width:max-content;max-width:min(200px,calc(100vw - 24px));padding:3px 11px 4px;text-align:center;
+  font:600 15px/1.15 var(--display);color:#fbecc8;text-shadow:0 1px 0 rgba(40,22,8,.7);
+  background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 5px,rgba(40,20,6,.22) 5px 6px),linear-gradient(180deg,#9a6a3c,#7a4f2a);
+  border:2px solid #3e2713;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,220,170,.35);transform-origin:50% 0;opacity:0}
+#ort .schild::before,#ort .schild::after{content:"";position:absolute;top:5px;width:4px;height:4px;border-radius:50%;background:#2e1c0d;box-shadow:0 1px 0 rgba(255,220,170,.3)}
+#ort .schild::before{left:4px}#ort .schild::after{right:4px}
+#ort .schild[hidden]{display:none}
+#ort .schild .se{display:none;font:500 11px/1.1 var(--body);opacity:.85;margin-top:1px}
+#ort .schild.neu .se{display:block}
+#ort .schild.da{animation:schildAuf .34s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes schildAuf{from{opacity:0;transform:translateX(-50%) scale(.4)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+[data-welt="fantasy"] #ort .schild{color:#4a3018;text-shadow:none;border:0;border-radius:2px;padding:4px 16px 5px;
+  background:linear-gradient(180deg,#f4e6c2,#e6d19f 70%,#d9bf86);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+[data-welt="fantasy"] #ort .schild::before,[data-welt="fantasy"] #ort .schild::after{top:-2px;bottom:-2px;height:auto;width:7px;border-radius:4px;
+  background:linear-gradient(90deg,#b99558,#e9d6a6 45%,#a9834a);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+[data-welt="fantasy"] #ort .schild::before{left:-4px}[data-welt="fantasy"] #ort .schild::after{right:-4px}
+[data-welt="meer"] #ort .schild{color:#4b2f33;text-shadow:0 1px 0 rgba(255,255,255,.5);border:2px solid #b07c74;padding:6px 16px 5px;
+  border-radius:50% 50% 16px 16px / 70% 70% 16px 16px;
+  background:repeating-conic-gradient(from 270deg at 50% 115%,rgba(160,90,80,.0) 0 7deg,rgba(160,90,80,.22) 7deg 9deg),linear-gradient(180deg,#fde9df,#f4cbbd)}
+[data-welt="meer"] #ort .schild::before{top:auto;bottom:-6px;left:50%;width:14px;height:6px;border-radius:0 0 4px 4px;transform:translateX(-50%);background:#e2ad9f;border:2px solid #b07c74;border-top:0;box-shadow:none}
+[data-welt="meer"] #ort .schild::after{display:none}
+@media (prefers-reduced-motion: reduce){#ort .schild.da{animation:none;opacity:1}}
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(17,26,23,.55) 0,rgba(17,26,23,0) 22%,rgba(17,26,23,0) 70%,rgba(17,26,23,.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}

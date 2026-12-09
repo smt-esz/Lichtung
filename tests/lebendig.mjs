@@ -39,6 +39,7 @@ async function seite(welt){
 }
 const kamera=s=>s.evaluate(()=>window.lichtungKarte.info().kamera);
 const blase=s=>s.evaluate(()=>{const b=document.querySelector('#ort .blase');return b.hidden?null:{text:b.textContent,art:b.dataset.art}});
+const schild=s=>s.evaluate(()=>{const e=document.querySelector('#ort .schild');return e.hidden?null:{name:e.querySelector('.sn').textContent,neu:e.classList.contains('neu')}});
 const szene=async s=>(await s.locator('#ort .scene').boundingBox());
 
 for(const welt of ['standard','fantasy','urzeit','meer']){
@@ -49,7 +50,7 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   /* Etwas mit Abstand zum Rand, damit die Blase Platz hat */
   liste=liste.filter(t=>t.y>140&&t.y<r.height-180&&t.x>40&&t.x<r.width-40);
   pruefe(liste.length>0,`${welt}: es gibt sichtbare Dinge zum Antippen (${liste.length})`);
-  const ding=liste.find(t=>t.art==='bauwerk')??liste[0];
+  const ding=liste.find(t=>t.art==='bauwerk'&&t.fertig)??liste.find(t=>t.fertig)??liste[0];
   const vorher=await kamera(s);
   await s.touchscreen.tap(r.x+ding.x,r.y+ding.y);
   await s.waitForTimeout(80);
@@ -57,7 +58,10 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   await s.waitForTimeout(400);
   const b=await blase(s),w=await s.evaluate(()=>window.lichtungKarte.wackelt());
   if(!b)await s.screenshot({path:`${process.env.BILD_ORDNER??'/tmp'}/tipp-${welt}.png`}),console.log('     ding:',JSON.stringify(ding));
-  pruefe(!!b&&b.text.length>3,`${welt}: Antippen von ${ding.name} zeigt eine Sprechblase (${b?.text})`);
+  if(ding.fertig)pruefe(!!b&&(b.text.length>3||b.art==='still'),`${welt}: Antippen von ${ding.name} zeigt eine Sprechblase (${b?.text})`);
+  else pruefe(!b,`${welt}: ${ding.name} entsteht noch und sagt nichts`);
+  const sch=await schild(s);
+  pruefe(sch?.name===ding.name&&sch.neu===!ding.fertig,`${welt}: unter ${ding.name} steht ein Schild (${sch?.name}${sch?.neu?', entsteht noch':''})`);
   pruefe(w?.id===ding.id||(b&&w),`${welt}: das angetippte Ding bewegt sich (${w?.art})`);
   const nachher=await kamera(s);
   pruefe(JSON.stringify(vorher)===JSON.stringify(nachher),`${welt}: Kamera und Zoom bleiben beim Tipp gleich`);
@@ -90,11 +94,21 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
 
   /* Ein Tier hüpft und sagt etwas */
   await s.evaluate(()=>window.lichtungKarte.zumFokus());await s.waitForTimeout(300);
-  const tier=(await s.evaluate(()=>window.lichtungKarte.tippbar(true))).find(t=>t.art==='tier'&&t.stufe>=2);
+  const alle=await s.evaluate(()=>window.lichtungKarte.tippbar(true));
+  const tier=alle.find(t=>t.art==='tier'&&t.stufe===3);
   if(tier){const t=await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),tier.id);
     const w2=await s.evaluate(()=>window.lichtungKarte.wackelt()),b3=await blase(s);
-    pruefe(t?.art==='tier'&&w2?.art==='huepfen'&&!!b3,`${welt}: ein Tier (${t?.name}) hüpft beim Antippen und sagt etwas (${b3?.text})`)}
+    pruefe(t?.art==='tier'&&!!w2?.art&&!!b3,`${welt}: ein Tier (${t?.name}) bewegt sich beim Antippen (${w2?.art}) und sagt etwas (${b3?.text})`)}
   else console.log(`     ${welt}: kein Tier gewachsen, übersprungen`);
+
+  /* Paket 19: ein Zuhause sagt, ob sein Tier schläft oder unterwegs ist, und bewegt sich nicht */
+  const heim=alle.find(t=>t.art==='heim');
+  if(heim){await s.evaluate(()=>window.lichtungKarte.tippe(2,2));await s.waitForTimeout(1400);await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),heim.id);const b4=await blase(s);
+    pruefe(['Schläft gerade.','Gerade unterwegs.'].includes(b4?.text)&&!(await s.evaluate(()=>window.lichtungKarte.wackelt())),`${welt}: das Zuhause von ${heim.name} sagt: ${b4?.text}`)}
+  /* Was noch entsteht, zeigt nur das Schild */
+  const neu=alle.find(t=>t.fertig===false&&t.art!=='tier');
+  if(neu){await s.evaluate(()=>window.lichtungKarte.tippe(2,2));await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),neu.id);
+    const sch2=await schild(s);pruefe(!(await blase(s))&&sch2?.neu,`${welt}: ${neu.name} entsteht noch, nur das Schild (${sch2?.name})`)}
 
   /* Daneben tippen: Blase weg */
   await s.evaluate(()=>{const b=document.querySelector('#ort .blase');b.hidden=false});

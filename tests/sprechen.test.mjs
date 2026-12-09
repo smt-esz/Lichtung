@@ -1,10 +1,11 @@
 /* Paket 12, Lebendige Karte: Sätze, Rätsel und Fundstücke (reine Logik) */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SPRECHEN,vorrat,fundstueck,erstelleSprecher,OEFFNEN,datumText} from '../src/growth/sprechen.js';
+import {SPRECHEN,vorrat,fundstueck,erstelleSprecher,OEFFNEN,datumText,STOISCH,SPRUECHE,ZITATE,MISCHUNG,ZUHAUSE} from '../src/growth/sprechen.js';
+import {regungVon,verlauf,teilchen,DAUER} from '../src/canvas/regung.js';
 import {KATALOGE} from '../src/growth/katalog.js';
 
-const alleTexte=w=>{const v=SPRECHEN[w];return [...v.saetze,...v.witze.flat(),...v.raetsel.flat(),...Object.values(v.geraeusche)]};
+const alleTexte=w=>{const v=SPRECHEN[w];return [...STOISCH,...v.saetze,...v.witze.flat(),...v.raetsel.flat(),...Object.values(v.geraeusche)]};
 
 test('jede Welt hat mindestens 40 Sätze, Witze und Rätsel, ohne Ausrufezeichen und Gedankenstriche',()=>{
   for(const w of Object.keys(SPRECHEN)){
@@ -37,17 +38,65 @@ test('Rätsel: ein Tipp woanders schließt es, dann gibt es keine Auflösung meh
   assert.notEqual(sp.tippe({id,art:'bauwerk',name:'Turm',stufe:3},t+=10).art,'aufloesung');
 });
 
-test('Tiere hüpfen und sagen zuerst ihr Geräusch, Dinge wackeln',()=>{
+test('Tiere sagen zuerst ihr Geräusch und bewegen sich nach ihrer Art, Pflanzen wiegen sich',()=>{
   const sp=erstelleSprecher('standard');
-  const a=sp.tippe({id:'t1',art:'tier',name:'Ente',stufe:3});
-  assert.equal(a.bewegung,'huepfen');assert.equal(a.art,'geraeusch');assert.equal(a.text,'Quak.');
-  assert.equal(sp.tippe({id:'p1',art:'pflanze',name:'Mohn',stufe:2}).bewegung,'wackeln');
+  const a=sp.tippe({id:'t1',art:'tier',name:'Ente',stufe:3,fertig:true});
+  assert.equal(a.bewegung,'flattern');assert.equal(a.art,'geraeusch');assert.equal(a.text,'Quak.');
+  assert.equal(sp.tippe({id:'p1',art:'pflanze',name:'Mohn',stufe:2,fertig:true}).bewegung,'wiegen');
+  assert.equal(sp.tippe({id:'b1',art:'bauwerk',name:'Brunnen',stufe:3,fertig:true}).bewegung,'puffen');
 });
 
-test('der Vorrat wiederholt sich erst, wenn alles einmal dran war',()=>{
-  const sp=erstelleSprecher('standard'),n=vorrat('standard').length,texte=[];
-  for(let i=0;i<n;i++){const a=sp.tippe({id:'d'+i,art:'bauwerk',name:'Haus',stufe:3},i*100000);texte.push(a.text)}
-  assert.equal(new Set(texte).size,n);
+test('Paket 19: jede Sorte wiederholt sich erst, wenn sie einmal ganz durch ist',()=>{
+  const sp=erstelleSprecher('standard'),stoisch=[];
+  for(let i=0;stoisch.length<STOISCH.length;i++){const a=sp.tippe({id:'d'+i,art:'bauwerk',name:'Haus',stufe:3,fertig:true},i*100000);if(a.art==='stoisch')stoisch.push(a.text)}
+  assert.equal(new Set(stoisch).size,STOISCH.length);
+});
+
+test('Paket 19: Mischung auf 200 Tipps wie abgestimmt',()=>{
+  const sp=erstelleSprecher('fantasy'),zahl={};
+  for(let i=0;i<200;i++){const a=sp.tippe({id:'m'+i,art:'bauwerk',name:'Haus',stufe:3,fertig:true},i*100000);const k=a.art==='satz'?'spruch':a.art==='zitat'?'stoisch':a.art;zahl[k]=(zahl[k]??0)+1}
+  for(const [k,n] of Object.entries(MISCHUNG))assert.equal(zahl[k],n*10,`${k}: ${zahl[k]}`);
+  assert.equal(zahl.still,20);
+});
+
+test('Paket 19: was noch entsteht, sagt nichts, bewegt sich aber',()=>{
+  const sp=erstelleSprecher('standard');
+  for(const d of [{art:'bauwerk',name:'Brunnen',stufe:1},{art:'tier',name:'Reh',stufe:0},{art:'tier',name:'Reh',stufe:2},{art:'pflanze',name:'Mohn',stufe:0}]){
+    const a=sp.tippe({id:'e'+d.stufe+d.name,...d,fertig:false});assert.equal(a.art,'entsteht');assert.equal(a.text,'');assert.notEqual(a.bewegung,'keine')}
+});
+
+test('Paket 19: ein Zuhause sagt, ob sein Tier schläft, und bewegt sich nicht',()=>{
+  const sp=erstelleSprecher('meer');
+  const a=sp.tippe({id:'h~heim',art:'heim',name:'Biber',stufe:1,fertig:true,schlaeft:true});
+  assert.equal(a.text,ZUHAUSE.schlaeft);assert.equal(a.bewegung,'keine');
+  assert.equal(sp.tippe({id:'h~heim',art:'heim',name:'Biber',stufe:1,fertig:true,schlaeft:false}).text,ZUHAUSE.weg);
+});
+
+test('Paket 19: eigene Sprüche kommen bei ihrem Ding vor',()=>{
+  const sp=erstelleSprecher('meer'),texte=new Set();
+  for(let i=0;i<40;i++)texte.add(sp.tippe({id:'w',art:'tier',name:'Wal',stufe:3,fertig:true},i*100000).text);
+  assert.ok(texte.has(SPRUECHE.Wal[0]));
+});
+
+test('Paket 19: Gedanken, Sprüche und Zitate ohne Ausrufezeichen und Gedankenstriche, Sprüche nur für Namen aus den Katalogen',()=>{
+  const namen=new Set(JSON.stringify(KATALOGE).match(/"[^"]+"/g).map(s=>s.slice(1,-1)));
+  for(const t of [...STOISCH,...Object.values(SPRUECHE).flat(),...ZITATE.map(z=>z.text),...Object.values(ZUHAUSE)]){
+    assert.ok(!t.includes('!'),t);assert.ok(!/[–—]| - /.test(t),t);assert.ok(t.trim()===t&&t.length>3,t)}
+  assert.equal(new Set(STOISCH).size,STOISCH.length);
+  for(const n of Object.keys(SPRUECHE))assert.ok(namen.has(n),n);
+  for(const z of ZITATE)assert.ok(z.wer&&z.stelle,z.text);
+});
+
+test('Paket 19: jedes Tier aller Welten hat eine Bewegung, alle Bewegungen bleiben auf geraden Pixeln',()=>{
+  const tiere=new Set();const walk=o=>{if(!o||typeof o!=='object')return;if(o.name&&o.stufen?.length===4&&o.stufen[0]==='Spuren'){tiere.add(o.name);return}for(const v of Object.values(o))walk(v)};
+  walk(KATALOGE);assert.ok(tiere.size>50,`${tiere.size}`);
+  for(const n of tiere){const r=regungVon({art:'tier',name:n,stufe:3});assert.ok(DAUER[r]>0,`${n}: ${r}`)}
+  assert.equal(regungVon({art:'tier',name:'Delfin',stufe:3}),'springen');assert.equal(regungVon({art:'tier',name:'Wal',stufe:3}),'blasen');
+  assert.equal(regungVon({art:'tier',name:'Hase',stufe:3}),'hoppeln');assert.equal(regungVon({art:'tier',name:'Kuh',stufe:3}),'stampfen');
+  assert.equal(regungVon({art:'tier',name:'Möwen',stufe:3}),'flattern');assert.equal(regungVon({art:'tier',name:'Krabbe',stufe:3}),'trippeln');
+  assert.equal(regungVon({art:'tier',name:'Anemonenfisch',stufe:3}),'tauchen');assert.equal(regungVon({art:'tier',name:'Reh',stufe:0}),'wackeln');
+  for(const art of Object.keys(DAUER))for(let p=0;p<=1;p+=.05){const v=verlauf(art,p);assert.ok(v.dx%2===0,art);assert.ok(v.dy%2===0,art);
+    for(const t of teilchen(art,p,-16)){assert.ok(t.x%2===0,art);assert.ok(Math.round(t.y)%2===0,art)}}
 });
 
 test('Fundstück: ein eigener Gedanke aus einem früheren Eintrag',()=>{
