@@ -57,10 +57,13 @@ pruefe((await seite.textContent('.zeichen')).trim()===''&&!/Heute wird gebaut/.t
   pruefe(f.y>0&&f.y+f.height<=t.y+1,`Fertig sitzt über den Tabs (Knopf ${Math.round(f.y)} bis ${Math.round(f.y+f.height)}, Tabs ab ${Math.round(t.y)})`);
 }
 /* Gedanke als Einladung (Paket 19b) */
-pruefe(await seite.isHidden('#eintragen textarea')&&/Möchtest du noch einen Gedanken für heute festhalten\?/.test(await seite.textContent('.einladung')),'Erst die Frage, das Schreibfeld ist zu');
+pruefe(await seite.textContent('.gedankekopf')==='Ein Gedanke für heute'&&await seite.isVisible('#eintragen textarea')&&await seite.isHidden('.anlass'),'Ein Gedanke für heute: das Feld steht gleich offen, ohne Frage');
 pruefe(!/wenn du magst/i.test(await seite.textContent('#eintragen .gedanke'))&&!/wenn du magst/i.test(await seite.getAttribute('#eintragen textarea','placeholder')),'Kein "Wenn du magst" mehr beim Gedanken');
-await seite.click('.einladung [data-schreiben]');
-pruefe(await seite.isVisible('#eintragen textarea')&&await seite.isHidden('.einladung')&&await seite.isHidden('.anlass'),'Ja öffnet das leere Schreibfeld ohne Frage');
+{
+  const f=await seite.locator('#eintragen .feld textarea').boundingBox(),k=await seite.locator('.innen').boundingBox();
+  const mitte=Math.abs((k.y+k.height/2)-(f.y+f.height/2));
+  pruefe(k.x+k.width<=f.x+f.width&&mitte<=1&&k.height>=44,`Pille "Frag mich" rechts im Feld, senkrecht mittig (Abweichung ${mitte.toFixed(1)} px), ${Math.round(k.height)} px hoch`);
+}
 await seite.fill('#eintragen textarea','Der Himmel war klar.');
 await seite.clock.runFor(1200);     // Pause nach dem Tippen, dann wird gespeichert
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-08']?.gedanke==='Der Himmel war klar.'});
@@ -78,8 +81,7 @@ pruefe(await seite.getAttribute('.chip[data-id=yoga]','aria-pressed')==='false',
 await seite.click('.mondknopf[data-stimmung="1"]');
 await seite.click('.chip[data-id=radfahren]');
 await seite.click('.chip[data-id=putzen]');
-pruefe(/für gestern festhalten/.test(await seite.textContent('.einladung'))&&await seite.isHidden('#eintragen textarea'),'Gestern: Einladung für gestern, Feld zu');
-await seite.click('.einladung [data-schreiben]');
+pruefe(await seite.textContent('.gedankekopf')==='Ein Gedanke für gestern','Gestern: Ein Gedanke für gestern');
 await seite.fill('#eintragen textarea','Nachgetragen.');
 await seite.click('[data-tag="-1"]');          // Wechsel sichert den Gedanken, auch ohne Pause
 await seite.click('[data-tag="1"]');
@@ -105,26 +107,26 @@ pruefe(welt.schritte===2&&welt.inArbeit===3,`Wachstum: ${welt.schritte} Schritte
 await seite.reload();
 await seite.waitForSelector('#eintragen .chip');
 pruefe(await seite.getAttribute('.chip[data-id=yoga]','aria-pressed')==='true','Nach Neuladen: Yoga noch angehakt');
-pruefe(await seite.isVisible('#eintragen textarea')&&await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','Nach Neuladen: Gedanke noch da, das Feld steht gleich offen');
+pruefe(await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','Nach Neuladen: Gedanke noch da');
 
 /* Schreibanlass: vorgestern, Frage des Tages, andere Frage, mit Gedanke gespeichert */
 await seite.click('[data-tag="-1"]');await seite.click('[data-tag="-1"]');
 const {erste,zweite}=await seite.evaluate(async()=>{const m=await import('./src/growth/schreibanlaesse.js');return {erste:m.frageFuer('2026-12-06',0),zweite:m.frageFuer('2026-12-06',1)}});
-await seite.click('.einladung [data-anlass]');
-pruefe(await seite.isVisible('#eintragen textarea')&&(await seite.textContent('.anlass'))===erste,'Frag mich etwas: Feld offen, Frage des Tages: '+erste);
+await seite.click('.innen');
+pruefe((await seite.textContent('.anlass p'))===erste&&(await seite.textContent('.innen'))==='Andere','Frag mich: Frage des Tages über dem Feld, die Pille heißt jetzt Andere: '+erste);
 pruefe(!JSON.parse(await ladeStand()).eintraege['2026-12-06'],'Nur eine Frage ohne Gedanke legt keinen Tag an');
-await seite.click('.anlassknoepfe [data-anlass]');
-pruefe((await seite.textContent('.anlass'))===zweite&&(await seite.textContent('.anlassknoepfe [data-anlass]'))==='Andere Frage','Andere Frage: '+zweite);
+await seite.click('.innen');
+pruefe((await seite.textContent('.anlass p'))===zweite,'Andere Frage: '+zweite);
 await seite.fill('#eintragen textarea','Eine Antwort.');
 await seite.clock.runFor(1200);
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-06']?.gedanke==='Eine Antwort.'});
 pruefe(JSON.parse(await ladeStand()).eintraege['2026-12-06'].frage===zweite,'Die Frage ist mit dem Gedanken gespeichert');
 await seite.reload();await seite.waitForSelector('#eintragen .chip');
 await seite.click('[data-tag="-1"]');await seite.click('[data-tag="-1"]');
-pruefe((await seite.textContent('.anlass'))===zweite&&await seite.inputValue('#eintragen textarea')==='Eine Antwort.','Nach Neuladen: Frage und Gedanke stehen da');
+pruefe((await seite.textContent('.anlass p'))===zweite&&await seite.inputValue('#eintragen textarea')==='Eine Antwort.','Nach Neuladen: Frage und Gedanke stehen da');
 await seite.click('[data-ohne]');
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return !('frage' in s.eintraege['2026-12-06'])});
-pruefe(await seite.isHidden('.anlass')&&(await seite.textContent('.anlassknoepfe [data-anlass]'))==='Frag mich etwas','Ohne Frage: Frage weg, auch im Speicher');
+pruefe(await seite.isHidden('.anlass')&&(await seite.textContent('.innen'))==='Frag mich','Ohne Frage (×): Frage weg, auch im Speicher');
 await seite.click('[data-heute]');
 
 /* Fertig: Lichtzeichen, dann die Karte */

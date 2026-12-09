@@ -15,6 +15,9 @@ import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {frageFuer,schrittVon} from '../growth/schreibanlaesse.js';
 
+/* Kleine Linienzeichen für das Schreibfeld (Paket 19b) */
+const STIFT='<svg class="stift" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>';
+const FUNKELN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 function tagLabel(tag,heute){
   const n=Math.round((alsDatum(heute)-alsDatum(tag))/864e5);
@@ -49,19 +52,15 @@ export function erstelleEintragen(){
     <div class="block leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3>Was du getan hast</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
-    <div class="block gedanke"><h3>Gedanke</h3>
-      <div class="einladung glas"><p class="einladesatz"></p>
-        <div class="knoepfe"><button type="button" class="leise" data-schreiben>Ja</button><button type="button" class="leise" data-anlass>Frag mich etwas</button></div></div>
-      <div class="schreiben" hidden>
-        <p class="anlass" aria-live="polite" hidden></p>
-        <textarea rows="3" maxlength="2000" aria-label="Gedanke"></textarea>
-        <div class="anlassknoepfe"><button type="button" class="leise klein" data-anlass>Frag mich etwas</button><button type="button" class="leise klein" data-ohne hidden>Ohne Frage</button></div>
-      </div></div>
+    <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute</h3>
+      <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="weg" data-ohne aria-label="Ohne Frage">×</button></div>
+      <div class="feld">${STIFT}<textarea rows="2" maxlength="2000" placeholder="Ein Satz reicht" aria-label="Gedanke"></textarea>
+        <button type="button" class="innen" data-anlass>${FUNKELN}<span>Frag mich</span></button></div></div>
     <div class="fuss"><p class="zeichen" aria-live="polite"></p><button type="button" class="primary" data-fertig>Fertig</button></div>`;
 
   const q=s=>el.querySelector(s);
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
-  let offen=false, frage=null, schritt=-1;      // Schreibfeld offen, gewählter Schreibanlass und seine Stelle im Vorrat (Paket 19b)
+  let frage=null, schritt=-1;      // gewählter Schreibanlass und seine Stelle im Vorrat (Paket 19b)
   let vorId=null, stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   stimmungen().forEach((m,i)=>{
@@ -133,24 +132,21 @@ export function erstelleEintragen(){
     aktivitaetenListe();
     if(document.activeElement!==feld)feld.value=eintrag.gedanke;
     zeigeGedanke();
+    requestAnimationFrame(passeHoehe);
   }
-  /* Gedanke: erst die Einladung, mit "Ja" oder einer Frage das Schreibfeld. Steht schon etwas da, ist es gleich offen. */
+  /* Gedanke: das Feld steht immer offen, die Frage auf Wunsch darüber */
   function zeigeGedanke(){
     const h=heute();
-    q('.einladesatz').textContent=`Möchtest du noch einen Gedanken für ${tag===h?'heute':tag===tagPlus(h,-1)?'gestern':'diesen Tag'} festhalten?`;
-    q('.einladung').hidden=offen;
-    q('.schreiben').hidden=!offen;
-    const a=q('.anlass');a.hidden=!frage;a.textContent=frage||'';
-    q('.anlassknoepfe [data-anlass]').textContent=frage?'Andere Frage':'Frag mich etwas';
-    q('[data-ohne]').hidden=!frage;
-    feld.placeholder=frage?'':'Ein Satz reicht';
+    q('.gedankekopf').textContent=`Ein Gedanke für ${tag===h?'heute':tag===tagPlus(h,-1)?'gestern':'diesen Tag'}`;
+    const a=q('.anlass');a.hidden=!frage;a.querySelector('p').textContent=frage||'';
+    q('.innen span').textContent=frage?'Andere':'Frag mich';
+    q('.innen').setAttribute('aria-label',frage?'Andere Frage':'Frag mich etwas');
   }
   function waehleTag(neu){
     gedankeSichern();
     tag=neu;
     eintrag=stand.eintraege[tag]?{...stand.eintraege[tag],erledigt:[...stand.eintraege[tag].erledigt]}:neuerEintrag(tag);
     feld.value=eintrag.gedanke;
-    offen=!!eintrag.gedanke.trim();
     frage=eintrag.frage||null;
     schritt=frage?schrittVon(tag,frage):-1;
     zeichne();
@@ -177,20 +173,20 @@ export function erstelleEintragen(){
       if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
       return;
     }
-    if('schreiben' in t.dataset){offen=true;zeigeGedanke();feld.focus();return}
     if('anlass' in t.dataset){
-      offen=true;schritt++;
+      schritt++;
       let f=frageFuer(tag,schritt);
       if(f===frage){schritt++;f=frageFuer(tag,schritt)}  // eine gespeicherte Frage, die nicht mehr im Vorrat ist
       setzeFrage(f);
-      if(t.closest('.einladung'))feld.focus();
       return;
     }
     if('ohne' in t.dataset){setzeFrage(null);return}
     if('einrichten' in t.dataset){oeffneOnboarding();return}
     if('fertig' in t.dataset)fertig();
   });
-  feld.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
+  /* Das Feld wächst mit dem Text, statt ihn wegzuscrollen */
+  const passeHoehe=()=>{feld.style.height='auto';feld.style.height=feld.scrollHeight+'px'};
+  feld.addEventListener('input',()=>{passeHoehe();clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
   feld.addEventListener('blur',gedankeSichern);
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */
