@@ -76,10 +76,45 @@ const FANTASY={
   }
 };
 
-export const SPRECHEN=Object.freeze({standard:STANDARD,fantasy:FANTASY});
+/* Seit Paket 13: die Urzeit. Warm, ein bisschen dampfig, sehr viel Zeit. */
+const URZEIT={
+  saetze:[
+    'Der Farn hier ist älter als jede Geschichte.','Ich habe heute einem Langhals beim Kauen zugesehen. Eine Stunde lang.','Der Boden ist warm. Der Berg schläft nur.',
+    'Hier hat es niemand eilig. Die Steine schon gar nicht.','Im Sumpf blubbert es. Das ist seine Art, Hallo zu sagen.','Ein Flugsaurier hat vorhin seinen Schatten über mich gelegt. Kurz war es kühl.',
+    'Die Libellen hier sind so groß wie Hände.','Eine Million Jahre sind auch nur viele Mittwoche.','Heute muss nichts versteinern.',
+    'Ich höre den Berg atmen. Ganz langsam.','Die Eier im Nest werden gewärmt. Von der Erde selbst.','Jemand hat hier eine Hand an die Wand gemalt. Sie passt genau auf deine.',
+    'Es riecht nach Regen auf heißem Stein.','Der Dampf steigt auf, und mit ihm ein bisschen Sorge.','Ein Ammonit hat Geduld. Ich übe noch.',
+    'Großkopf ist eigentlich schüchtern. Er hat nur einen großen Kopf.','Ich bin aus Stein. Ich habe Zeit.','Schön, dass du da bist. Die Farne haben sich etwas aufgerichtet.',
+    'Hier wachsen Dinge, die es woanders nicht mehr gibt.','Wenn die Erde grummelt, ist das kein Ärger. Nur Verdauung.'
+  ],
+  witze:[
+    ['Warum hat der Langhals so einen langen Hals?','Weil seine Füße so weit unten sind.'],['Was sagt ein Dinosaurier, wenn er sich verläuft?','Ich bin ganz versteinert.'],
+    ['Was ist am Abend größer als ein Langhals?','Sein Schatten.'],['Warum gehen Dinosaurier nicht ins Kino?','Die Sitze sind zu klein und die Filme zu neu.'],
+    ['Was macht ein Dreihorn auf dem Spielplatz?','Es rutscht. Sehr vorsichtig.'],['Was ist grün, groß und macht Pause?','Ein Langhals im Farn.'],
+    ['Warum fliegen Flugsaurier im Kreis?','Geradeaus kennen sie schon.'],['Was sagt der Vulkan zum anderen Vulkan?','Ich glüh für dich.'],
+    ['Warum war der Trilobit immer pünktlich?','Er hatte schon so viele Jahrmillionen Übung.'],['Was ist das Lieblingsfach eines Dinosauriers?','Ur-Geschichte.'],
+    ['Wie passt ein Langhals in eine Höhle?','Gar nicht. Er lässt den Kopf draußen.'],['Warum ist der Riesenfrosch so entspannt?','Er hat schon alle Mücken der Welt gesehen.']
+  ],
+  raetsel:[
+    ['Ich bin gelb und hart, und in mir schläft ein Tropfen Zeit. Wer bin ich?','Bernstein.'],
+    ['Ich war einmal ein Tier und bin jetzt ein Stein. Was bin ich?','Ein Fossil.'],['Ich habe einen Mund, aber keine Zähne, und ich spucke Feuer. Wer bin ich?','Ein Vulkan.'],
+    ['Ich gehe immer mit dir und bleibe doch im Schlamm zurück. Was bin ich?','Ein Fußabdruck.'],['Was hat Ringe, aber keine Finger?','Ein Baumstamm.'],
+    ['Ich bin rund, ich bin weiß, und ein Dinosaurier wartet in mir. Was bin ich?','Ein Ei.'],['Was wird nass, während es trocknet?','Ein Handtuch.'],
+    ['Was läuft, hat aber keine Beine?','Ein Fluss.'],['Ich bin älter als die Berge und doch jeden Morgen neu. Was bin ich?','Die Sonne.'],
+    ['Ich habe Schuppen, aber keinen Fisch, und Wedel, aber keinen Hund. Wer bin ich?','Ein Baumfarn.']
+  ],
+  geraeusche:{
+    'Langhals':'Mmmmh. Von ganz oben.','Dreihorn':'Hrrumpf.','Kleiner Flitzer':'Tschip tschip, schon weg.','Entenschnabel':'Tröööt. Wie ein Horn.',
+    'Panzerechse':'Klonk.','Plattenrücken':'Hmpf. Ganz gemütlich.','Flugsaurier':'Kraaa.','Meeresechse':'Platsch.','Urkrokodil':'Ein sehr langes Gähnen.',
+    'Riesenfrosch':'Quoooak.','Urlibelle':'Sssirr.','Riesentausendfüßer':'Tippel tippel tippel tippel.','Urfisch':'Blubb.','Trilobit':'Krabbel.',
+    'Urschildkröte':'Ganz. Ganz. Langsam.','Lavaechse':'Zisch. Warm hier.','Großkopf':'Grooaar. Entschuldigung, das war laut.'
+  }
+};
 
-/* Diese Dinge lassen sich öffnen und zeigen ein Fundstück */
-export const OEFFNEN=new Set(['Schatztruhe','Flaschenpost','Wunschmuschel','Perlenmuschel','Zauberbuch','Schatzkarte']);
+export const SPRECHEN=Object.freeze({standard:STANDARD,fantasy:FANTASY,urzeit:URZEIT});
+
+/* Diese Dinge lassen sich öffnen und zeigen ein Fundstück (seit 13 auch Bernstein und Riesenmuschel der Urzeit) */
+export const OEFFNEN=new Set(['Schatztruhe','Flaschenpost','Wunschmuschel','Perlenmuschel','Zauberbuch','Schatzkarte','Bernstein','Riesenmuschel']);
 
 const RUHIGE_FUNDE=[
   'Darin liegt ein glatter Stein, noch warm von der Sonne.','Darin liegt eine Feder. Sonst nichts. Das ist schön genug.',

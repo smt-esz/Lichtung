@@ -35,7 +35,7 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
   pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Auch ohne Werkstatt beginnt das Onboarding mit der Weltwahl');
-  pruefe(await s.locator('.weltkarte').count()===2,'Zwei Weltkarten, Standard und Fantasy');
+  pruefe(await s.locator('.weltkarte').count()===3,'Drei Weltkarten: Standard, Fantasy und Urzeit');
   pruefe(await acc(s)==='#cdbbf0','Standardfarbe unverändert');
   await k.close();
 }
@@ -48,7 +48,7 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   await s.waitForSelector('.onboarding[data-schritt]');
   pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Erster Schritt: Deine Welt');
   pruefe(await s.isHidden('[data-zurueck]'),'Kein Zurück im ersten Schritt');
-  pruefe(await s.locator('.weltkarte').count()===2,'Zwei Welten zur Wahl');
+  pruefe(await s.locator('.weltkarte').count()===3,'Drei Welten zur Wahl');
   pruefe(await s.getAttribute('.weltkarte[data-weltwahl=standard]','aria-pressed')==='true','Die Standardwelt ist vorgewählt');
   const kartenFarbe=await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkarte[data-weltwahl=fantasy] .weltname')).color);
   pruefe(kartenFarbe==='rgb(242, 211, 138)','Die Fantasy-Karte zeigt sich in ihren eigenen Farben');
@@ -100,6 +100,35 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   await s.evaluate(async()=>(await import('./src/views/onboarding.js')).oeffneOnboarding());
   await s.waitForSelector('.onboarding[data-schritt]');
   pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Mit Einträgen gibt es keine Weltwahl, eine gewachsene Welt wechselt nicht');
+  await k.close();
+}
+
+/* ---------- 4. Seit Paket 13: die Urzeit wählen, eintragen, Karte laden ---------- */
+{
+  const {k,s}=await neu();
+  const meldungen=[];s.on('pageerror',e=>meldungen.push(e.message));s.on('console',m=>{if(m.type()==='error')meldungen.push(m.text())});
+  await s.goto(basis);
+  await s.waitForSelector('.onboarding[data-schritt]');
+  pruefe(/Feuerberge/.test(await s.textContent('.weltkarte[data-weltwahl=urzeit]')),'Die Urzeit-Karte nennt ihre Gebiete');
+  await s.click('.weltkarte[data-weltwahl=urzeit]');
+  pruefe(await s.getAttribute('html','data-welt')==='urzeit','Antippen färbt in die Urzeit um');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
+  await s.click('[data-weiter]');
+  await s.fill('.obname','Laufen');await s.click('[data-hinzu]');
+  await s.click('[data-weiter]');await s.click('[data-weiter]');
+  await s.waitForSelector('.onboarding',{state:'detached'});
+  await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
+  pruefe((await stand(s)).wachstum.welt==='urzeit','Die Urzeit ist gespeichert und hat einen Start');
+  await s.goto(basis+'#eintragen');
+  await s.waitForFunction(()=>document.querySelector('.mondknopf .wort')?.textContent==='aschig');
+  const woerter=await s.$$eval('.mondknopf .wort',l=>l.map(x=>x.textContent));
+  pruefe(woerter.join(',')==='aschig,dampfig,still,sonnig,glühend','Eintragen zeigt die Stimmungswörter der Urzeit');
+  await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),b=await import('./src/data/beispiel.js');
+    const st=await sp.ladeStand(),bs=b.beispielStand({tage:200,saat:5});await sp.ersetzeStand({...bs,wachstum:{...bs.wachstum,welt:'urzeit',regelVersion:1}})});
+  await s.goto(basis+'#ort');
+  await s.waitForSelector('[data-bereit="1"]');await s.waitForTimeout(600);
+  pruefe(meldungen.length===0,'Die Karte der Urzeit lädt mit 200 Tagen ohne Fehler'+(meldungen.length?': '+meldungen.join(' | '):''));
+  if(process.env.BILD_ORDNER)await s.screenshot({path:process.env.BILD_ORDNER+'/urzeit-karte.png'});
   await k.close();
 }
 

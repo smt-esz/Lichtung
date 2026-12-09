@@ -85,7 +85,41 @@ const FANTASY={
     return undefined;
   }
 };
-const MERKMALE={fantasy:FANTASY};
+/* Urzeit (Paket 13, Nachtschicht 2026-12-09): Berge werden zu Feuerbergen aus dunklem Basalt, durch die Lavaströme laufen
+   (Lava ist Fels mit Merkmal, nicht Wasser: dort wächst und wohnt nichts, was Wasser sucht). Wiesen und Wälder werden
+   stellenweise zu Farnwald, nasse Senken zu Urwaldsumpf mit Tümpeln, im Flachland liegen Teergruben. Kein Schnee. */
+const URZEIT={
+  gelaende(g,x,y){
+    if(g.art==='fels'||g.art==='schnee'){
+      if(Math.abs(vn(x/30+4100,y/30+4100)-.5)<.03)return {art:'fels',hoehe:g.hoehe,merkmal:'lava'};
+      return {art:'fels',hoehe:g.hoehe,merkmal:'vulkan'};
+    }
+    /* Teergruben: kleine schwarze Becken im Flachland */
+    if(g.art==='wiese'&&g.hoehe<.5&&vn(x/22+4500,y/22+4500)>.7&&vn(x/3+4600,y/3+4600)>.7)return {art:'fels',hoehe:g.hoehe,merkmal:'teer'};
+    /* Urwaldsumpf: nasse Senken mit Tümpeln */
+    if(g.hoehe<.55&&(g.art==='wiese'||g.art==='ufer'||g.art==='wald')&&vn(x/38+4700,y/38+4700)>.745){
+      if(g.art!=='wald'&&vn(x/3.5+4800,y/3.5+4800)>.72)return {art:'wasser',tiefe:.4,hoehe:g.hoehe,merkmal:'sumpf'};
+      return {...g,merkmal:'sumpf'};
+    }
+    /* Farnwald: dichte Farne und Baumfarne */
+    if((g.art==='wiese'||g.art==='wald'||g.art==='huegel')&&vn(x/42+4900,y/42+4900)>.725){
+      if(g.art==='wiese'&&vn(x/5+5000,y/5+5000)>.74)return {art:'wald',hoehe:g.hoehe,merkmal:'farn'};
+      return {...g,merkmal:'farn'};
+    }
+    /* Übriger Wald: Urwald ohne Schnee, auch weit oben */
+    if(g.art==='wald')return {...g,merkmal:'urwald'};
+    return g;
+  },
+  art(anteil,merkmal){
+    if(anteil('meer')>.6)return null;
+    if(merkmal('vulkan')+merkmal('lava')>.3)return 'vulkan';
+    if(merkmal('sumpf')>.3)return 'sumpf';
+    if(merkmal('teer')>.06&&anteil('meer')<.08)return 'teergrube';
+    if(merkmal('farn')>.35)return 'farnwald';
+    return undefined;
+  }
+};
+const MERKMALE={fantasy:FANTASY,urzeit:URZEIT};
 
 /* Das Gelände der ganzen großen Karte, ohne Verschub */
 function roh(x,y,felder=true){

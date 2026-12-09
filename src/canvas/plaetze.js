@@ -59,7 +59,16 @@ const VF={
     'Runenstein','Drachenei','Drachenschuppe','Goldmünzen','Riesenhelm','Schwert im Stein','Sprechender Stein','Eiskrone','Gefrorener Wasserfall','Schneekristall']
 };
 const VORLIEBE_FANTASY=Object.fromEntries(Object.entries(VF).flatMap(([k,l])=>l.map(n=>[n,k])));
-export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
+/* Seit Paket 13: Vorlieben der Urzeit-Dinge */
+const VU={
+  wasser:['Seefarn','Riesenseerose','Urtang','Sumpfzypresse','Schachtelhalme','Entenschnabel','Urkrokodil','Riesenfrosch','Urfisch','Meeresechse','Urschildkröte',
+    'Trilobit','Urlibelle','Ammonit','Riesenmuschel','Glatter Flussstein','Blubberblase'],
+  waldrand:['Baumfarn','Riesenfarn','Urfarn','Moosbaum','Riesenmoos','Strandfarn','Kleiner Flitzer','Riesentausendfüßer','Langhals','Federfund','Schlafnest','Bernstein'],
+  feld:['Palmfarn','Urzeitgras','Dornbusch','Ginkgo','Dreihorn','Plattenrücken','Dinosaurier-Ei','Teerblase','Riesenknochen'],
+  fels:['Feuerfarn','Aschenblume','Araukarie','Flugsaurier','Panzerechse','Lavaechse','Großkopf','Feuerstein','Obsidian','Glutstein','Fußabdruck im Stein']
+};
+const VORLIEBE_URZEIT=Object.fromEntries(Object.entries(VU).flatMap(([k,l])=>l.map(n=>[n,k])));
+export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_URZEIT,...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
 /* Diese Tiere schwimmen: Sie bringen ihr Wasser mit und laufen nur auf dem Wasser umher */
 export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filter(([,[b]])=>b==='Ente'||b==='Schwan').map(([n])=>n)]);
 

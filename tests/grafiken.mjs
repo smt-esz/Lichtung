@@ -68,8 +68,11 @@ await s.evaluate(async()=>{const {zeigeMusterbogen}=await import('./src/views/mu
 await s.waitForTimeout(400);
 const bogen=await s.evaluate(()=>document.querySelectorAll('.musterbogen canvas').length);
 pruefe(bogen>20,`Musterbogen mit ${bogen} Zeichenflächen`);
-const fantasyTeil=await s.evaluate(()=>{const h=[...document.querySelectorAll('.musterbogen h2,.musterbogen h3')].map(x=>x.textContent);const i=h.indexOf('Fantasy-Welt');return i<0?[]:h.slice(i+1)});
+const teil=name=>s.evaluate(name=>{const h=[...document.querySelectorAll('.musterbogen h2,.musterbogen h3')].map(x=>[x.tagName,x.textContent]);const i=h.findIndex(([t,x])=>t==='H2'&&x===name);
+  if(i<0)return [];const r=[];for(const [t,x] of h.slice(i+1)){if(t==='H2')break;r.push(x)}return r},name);
+const fantasyTeil=await teil('Fantasy-Welt'),urzeitTeil=await teil('Urzeit');
 pruefe(fantasyTeil.length===10&&fantasyTeil.includes('Kristallberge'),`Musterbogen zeigt die Fantasy-Gebiete (${fantasyTeil.length})`);
+pruefe(urzeitTeil.length>=10&&urzeitTeil.includes('Feuerberge'),`Musterbogen zeigt die Urzeit-Gebiete (${urzeitTeil.length})`);
 await s.click('.musterbogen [data-a=zu]');
 pruefe(await s.evaluate(()=>!document.querySelector('.musterbogen')),'Musterbogen schließt');
 

@@ -34,10 +34,12 @@ test('Das Feld welt: Standard wird nicht gespeichert, andere Welten bleiben, Uns
 });
 
 test('Katalog pro Welt: jede Welt zählt ab 1, unbekannte Welt oder Regel ergibt eine ruhige Meldung',()=>{
-  assert.deepEqual(Object.keys(KATALOGE).sort(),['fantasy','standard']);
+  assert.deepEqual(Object.keys(KATALOGE).sort(),['fantasy','standard','urzeit']);
   assert.equal(KATALOGE.standard,REGELN);
   assert.equal(AKTUELLE_REGEL.standard,3);
   assert.equal(AKTUELLE_REGEL.fantasy,1);
+  assert.equal(AKTUELLE_REGEL.urzeit,1);
+  assert.equal(regel(1,'urzeit').startFrei,true);
   assert.equal(regel(1,'fantasy').startFrei,true);
   assert.equal(regel(2),REGELN[2]);
   assert.throws(()=>regel(1,'weltraum'),/Welt "weltraum"/);
@@ -132,8 +134,8 @@ test('Weltbeschreibungen: jede Welt mit Katalog, fünf Stimmungswörtern, Erzäh
   }
   assert.deepEqual(stimmungsWoerter('standard'),['schwer','zäh','still','leicht','hell']);
   assert.equal(weltInfo('gibtsnicht').id,STANDARDWELT);
-  assert.deepEqual(waehlbareWelten(false).map(w=>w.id),['standard','fantasy']);
-  assert.deepEqual(waehlbareWelten(true).map(w=>w.id),['standard','fantasy']);
+  assert.deepEqual(waehlbareWelten(false).map(w=>w.id),['standard','fantasy','urzeit']);
+  assert.deepEqual(waehlbareWelten(true).map(w=>w.id),['standard','fantasy','urzeit']);
 });
 
 /* ---------- Eigene Landschaft der Fantasy-Welt ---------- */

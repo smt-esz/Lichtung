@@ -50,6 +50,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       <p>Welt (Paket 11a): wechselt auch eine gewachsene Welt, nur zum Testen</p>
       <button type="button" class="leise" data-tun="weltStandard">Standardwelt</button>
       <button type="button" class="leise" data-tun="weltFantasy">Fantasy-Welt</button>
+      <button type="button" class="leise" data-tun="weltUrzeit">Urzeit</button>
       <p>Farben der Fantasy-Welt zum Vergleich (bleiben nur bis zum Neuladen)</p>
       <button type="button" class="leise" data-tun="farbenA">D Rose mit Gold</button>
       <button type="button" class="leise" data-tun="farbenE">E Gold mit Rose</button>
@@ -171,6 +172,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     },
     async weltStandard(){await wechsleWelt('standard')},
     async weltFantasy(){await wechsleWelt('fantasy')},
+    async weltUrzeit(){await wechsleWelt('urzeit')},
     async farbenA(){delete document.documentElement.dataset.farben;melde('Farben D, gilt nur in der Fantasy-Welt.')},
     async farbenE(){document.documentElement.dataset.farben='e';melde('Farben E, gilt nur in der Fantasy-Welt.')},
     async farbenB(){document.documentElement.dataset.farben='b';melde('Farben B, gilt nur in der Fantasy-Welt.')},
@@ -190,7 +192,7 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
   async function wechsleWelt(welt){
     const stand=await ladeStand();
     await speichereWachstum(wachstumFuerWelt(stand.wachstum,welt));
-    await ladeStand();melde(welt==='standard'?'Standardwelt.':'Fantasy-Welt. Die Dinge sind noch Platzhalter (Paket 11b).');
+    await ladeStand();melde(({standard:'Standardwelt.',fantasy:'Fantasy-Welt.',urzeit:'Die Urzeit.'})[welt]??'Welt gewechselt.');
   }
 
   el.addEventListener('click',async e=>{

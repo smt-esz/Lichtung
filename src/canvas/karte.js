@@ -31,6 +31,7 @@ import {zeichneArbeit} from '../sprites/arbeit.js';
 import {zeichneLicht,zustandVon} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
+const OHNE_WINTER=new Set(['urzeit','meer']);
 
 const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung'];
 const LETZTE={bauwerk:3,pflanze:2,tier:3,ueberraschung:1};
@@ -40,7 +41,11 @@ const BILDABSTAND=1000/30;
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
-  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null;
+  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
+  /* Seit Paket 13: Welten ohne Winter (Urzeit, Meer). Die Jahreszeit bleibt, Schnee und fallendes Laub fallen weg. */
+  /* Welten ohne Winter (seit Paket 13): kein Schnee, kein fallendes Laub, die Pflanzen bleiben das ganze Jahr grün */
+  const IMMERGRUEN=Object.freeze({frisch:0,bluete:0,trocken:0,herbst:0,kahl:0,matt:0,fallend:0});
+  const wirk=j=>j&&OHNE_WINTER.has(welt?.welt)?{...j,schnee:0,schneefall:0,laub:0,natur:IMMERGRUEN}:j;
   let schattenTemp=null;
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
@@ -190,16 +195,19 @@ export function erstelleKarte(canvas){
   }
   function waldAnwenden(){
     waldRoh??=erzeugeWald();
-    const zauber=welt?.welt==='fantasy',key=jahreszeitSchluessel(jz)+(zauber?'|z':'');if(wald&&waldKey===key)return;
+    const zauber=welt?.welt==='fantasy',urzeit=welt?.welt==='urzeit',key=jahreszeitSchluessel(jz)+(zauber?'|z':urzeit?'|u':'');if(wald&&waldKey===key)return;
     waldKey=key;wald=jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75,kronenSchnee:true}):waldRoh;
     /* Seit Paket 11b: In der Fantasy-Welt schimmert der unerforschte Wald violett */
     if(zauber){const cv=document.createElement('canvas');cv.width=wald.width;cv.height=wald.height;const x=cv.getContext('2d');
       x.drawImage(wald,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(110,70,170,.22)';x.fillRect(0,0,cv.width,cv.height);wald=cv}
+    /* Seit Paket 13: In der Urzeit ist der unerforschte Wald ein dunkler, feuchter Farnwald */
+    if(urzeit){const cv=document.createElement('canvas');cv.width=wald.width;cv.height=wald.height;const x=cv.getContext('2d');
+      x.drawImage(wald,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(70,110,30,.2)';x.fillRect(0,0,cv.width,cv.height);wald=cv}
   }
 
   /* ---------- Welt übernehmen ---------- */
   function setWelt(w){
-    welt=w;offen=w.gebiete.length;
+    welt=w;offen=w.gebiete.length;jz=wirk(jzRoh);
     /* Lage aus der festen Weltkarte, dazu das nächste Gebiet (dorthin führt der Pfad) */
     const alle=lageDerWelt(offen+1);lage=alle.slice(0,offen);naechstes=alle[offen];
     zelle.clear();meerZellen.clear();
@@ -213,7 +221,7 @@ export function erstelleKarte(canvas){
     gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};wackel=null;
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
-    waldAnwenden();{const nw=welt?.welt==='fantasy';if(!nebelBild||nebelWelt!==nw){nebelBild=nw?erzeugeNebel([214,198,244]):erzeugeNebel();nebelWelt=nw}}
+    waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[222,214,192]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw}}
     loch=nebelLoch();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();
@@ -271,7 +279,7 @@ export function erstelleKarte(canvas){
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
         else if(m)c.drawImage(m.bild,gx*GEBIET_B,gy*GEBIET_H);
       }
-    const T=zustandVon(tod),J=T.jahreszeit,still=ruhig.matches;
+    const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;
     const z=still?2:zeit;
     /* Tiere */
     const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null;
@@ -561,8 +569,9 @@ export function erstelleKarte(canvas){
     /* t: Name (alt) oder Zustand aus lichtZustand(). Jahreszeit und Schatten werden nur bei merklicher Änderung neu gesetzt. */
     setTod(t){tod=t;
       const neu=t&&typeof t==='object'?t.jahreszeit??null:null;
-      if(jahreszeitSchluessel(neu)!==jahreszeitSchluessel(jz)){jz=neu;if(welt){waldAnwenden();for(const x of gebiete.values())jahreszeitAnwenden(x)}}
-      else jz=neu;
+      jzRoh=neu;const eff=wirk(neu);
+      if(jahreszeitSchluessel(eff)!==jahreszeitSchluessel(jz)){jz=eff;if(welt){waldAnwenden();for(const x of gebiete.values())jahreszeitAnwenden(x)}}
+      else jz=eff;
       for(const x of gebiete.values())zusammensetzen(x);
       bitteZeichnen()},
     start(){laeuft=true;bitteZeichnen()},

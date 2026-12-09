@@ -8,7 +8,8 @@
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
-import {gelaende,KB,KH} from '../growth/weltkarte.js';
+import {gelaende,KB,KH,aktuelleKarte} from '../growth/weltkarte.js';
+const OHNE_WINTER=new Set(['urzeit','meer']);
 import {wegZwischen,planeGebiet,bodenArt} from './plaetze.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;
@@ -89,6 +90,49 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       if(n2>.997)return [190,240,140];
       return mix(col,[66,70,40],.5);
     }
+    /* Urzeit (Paket 13): Basalt mit Asche, glühende Lava mit dunkler Kruste, Teer mit Glanz, Sumpf, Farn */
+    case 'vulkan':{
+      if(n<.02)return [40,34,36];
+      if(n2>.995)return [228,120,60];
+      const asche=vn(UX/22+4200,UY/22+4200);
+      const g=a==='fels'?mix(col,asche>.58?[120,112,110]:[62,56,60],.72):col;
+      return ((UY%6)+6)%6===0&&n<.5?mix(g,[34,30,32],.5):g;
+    }
+    case 'lava':{
+      const rd=Math.min(kante(UX,UY,'lava',1)||4,kante(UX,UY,'lava',-1)||4);
+      if(rd===1)return [58,40,36];
+      if(rd===2)return [170,62,30];
+      const t=vn(UX/6+4400,UY/6+4400);
+      if(t>.66)return [255,214,120];
+      if(n<.06)return [80,40,30];
+      return t>.45?[246,140,48]:[214,86,36];
+    }
+    case 'teer':{
+      const rd=Math.min(kante(UX,UY,'teer',1)||4,kante(UX,UY,'teer',-1)||4);
+      if(rd===1)return [96,78,52];
+      if(n2>.994)return [112,96,78];
+      if(n<.05)return [46,38,32];
+      return ((UX+UY*3)%11===0)?[40,34,30]:[26,22,22];
+    }
+    case 'sumpf':{
+      if(a==='wasser')return mix(col,[60,84,50],.55);
+      const sch=muster(UX,UY,4,61,.13);
+      if(sch&&a!=='wald'){const {dx,dy}=sch;if(dx===0&&dy>=-3&&dy<=0)return dy%2?[70,110,48]:[90,130,56];if(dx===0&&dy===-4)return [120,150,70]}
+      if(n2>.996)return [220,240,180];
+      return mix(col,[70,92,44],.45);
+    }
+    case 'farn':
+    case 'urwald':{
+      if(a==='wald')return mix(col,[30,60,20],.25);
+      if(a==='wasser'||a==='meer')return col;
+      /* Farnwedel: kleine Fächer am Boden */
+      const f=muster(UX,UY,6,71,.12);
+      if(f){const {dx,dy,h}=f,c=h<.5?[70,130,40]:[96,150,52];
+        if(dy===0&&Math.abs(dx)<=2)return mix(c,[30,60,20],.3);
+        if(dy===-1&&Math.abs(dx)===1)return c;if(dy===-2&&dx===0)return mix(c,[200,230,140],.3);
+        if(dy===-1&&Math.abs(dx)===3)return c}
+      return mix(col,[74,120,40],.3);
+    }
     case 'insel':{
       if(a==='strand'&&n2>.992)return n<.5?[246,206,220]:[250,246,236];
       if(a==='wiese'&&n2>.985)return n<.5?[240,150,200]:[250,226,120];
@@ -123,13 +167,14 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     const ax=dx<0?tx:dx>0?KB-tx:Infinity,ay=dy<0?ty:dy>0?KH-ty:Infinity;
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
+  const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
     const rand=abstandZu(tx,ty),schwelle=.8+1.6*vn(X*.35,Y*.35);
     const n=hash(UX,UY,1),n2=hash(UX,UY,2);
     if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
-      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY,G.art==='wald'&&G.merkmal==='zauber'])}continue}
+      if(n<.04){const G=gelaende(X,Y);if(G.art==='wald'?n<.035:rand>=schwelle&&rand<schwelle+.9)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,G.art==='wald'&&KRONE_EIGEN[G.merkmal]])}continue}
     const G=bodenArt(X,Y,wege),a=G.art;
     let col,frei=false;
     if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
@@ -141,11 +186,11 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     else if(a==='strand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=true;
       const nah=['meer','wasser'].includes(gelaende(X,Y+.3).art)||['meer','wasser'].includes(gelaende(X+.3,Y).art)||['meer','wasser'].includes(gelaende(X-.3,Y-.2).art);
       if(nah)col=n<.7?PAL.sand[3]:PAL.sand[1];else if(n2<.006)col=PAL.fels[2];else if(n2>.997)col=[242,216,200]}
-    else if(a==='fels'){const q=vn(X*3,Y*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(Math.abs(vn(X*1.3+7,Y*4)-.5)<.025)col=[80,76,68];if(G.hoehe>.72&&vn(X*2.5+1,Y*2.5)>.55)col=PAL.schnee[0]}
+    else if(a==='fels'){const q=vn(X*3,Y*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(Math.abs(vn(X*1.3+7,Y*4)-.5)<.025)col=[80,76,68];if(G.hoehe>.72&&vn(X*2.5+1,Y*2.5)>.55&&!ohneWinter)col=PAL.schnee[0]}
     else if(a==='feld'){col=((G.reihe*4)%1)<.5?PAL.feld[0]:PAL.feld[1];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3];
       /* Rand der Parzelle: ein schmaler Grasstreifen, damit Felder nicht wie ausgeschnitten wirken */
       const fx=((X/4)%1+1)%1,fy=((Y/3)%1+1)%1,rd=Math.min(fx,1-fx)*4,rh=Math.min(fy,1-fy)*3;if(Math.min(rd,rh)<.09)col=n<.5?PAL.wiese[3]:PAL.wiese[1];else if(Math.min(rd,rh)<.16&&n<.5)col=PAL.feld[3]}
-    else if(a==='wald'){const P=G.hoehe>.68?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY,G.merkmal==='zauber'])}
+    else if(a==='wald'){const hoch=G.hoehe>.68&&!ohneWinter,P=hoch?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,hoch,UX,UY,KRONE_EIGEN[G.merkmal]])}
     else{const schnee=a==='schnee',grund=schnee?PAL.schnee:PAL.wiese,v=vn(X*.9,Y*.9);
       col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
       if(!schnee){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];if(n2>.9985)gras.push([ux*2,uy*2]);
@@ -156,7 +201,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
-    if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY]);
+    if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY]);
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
     const ueber=Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
@@ -165,7 +210,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
   c.putImageData(img,0,0);
   kronen(c,kronenPunkte.filter(p=>!p[2]&&!p[5]),false,false);
   kronen(c,kronenPunkte.filter(p=>p[2]),true,false);
-  kronen(c,kronenPunkte.filter(p=>!p[2]&&p[5]),false,false,KRONEN_ZAUBER);
+  for(const [k,P] of Object.entries(KRONEN))kronen(c,kronenPunkte.filter(p=>!p[2]&&p[5]===k),false,false,P);
   vernebeln(c,nebel);
   const bild=alsBild(cv);
 
@@ -177,6 +222,10 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
 /* Baumkronen von oben: dunkler Rand, Fläche, Licht oben links. Punkte in Einheiten, von oben nach unten gezeichnet.
    kacheln=true: am Rand wiederholen, damit das Stück nahtlos gekachelt werden kann. */
 const KRONEN_ZAUBER=['#1a1630','#2c2452','#47407e','#9fe6d8'];
+/* Seit Paket 13: eigene Kronen pro Merkmal. Urwald und Farnwald der Urzeit: sattes Grün mit hellen Wedeln, ohne Schnee. */
+const KRONEN={zauber:KRONEN_ZAUBER,farn:['#14301a','#1f4a22','#2f6a2c','#7ab84a'],urwald:['#122a16','#1c401f','#2c5a28','#5a9a3a']};
+const KRONE_EIGEN={zauber:'zauber',farn:'farn',urwald:'urwald'};
+
 function kronen(c,punkte,winter,kacheln,eigen=null){
   const P=eigen??(winter?['#16302a','#22403a','#3a5a54','#dfe8ee']:['#0f2416','#1b3a24','#2a5230','#3f6e3a']);
   punkte.sort((a,b)=>a[1]-b[1]);

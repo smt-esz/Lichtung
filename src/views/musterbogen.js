@@ -1,4 +1,4 @@
-/* Musterbogen (Werkstatt, Paket 5): alle Dinge aus den Katalogen (seit 11b auch der Fantasy-Welt) in allen Stufen nebeneinander, auf dem Boden ihrer Gebietsart.
+/* Musterbogen (Werkstatt, Paket 5): alle Dinge aus den Katalogen (seit 11b auch der Fantasy-Welt, seit 13 der Urzeit) in allen Stufen nebeneinander, auf dem Boden ihrer Gebietsart.
    Nur zum Ansehen und Abnicken der Grafiken. Schrift gibt es hier, weil es ein Werkzeug ist, nicht die Landschaft. */
 import {REGELN,KATALOGE} from '../growth/katalog.js';
 import {ZEICHNER,zeichneTier,farbeVon,hatGrafik,breiteVon} from '../sprites/zeichner.js';
@@ -7,8 +7,9 @@ import {hash} from '../canvas/rauschen.js';
 
 const ARTEN=[['lichtung','Lichtung'],['flusslauf','Flusslauf'],['seeufer','Seeufer'],['huegel','Hügel'],['feld','Feld'],['kueste','Küste'],['berge','Schneeberge']];
 const BODEN={wiese:['#6f9b3d','#5c8833','#88b04c','#4b7329'],sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70'],schnee:['#e8eef2','#d6e0e8','#f7f9fb','#c6d3de'],
-  moor:['#4e5e3a','#44532f','#5e6e44','#3a4628'],zauber:['#4f7a46','#446c3e','#628c52','#3a5c36']};
-const bodenVon=art=>({kueste:BODEN.sand,insel:BODEN.sand,berge:BODEN.schnee,hexenmoor:BODEN.moor,zauberwald:BODEN.zauber})[art]??BODEN.wiese;
+  moor:['#4e5e3a','#44532f','#5e6e44','#3a4628'],zauber:['#4f7a46','#446c3e','#628c52','#3a5c36'],
+  basalt:['#4e484a','#423c3e','#5e5658','#2e2a2c'],farn:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28'],sumpf:['#5a6a3a','#4e5e32','#6a7a44','#3e4a2a'],teer:['#8a7a50','#7a6a44','#9a8a5c','#3a3430']};
+const bodenVon=art=>({kueste:BODEN.sand,insel:BODEN.sand,berge:BODEN.schnee,hexenmoor:BODEN.moor,zauberwald:BODEN.zauber,vulkan:BODEN.basalt,farnwald:BODEN.farn,sumpf:BODEN.sumpf,teergrube:BODEN.teer})[art]??BODEN.wiese;
 const ZELLE={bauwerk:[112,124],pflanze:[48,44],tier:[48,44],ueberraschung:[48,44]};
 const STUFEN={bauwerk:4,pflanze:3,tier:4,ueberraschung:2};
 
@@ -48,6 +49,9 @@ export function zeigeMusterbogen(){
   /* Seit 11b: die Gebiete der Fantasy-Welt, jedes Thema einmal */
   const F=KATALOGE.fantasy[1],h2=document.createElement('h2');h2.textContent='Fantasy-Welt';inhalt.append(h2);
   for(const g of F.gebiete){const t=F.themen[g.art];if(t)gebiet(g.art,g.name,t)}
+  /* Seit Paket 13: die Gebiete der Urzeit */
+  const U=KATALOGE.urzeit[1],h2u=document.createElement('h2');h2u.textContent='Urzeit';inhalt.append(h2u);
+  for(const g of U.gebiete){const t=U.themen[g.art];if(t&&g.art!=='berge')gebiet(g.art,g.name,t)}
   /* Bewegte Baustelle: Hütte in Stufe Wände mit Figur, daneben der Laternenturm */
   const anim=el.querySelector('.mb-anim'),ac=anim.getContext('2d'),grund=document.createElement('canvas');grund.width=360;grund.height=120;
   const gc=grund.getContext('2d');boden(gc,360,120,BODEN.wiese,3);
