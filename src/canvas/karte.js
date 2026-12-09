@@ -18,7 +18,7 @@ import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,wegZwischen} from './boden.js';
 import {stelleDinge,wasserPlatz,FELD_AN,feldVon} from './plaetze.js';
-import {baueRaster,bahnFuer,tierOrt as ortDerBahn} from './bewegung.js';
+import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet} from '../growth/welt.js';
@@ -108,7 +108,12 @@ export function erstelleKarte(canvas){
        auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
     const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*4+GRUPPEN.indexOf(d.platz);
     const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
-    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y;
+    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y}
+    /* Seit 16c: der Unterschlupf rückt auf den Boden, der zum Tier passt (Biberdamm ins Wasser am Ufer, Höhle an den Waldrand,
+       Felsnest auf den Fels). Spuren bleiben, wo sie sind. Gibt es den Boden in der Nähe nicht, bleibt alles am alten Platz. */
+    for(const d of dinge){if(d.art!=='tier'||!d.stufe)continue;
+      const belegt=dinge.filter(e=>e!==d).map(e=>[e.x,e.y]),h=heimPlatz(b.plan,{x:d.x,y:d.y},d.name,belegt);d.x=h.x;d.y=h.y}
+    for(const d of dinge){const p={x:d.x,y:d.y};
       /* Seit 16b: Wassertiere zeigen sich scheu im offenen Wasser, nicht am Strand. Spuren und Unterschlupf bleiben am Ufer.
          Seit 16c gilt das nur noch für Stufe 2: auf Stufe 3 steht der Unterschlupf an seinem Platz, und das Tier zieht von dort umher. */
       if(d.art==='tier'&&d.stufe===2){const w=wasserPlatz(b.plan,p,d.name);d.x=w.x;d.y=w.y}}

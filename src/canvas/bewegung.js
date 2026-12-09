@@ -228,3 +228,43 @@ export function tierOrt(R,b,s,breite=51){
   const e=w.pts[w.pts.length-1];
   return {x:e.x,y:e.y,schaut:hash(b.saat,n,88)<.5?-1:1,laeuft:false,schlaeft:sch1&&w.an};
 }
+
+/* ---------- Unterschlupf am passenden Ort (16c) ---------- */
+/* Wo der Unterschlupf hingehört, nach Art des Tiers, mit Ausnahmen für einzelne Tiere.
+   'kante': Wasser (flach oder Meer) direkt am Land (Biberdamm, Riffstein). Vorne steht der liebste Boden, weiter hinten der Ersatz. */
+const HEIM_ART={land:[WALDRAND],feld:[FELD,WIESE],berg:[FELS,HUEGEL,SCHNEE],ufer:[UFER],strand:[SAND,UFER],robbe:[FELS,SAND],schwimmt:[UFER],
+  wasser:['kante',FLACH],tief:[MEER],flug:[WALDRAND],seevogel:[FELS,HUEGEL,SAND],haus:[WIESE,FELD]};
+const HEIM_TIER={
+  'Biber':['kante'],'Fischotter':['kante'],'Nixe':['kante'],'Hase':[WIESE,WALDRAND],'Mondhase':[WIESE,WALDRAND],'Murmeltier':[HUEGEL,FELS],
+  'Eisvogel':[UFER],'Schneeeule':[SCHNEE,FELS,HUEGEL],'Libellen':[UFER],'Glühlibellen':[UFER],'Urlibelle':[UFER],'Papagei':[UFER],'Seepferdchen':['kante'],'Fee':[WIESE],'Feenmotten':[WALDRAND],
+  'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Flugsaurier':[FELS],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],
+  'Meeresschildkröte':[SAND,UFER],'Rochen':[SAND,FLACH],'Seestern':['kante'],'Hummer':['kante'],'Einsiedlerkrebs':[SAND,UFER],'Trilobit':[UFER,SAND],
+  'Wal':[MEER],'Qualle':[MEER,FLACH],'Seekuh':[FLACH,'kante'],'Seeotter':[FLACH,'kante'],'Urkrokodil':[UFER],'Riesenfrosch':[UFER],'Entenschnabel':[UFER],
+  'Frosch':[UFER],'Kröte mit Krone':[UFER],'Froschkönig':[UFER],'Storch':[WIESE,FELD]
+};
+export const heimZiel=name=>HEIM_TIER[name]??HEIM_ART[artVon(name)]??[WIESE];
+/* Der Platz des Unterschlupfs: bleibt, wo er ist, wenn dort der liebste Boden ist. Sonst die beste Kachel bis 12 Kacheln weit, bei ganz unpassendem Boden im ganzen Gebiet (nah und weit vorn in der Liste),
+   nicht unter einem Haus, nicht am Weg, nicht am Rand des Gebiets und nicht zu nah an anderen Dingen (belegt: [[x, y], ...] in Pixeln).
+   Gibt es keine, bleibt er am alten Platz. p und Ergebnis in Pixeln im Gebiet. */
+export function heimPlatz(plan,p,name,belegt=[]){
+  const ziel=heimZiel(name),x0=plan.g.gx*KB,y0=plan.g.gy*KH;
+  const kl=(tx,ty)=>{if(tx<0||ty<0||tx>=KB||ty>=KH)return 0;const k=plan.kacheln[ty*KB+tx];return bodenKlasse(x0+tx,y0+ty,k,k.rand<0||plan.unterHaus(tx,ty))};
+  /* Rang des Bodens in der Liste der Ziele (0 ist der liebste), oder -1 */
+  const rang=(tx,ty)=>{const c=kl(tx,ty);let r=ziel.indexOf(c);
+    const ki=ziel.indexOf('kante');if(ki>=0&&(r<0||ki<r)&&(c===FLACH||c===MEER))for(const [dx,dy] of NB.slice(0,4)){const n=kl(tx+dx,ty+dy);if(n&&n!==FLACH&&n!==MEER&&n!==BRUECKE){r=ki;break}}
+    return r};
+  const hx=Math.floor(p.x/KACHEL),hy=Math.floor(p.y/KACHEL),r0=rang(hx,hy);
+  if(r0===0)return p;
+  /* Passt der Boden gar nicht, darf der Unterschlupf durchs ganze Gebiet rücken, sonst nur in die Nähe */
+  const weit=r0<0?KB:12;
+  /* Jeder Schritt weiter unten in der Liste zählt wie drei Kacheln Weg */
+  let best=r0>0?{w:r0*3,x:p.x,y:p.y}:null;
+  for(let ty=Math.max(0,hy-weit);ty<=Math.min(KH-1,hy+weit);ty++)for(let tx=Math.max(0,hx-weit);tx<=Math.min(KB-1,hx+weit);tx++){
+    const d=Math.hypot(tx-hx,ty-hy);if(d>weit||(best&&d>=best.w))continue;
+    const k=plan.kacheln[ty*KB+tx];if(k.rand<.1||k.weg<1.2||plan.unterHaus(tx,ty))continue;
+    const r=rang(tx,ty);if(r<0)continue;const w=d+r*3;if(best&&w>=best.w)continue;
+    const x=(tx+.5)*KACHEL,y=(ty+.7)*KACHEL;if(belegt.some(([bx,by])=>Math.abs(bx-x)<26&&Math.abs(by-y)<20))continue;
+    best={w,x,y};
+  }
+  return best?{x:best.x,y:best.y}:p;
+}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mulberry32} from '../src/growth/zufall.js';
 import {setzeKarte,zellenArt,lageDerWelt,waehleStart,KB,KH} from '../src/growth/weltkarte.js';
 import {planeGebiet,stelleDinge,wegZwischen} from '../src/canvas/plaetze.js';
-import {baueRaster,bahnFuer,tierOrt,ARTEN,artVon,wachVon,schlaeftBei,BODEN,ABSCHNITT} from '../src/canvas/bewegung.js';
+import {baueRaster,bahnFuer,tierOrt,ARTEN,artVon,wachVon,schlaeftBei,BODEN,ABSCHNITT,heimPlatz,heimZiel,bodenKlasse} from '../src/canvas/bewegung.js';
 import {regel,KATALOGE} from '../src/growth/katalog.js';
 import {sonnenstand} from '../src/canvas/sonne.js';
 
@@ -85,4 +85,29 @@ test('Jedes Tier aller Welten hat eine Art und eine Zeit, in der es wach ist',()
     for(const name of n){assert.ok(ARTEN[artVon(name)],`${w}: ${name}`);assert.ok(['tag','nacht','immer'].includes(wachVon(name)),name)}}
   assert.equal(artVon('Wal'),'tief');assert.equal(artVon('Ente'),'schwimmt');assert.equal(artVon('Einhorn'),'land');assert.equal(artVon('Leuchtfische'),'wasser');
   assert.ok(ABSCHNITT>=60);
+});
+
+/* Paket 16c, Nachtrag: der Unterschlupf steht auf dem Boden, der zum Tier passt, wenn es den in der Nähe gibt */
+const klasseIm=(plan,x,y)=>{const tx=Math.floor(x/KACHEL),ty=Math.floor(y/KACHEL),k=plan.kacheln[ty*KB+tx];
+  return bodenKlasse(plan.g.gx*KB+tx,plan.g.gy*KH+ty,k,k.rand<0||plan.unterHaus(tx,ty))};
+const passtIm=(plan,x,y,name)=>{const z=heimZiel(name),c=klasseIm(plan,x,y);if(z.includes(c))return true;
+  if(!z.includes('kante')||(c!==BODEN.FLACH&&c!==BODEN.MEER))return false;const tx=Math.floor(x/KACHEL),ty=Math.floor(y/KACHEL);
+  return [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const X=tx+a,Y=ty+b;if(X<0||Y<0||X>=KB||Y>=KH)return false;
+    const n=klasseIm(plan,(X+.5)*KACHEL,(Y+.5)*KACHEL);return n&&n!==BODEN.FLACH&&n!==BODEN.MEER&&n!==BODEN.BRUECKE})};
+for(const [w,rv,merkmale,saat] of [['standard',3,undefined,1300],['fantasy',1,'fantasy',1310],['urzeit',1,'urzeit',1320],['meer',1,'meer',1330]])
+test(`${w}: Unterschlüpfe stehen auf passendem Boden (Biberdamm am Ufer im Wasser, Felsnest auf dem Fels)`,()=>{
+  const W=welt(merkmale,saat),R0=regel(rv,w);let vorher=0,nachher=0,n=0;const weg=[];
+  W.lage.forEach((g,gi)=>{const T=R0.themen?.[g.art];if(!T)return;const plan=W.plaene[gi];
+    const d=T.tier.map((x,j)=>({id:`tier-${j}`,platz:'tier',art:'tier',name:x.name})),L=stelleDinge(plan,d,nummer);
+    for(const x of d){const p=L.get(x.id),h=heimPlatz(plan,p,x.name,[]);n++;
+      if(passtIm(plan,p.x,p.y,x.name))vorher++;if(passtIm(plan,h.x,h.y,x.name))nachher++;
+      const dist=Math.hypot(h.x-p.x,h.y-p.y)/KACHEL;if(dist>12.5&&passtIm(plan,p.x,p.y,x.name))weg.push(`${x.name} ${dist.toFixed(1)}`);
+      const tx=Math.floor(h.x/KACHEL),ty=Math.floor(h.y/KACHEL);assert.ok(!plan.unterHaus(tx,ty),`${x.name} unter einem Haus`)}});
+  assert.deepEqual(weg,[],'zu weit gerückt');
+  assert.ok(nachher>=vorher&&nachher>=n*.6,`passend vorher ${vorher}, nachher ${nachher} von ${n}`);
+});
+test('Ziele: Biber und Riffstein im Wasser am Land, Eisvogel am Ufer, Steinbock am Fels, Reh am Waldrand',()=>{
+  assert.deepEqual(heimZiel('Biber'),['kante']);assert.deepEqual(heimZiel('Eisvogel'),[BODEN.UFER]);
+  assert.ok(heimZiel('Steinbock').includes(BODEN.FELS));assert.deepEqual(heimZiel('Reh'),[BODEN.WALDRAND]);
+  assert.ok(heimZiel('Delfin').includes('kante'));assert.deepEqual(heimZiel('Wal'),[BODEN.MEER]);
 });
