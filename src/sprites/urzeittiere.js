@@ -156,12 +156,17 @@ function ankylosaurus(o,b,_w,c={d:'#4a4234',m:'#6c6248',l:'#908462',platte:'#a89
 /* Parasaurolophus: Entenschnabel und eine lange, nach hinten gebogene Röhre auf dem Kopf. Kreide, etwa 9 Meter. */
 function parasaurolophus(o,b,_w,c={d:'#4e5038',m:'#6e7252',l:'#929676',b:'#a8a284',kamm:'#8a5434',kammL:'#b07448',streif:'#555a3c'}){
   const f=dunkler(c);
-  bein(o,5,-10,10,2.2,f,1);rohr(o,[[-5,-10,1.2],[-6,-5,.9],[-6.5,-.6,.8]],f,{licht:false});
-  rohr(o,[[8,-13,2.8],[16,-10,1.8],[23,-7,.9],[27,-5,.4]],c);
-  rumpf(o,2,-13,8,5,c);for(let i=0;i<5;i++)o.R(-2+i*2.4,-17,.6,3,c.streif);
-  bein(o,7,-10,10,2.4,c,1);rohr(o,[[-3,-10,1.3],[-4,-5,1],[-4.5,-.6,.9]],c,{licht:false});o.E(-4.8,-.3,1.2,.6,c.d);
-  const hy=b?-9:-19,hx=b?-11:-9;
-  rohr(o,[[-4,-15,2.6],[-6.5,(hy-15)/2-1,1.8],[hx+1,hy+.5,1.5]],c);
+  /* hinteres Paar: kräftiger Oberschenkel, schräges Schienbein, langer Fuß. Vorne dünne, kürzere Arme. */
+  const hinten=(x,k)=>{rohr(o,[[x,-13,3.2],[x+1.4,-7.5,1.9],[x-.4,-2.4,1.2],[x-.8,-.6,1]],k,{licht:false});o.E(x-1.8,-.4,2,.6,k.d)};
+  const vorn=(x,k)=>{rohr(o,[[x,-10,1],[x-.6,-5.2,.75],[x-.2,-.8,.65]],k,{licht:false});o.E(x-.7,-.3,1,.5,k.d)};
+  hinten(5,f);vorn(-3.4,f);
+  rohr(o,[[8,-14,3],[15,-11.5,2],[22,-8.5,1.1],[27,-7,.45]],c);
+  rohr(o,[[6,-14,4.4],[1,-12.8,4.4],[-3.5,-11.2,3.4]],c);
+  o.E(1,-10,5.5,1.4,c.b);for(let i=0;i<5;i++)o.R(-1.5+i*2.2,-17.2+i*.3,.6,2.6,c.streif);
+  tupfen(o,2,-13,5,2.4,c.d,12,21);
+  hinten(7,c);vorn(-1.8,c);
+  const hy=b?-8:-18,hx=b?-12:-10;
+  rohr(o,[[-4,-13,2.4],[-6.5,(hy-13)/2-1,1.7],[hx+1,hy+.5,1.4]],c);
   o.E(hx,hy,2.4,1.6,c.m);o.R(hx-4,hy-.2,2.4,1.4,'#c8ba92');o.R(hx-4,hy+.9,2.4,.5,'#8e8264');auge(o,hx-.3,hy-.6,c.l);
   rohr(o,[[hx+.6,hy-1.4,.9],[hx+4,hy-3.6,.8],[hx+8.5,hy-4.6,.7]],{d:c.kamm,m:c.kammL,l:'#c88c5a'},{licht:false});
 }

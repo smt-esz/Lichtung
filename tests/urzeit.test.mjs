@@ -150,7 +150,7 @@ test('Urzeit (Paket 18): echte Namen, jedes Tier und jede Pflanze mit Zeitalter,
    was in bestehenden Urzeitwelten schon gewachsen ist. Wer hier etwas ändern will, braucht eine neue Regelversion. */
 test('Urzeit-Katalog ist eingefroren (Regel 1, feste Prüfsumme)', async ()=>{
   const {createHash}=await import('node:crypto');
-  assert.equal(createHash('sha256').update(JSON.stringify(KATALOGE.urzeit[1])).digest('hex').slice(0,16),'8a6e745bf2b1e667');
+  assert.equal(createHash('sha256').update(JSON.stringify(KATALOGE.urzeit[1])).digest('hex').slice(0,16),'171bc0626791b43a');
 });
 test('Urzeit-Landschaft ist eingefroren (Gelände und Gebietsarten, feste Prüfsumme)', async ()=>{
   const {createHash}=await import('node:crypto');

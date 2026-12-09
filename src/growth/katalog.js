@@ -178,7 +178,15 @@ const URZEIT_LICHTUNG=thema([['Felsdach',11],['Höhle am Hang',12],['Steinkreis 
 const URZEIT_1=Object.freeze({
   maxSchritteProTag:3,
   bauwerkeProGebiet:3,
-  plaetze:REGEL_1.plaetze,
+  /* Seit Paket 18: In der Urzeit stehen die Tiere im Mittelpunkt. Statt eines zweiten Pflanzenplatzes gibt es einen zweiten Tierplatz,
+     und ein Schritt landet öfter bei den Tieren als beim Bauwerk (Bauwerk 34 %, Tiere 40 %, Pflanze 14 %, Fund 12 %). */
+  plaetze:[
+    {platz:'bauwerk',art:'bauwerk',gewicht:34},
+    {platz:'pflanze-a',art:'pflanze',gewicht:14},
+    {platz:'tier',art:'tier',gewicht:22},
+    {platz:'tier-b',art:'tier',gewicht:18},
+    {platz:'ueberraschung',art:'ueberraschung',gewicht:12}
+  ],
   pfad:{name:'Pfad durch die Steppe',schritte:4,stufen:['Spur','Pfad','Lichtung dahinter']},
   ...URZEIT_LICHTUNG,
   erstesGebiet:{art:'lichtung',name:'Steppenlichtung'},

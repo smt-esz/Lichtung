@@ -37,7 +37,7 @@ import {hash} from './rauschen.js';
 import {regungVon,verlauf,teilchen,DAUER} from './regung.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
 
-const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung'];
+const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung','tier-b'];   // tier-b: zweiter Tierplatz der Urzeit (Paket 18)
 const LETZTE={bauwerk:3,pflanze:2,tier:3,ueberraschung:1};
 const nummer=id=>+id.slice(id.lastIndexOf('-')+1);
 const BILDABSTAND=1000/30;
@@ -121,9 +121,9 @@ export function erstelleKarte(canvas){
     /* Alles andere: Bauwerke auf Bauplätzen, kleine Dinge auf ihren Plätzen */
     const dinge=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art!=='pfad').map(f=>({...f,stufe:LETZTE[f.art],fertig:true})),
       ...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art!=='pfad')];
-    /* Reihenfolge der kleinen Dinge: nach ihrer festen Nummer, die vier Plätze im Wechsel. So behält jedes Ding seinen Platz,
+    /* Reihenfolge der kleinen Dinge: nach ihrer festen Nummer, die Plätze im Wechsel. So behält jedes Ding seinen Platz,
        auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
-    const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*4+GRUPPEN.indexOf(d.platz);
+    const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*5+GRUPPEN.indexOf(d.platz);
     const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
     for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y}
     /* Seit 16c: der Unterschlupf rückt auf den Boden, der zum Tier passt (Biberdamm ins Wasser am Ufer, Höhle an den Waldrand,
