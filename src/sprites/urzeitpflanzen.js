@@ -86,7 +86,11 @@ const P={
       for(const [x,y] of [[-3,-11],[2,-12.5],[-.5,-9],[3.5,-9.5],[-4,-8]]){o.E(x,y,1.1,.8,'#f0e6e0');o.P(x,y-.4,'#ffffff');o.P(x+.4,y+.2,'#d89aa8')}}}
 };
 
-export const URZEIT_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p])=>[name,{mass:{b:32,h:30,fuss:4},lichter:p.licht?[p.licht]:undefined,stufen:[
+/* Seit Paket 21: größer gezeichnet, damit die Pflanzen neben den Sauropoden nicht winzig wirken. Bäume am meisten, Kräuter und Moose etwas.
+   Nur der Maßstab ändert sich (pinsel mit k), die Formen sind dieselben. */
+const BAEUME=new Set(['Baumfarn','Tempskya','Ginkgo','Lepidodendron','Metasequoia','Calamites','Araukarie','Glossopteris','Williamsonia','Magnolie']);
+const massVon=n=>BAEUME.has(n)?{b:72,h:68,fuss:8,k:2.2}:{b:46,h:44,fuss:6,k:1.4};
+export const URZEIT_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p])=>[name,{mass:massVon(name),lichter:p.licht?[p.licht]:undefined,stufen:[
   (o,u)=>p.wasser?(teich(u),keimStd(o,u)):keimStd(o,u),
   (o,u)=>p.jung(o,u),
   (o,u)=>p.blueht(o,u)

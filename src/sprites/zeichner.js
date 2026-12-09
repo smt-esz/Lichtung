@@ -11,6 +11,7 @@ import {spriteBild,stempel} from './pinsel.js';
 import {fantasyGrafiken} from './fantasy.js';
 import {URZEIT} from './urzeit.js';
 import {MEER} from './meer.js';
+import {setzeTrocken} from './meerbauten.js';
 
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
@@ -22,10 +23,15 @@ const MASS={bauwerk:{b:64,h:56,fuss:8},pflanze:{b:32,h:32,fuss:4},tier:{b:32,h:3
 export const grafikVon=(art,name)=>GRAFIK[art]?.[name]??null;
 export const hatGrafik=(art,name)=>!!grafikVon(art,name);
 
+const LEER=new Proxy({},{get:()=>()=>{}});   // Pinsel, der nichts zeichnet
 function bild(art,stufe,info){
   const g=grafikVon(art,info.name);if(!g?.stufen?.[stufe])return null;
   const winter=info.gebietArt==='berge';
-  return spriteBild(`${art}|${info.name}|${stufe}|${winter?1:0}`,(o,u)=>g.stufen[stufe](o,u,info),g.mass??MASS[art]);
+  /* Seit Paket 21: trocken, wenn ein Bauwerk, das sein Wasser mitbringt, auf Land steht (dann nasser Sand statt Wasser).
+     imWasser, wenn das Ding selbst im Wasser steht: dann fällt die untere Ebene (mitgebrachtes Wasser mit Ufer, Schatten) weg,
+     sonst schwämme ein kleiner Teich mit sandigem Rand im Meer. */
+  const trocken=!!info.trocken,nass=!!info.imWasser;
+  return spriteBild(`${art}|${info.name}|${stufe}|${winter?1:0}${trocken?'|t':''}${nass?'|w':''}`,(o,u)=>{setzeTrocken(trocken);try{g.stufen[stufe](o,nass?LEER:u,info)}finally{setzeTrocken(false)}},g.mass??MASS[art]);
 }
 
 export const ZEICHNER=Object.fromEntries(Object.entries(PH.ZEICHNER).map(([art,liste])=>[art,

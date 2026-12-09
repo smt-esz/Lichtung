@@ -142,7 +142,9 @@ function deckung(o,info,t){
   o.D(-3,-3.5,4.5,'#2f5a2c');o.D(-5.5,-2.5,3,'#2f5a2c');o.D(-3,-4.2,3.6,'#3f7236');o.D(-4,-5.5,2,'#4f8a40');o.P(-5,-6,'#6aa444');o.P(-1,-3,'#9c74c8');o.P(-6,-3,'#9c74c8');
 }
 
-const wasserfleck=u=>{u.E(0,-1.5,8,2.6,Wa.ufer);u.E(0,-1.7,7.2,2.1,Wa.m);u.R(-5,-2,2.5,.5,Wa.l);u.R(3,-1,2,.5,Wa.l)};
+/* Seit Paket 21: Tiere, die im Wasser leben, schwimmen immer im echten Wasser (16b, 17). Sie bringen darum keinen Teich mit sandigem Rand
+   mehr mit, nur einen hellen Kräuselring um sich. Vorher stand mitten im Meer ein kleiner Teich mit Ufer. */
+const wasserfleck=u=>{u.E(0,-1.5,8,2.4,'rgba(216,240,251,.28)');u.E(0,-1.6,6.6,1.8,'rgba(40,110,140,.22)');u.R(-5,-2,2.5,.5,Wa.l);u.R(3,-1,2,.5,Wa.l)};
 const schatten=(u,t)=>u.E(0,0,t==='Kuh'||t==='Yeti'?8:5,1.4,SCHATTEN);
 
 /* Einträge im Format der Grafiken: stufen[0..3](oben, unten, info), dazu figur(oben, unten, info, bild) für die bewegte Ebene.
