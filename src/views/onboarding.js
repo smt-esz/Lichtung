@@ -1,10 +1,11 @@
 /* Onboarding, Teil Ziele (Paket 7c). Eine Schicht über der App, Schritt für Schritt, ohne Fortschrittsbalken.
-   Die Schritte stehen in der Liste SCHRITTE. Seit Paket 11a steht "Welt wählen" vorne (nur wenn es mehr als eine Welt zur Wahl gibt).
+   Die Schritte stehen in der Liste SCHRITTE. Seit Paket 16 kommt "Deine Welt" nach den Zielen, wenn man weiß, wie die App funktioniert
+   (nur wenn es mehr als eine Welt zur Wahl gibt und noch nichts gewachsen ist).
    Ziele einrichten auf drei Wegen: von Hand, Text einfügen, Prompt für die eigene KI. */
 import {ladeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speichereWachstum} from '../data/speicher.js';
 import {wachstumFuerWelt,weltVon} from '../growth/welt.js';
 import {waehlbareWelten,merkeWelt} from '../welten.js';
-import {mondSvg,MONDE} from '../ui/mond.js';
+import {erstelleKacheln,oeffneWeltfenster} from '../ui/weltwahl.js';
 import {istWerkstatt} from '../data/testhaken.js';
 import {wendeZieleAn} from '../data/ziele.js';
 import {idAusName} from '../data/modell.js';
@@ -45,21 +46,10 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     if(i>=0)z.ziele[i]=ziel;else z.ziele.push(ziel);
   }
 
-  /* ---------- Weltwahl (Paket 11a) ----------
-     Jede Welt als Karte in ihren eigenen Farben (data-welt an der Karte). Antippen färbt gleich die ganze Einrichtung um.
-     Gespeichert wird beim Weiter. Den Schritt gibt es nur, wenn mehr als eine Welt wählbar ist (seit Paket 11b für alle)
-     und in der Welt noch nichts gewachsen ist. */
+  /* ---------- Weltwahl (Paket 11a, seit Paket 16 als Kacheln) ----------
+     Vier Kacheln in den Farben ihrer Welt. Antippen öffnet die große Karte als Fenster, "Diese Welt" wählt sie
+     und färbt die Einrichtung um. Gespeichert wird beim Weiter (und bei "Später"). */
   const welten=waehlbareWelten(istWerkstatt());
-  function weltKarte(w,neuZeichnen){
-    const b=el_('button','weltkarte');b.type='button';b.dataset.welt=w.id;b.dataset.weltwahl=w.id;
-    b.setAttribute('aria-pressed',String(z.welt===w.id));
-    const gebiete=el_('span','weltgebiete');for(const g of w.gebiete)gebiete.append(el_('span','weltgebiet',g));
-    const monde=el_('span','weltmonde');monde.setAttribute('aria-hidden','true');
-    w.stimmung.forEach((wort,i)=>{const m=el_('span','weltmond');m.append(mondSvg(MONDE[i].f),el_('span',null,wort));monde.append(m)});
-    b.append(el_('span','weltname',w.name),el_('span','welterzaehlung',w.erzaehlung),gebiete,el_('span','weltbesonders',w.besonderes),monde);
-    b.addEventListener('click',()=>{z.welt=w.id;merkeWelt(w.id);neuZeichnen(true)});
-    return b;
-  }
   async function speichereWelt(){
     if(z.welt==null||z.welt===z.gespeicherteWelt)return;
     const stand=await ladeStand();
@@ -70,17 +60,11 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
 
   /* ---------- Schritte ---------- */
   const SCHRITTE=[
-    {id:'welt',weiter:'Diese Welt',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(neuZeichnen){
-      inhalt.append(el_('h2',null,'Deine Welt'),
-        el_('p','obtext','Wo soll deine Landschaft wachsen? Such dir die Welt aus, die zu dir passt. Sie bleibt deine, später wechselt sie nicht mehr.'));
-      const liste=el_('div','weltliste');liste.setAttribute('role','group');liste.setAttribute('aria-label','Welten');
-      const zeichne=()=>liste.replaceChildren(...welten.map(w=>weltKarte(w,zeichne)));
-      zeichne();inhalt.append(liste);
-    }},
     {id:'willkommen',weiter:'Weiter',zeige(){
       inhalt.append(el_('h2',null,'Lichtung'),
         el_('p','obtext','Hier wächst eine Landschaft mit dem, was du tust. Ohne Druck. Nichts geht verloren, nichts stirbt, auch nach einer langen Pause nicht.'),
-        el_('p','obtext','Als Nächstes legst du fest, was du antippen möchtest. Das dauert ein paar Minuten und lässt sich später ändern.'));
+        el_('p','obtext','So geht es: Du tippst an, was du heute gemacht hast. Jedes Häkchen bringt eine Baustelle ein Stück weiter, höchstens drei am Tag. Am nächsten Morgen siehst du, was daraus geworden ist.'),
+        el_('p','obtext','Als Nächstes legst du fest, was du antippen möchtest. Danach suchst du dir eine Welt aus.'));
     }},
     {id:'ziele',weiter:'Weiter',erlaubt:()=>z.ziele.length>0,zeige(neuZeichnen){
       inhalt.append(el_('h2',null,'Deine Ziele'),
@@ -114,10 +98,19 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         vorhanden:n=>z.ziele.some(x=>x.name.toLowerCase()===n.toLowerCase()),weg:z.weg});
       inhalt.append(eingabe.el);
     }},
+    {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
+      inhalt.append(el_('h2',null,'Deine Welt'),
+        el_('p','obtext','Wo soll deine Landschaft wachsen? Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
+      const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
+        if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
+        z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
+      }});
+      inhalt.append(kacheln.el);
+    }},
     {id:'fertig',weiter:'Zur Lichtung',zeige(){
       const n=z.ziele.length;
       inhalt.append(el_('h2',null,'Fertig'),
-        el_('p','obtext',`${n} ${n===1?'Ziel steht':'Ziele stehen'} bereit. Symbole und Wochenzahlen änderst du später im Rückblick, ganz unten. Neue Ziele spielst du dort unter "Sichern" ein.`),
+        el_('p','obtext',`${n} ${n===1?'Ziel steht':'Ziele stehen'} bereit. Symbole, Wochenzahlen und neue Ziele änderst du später im Rückblick, ganz unten.`),
         el_('p','obtext','Es gibt keine Pflicht. Heute etwas antippen reicht, und auch das nur, wenn du magst.'));
     }}
   ];
@@ -156,8 +149,9 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     schliesse();
   }
   async function spaeter(){
+    try{await speichereWelt()}catch(f){console.warn('Welt:',f.message)}   // eine gewählte Welt gilt auch bei "Später"
     const stand=await ladeStand();
-    merkeWelt(weltVon(stand));                                       // eine nur angetippte, nicht gespeicherte Welt gilt nicht
+    merkeWelt(weltVon(stand));
     if(!hatEintraege(stand))await speichereAktivitaeten([]);         // Später: leere Liste, die Karte und Eintragen zeigen einen ruhigen Hinweis
     await setzeMeta({onboardingFertig:true});
     schliesse();

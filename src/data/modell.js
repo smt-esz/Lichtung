@@ -5,7 +5,7 @@
      formatVersion: 2,
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', geaendert: ISO-Zeit} },
-     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy'}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
+     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
    }
 
    Die Welt selbst wird nicht gespeichert, sondern bei jedem Start aus den Einträgen berechnet (src/growth/welt.js).
@@ -109,13 +109,27 @@ export function pruefeWachstum(w,hatEintraege=false){
     if(typeof w.welt!=='string'||!/^[a-z0-9-]{1,40}$/.test(w.welt))throw new Error('Die Welt ist nicht lesbar.');
     welt=w.welt;
   }
-  const mitWelt=r=>welt?{welt,...r}:r;
+  /* Freiwillig seit Paket 16: frueher, wie die anderen Welten zuletzt aussahen (nach einem Umzug).
+     Pro Welt die Regelversion und, falls es einen gab, der Start. Das Sicherungsformat bleibt 2. */
+  let frueher=null;
+  if(w.frueher!=null){
+    if(typeof w.frueher!=='object'||Array.isArray(w.frueher))throw new Error('Die früheren Welten sind nicht lesbar.');
+    frueher={};
+    for(const [id,f] of Object.entries(w.frueher)){
+      if(!/^[a-z0-9-]{1,40}$/.test(id)||id===(welt??'standard'))throw new Error('Die früheren Welten sind nicht lesbar.');
+      if(!f||typeof f!=='object'||!Number.isInteger(f.regelVersion)||f.regelVersion<1)throw new Error('Die früheren Welten sind nicht lesbar.');
+      frueher[id]={regelVersion:f.regelVersion,...(f.start!=null?{start:pruefeStart(f.start)}:{})};
+    }
+    if(!Object.keys(frueher).length)frueher=null;
+  }
+  const mitWelt=r=>{const m=welt?{welt,...r}:r;return frueher?{...m,frueher}:m};
   /* Freiwillig seit Paket 10d (Regel 3): wo die eigene Welt beginnt, ganze Kacheln. Fehlt es, zieht die App den Start beim nächsten Öffnen.
      Das Sicherungsformat bleibt 2: Ältere Sicherungen haben das Feld nicht und gelten unverändert. */
-  if(w.start!=null){
-    const {x,y}=w.start;
-    if(!(Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(x)<=100000&&Math.abs(y)<=100000))throw new Error('Der Startpunkt der Welt ist nicht lesbar.');
-    return mitWelt({regelVersion:w.regelVersion,start:{x,y}});
-  }
+  if(w.start!=null)return mitWelt({regelVersion:w.regelVersion,start:pruefeStart(w.start)});
   return mitWelt({regelVersion:w.regelVersion});
+}
+function pruefeStart(s){
+  const {x,y}=s??{};
+  if(!(Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(x)<=100000&&Math.abs(y)<=100000))throw new Error('Der Startpunkt der Welt ist nicht lesbar.');
+  return {x,y};
 }

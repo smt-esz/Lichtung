@@ -99,7 +99,7 @@ export function erstelleOrt(){
     /* Werkstatt, Regel 3: das Lichten nochmal ansehen, oder dieselben Einträge an einem anderen Ort wachsen lassen */
     el.querySelector('[data-lichten]').addEventListener('click',()=>{karte.ueberblick();karte.lichte(3200)});
     el.querySelector('[data-neuer-start]').addEventListener('click',async()=>{const stand=await ladeStand();
-      const w=stand.wachstum,neu=w.welt?{...w}:{regelVersion:Math.max(3,w.regelVersion)};
+      const w=stand.wachstum,neu=w.welt?{...w}:{...w,regelVersion:Math.max(3,w.regelVersion)};
       await speichereWachstum({...neu,start:waehleStart(zufallDesGeraets)});welt()})}
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null;

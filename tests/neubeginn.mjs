@@ -1,4 +1,4 @@
-/* Browser-Test (Nachtrag 10d): "Welt neu beginnen" im Fach Sichern.
+/* Browser-Test (Nachtrag 10d): "Welt neu beginnen" im Fach Welt (seit Paket 16, vorher Sichern).
    Einträge und Ziele bleiben, die Welt bekommt Regel 3 mit neuem Start, der Wald lichtet sich einmal. */
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -33,18 +33,18 @@ const vorher=await seite.evaluate(async()=>{const s=await (await import('./src/d
 pruefe(vorher.w.regelVersion===2&&!vorher.w.start,'Vorher: Regel 2 ohne eigenen Start');
 
 await seite.goto(basis+'?werkstatt#rueckblick');
-await seite.click('#rueckblick .fach-sichern summary');
+await seite.click('#rueckblick .fach-welt summary');
 await seite.waitForSelector('[data-tun=neubeginn]');
-pruefe(await seite.locator('.sichern .messzeile').count()===0,'Die Messzeile ist wieder entfernt');
+pruefe(await seite.locator('.fach-sichern [data-tun=neubeginn]').count()===0,'Neu beginnen steht nicht mehr im Fach Sichern');
 await seite.click('[data-tun=neubeginn]');
-await seite.waitForSelector('.fach-sichern .frage:not([hidden])');
-pruefe(/Einträge und Ziele bleiben/.test(await seite.textContent('.fach-sichern .frage p')),'Rückfrage nennt, dass Einträge und Ziele bleiben');
-await seite.click('.fach-sichern .frage [data-a=nein]');
+await seite.waitForSelector('.fach-welt .frage:not([hidden])');
+pruefe(/Einträge und Ziele bleiben/.test(await seite.textContent('.fach-welt .frage p')),'Rückfrage nennt, dass Einträge und Ziele bleiben');
+await seite.click('.fach-welt .frage [data-a=nein]');
 await seite.waitForTimeout(200);
 pruefe((await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).wachstum.regelVersion))===2,'Abbrechen ändert nichts');
 
 await seite.click('[data-tun=neubeginn]');
-await seite.click('.fach-sichern .frage [data-a=ja]');
+await seite.click('.fach-welt .frage [data-a=ja]');
 await seite.waitForFunction(()=>location.hash==='#ort',null,{timeout:5000});
 await seite.waitForSelector('#ort[data-bereit]');
 const lichtet=await seite.waitForFunction(()=>window.lichtungKarte?.lichtetGerade?.(),null,{timeout:4000}).then(()=>true,()=>false);
@@ -61,9 +61,9 @@ pruefe(!(await seite.evaluate(()=>window.lichtungKarte?.lichtetGerade?.())),'Bei
 /* In einer anderen Welt bleibt die Welt beim Neubeginn erhalten (Fehler bis v57: sie wurde zur Standardwelt) */
 await seite.evaluate(async()=>{const m=await import('./src/data/speicher.js');const s=await m.ladeStand();await m.speichereWachstum({welt:'meer',regelVersion:1,start:{x:3,y:4}})});
 await seite.goto(basis+'?werkstatt#eintragen');await seite.goto(basis+'?werkstatt#rueckblick');
-await seite.click('#rueckblick .fach-sichern summary');
+await seite.click('#rueckblick .fach-welt summary');
 await seite.click('[data-tun=neubeginn]');
-await seite.click('.fach-sichern .frage [data-a=ja]');
+await seite.click('.fach-welt .frage [data-a=ja]');
 await seite.waitForFunction(()=>location.hash==='#ort',null,{timeout:5000});
 const meer=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).wachstum);
 pruefe(meer.welt==='meer'&&meer.regelVersion===1&&Number.isInteger(meer.start?.x),'Neubeginn im Meer bleibt im Meer '+JSON.stringify(meer));

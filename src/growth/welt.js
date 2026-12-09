@@ -159,6 +159,10 @@ export function berechneWelt(stand,heute=logischerTag()){
    Sie wechselt deshalb auf Regel 2, damit ihre späteren Gebiete eigene Landschaften bekommen.
    Gibt den neuen Wachstums-Wert zurück oder null, wenn sich nichts ändert. Der Aufrufer speichert ihn. */
 export function hebeRegelAn(stand,heute=logischerTag(),zufall=null){
+  const neu=hebeRegelAnOhneFruehere(stand,heute,zufall),frueher=stand?.wachstum?.frueher;
+  return neu&&frueher?{...neu,frueher}:neu;           // die gemerkten anderen Welten (Paket 16) bleiben
+}
+function hebeRegelAnOhneFruehere(stand,heute,zufall){
   const welt=weltVon(stand), AKTUELL=aktuelleRegelVon(welt), v=stand?.wachstum?.regelVersion??AKTUELL;
   /* Andere Welten (Paket 11a) beginnen schon mit eigenem Start. Es fehlt höchstens der Start. Die Welt bleibt im Ergebnis stehen. */
   if(welt!==STANDARDWELT){
@@ -196,4 +200,25 @@ export function wachstumFuerWelt(wachstum,welt=STANDARDWELT){
   const regelVersion=aktuelleRegelVon(welt);
   regel(regelVersion,welt);   // unbekannte Welt: Fehler, statt still etwas Falsches zu speichern
   return welt===STANDARDWELT?{regelVersion,...start}:{welt,regelVersion,...start};
+}
+
+/* Paket 16: Umzug in eine andere Welt. Einträge und Ziele bleiben, sie liegen nicht im Wachstum.
+   Die Welt, aus der man auszieht, wird unter frueher gemerkt (Regelversion und Start). Zieht man später zurück,
+   gilt wieder genau das, und die Landschaft sieht aus wie vorher. Eine Welt, in der man noch nie war,
+   bekommt die aktuelle Regel und einen neuen zufälligen Start. Die Standardwelt bekommt nie ein Feld welt. */
+export function umzug(wachstum,ziel,zufall){
+  const von=wachstum?.welt??STANDARDWELT;
+  regel(aktuelleRegelVon(ziel),ziel);                  // unbekannte Welt: Fehler
+  if(von===ziel)return wachstum;
+  const {frueher={},welt:_w,...jetzt}=wachstum??{};
+  const gemerkt={...frueher,[von]:{regelVersion:jetzt.regelVersion??aktuelleRegelVon(von),...(jetzt.start?{start:{...jetzt.start}}:{})}};
+  const alt=gemerkt[ziel];delete gemerkt[ziel];
+  const basis=alt?(ziel===STANDARDWELT?{...alt}:{welt:ziel,...alt}):wachstumFuerWelt({start:waehleStart(zufall)},ziel);
+  return {...basis,frueher:gemerkt};
+}
+
+/* Paket 16: Welt neu beginnen. Neuer Start in derselben Welt, die gemerkten anderen Welten bleiben. */
+export function neuBeginnen(wachstum,zufall){
+  const neu=wachstumFuerWelt({start:waehleStart(zufall)},wachstum?.welt??STANDARDWELT);
+  return wachstum?.frueher?{...neu,frueher:wachstum.frueher}:neu;
 }

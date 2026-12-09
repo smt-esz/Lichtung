@@ -7,6 +7,7 @@
 import {passeSpaeter} from '../ui/passeein.js';
 import {istWerkstatt} from '../data/testhaken.js';
 import {erstelleSichern} from '../ui/sichern.js';
+import {erstelleWeltfach} from '../ui/weltfach.js';
 import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
 import {ladeStand,speichereEintrag} from '../data/speicher.js';
 import {neuerEintrag} from '../data/modell.js';
@@ -65,6 +66,7 @@ export function erstelleRueckblick(){
       <div class="suchtreffer" aria-live="polite"></div>
     </section>
     <details class="fach fach-ziele"><summary><span class="fachname">Ziele</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
+    <details class="fach fach-welt"><summary><span class="fachname">Welt</span><span class="fachhinweis"></span></summary></details>
     <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
   const q=s=>el.querySelector(s);
 
@@ -75,11 +77,13 @@ export function erstelleRueckblick(){
   const werkstatt=istWerkstatt();
   /* Nach Beispieldaten, Einspielen oder Löschen muss die Woche neu gelesen werden, sonst bleibt sie veraltet stehen */
   const aktListe=erstelleAktivitaetenListe({beiAenderung:()=>{gewaehlt=null;lade()}});
-  const nachAenderung=()=>{gewaehlt=null;lade();aktListe.auffrischen();sichern.auffrischen()};
+  const nachAenderung=()=>{gewaehlt=null;lade();aktListe.auffrischen();sichern.auffrischen();weltfach.auffrischen()};
   const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fach-sichern .fachhinweis').textContent=t},beiAenderung:nachAenderung});
   const zieleEin=erstelleSichern({modus:'ziele',beiAenderung:nachAenderung});
   q('.fach-ziele').append(aktListe.el,zieleEin.el);
   q('.fach-sichern').append(sichern.el);
+  const weltfach=erstelleWeltfach({beiHinweis:t=>{q('.fach-welt .fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();sichern.auffrischen()}});
+  q('.fach-welt').append(weltfach.el);
 
   function wochenTitel(h){
     const n=Math.round((alsDatum(wochenStart(h))-alsDatum(start))/(7*864e5));

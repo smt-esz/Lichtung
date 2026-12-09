@@ -29,44 +29,58 @@ const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import
 const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--acc').trim());
 
-/* ---------- 1. Ohne Werkstatt: seit 11b sind beide Welten wählbar ---------- */
+/* Seit Paket 16: Willkommen, Ziele, dann die Welt. Bis zur Weltwahl laufen. */
+const zurWelt=async(s,ziel='Lesen')=>{
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
+  await s.click('[data-weiter]');
+  await s.fill('.obname',ziel);await s.click('[data-hinzu]');
+  await s.click('[data-weiter]');
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
+};
+/* Kachel antippen, im Fenster "Diese Welt" */
+const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=${id}]`);await s.click(`.weltfenster [data-weltja=${id}]`);await s.waitForSelector('.weltfenster',{state:'detached'})};
+
+/* ---------- 1. Ohne Werkstatt: alle vier Welten wählbar, die Wahl kommt nach den Zielen ---------- */
 {
   const {k,s}=await neu();
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Auch ohne Werkstatt beginnt das Onboarding mit der Weltwahl');
-  pruefe(await s.locator('.weltkarte').count()===4,'Vier Weltkarten: Standard, Fantasy, Urzeit und Meer');
+  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Das Onboarding beginnt mit der Einführung, nicht mit der Welt');
+  await zurWelt(s);
+  pruefe(await s.locator('.onboarding .weltkachel').count()===4,'Vier Kacheln: Standard, Fantasy, Urzeit und Meer');
   pruefe(await acc(s)==='#cdbbf0','Standardfarbe unverändert');
   await k.close();
 }
 
-/* ---------- 2. Werkstatt: Weltwahl als erster Schritt ---------- */
+/* ---------- 2. Werkstatt: Weltwahl nach den Zielen, Fenster, Speichern ---------- */
 {
   const {k,s}=await neu();
   await k.addInitScript(()=>localStorage.setItem('lichtung-werkstatt','1'));
   await s.goto(basis+'?werkstatt');
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Erster Schritt: Deine Welt');
-  pruefe(await s.isHidden('[data-zurueck]'),'Kein Zurück im ersten Schritt');
-  pruefe(await s.locator('.weltkarte').count()===4,'Vier Welten zur Wahl');
-  pruefe(await s.getAttribute('.weltkarte[data-weltwahl=standard]','aria-pressed')==='true','Die Standardwelt ist vorgewählt');
-  const kartenFarbe=await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkarte[data-weltwahl=fantasy] .weltname')).color);
-  pruefe(kartenFarbe==='rgb(242, 211, 138)','Die Fantasy-Karte zeigt sich in ihren eigenen Farben');
-  pruefe(/Elfenhain/.test(await s.textContent('.weltkarte[data-weltwahl=fantasy]'))&&/funkelnd/.test(await s.textContent('.weltkarte[data-weltwahl=fantasy]')),'Karte nennt Gebiete und Stimmungswörter');
-  await s.click('.weltkarte[data-weltwahl=fantasy]');
-  pruefe(await s.getAttribute('.weltkarte[data-weltwahl=fantasy]','aria-pressed')==='true','Antippen wählt die Fantasy-Welt');
+  await zurWelt(s);
+  pruefe(await s.locator('.onboarding .weltkachel').count()===4,'Vier Welten zur Wahl');
+  pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=standard]','aria-pressed')==='true','Die Standardwelt ist vorgewählt');
+  const kartenFarbe=await s.evaluate(()=>getComputedStyle(document.querySelector('.onboarding .weltkachel[data-weltwahl=fantasy] .kachelname')).color);
+  pruefe(kartenFarbe==='rgb(242, 211, 138)','Die Fantasy-Kachel zeigt sich in ihren eigenen Farben');
+  await s.click('.onboarding .weltkachel[data-weltwahl=fantasy]');
+  await s.waitForSelector('.weltfenster');
+  const fenster=await s.textContent('.weltfenster');
+  pruefe(/Elfenhain/.test(fenster)&&/funkelnd/.test(fenster),'Das Fenster nennt Gebiete und Stimmungswörter');
+  await s.keyboard.press('Escape');await s.waitForSelector('.weltfenster',{state:'detached'});
+  pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=standard]','aria-pressed')==='true','Schließen ohne Wahl ändert nichts');
+  await waehle(s,'fantasy');
+  pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','"Diese Welt" wählt die Fantasy-Welt');
   pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#f2d38a','Die ganze Einrichtung färbt sich gleich um');
   pruefe((await stand(s)).wachstum.welt===undefined,'Gespeichert wird erst beim Weiter');
   await s.click('[data-weiter]');
-  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Fertig');
   const w=(await stand(s)).wachstum;
   pruefe(w.welt==='fantasy'&&w.regelVersion===1,'Nach Weiter: Welt fantasy, Regel 1 gespeichert');
   await s.click('[data-zurueck]');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt'&&await s.getAttribute('.weltkarte[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
-  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt'&&await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Fertig');
   await s.click('[data-weiter]');
-  await s.fill('.obname','Lesen');await s.click('[data-hinzu]');
-  await s.click('[data-weiter]');await s.click('[data-weiter]');
   await s.waitForSelector('.onboarding',{state:'detached'});
   pruefe(true,'Onboarding abgeschlossen');
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
@@ -99,7 +113,7 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),b=await import('./src/data/beispiel.js');await sp.ersetzeStand(b.beispielStand({tage:20}))});
   await s.evaluate(async()=>(await import('./src/views/onboarding.js')).oeffneOnboarding());
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Mit Einträgen gibt es keine Weltwahl, eine gewachsene Welt wechselt nicht');
+  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Mit Einträgen beginnt es ohne Weltwahl');
   await k.close();
 }
 
@@ -109,12 +123,11 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   const meldungen=[];s.on('pageerror',e=>meldungen.push(e.message));s.on('console',m=>{if(m.type()==='error')meldungen.push(m.text())});
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe(/Feuerberge/.test(await s.textContent('.weltkarte[data-weltwahl=urzeit]')),'Die Urzeit-Karte nennt ihre Gebiete');
-  await s.click('.weltkarte[data-weltwahl=urzeit]');
-  pruefe(await s.getAttribute('html','data-welt')==='urzeit','Antippen färbt in die Urzeit um');
-  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
-  await s.click('[data-weiter]');
-  await s.fill('.obname','Laufen');await s.click('[data-hinzu]');
+  await zurWelt(s,'Laufen');
+  await s.click('.onboarding .weltkachel[data-weltwahl=urzeit]');
+  pruefe(/Feuerberge/.test(await s.textContent('.weltfenster')),'Die Urzeit-Karte nennt ihre Gebiete');
+  await s.click('.weltfenster [data-weltja=urzeit]');
+  pruefe(await s.getAttribute('html','data-welt')==='urzeit','Diese Welt färbt in die Urzeit um');
   await s.click('[data-weiter]');await s.click('[data-weiter]');
   await s.waitForSelector('.onboarding',{state:'detached'});
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
@@ -138,12 +151,11 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
   const meldungen=[];s.on('pageerror',e=>meldungen.push(e.message));s.on('console',m=>{if(m.type()==='error')meldungen.push(m.text())});
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe(/Kreideklippen/.test(await s.textContent('.weltkarte[data-weltwahl=meer]')),'Die Meer-Karte nennt ihre Gebiete');
-  await s.click('.weltkarte[data-weltwahl=meer]');
-  pruefe(await s.getAttribute('html','data-welt')==='meer','Antippen färbt ins Meer um');
-  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Lichtung');
-  await s.click('[data-weiter]');
-  await s.fill('.obname','Laufen');await s.click('[data-hinzu]');
+  await zurWelt(s,'Laufen');
+  await s.click('.onboarding .weltkachel[data-weltwahl=meer]');
+  pruefe(/Kreideklippen/.test(await s.textContent('.weltfenster')),'Die Meer-Karte nennt ihre Gebiete');
+  await s.click('.weltfenster [data-weltja=meer]');
+  pruefe(await s.getAttribute('html','data-welt')==='meer','Diese Welt färbt ins Meer um');
   await s.click('[data-weiter]');await s.click('[data-weiter]');
   await s.waitForSelector('.onboarding',{state:'detached'});
   await s.waitForFunction(async()=>{const st=await (await import('./src/data/speicher.js')).ladeStand();return !!st.wachstum.start});
