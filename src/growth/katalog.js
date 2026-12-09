@@ -171,7 +171,7 @@ const FANTASY_1=Object.freeze({
    Gelände). Statt Häusern wachsen Höhlen, Felsdächer, Nester und Steinzeichen. Dinosaurier, Flugsaurier und Meeresreptilien (seit Paket 18 mit echten Namen),
    alte Pflanzen (Baumfarne, Schachtelhalme, Palmfarne, Ginkgo). Eigene Gebietsarten: Feuerberge (vulkan), Farnwald,
    Urwaldsumpf, Teergruben. Kein Schnee: aus den Schneebergen der Standardkarte werden Feuerberge.
-   Eingefroren, sobald die Welt für alle wählbar auf main liegt. Bis dahin (nur Arbeitsbranch) noch änderbar. */
+   Seit Paket 18 eingefroren (Prüfsumme in tests/urzeit.test.mjs), wie Fantasy und Meer. Änderungen nur mit neuer Regelversion. */
 const URZEIT_LICHTUNG=thema([['Felsdach',11],['Höhle am Hang',12],['Steinkreis der Urzeit',11],['Wand mit Felsbildern',12],['Großes Nest',10],['Steinbogen',13]],
   ['Baumfarn','Schachtelhalme','Palmfarn','Ginkgo','Bärlapp','Cooksonia'],['Brachiosaurus','Triceratops','Compsognathus','Lessemsaurus','Rhamphorhynchus','Ankylosaurus'],
   ['Dinosaurier-Ei','Fußabdruck im Stein','Bernstein','Ammonit','Feuerstein','Federfund']);

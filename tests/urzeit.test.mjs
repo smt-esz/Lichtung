@@ -145,3 +145,17 @@ test('Urzeit (Paket 18): echte Namen, jedes Tier und jede Pflanze mit Zeitalter,
   for(const alt of ['Langhals','Dreihorn','Plattenrücken','Großkopf','Lavaechse','Feuerfarn','Aschenblume'])assert.ok(!tiere.has(alt)&&!pflanzen.has(alt),alt);
   for(const n of ['Brachiosaurus','Triceratops','Stegosaurus','Tyrannosaurus','Dimetrodon'])assert.ok(tiere.has(n),n);
 });
+
+/* Seit Paket 18 ist die Urzeit eingefroren wie Fantasy und Meer: Katalog und Landschaft ändern sich nicht mehr, sonst verschiebt sich,
+   was in bestehenden Urzeitwelten schon gewachsen ist. Wer hier etwas ändern will, braucht eine neue Regelversion. */
+test('Urzeit-Katalog ist eingefroren (Regel 1, feste Prüfsumme)', async ()=>{
+  const {createHash}=await import('node:crypto');
+  assert.equal(createHash('sha256').update(JSON.stringify(KATALOGE.urzeit[1])).digest('hex').slice(0,16),'8a6e745bf2b1e667');
+});
+test('Urzeit-Landschaft ist eingefroren (Gelände und Gebietsarten, feste Prüfsumme)', async ()=>{
+  const {createHash}=await import('node:crypto');
+  setzeKarte({start:{x:219,y:3848},felder:false,merkmale:'urzeit'});let s='';
+  for(let y=3758;y<3938;y+=2)for(let x=99;x<339;x+=2){const g=gelaende(x+.5,y+.5);s+=g.art+(g.merkmal??'')+'|'}
+  for(let gy=-5;gy<=5;gy++)for(let gx=-5;gx<=5;gx++)s+=zellenArt(gx,gy)+',';
+  assert.equal(createHash('sha256').update(s).digest('hex').slice(0,16),'bdc44bb4cd01c303');
+});
