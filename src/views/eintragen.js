@@ -9,7 +9,7 @@ import {ladeStand,ladeMeta,speichereEintrag} from '../data/speicher.js';
 import {vorgemerkt} from '../growth/vorschlag.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
-import {stimmungen,mondSvg} from '../ui/mond.js';
+import {stimmungen,stimmungsZeichen} from '../ui/mond.js';
 import {nimmWunsch} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
@@ -67,12 +67,19 @@ export function erstelleEintragen(){
   stimmungen().forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.className='mondknopf';b.dataset.stimmung=i;
     b.setAttribute('aria-pressed','false');
-    const wort=document.createElement('span');wort.className='wort';wort.textContent=m.name;
-    b.append(mondSvg(m.f),wort);monde.append(b);
+    const wort=document.createElement('span');wort.className='wort';wort.textContent=m.name;wort.classList.toggle('lang',m.name.length>9);
+    b.append(stimmungsZeichen(i),wort);monde.append(b);
   });
 
-  /* Die Wörter gehören zur Welt (Paket 11a). Nach jedem Laden des Stands neu setzen, die Welt kann sich im Onboarding ändern. */
-  const beschrifteMonde=()=>{const s=stimmungen();monde.querySelectorAll('.mondknopf .wort').forEach((w,i)=>{if(w.textContent!==s[i].name)w.textContent=s[i].name})};
+  /* Zeichen und Wörter kommen aus dem Stimmungs-Set (Paket 20, vorher aus der Welt). Nach jedem Laden des Stands neu setzen,
+     Welt und Set können sich im Onboarding und im Rückblick ändern. */
+  const beschrifteMonde=()=>{
+    const s=stimmungen();
+    monde.querySelectorAll('.mondknopf').forEach((b,i)=>{
+      const w=b.querySelector('.wort');if(w.textContent!==s[i].name){w.textContent=s[i].name;w.classList.toggle('lang',s[i].name.length>9)}
+      const alt=b.querySelector('svg');if(alt?.dataset.reihe!==s[i].reihe){const neu=stimmungsZeichen(i);neu.dataset.reihe=s[i].reihe;alt?.replaceWith(neu)}
+    });
+  };
   const heute=()=>logischerTag();
 
   /* ---------- Speichern: sofort, in fester Reihenfolge ---------- */

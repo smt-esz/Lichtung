@@ -6,6 +6,8 @@ import {ladeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speichereWachstum} fr
 import {wachstumFuerWelt,weltVon} from '../growth/welt.js';
 import {waehlbareWelten,merkeWelt} from '../welten.js';
 import {erstelleKacheln,oeffneWeltfenster} from '../ui/weltwahl.js';
+import {erstelleStimmungswahl} from '../ui/stimmungswahl.js';
+import {speichereStimmungsSet} from '../data/speicher.js';
 import {istWerkstatt} from '../data/testhaken.js';
 import {wendeZieleAn} from '../data/ziele.js';
 import {idAusName} from '../data/modell.js';
@@ -30,7 +32,7 @@ export async function pruefeErststart(){
 
 export function oeffneOnboarding({wurzel=document.getElementById('app')||document.body}={}){
   if(wurzel.querySelector(':scope>.onboarding'))return;
-  const z={ziele:[],weg:'hand',schritt:0,welt:null,gespeicherteWelt:null};
+  const z={ziele:[],weg:'hand',schritt:0,welt:null,gespeicherteWelt:null,set:null};
   const el=el_('section','onboarding');
   el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Einrichtung');
   el.innerHTML=`<div class="obinhalt"></div>
@@ -58,13 +60,17 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     z.gespeicherteWelt=z.welt;
   }
 
+  /* ---------- Stimmung (Paket 20) ----------
+     Vorgeschlagen ist das Set der gewählten Welt. Wer nichts mischt, bekommt es. Gespeichert wird beim Weiter. */
+  async function speichereSet(){if(z.set)await speichereStimmungsSet(z.set)}
+
   /* ---------- Schritte ---------- */
   const SCHRITTE=[
     {id:'willkommen',weiter:'Weiter',zeige(){
       inhalt.append(el_('h2',null,'Lichtung'),
         el_('p','obtext','Hier wächst eine Landschaft mit dem, was du tust. Ohne Druck. Nichts geht verloren, nichts stirbt, auch nach einer langen Pause nicht.'),
         el_('p','obtext','So geht es: Du tippst an, was du heute gemacht hast. Jedes Häkchen bringt eine Baustelle ein Stück weiter, höchstens drei am Tag. Am nächsten Morgen siehst du, was daraus geworden ist.'),
-        el_('p','obtext','Als Nächstes legst du fest, was du antippen möchtest. Danach suchst du dir eine Welt aus.'));
+        el_('p','obtext','Als Nächstes legst du fest, was du antippen möchtest. Danach suchst du dir eine Welt aus und wie du deine Stimmung festhältst.'));
     }},
     {id:'ziele',weiter:'Weiter',erlaubt:()=>z.ziele.length>0,zeige(neuZeichnen){
       inhalt.append(el_('h2',null,'Deine Ziele'),
@@ -104,8 +110,17 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
         if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
         z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
+        z.set=null;                                                   // die Stimmung folgt dem Vorschlag der neuen Welt
       }});
       inhalt.append(kacheln.el);
+    }},
+    {id:'stimmung',weiter:'Weiter',vorWeiter:speichereSet,zeige(){
+      inhalt.append(el_('h2',null,'Deine Stimmung'),
+        el_('p','obtext','Jeden Tag kannst du antippen, wie es dir geht, in fünf Stufen. Zeichen und Wörter kannst du mischen, bis es zu dir passt. Ändern geht später im Rückblick.'));
+      const wahl=erstelleStimmungswahl({beiWahl:set=>{z.set=set}});
+      wahl.setze(z.welt??'standard',z.set);
+      if(!z.set)z.set=wahl.wahl();
+      inhalt.append(wahl.el);
     }},
     {id:'fertig',weiter:'Zur Lichtung',zeige(){
       const n=z.ziele.length;
@@ -150,6 +165,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   }
   async function spaeter(){
     try{await speichereWelt()}catch(f){console.warn('Welt:',f.message)}   // eine gewählte Welt gilt auch bei "Später"
+    try{await speichereSet()}catch(f){console.warn('Stimmung:',f.message)}
     const stand=await ladeStand();
     merkeWelt(weltVon(stand));
     if(!hatEintraege(stand))await speichereAktivitaeten([]);         // Später: leere Liste, die Karte und Eintragen zeigen einen ruhigen Hinweis
@@ -167,7 +183,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   for(const c of hintergrund)c.inert=true;
   wurzel.append(el);
   /* Die Welt des Stands ist vorgewählt. Wählbar ist sie nur, solange noch nichts gewachsen ist. */
-  ladeStand().then(stand=>{z.welt=z.gespeicherteWelt=weltVon(stand);z.weltWaehlbar=!hatEintraege(stand)},()=>{z.welt=z.gespeicherteWelt='standard';z.weltWaehlbar=false})
+  ladeStand().then(stand=>{z.welt=z.gespeicherteWelt=weltVon(stand);z.weltWaehlbar=!hatEintraege(stand);z.set=stand.stimmungsSet??null},()=>{z.welt=z.gespeicherteWelt='standard';z.weltWaehlbar=false})
     .then(zeige);
   return el;
 }

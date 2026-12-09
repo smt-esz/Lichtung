@@ -5,7 +5,8 @@
      formatVersion: 2,
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', frage?: 'Schreibanlass', geaendert: ISO-Zeit} },
-     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
+     wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}},  // nach welcher Regel die Welt wächst (src/growth/katalog.js)
+     stimmungsSet?: {zeichen: 'stern', woerter: 'klassisch'}   // seit Paket 20, freiwillig (src/stimmung.js)
    }
 
    Die Welt selbst wird nicht gespeichert, sondern bei jedem Start aus den Einträgen berechnet (src/growth/welt.js).
@@ -14,6 +15,7 @@
    Aktivitäten werden nie gelöscht, nur auf aktiv:false gesetzt. So bleiben alte Einträge lesbar. */
 
 import {AKTUELLE_REGEL_VERSION} from '../growth/katalog.js';
+import {pruefeStimmungsSet} from '../stimmung.js';
 
 export const FORMAT_VERSION=2;
 export const BEREICHE=['aktivitaet','nicht-vergessen'];
@@ -101,7 +103,11 @@ export function pruefeStand(s){
     for(const id of e.erledigt)if(!ids.has(id)){aktivitaeten.push({id,name:id,bereich:'aktivitaet',aktiv:false});ids.add(id)}
     eintraege[k]=e;
   }
-  return {formatVersion:FORMAT_VERSION,aktivitaeten,eintraege,wachstum:pruefeWachstum(s.wachstum,Object.keys(eintraege).length>0)};
+  const stand={formatVersion:FORMAT_VERSION,aktivitaeten,eintraege,wachstum:pruefeWachstum(s.wachstum,Object.keys(eintraege).length>0)};
+  /* Freiwillig seit Paket 20. Ein unbekanntes Set fällt still weg, dann gilt das Set der Welt. */
+  const set=pruefeStimmungsSet(s.stimmungsSet);
+  if(set)stand.stimmungsSet=set;
+  return stand;
 }
 
 /* Fehlt das Feld: Gibt es schon Einträge, stammen sie aus der Zeit vor Paket 3 und wachsen nach Regel 1.

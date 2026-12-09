@@ -1,10 +1,18 @@
-/* Mondphasen für die Stimmung (0 schwer bis 4 hell), als kleine SVGs im Code. Gemeinsam für Eintragen und Rückblick. */
-import {stimmungsWoerter} from '../welten.js';
+/* Zeichen und Wörter für die Stimmung (0 schwer bis 4 hell). Gemeinsam für Eintragen und Rückblick.
+   Seit Paket 20 kommen beide aus dem Stimmungs-Set (src/stimmung.js): ohne eigene Wahl das Set der Welt, sonst die Wahl.
+   mondSvg zeichnet weiter die Mondphasen, die anderen Reihen stehen in stimmungszeichen.js. */
+import {aktivesSet,aufloesen} from '../stimmung.js';
+import {zeichenSvg} from './stimmungszeichen.js';
 export const MONDE=[
   {name:'schwer',f:0},{name:'zäh',f:.25},{name:'still',f:.5},{name:'leicht',f:.75},{name:'hell',f:1}
 ];
-/* Seit Paket 11a: die Wörter kommen von der Welt, die gerade gilt (src/welten.js). Die Phasen bleiben. */
-export const stimmungen=()=>{const w=stimmungsWoerter();return MONDE.map((m,i)=>({...m,name:w[i]??m.name}))};
+/* Die fünf Stufen mit Wort und Zeichenreihe des Sets, das gerade gilt (oder des übergebenen) */
+export const stimmungen=(set=aktivesSet())=>{const {zeichen,woerter}=aufloesen(set);return MONDE.map((m,i)=>({...m,name:woerter[i]??m.name,reihe:zeichen}))};
+/* Zeichen einer Stufe als SVG */
+export function stimmungsZeichen(stufe,set=aktivesSet()){
+  const {zeichen}=aufloesen(set);
+  return zeichen==='mond'?mondSvg(MONDE[stufe].f):zeichenSvg(zeichen,stufe);
+}
 const NS='http://www.w3.org/2000/svg';
 
 /* Mondphase als kleines SVG: dunkle Scheibe mit Rand, der helle Teil liegt rechts.

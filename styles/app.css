@@ -153,10 +153,15 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .mondknopf .wort{font:600 12.5px/1 var(--body);letter-spacing:.02em}
 .mond .scheibe{fill:rgba(10,16,14,.5);stroke:rgba(var(--nebel),.55);stroke-width:1.4}
 .mond .hell{fill:var(--ink)}
+.mond .linie{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mond .zart{fill:none;stroke:rgba(var(--nebel),.55);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.mond .decke{fill:#18221e;stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+.mond[data-reihe=gesicht] .linie{stroke-width:1.15}.mond[data-reihe=gesicht] .scheibe{stroke-width:1.1}
 .mondknopf[aria-pressed=true],.chip[aria-pressed=true]{background:linear-gradient(145deg,rgba(var(--perl),.34),rgba(var(--vio1),.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(var(--perl),.7),0 0 16px rgba(var(--schein),.24),0 6px 18px rgba(0,0,0,.2)}
 .mondknopf[aria-pressed=true]{color:var(--ink)}
 .mondknopf[aria-pressed=true] .scheibe{stroke:var(--acc)}
 .mondknopf[aria-pressed=true] .hell{fill:var(--acc)}
+.mondknopf[aria-pressed=true] .linie,.mondknopf[aria-pressed=true] .decke{stroke:var(--acc)}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chip{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 14px;border:0;border-radius:var(--r);color:var(--ink);font:600 16px/1.2 var(--body);text-align:left;-webkit-tap-highlight-color:transparent;transition:box-shadow .5s,background .5s}
 .chip .haken{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(var(--nebel),.45);transition:background .5s,box-shadow .5s}
@@ -520,3 +525,30 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 [data-welt="fantasy"][data-farben="e"]{--perl:242,200,184;--nebel:246,234,214;--schein:240,204,112;--perl2:248,214,200;--perl3:246,206,190;--vio1:96,116,214;--vio2:106,126,222;--vio3:100,120,224;--vio4:118,134,204;--vio5:76,96,200;--tief1:56,68,170;--tief2:46,56,152;--tief3:40,50,140;--dunkel1:62,70,116;--dunkel2:46,52,92;--dunkel3:44,50,100;--dunkel4:22,26,58;--gruen:240,200,110;--perlHell:#fae6dc;--acc:#f2c8b8;--accInk:#2a1418}
 [data-welt="fantasy"][data-farben="b"]{--perl:242,200,184;--nebel:246,224,216;--schein:234,172,152;--perl2:248,214,200;--perl3:246,206,190;--vio1:206,120,112;--vio2:214,132,120;--vio3:210,124,118;--vio4:196,140,132;--vio5:180,100,104;--tief1:150,70,84;--tief2:132,58,76;--tief3:118,50,70;--dunkel1:104,66,74;--dunkel2:82,52,60;--dunkel3:84,50,64;--dunkel4:44,26,32;--gruen:120,150,100;--perlHell:#fae6dc;--acc:#f2c8b8;--accInk:#2a1418}
 [data-welt="fantasy"][data-farben="c"]{--perl:244,216,138;--nebel:220,226,248;--schein:240,204,112;--perl2:248,226,160;--perl3:246,222,150;--vio1:96,116,214;--vio2:106,126,222;--vio3:100,120,224;--vio4:118,134,204;--vio5:76,96,200;--tief1:56,68,170;--tief2:46,56,152;--tief3:40,50,140;--dunkel1:62,70,116;--dunkel2:46,52,92;--dunkel3:44,50,100;--dunkel4:22,26,58;--gruen:80,70,150;--perlHell:#fbefc6;--acc:#f4d88a;--accInk:#1e1806}
+
+/* Stimmungs-Set (Paket 20): Auswahl im Onboarding und im Fach Stimmung */
+.mondknopf .wort.lang{font-size:11px;letter-spacing:0}
+.mondknopf{min-width:0}
+.fach-stimmung .stimmungswahl{padding:0 16px 16px}
+.smvorschlag{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 10px}
+.smvorschlag p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.4}
+.smvorschlag button{flex:none;min-height:44px}
+.smvorschau{display:flex;gap:6px;padding:12px 6px;border-radius:var(--r);background:var(--bg3);box-shadow:var(--edge)}
+.smstufe{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink)}
+.smstufe .mond{width:28px;height:28px}
+.smstufe .wort{font:600 12px/1 var(--body);white-space:nowrap}
+.smstufe .wort.lang{font-size:10.5px}
+.stimmungswahl h4{margin:16px 0 6px;font:600 16px/1.2 var(--display);color:var(--ink)}
+.smliste{display:flex;flex-direction:column;gap:6px}
+.smreihe{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border:0;border-radius:14px;background:var(--bg2);box-shadow:var(--edge);color:var(--mute);text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}
+.smreihe[aria-pressed=true]{color:var(--ink);background:linear-gradient(145deg,rgba(var(--perl),.3),rgba(var(--vio1),.1));box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.2)}
+.smname{flex:none;width:92px;font-size:13px;line-height:1.25}
+.smzeichen{flex:1;display:flex;justify-content:space-between}
+.smzeichen .mond{width:22px;height:22px}
+.smreihe[aria-pressed=true] .mond .hell{fill:var(--acc)}
+.smreihe[aria-pressed=true] .mond .linie,.smreihe[aria-pressed=true] .mond .decke,.smreihe[aria-pressed=true] .mond .scheibe{stroke:var(--acc)}
+.smreihe.worte{flex-direction:column;align-items:stretch;gap:3px;padding:7px 12px}
+.smreihe.worte .smname{width:auto;font-size:12px}
+.smwoerter{display:flex;justify-content:space-between;gap:4px;font-size:13px;color:var(--ink);opacity:.85}
+.smreihe[aria-pressed=true] .smwoerter{opacity:1}
+@media(max-width:349px){.mondknopf .wort.lang{font-size:10px;letter-spacing:-.02em}}

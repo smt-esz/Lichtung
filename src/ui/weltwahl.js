@@ -2,7 +2,8 @@
    Antippen öffnet die große Karte als Fenster darüber (Erzählung, Gebiete, Stimmungswörter) mit einem Knopf.
    Gebraucht im Onboarding (letzter Schritt vor "Fertig") und im Rückblick, Fach "Welt" (Umzug). */
 import {WELTEN} from '../welten.js';
-import {mondSvg,MONDE} from './mond.js';
+import {stimmungsZeichen} from './mond.js';
+import {vorschlagFuer} from '../stimmung.js';
 import {ZEICHNER,zeichneTier,farbeVon,grafikVon} from '../sprites/zeichner.js';
 import {spriteBild,stempel} from '../sprites/pinsel.js';
 import {hash} from '../canvas/rauschen.js';
@@ -83,7 +84,7 @@ export function oeffneWeltfenster(w,{knopf='Diese Welt',hinweis='',wurzel=docume
     const kopf=el_('div','wfkopf');kopf.append(el_('h3','weltname',w.name),zu);
     const gebiete=el_('div','weltgebiete');gebiete.setAttribute('aria-label','Gebiete');for(const g of w.gebiete)gebiete.append(el_('span','weltgebiet',g));
     const monde=el_('div','weltmonde');monde.setAttribute('aria-label','Stimmungswörter');
-    w.stimmung.forEach((wort,i)=>{const m=el_('span','weltmond');m.append(mondSvg(MONDE[i].f),el_('span',null,wort));monde.append(m)});
+    w.stimmung.forEach((wort,i)=>{const m=el_('span','weltmond');m.append(stimmungsZeichen(i,vorschlagFuer(w.id)),el_('span',null,wort));monde.append(m)});
     blatt.append(kopf,weltBild(w.id),el_('p','welterzaehlung',w.erzaehlung),gebiete,monde);
     if(hinweis)blatt.append(el_('p','wfhinweis',hinweis));
     let ja=null;

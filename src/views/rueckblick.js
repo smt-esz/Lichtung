@@ -8,13 +8,16 @@ import {passeSpaeter} from '../ui/passeein.js';
 import {istWerkstatt} from '../data/testhaken.js';
 import {erstelleSichern} from '../ui/sichern.js';
 import {erstelleWeltfach} from '../ui/weltfach.js';
+import {erstelleStimmungswahl,setName} from '../ui/stimmungswahl.js';
+import {aktivesSet} from '../stimmung.js';
+import {weltVon} from '../growth/welt.js';
 import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
-import {ladeStand,speichereEintrag} from '../data/speicher.js';
+import {ladeStand,speichereEintrag,speichereStimmungsSet} from '../data/speicher.js';
 import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {wochenStart,woche,fruehesterWochenStart} from '../growth/rueckblick.js';
 import {gedankenBlasen,monatsRaster,fruehesterMonat,monatPlus,monatVon,sucheText,erinnerungsKarte} from '../growth/rueckschau.js';
-import {stimmungen,mondSvg} from '../ui/mond.js';
+import {stimmungen,stimmungsZeichen} from '../ui/mond.js';
 import {wuensche} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {zahlAus} from '../growth/zufall.js';
@@ -25,7 +28,7 @@ const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,
 
 function mondOderLeer(stimmung){
   if(stimmung==null){const s=document.createElement('span');s.className='mondleer';s.setAttribute('aria-hidden','true');return s}
-  const m=mondSvg(stimmungen()[stimmung].f);m.setAttribute('role','img');m.removeAttribute('aria-hidden');
+  const m=stimmungsZeichen(stimmung);m.setAttribute('role','img');m.removeAttribute('aria-hidden');
   m.setAttribute('aria-label',`Stimmung ${stimmungen()[stimmung].name}`);
   return m;
 }
@@ -67,6 +70,7 @@ export function erstelleRueckblick(){
     </section>
     <details class="fach fach-ziele"><summary><span class="fachname">Ziele</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
     <details class="fach fach-welt"><summary><span class="fachname">Welt</span><span class="fachhinweis"></span></summary></details>
+    <details class="fach fach-stimmung"><summary><span class="fachname">Stimmung</span><span class="fachhinweis"></span></summary></details>
     <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
   const q=s=>el.querySelector(s);
 
@@ -77,13 +81,25 @@ export function erstelleRueckblick(){
   const werkstatt=istWerkstatt();
   /* Nach Beispieldaten, Einspielen oder Löschen muss die Woche neu gelesen werden, sonst bleibt sie veraltet stehen */
   const aktListe=erstelleAktivitaetenListe({beiAenderung:()=>{gewaehlt=null;lade()}});
-  const nachAenderung=()=>{gewaehlt=null;lade();aktListe.auffrischen();sichern.auffrischen();weltfach.auffrischen()};
+  const nachAenderung=()=>{gewaehlt=null;lade();aktListe.auffrischen();sichern.auffrischen();weltfach.auffrischen();stimmungAuffrischen().catch(()=>{})};
   const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fach-sichern .fachhinweis').textContent=t},beiAenderung:nachAenderung});
   const zieleEin=erstelleSichern({modus:'ziele',beiAenderung:nachAenderung});
   q('.fach-ziele').append(aktListe.el,zieleEin.el);
   q('.fach-sichern').append(sichern.el);
-  const weltfach=erstelleWeltfach({beiHinweis:t=>{q('.fach-welt .fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();sichern.auffrischen()}});
+  const weltfach=erstelleWeltfach({beiHinweis:t=>{q('.fach-welt .fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();sichern.auffrischen();stimmungAuffrischen().catch(()=>{})}});
   q('.fach-welt').append(weltfach.el);
+  /* Fach "Stimmung" (Paket 20): Zeichen und Wörter mischen. Ein Tipp speichert sofort, Raster und Mosaik zeichnen neu. */
+  const stimmungsfach=erstelleStimmungswahl({beiWahl:async set=>{
+    try{await speichereStimmungsSet(set)}catch(f){console.warn('Stimmung:',f.message);return}
+    q('.fach-stimmung .fachhinweis').textContent=setName(set);lade();
+  }});
+  q('.fach-stimmung').append(stimmungsfach.el);
+  const stimmungAuffrischen=async()=>{
+    const s=await ladeStand();
+    stimmungsfach.setze(weltVon(s),s.stimmungsSet??null);
+    q('.fach-stimmung .fachhinweis').textContent=setName(aktivesSet(weltVon(s)));
+  };
+  stimmungAuffrischen().catch(()=>{});
 
   function wochenTitel(h){
     const n=Math.round((alsDatum(wochenStart(h))-alsDatum(start))/(7*864e5));
@@ -218,7 +234,7 @@ export function erstelleRueckblick(){
       const c=z.zukunft?el_('span','mzelle zukunft'):el_('button','mzelle');
       if(!z.zukunft){c.type='button';c.dataset.log=z.datum}
       if(z.heute)c.classList.add('heute');
-      if(z.stimmung!=null){const m=mondSvg(stimmungen()[z.stimmung].f);m.classList.add('mmond');c.append(m)}
+      if(z.stimmung!=null){const m=stimmungsZeichen(z.stimmung);m.classList.add('mmond');c.append(m)}
       else c.append(el_('span','mpunkt'+(z.eintrag?' an':'')));
       c.append(el_('span','mzahl',String(z.tag)));
       if(z.gedanke)c.append(el_('span','mgedanke'));

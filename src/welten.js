@@ -15,7 +15,7 @@ export const WELTEN=Object.freeze([
     erzaehlung:'Eine Wiese am Waldrand, irgendwo zwischen Fluss und Hügeln. Hier wachsen Hütten mit Kamin, Lavendel und Holunder, und am Waldrand steht abends ein Reh.',
     gebiete:['Lichtung','Flusslauf','Seeufer','Hügel','Küste','Schneeberge'],
     besonderes:'Weiter draußen warten ein Leuchtturm mit Robben und Berge mit Iglu und Yeti.',
-    stimmung:['schwer','zäh','still','leicht','hell']
+    stimmung:['schwer','zäh','ausgeglichen','leicht','hell']
   },
   {
     id:'fantasy',
@@ -23,7 +23,7 @@ export const WELTEN=Object.freeze([
     erzaehlung:'Hinter dem Nebel liegt ein Elfenhain. Pilzhäuser mit runden Türen, Mondblumen und Feenringe, und zwischen den Bäumen steht manchmal ein Einhorn. Dahinter beginnt ein Wald, der nachts von selbst leuchtet.',
     gebiete:['Elfenhain','Zauberwald','Hexenmoor','Wichtelwiese','Feeninsel','Drachenhügel','Kristallberge','Mondsee','Feenbach','Sirenenküste'],
     besonderes:'Auf den Drachenhügeln wachsen Burg und Festung der Drachenreiter, und ab und zu zieht ein Drache als Schatten über das Land. Am Mondsee steht ein Palast für die Nacht, und hoch in den Kristallbergen hält ein Eiswall die Kälte zusammen.',
-    stimmung:['trüb','neblig','still','funkelnd','strahlend']
+    stimmung:['trüb','neblig','verträumt','funkelnd','strahlend']
   },
   {
     id:'urzeit',
@@ -31,7 +31,7 @@ export const WELTEN=Object.freeze([
     erzaehlung:'Ganz am Anfang war es warm und feucht. Zwischen Baumfarnen und Schachtelhalmen grast ein Langhals, im Sumpf blubbert es, und über den Felsen kreisen Flugsaurier. Statt Häusern wachsen hier Höhlen, Nester und Zeichen im Stein.',
     gebiete:['Farnlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Felsenhügel','Palmfarnsteppe','Urmeerküste','Feuerberge'],
     besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu eine Meeresechse auf. Dinosaurier gibt es in groß und klein, mit langem Hals, mit Hörnern und mit Platten auf dem Rücken.',
-    stimmung:['aschig','dampfig','still','sonnig','glühend']
+    stimmung:['düster','bewölkt','mild','sonnig','glühend']
   },
   {
     id:'meer',
@@ -39,7 +39,7 @@ export const WELTEN=Object.freeze([
     erzaehlung:'Eine Düne, dahinter Wasser bis zum Horizont. Zwischen den Inseln stehen Pfahlhäuser und Stege, in der Lagune ist das Wasser türkis, und weiter draußen zieht ein Wal vorbei. Ab und zu spült die Flut etwas an den Strand.',
     gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Vulkaninsel','Salzsee','Strandwiese'],
     besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack, und auf mancher Insel raucht ein Vulkan. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',
-    stimmung:['stürmisch','grau','still','glitzernd','strahlend']
+    stimmung:['stürmisch','grau','ruhig','glitzernd','strahlend']
   }
 ]);
 
@@ -57,5 +57,5 @@ export function merkeWelt(id=STANDARDWELT){
   if(aktiv===STANDARDWELT)delete h.dataset.welt;else h.dataset.welt=aktiv;
 }
 
-/* Die fünf Stimmungswörter der Welt, die gerade gilt (Stufe 0 bis 4) */
+/* Die fünf Stimmungswörter der Welt (Stufe 0 bis 4). Was in Eintragen und Rückblick steht, kommt seit Paket 20 aus src/stimmung.js. */
 export const stimmungsWoerter=(id=aktiv)=>weltInfo(id).stimmung;

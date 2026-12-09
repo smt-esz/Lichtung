@@ -4,6 +4,7 @@
    Gibt es kein IndexedDB (z. B. in manchen Vorschauen), läuft alles im Arbeitsspeicher und ist nach dem Schließen weg.
    Das meldet speicherArt() als 'fluechtig'. */
 import {merkeWelt} from '../welten.js';
+import {merkeStimmungsSet,pruefeStimmungsSet} from '../stimmung.js';
 import {leererStand,pruefeEintrag,pruefeStand,pruefeAktivitaet,pruefeWachstum} from './modell.js';
 
 const DB_NAME='lichtung',DB_VERSION=1;
@@ -46,19 +47,20 @@ export async function bitteUmDauerhaft(){
   }catch{return null}
 }
 
-/* Jedes Laden merkt sich die Welt des Stands (Paket 11a): Farben am <html> und Stimmungswörter folgen ihr. */
-export async function ladeStand(){const s=await ladeStandRoh();merkeWelt(s.wachstum.welt);return s}
+/* Jedes Laden merkt sich die Welt des Stands (Paket 11a): Farben am <html> folgen ihr. Seit Paket 20 auch das Stimmungs-Set. */
+export async function ladeStand(){const s=await ladeStandRoh();merkeWelt(s.wachstum.welt);merkeStimmungsSet(s.stimmungsSet);return s}
 async function ladeStandRoh(){
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();return pruefeStand({aktivitaeten:f.werte.aktivitaeten,eintraege:structuredClone(f.eintraege),wachstum:f.werte.wachstum})}
+  if(!db){const f=speicherFluechtig();return pruefeStand({aktivitaeten:f.werte.aktivitaeten,eintraege:structuredClone(f.eintraege),wachstum:f.werte.wachstum,stimmungsSet:f.werte.stimmungsSet})}
   const tx=db.transaction(['eintraege','werte'],'readonly');
-  const [liste,aktivitaeten,wachstum]=await Promise.all([
+  const [liste,aktivitaeten,wachstum,stimmungsSet]=await Promise.all([
     ergebnis(tx.objectStore('eintraege').getAll()),
     ergebnis(tx.objectStore('werte').get('aktivitaeten')),
-    ergebnis(tx.objectStore('werte').get('wachstum'))
+    ergebnis(tx.objectStore('werte').get('wachstum')),
+    ergebnis(tx.objectStore('werte').get('stimmungsSet'))
   ]);
   const eintraege={};for(const e of liste)eintraege[e.datum]=e;
-  return pruefeStand({aktivitaeten:aktivitaeten??leererStand().aktivitaeten,eintraege,wachstum:wachstum??null});
+  return pruefeStand({aktivitaeten:aktivitaeten??leererStand().aktivitaeten,eintraege,wachstum:wachstum??null,stimmungsSet});
 }
 
 export async function speichereEintrag(e){
@@ -77,6 +79,21 @@ export async function speichereAktivitaeten(liste){
   const tx=db.transaction('werte','readwrite');
   tx.objectStore('werte').put(sauber,'aktivitaeten');
   await fertig(tx);
+}
+
+/* Stimmungs-Set (Paket 20): {zeichen, woerter}, oder null (dann gilt wieder das Set der Welt) */
+export async function speichereStimmungsSet(set){
+  const sauber=set==null?null:pruefeStimmungsSet(set);
+  if(set!=null&&!sauber)throw new Error('Dieses Stimmungs-Set kennt die App nicht.');
+  const db=await oeffne();
+  if(!db){speicherFluechtig().werte.stimmungsSet=sauber}
+  else{
+    const tx=db.transaction('werte','readwrite');
+    if(sauber)tx.objectStore('werte').put(sauber,'stimmungsSet');else tx.objectStore('werte').delete('stimmungsSet');
+    await fertig(tx);
+  }
+  merkeStimmungsSet(sauber);
+  return sauber;
 }
 
 /* Nur die Angabe zum Wachstum (seit Paket 4: Wechsel von Regel 1 auf Regel 2, solange die Welt im ersten Gebiet ist).
@@ -100,24 +117,26 @@ export async function speichereWachstum(w,vorher=null){
 export async function ersetzeStand(stand){
   const s=pruefeStand(stand);
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);return}
+  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);f.werte.stimmungsSet=s.stimmungsSet??null;return}
   const tx=db.transaction(['eintraege','werte'],'readwrite');
   const ein=tx.objectStore('eintraege'),werte=tx.objectStore('werte');
   ein.clear();
   for(const e of Object.values(s.eintraege))ein.put(e);
   werte.put(s.aktivitaeten,'aktivitaeten');
   werte.put(s.wachstum,'wachstum');
+  if(s.stimmungsSet)werte.put(s.stimmungsSet,'stimmungsSet');else werte.delete('stimmungsSet');
   await fertig(tx);
 }
 
-/* Löscht Einträge, Aktivitäten und Wachstum. Meta (z. B. letzte Sicherung) bleibt. Danach gilt wieder die Standardliste. */
+/* Löscht Einträge, Aktivitäten, Wachstum und das Stimmungs-Set. Meta (z. B. letzte Sicherung) bleibt. Danach gilt wieder die Standardliste. */
 export async function loescheAlles(){
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();f.eintraege={};f.werte.aktivitaeten=leererStand().aktivitaeten;f.werte.wachstum=null;return}
+  if(!db){const f=speicherFluechtig();f.eintraege={};f.werte.aktivitaeten=leererStand().aktivitaeten;f.werte.wachstum=null;f.werte.stimmungsSet=null;return}
   const tx=db.transaction(['eintraege','werte'],'readwrite');
   tx.objectStore('eintraege').clear();
   tx.objectStore('werte').delete('aktivitaeten');
   tx.objectStore('werte').delete('wachstum');
+  tx.objectStore('werte').delete('stimmungsSet');
   await fertig(tx);
 }
 
