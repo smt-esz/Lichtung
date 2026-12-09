@@ -40,7 +40,7 @@ const BILDABSTAND=1000/30;
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
-  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldKey=null,nebelBild=null,jz=null;
+  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null;
   let schattenTemp=null;
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
@@ -186,8 +186,11 @@ export function erstelleKarte(canvas){
   }
   function waldAnwenden(){
     waldRoh??=erzeugeWald();
-    const key=jahreszeitSchluessel(jz);if(wald&&waldKey===key)return;
+    const zauber=welt?.welt==='fantasy',key=jahreszeitSchluessel(jz)+(zauber?'|z':'');if(wald&&waldKey===key)return;
     waldKey=key;wald=jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75,kronenSchnee:true}):waldRoh;
+    /* Seit Paket 11b: In der Fantasy-Welt schimmert der unerforschte Wald violett */
+    if(zauber){const cv=document.createElement('canvas');cv.width=wald.width;cv.height=wald.height;const x=cv.getContext('2d');
+      x.drawImage(wald,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(110,70,170,.22)';x.fillRect(0,0,cv.width,cv.height);wald=cv}
   }
 
   /* ---------- Welt übernehmen ---------- */
@@ -206,7 +209,7 @@ export function erstelleKarte(canvas){
     gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
-    waldAnwenden();nebelBild??=erzeugeNebel();
+    waldAnwenden();{const nw=welt?.welt==='fantasy';if(!nebelBild||nebelWelt!==nw){nebelBild=nw?erzeugeNebel([214,198,244]):erzeugeNebel();nebelWelt=nw}}
     loch=nebelLoch();
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
     neuVermessen();zumFokus();
@@ -296,6 +299,11 @@ export function erstelleKarte(canvas){
         const n=Math.round(x.fluege.length*T.fly);
         for(let i=0;i<n;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.7*f.s+f.p)*8),fy=Math.round(f.y+Math.cos(z*.5*f.s+f.p*1.7)*6),a=Math.sin(z*1.3+f.p*2.1);
           if(a<.2)continue;c.fillStyle=i%4===0?'#cdb8ff':'#ffe27a';c.globalAlpha=a*.28;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a;c.fillRect(fx,fy,2,2)}
+        /* Seit Paket 11b: im Zauberwald schweben Lichter auch am Tag, über dem Hexenmoor ziehen Nebelschwaden */
+        if(x.g.art==='zauberwald'){const m=Math.min(14,x.fluege.length);for(let i=0;i<m;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.5*f.s+f.p)*10),fy=Math.round(f.y-4+Math.cos(z*.4*f.s+f.p*1.3)*7),a=.5+.5*Math.sin(z*.9+f.p*3);
+          c.fillStyle=i%2?'#8ef0e0':'#f0a8e0';c.globalAlpha=a*.2;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a*.75;c.fillRect(fx,fy,2,2)}}
+        if(x.g.art==='hexenmoor'){c.fillStyle='#d8e4d0';for(let i=0;i<6;i++){const nr=x.g.nr,sp=hash(i,nr,31),t=(z/(45+sp*30)+hash(i,nr,32))%1,bx=Math.round(x.g.gx*GEBIET_B+((hash(i,nr,33)+t*.4)%1)*GEBIET_B),by=Math.round(x.g.gy*GEBIET_H+20+hash(i,nr,34)*(GEBIET_H-40));
+          c.globalAlpha=Math.sin(t*Math.PI)*.16;c.fillRect(bx-40,by-4,80,8);c.fillRect(bx-28,by-8,56,16);c.fillRect(bx-14,by-10,28,20)}}
         c.globalAlpha=1;
         /* Rauch aus dem Kamin: ein paar Wölkchen, die steigen, wachsen und verblassen */
         for(const r of x.rauch)for(let i=0;i<6;i++){const a=(z*.18+i/6+r.p)%1,s=2+Math.round(a*3)*2,px=Math.round((r.x+a*14+Math.sin(a*5+r.p)*3)/2)*2,py=Math.round((r.y-a*40)/2)*2;
@@ -337,6 +345,17 @@ export function erstelleKarte(canvas){
       if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
       c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1}
+    /* Seit Paket 11b: Irrlichter im unerforschten Wald der Fantasy-Welt, nah am Rand, ab und zu */
+    if(!still&&welt?.welt==='fantasy'){
+      for(const x of gebiete.values()){const g=x.g;
+        for(const [k,[dx,dy]] of [[0,[1,0]],[1,[-1,0]],[2,[0,1]],[3,[0,-1]]]){
+          if(zelle.has(`${g.gx+dx},${g.gy+dy}`))continue;
+          const p=hash(g.nr,k,61)*6,an=Math.sin(z*.23+p);if(an<.55)continue;
+          const t=hash(g.nr,k,62),mx=g.gx*GEBIET_B+GEBIET_B*(dx?(dx>0?1:0):t),my=g.gy*GEBIET_H+GEBIET_H*(dy?(dy>0?1:0):t);
+          const px=Math.round(mx+dx*(36+Math.sin(z*.4+p)*14)+Math.cos(z*.7+p)*10),py=Math.round(my+dy*(36+Math.sin(z*.4+p)*14)+Math.sin(z*.9+p)*8);
+          const a=(an-.55)/.45*(.7+.3*Math.sin(z*5+p));
+          c.globalAlpha=a*.25;c.fillStyle='#9affe0';c.fillRect(px-3,py-3,8,8);c.globalAlpha=a*.5;c.fillRect(px-1,py-1,4,4);c.globalAlpha=a;c.fillStyle='#eafff8';c.fillRect(px,py,2,2)}}
+      c.globalAlpha=1}
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){
       if(a.figur){zeichneArbeit(c,a,z,still,a.winter||(J?.schnee??0)>.5);continue}

@@ -33,3 +33,13 @@ test('Leitfiguren haben eigene Grafiken in allen Stufen',()=>{
   const namen=new Set(Object.values(KATALOGE.fantasy[1].themen).flatMap(t=>[...t.bauwerk,...t.tier].map(d=>d.name)));
   for(const n of [...bau,...tiere])assert.ok(namen.has(n),`${n} steht im Katalog`);
 });
+
+test('Fantasy-Karte hat Eiswall und Drachenklippen, die Standardkarte nicht',async()=>{
+  const WK=await import('../src/growth/weltkarte.js');
+  const zaehle=()=>{const m={};for(let y=-300;y<300;y+=1.5)for(let x=-300;x<300;x+=1.5){const g=WK.gelaende(x,y);if(g.merkmal)m[g.merkmal]=(m[g.merkmal]??0)+1}return m};
+  WK.setzeKarte({start:{x:219,y:3848},felder:false,merkmale:'fantasy'});
+  const f=zaehle();
+  assert.ok(f.eiswall>20,`Eiswall ${f.eiswall}`);assert.ok(f.klippe>20,`Klippen ${f.klippe}`);
+  WK.setzeKarte({start:{x:219,y:3848},felder:false,merkmale:null});
+  assert.deepEqual(zaehle(),{});
+});

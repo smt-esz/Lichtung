@@ -57,8 +57,13 @@ const FANTASY={
       if(i>.7)return {art:'strand',hoehe:.3,merkmal:'insel'};
       return g;
     }
-    /* Kristallberge: Fels und Schnee funkeln */
-    if(g.art==='fels'||g.art==='schnee')return {...g,merkmal:'kristall'};
+    /* Kristallberge: Fels und Schnee funkeln. Seit Paket 11b zieht sich ein langer Eiswall hindurch. */
+    if(g.art==='fels'||g.art==='schnee'){
+      if(g.hoehe>.6&&Math.abs(vn(x/70+3300,y/110+3300)-.5)<.007)return {art:'fels',hoehe:g.hoehe,merkmal:'eiswall'};
+      return {...g,merkmal:'kristall'};
+    }
+    /* Drachenklippen (seit Paket 11b): rötliche Felsen auf den Hügeln, wo die Drachen rasten */
+    if(g.art==='huegel'&&vn(x/8+3500,y/8+3500)>.8)return {art:'fels',hoehe:g.hoehe,merkmal:'klippe'};
     /* Hexenmoor: dunkle, nasse Senken mit Tümpeln */
     if(g.hoehe<.56&&(g.art==='wiese'||g.art==='ufer'||g.art==='wald')&&vn(x/40+2500,y/40+2500)>.67){
       if(g.art!=='wald'&&vn(x/3.5+2600,y/3.5+2600)>.74)return {art:'wasser',tiefe:.35,hoehe:g.hoehe,merkmal:'moor'};

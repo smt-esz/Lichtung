@@ -34,21 +34,77 @@ const PAL=Object.fromEntries(Object.entries({
    zauber: Moos mit Türkis und Lichtpunkten, kristall: Fels und Schnee mit Fliederschimmer und Funkeln,
    moor: dunkles Oliv, trübes Wasser, insel: wie das Land der Standardwelt. */
 const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k].map(Math.round);
-function faerbeMerkmal(col,G,a,n,n2){
+function faerbeMerkmal(col,G,a,n,n2,UX,UY){
   switch(G.merkmal){
-    case 'zauber':
+    case 'zauber':{
       if(a==='wald')return mix(col,[40,30,80],.35);
+      if(a==='wasser'||a==='meer')return col;
+      /* leuchtende Pilze: kleine Gruppen mit Hut und Stiel */
+      const pil=muster(UX,UY,7,31,.07);
+      if(pil){const {dx,dy,h}=pil,hut=h<.5?[236,120,196]:[96,226,214];
+        if(dy===0&&dx===0)return [238,228,206];
+        if(dy===-1&&Math.abs(dx)<=1)return dx===-1?mix(hut,[255,255,255],.45):hut;
+        if(dy===-2&&dx===0)return mix(hut,[255,255,255],.3);
+        if(dy===1&&dx===0)return [44,60,50];
+        if(Math.abs(dx)+Math.abs(dy)===2&&dy>=-1)return mix(mix(col,[60,150,140],.38),hut,.35);
+      }
       if(n2>.994)return [214,250,240];
+      if(n2<.004)return [200,170,255];
       return mix(col,[60,150,140],.38);
-    case 'kristall':
+    }
+    case 'kristall':{
+      const k=muster(UX,UY,6,41,.06);
+      if(k&&a!=='wald'){const {dx,dy,h}=k,f=h<.5?[[252,242,255],[196,164,244],[132,100,206]]:[[240,252,255],[160,218,246],[92,150,206]];
+        if(dx===0&&dy>=-3&&dy<=0)return f[dy<=-3?0:dy<=-1?1:2];
+        if(dx===1&&dy>=-1&&dy<=0)return f[dy===-1?1:2];
+        if(dx===-1&&dy===0)return f[1];
+        if(dx===-1&&dy>=-2&&dy<=-1)return [70,62,112];
+      }
       if(n<.012)return [236,226,255];
       return mix(col,a==='schnee'?[226,220,252]:[160,148,214],a==='schnee'?.25:.35);
-    case 'moor':
+    }
+    case 'eiswall':{
+      /* Mauerfront: unten drei Reihen dunkler, oben eine helle Kante */
+      const unten=kante(UX,UY,'eiswall',1),oben=kante(UX,UY,'eiswall',-1);
+      if(unten===1)return [70,110,150];if(unten>0)return [104,150,190];
+      if(oben===1)return [246,252,255];
+      const r=((UY%5)+5)%5,v=(((UX+(Math.floor(UY/5)%2)*4)%8)+8)%8;
+      if(r===0||v===0)return [118,170,206];
+      if(r===1)return [214,238,250];
+      return n<.08?[236,248,255]:n>.9?[150,196,224]:[176,214,236];
+    }
+    case 'klippe':{
+      const unten=kante(UX,UY,'klippe',1),oben=kante(UX,UY,'klippe',-1);
+      if(unten===1)return [52,34,32];if(unten>0)return unten===2?[96,58,48]:[118,72,58];
+      if(oben>0&&oben<=2)return [204,146,112];
+      if(n<.025)return [58,42,38];
+      if(n2>.996)return [236,150,80];
+      const sch=((UY%5)+5)%5===0&&n<.6;
+      return mix(col,sch?[96,70,66]:[150,104,92],.3);
+    }
+    case 'moor':{
       if(a==='wasser')return mix(col,[48,66,52],.6);
+      const sch=muster(UX,UY,4,51,.12);
+      if(sch&&a!=='wald'){const {dx,dy}=sch;if(dx===0&&dy>=-2&&dy<=0)return dy===-2?[116,84,52]:[46,70,40];if(dx===1&&dy===0)return [56,80,44]}
       if(n2>.997)return [190,240,140];
       return mix(col,[66,70,40],.5);
+    }
+    case 'insel':{
+      if(a==='strand'&&n2>.992)return n<.5?[246,206,220]:[250,246,236];
+      if(a==='wiese'&&n2>.985)return n<.5?[240,150,200]:[250,226,120];
+      return col;
+    }
     default:return col;
   }
+}
+/* Wie weit (in Bildpunkten, 1 bis 3) die Kante des Merkmals in Richtung r (1 unten, -1 oben) entfernt ist, sonst 0 */
+function kante(UX,UY,m,r){for(let k=1;k<=3;k++)if(gelaende(UX/16,(UY+r*k)/16).merkmal!==m)return k;return 0}
+/* Ein kleines Ding pro Zelle (Pilz, Kristall, Schilf): Lage im Bild relativ zu seinem Fußpunkt, oder null */
+function muster(UX,UY,z,saat,dichte){
+  const cx=Math.floor(UX/z),cy=Math.floor(UY/z);
+  if(hash(cx,cy,saat)>=dichte)return null;
+  const px=cx*z+1+Math.floor(hash(cx,cy,saat+1)*(z-2)),py=cy*z+2+Math.floor(hash(cx,cy,saat+2)*(z-3));
+  return {dx:UX-px,dy:UY-py,h:hash(cx,cy,saat+3)};
 }
 
 /* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
@@ -97,7 +153,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
       if(a==='huegel'&&((G.hoehe*30)%1)<.12)col=grund[1];
       frei=true}
-    if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2);
+    if(G.merkmal)col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
     if(a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<.04)kronenPunkte.push([ux,uy,G.hoehe>.68,UX,UY]);
@@ -165,9 +221,9 @@ export function erzeugeWald(){
 }
 
 /* Nebelschicht für die ganze Karte: weiche Schwaden, nahtlos kachelbar, mit Deckkraft. Wird langsam darübergeschoben. */
-export function erzeugeNebel(){
+export function erzeugeNebel(f=PAL.nebel[0]){   // f: Farbe, seit Paket 11b pro Welt
   const W=144,H=120,cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  const c=cv.getContext('2d'),img=c.createImageData(W,H),d=img.data,f=PAL.nebel[0];
+  const c=cv.getContext('2d'),img=c.createImageData(W,H),d=img.data;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=x/W*Math.PI*2,b=y/H*Math.PI*2;
     const v=Math.sin(a+Math.sin(b)*1.3)*.5+Math.sin(b*2+Math.cos(a*2)*.9)*.35+Math.sin(a*3-b)*.15;
     const i=(y*W+x)*4;d[i]=f[0];d[i+1]=f[1];d[i+2]=f[2];d[i+3]=Math.max(0,v-.05)*120}

@@ -57,8 +57,13 @@ function gefaerbt(o,ton,zusatz){
 
 /* ---------- Zusätze ---------- */
 /* Oberkante der bisher gezeichneten Grafik in Einheiten relativ zum Fußpunkt: {x, y} (Mitte der obersten Reihe) */
+let hilfe=null;
 function oberkante(o){
-  const c=o.flaeche,W=c.canvas.width,H=c.canvas.height,d=c.getImageData(0,0,W,H).data;
+  const c=o.flaeche,W=c.canvas.width,H=c.canvas.height;
+  /* über eine eigene Fläche lesen, die fürs Lesen gedacht ist (sonst warnt der Browser bei vielen Abfragen) */
+  hilfe??=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  if(hilfe.canvas.width<W||hilfe.canvas.height<H){hilfe.canvas.width=Math.max(W,hilfe.canvas.width);hilfe.canvas.height=Math.max(H,hilfe.canvas.height)}
+  hilfe.clearRect(0,0,W,H);hilfe.drawImage(c.canvas,0,0);const d=hilfe.getImageData(0,0,W,H).data;
   for(let y=0;y<H;y++){let s=0,n=0;for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>160){s+=x;n++}
     if(n)return {x:(s/n-o.fx)/2,y:(y-o.fy)/2}}
   return {x:0,y:-8};
