@@ -22,7 +22,7 @@ export const WETTER_TON={fantasy:[[188,148,236],.68],urzeit:[[214,140,96],.6],me
 /* Bänder: Feld aus Zellen P mal P, in jeder ein Band an fester Stelle, das ganze Feld treibt mit dem Wind */
 const BAND={
   fantasy:{P:800,n:3,b:[300,520],h:[160,300],wind:[4,-1.5],farben:['#a878f0','#f2cc66','#d6b4ff','#f2cc66'],a:.5,puls:true},
-  urzeit:{P:700,n:3,b:[700,1100],h:[70,140],wind:[55,8],farben:['#c0603c','#dca064','#eecfa0','#a8482c'],a:.42},
+  urzeit:{P:700,n:3,b:[700,1100],h:[70,140],wind:[20,3],farben:['#c0603c','#dca064','#eecfa0','#a8482c'],a:.42},
   meer:{P:1000,n:2,b:[900,1400],h:[110,200],wind:[9,2],farben:['#eef4f6','#d8e6ec'],a:.45}
 };
 export function schleierBaender(n,sicht,z,welt){
@@ -43,7 +43,7 @@ export function schleierBaender(n,sicht,z,welt){
 const T=384;
 const TEIL={
   fantasy:{N:70,v:[2,6],farben:['#ffe08a','#fff6dc','#e2c4ff','#f6b8ff']},
-  urzeit:{N:90,v:[45,110],farben:['#b8583a','#d89058','#ecc890','#8a4028','#f0dcb0']},
+  urzeit:{N:40,v:[8,60],farben:['#b8583a','#d89058','#ecc890','#8a4028','#f0dcb0']},
   meer:{N:16,v:[22,46],farben:['#ffffff','#e4f2f8']}
 };
 export function wetterTeilchen(c,sicht,z,welt,nebelBei){
@@ -51,7 +51,7 @@ export function wetterTeilchen(c,sicht,z,welt,nebelBei){
   const kx0=Math.floor(sicht.x0/T),kx1=Math.floor(sicht.x1/T),ky0=Math.floor(sicht.y0/T),ky1=Math.floor(sicht.y1/T);
   for(let ky=ky0;ky<=ky1;ky++)for(let kx=kx0;kx<=kx1;kx++)for(let i=0;i<D.N;i++){
     const a1=hash(kx*131+i,ky,211),a2=hash(kx,ky*131+i,212),a3=hash(kx+i*3,ky,213),a4=hash(kx,ky+i*5,214);
-    const v=D.v[0]+(D.v[1]-D.v[0])*a3,farbe=D.farben[Math.floor(a4*D.farben.length)];
+    const v=D.v[0]+(D.v[1]-D.v[0])*(welt==='urzeit'?a3*a3:a3),farbe=D.farben[Math.floor(a4*D.farben.length)];
     let x,y,alpha;
     if(welt==='fantasy'){
       /* Glitzern: steigt langsam auf, wiegt sich, blitzt ab und zu auf */
@@ -66,7 +66,17 @@ export function wetterTeilchen(c,sicht,z,welt,nebelBei){
       /* Sandkörner: ziehen schnell mit dem Wind, leicht wellig, schnellere sind länger */
       x=kx*T+((a1*T+z*v)%T+T)%T;y=ky*T+((a2*T+z*v*.15+Math.sin(z*1.3+a3*12)*5)%T+T)%T;
       const f=nebelBei(x,y);if(f<.05)continue;
-      c.globalAlpha=(.45+.4*a4)*f;c.fillStyle=farbe;c.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,v>85?6:v>65?4:2,2);
+      c.globalAlpha=(.45+.4*a4)*f;c.fillStyle=farbe;c.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,v>40?6:v>22?4:2,2);
+    }else if(a4<.3){
+      /* Seit Paket 21: verspielter Wind, eine Linie mit Schlaufe oder eine Welle, die sich beim Ziehen zeichnet und hinten wieder vergeht */
+      const leben=6+a3*4,t=((z+a2*leben*5)/leben)%1,L=56+Math.round(a3*48),b=7+a1*5,schlaufe=a4<.15,R=Math.PI*2*(schlaufe?1:1.5);
+      x=kx*T+((a1*T+z*v*.7)%T+T)%T;y=ky*T+a2*T;
+      const f=nebelBei(x+L/2,y);if(f<.05)continue;
+      const kopf=t*1.8,schwanz=kopf-.85;c.fillStyle=farbe;
+      for(let u=Math.max(0,schwanz);u<=Math.min(1,kopf);u+=1/(L*3)){const p=u*R;
+        const q=Math.max(0,Math.min(1,(u-.35)/.3))*Math.PI*2,rs=L*.3/(Math.PI*2)*1.7;   // Schlaufe: gerade hinein, ein Kringel in der Mitte, gerade hinaus
+        const px=schlaufe?u*L-rs*Math.sin(q):u*L,py=schlaufe?-rs*(1-Math.cos(q)):Math.sin(p)*b*.6;
+        c.globalAlpha=Math.sin(t*Math.PI)*.55*f*Math.min(1,(u-schwanz)/.2);c.fillRect(Math.round((x+px)/2)*2,Math.round((y+py)/2)*2,2,2)}
     }else{
       /* Windstreifen: helle Linien, die auftauchen, ein Stück ziehen und wieder vergehen */
       const leben=4+a3*3,t=((z+a4*leben*7)/leben)%1;

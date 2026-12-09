@@ -340,8 +340,10 @@ export function erstelleKarte(canvas){
      Seit Paket 17 liegt er auch über dem Meer neben den Gebieten, das sah sonst aus wie schon aufgedeckt.
      Ein kleines Bild mit einem Pixel pro Kachel, deckend wo kein Nebel sein soll. Es wird weich hochskaliert. */
   /* Wie viel Nebel an einem Punkt liegt (0 offen, 1 ganz unerforscht), aus der Maske des Lochs */
-  function nebelBei(x,y){if(!loch)return 1;const tx=Math.floor(x/KACHEL)-loch.tx0,ty=Math.floor(y/KACHEL)-loch.ty0;
-    if(tx<0||ty<0||tx>=loch.w||ty>=loch.h)return 1;return 1-loch.daten[(ty*loch.w+tx)*4+3]/255}
+  /* Weich zwischen den Kacheln gerechnet, sonst springen Teilchen an Kachelgrenzen an und aus (das flackerte) */
+  function nebelBei(x,y){if(!loch)return 1;const fx=x/KACHEL-loch.tx0-.5,fy=y/KACHEL-loch.ty0-.5,ix=Math.floor(fx),iy=Math.floor(fy),wx=fx-ix,wy=fy-iy;
+    const A=(tx,ty)=>tx<0||ty<0||tx>=loch.w||ty>=loch.h?0:loch.daten[(ty*loch.w+tx)*4+3]/255;
+    return 1-((A(ix,iy)*(1-wx)+A(ix+1,iy)*wx)*(1-wy)+(A(ix,iy+1)*(1-wx)+A(ix+1,iy+1)*wx)*wy)}
   function nebelLoch(){
     const offen=(tx,ty)=>zelle.has(`${Math.floor(tx/KB)},${Math.floor(ty/KH)}`);
     let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
