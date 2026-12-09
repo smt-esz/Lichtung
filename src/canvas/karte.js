@@ -17,7 +17,9 @@
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,wegZwischen} from './boden.js';
-import {stelleDinge,revier,tierBei,wasserPlatz,FELD_AN,feldVon} from './plaetze.js';
+import {stelleDinge,wasserPlatz,FELD_AN,feldVon} from './plaetze.js';
+import {baueRaster,bahnFuer,tierOrt as ortDerBahn} from './bewegung.js';
+import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet} from '../growth/welt.js';
 import {drachenFlug,zeichneDrachenschatten} from './drache.js';
@@ -50,7 +52,7 @@ export function erstelleKarte(canvas){
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
-  let loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null;
+  let loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
   let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
   const mess={bilder:[],fps:0,ms:0};
@@ -107,8 +109,9 @@ export function erstelleKarte(canvas){
     const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*4+GRUPPEN.indexOf(d.platz);
     const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
     for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y;
-      /* Seit 16b: Wassertiere (ab Stufe 2 sichtbar) wohnen im offenen Wasser, nicht am Strand. Spuren bleiben am Ufer. */
-      if(d.art==='tier'&&d.stufe>=2){const w=wasserPlatz(b.plan,p,d.name);d.x=w.x;d.y=w.y}}
+      /* Seit 16b: Wassertiere zeigen sich scheu im offenen Wasser, nicht am Strand. Spuren und Unterschlupf bleiben am Ufer.
+         Seit 16c gilt das nur noch für Stufe 2: auf Stufe 3 steht der Unterschlupf an seinem Platz, und das Tier zieht von dort umher. */
+      if(d.art==='tier'&&d.stufe===2){const w=wasserPlatz(b.plan,p,d.name);d.x=w.x;d.y=w.y}}
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
@@ -121,8 +124,10 @@ export function erstelleKarte(canvas){
       const laeuft=d.art==='tier'&&d.stufe===3;
       const weg=d.id===ohne;
       {const sp=spriteVon(d.art,d.stufe,info);if(sp&&!laeuft&&!weg)werfer.push({s:sp,x:d.x,y:d.y})}
+      /* Seit 16c: Wer bleibt, hat sein Zuhause sichtbar an seinem Platz (der Unterschlupf aus Stufe 1) und zieht von dort über die Karte */
+      if(laeuft){const hs=spriteVon('tier',1,info);if(hs)werfer.push({s:hs,x:d.x,y:d.y});ZEICHNER.tier?.[1]?.(bc,d.x,d.y,info)}
       if(d.art==='tier'&&d.stufe>=2)tiere.push({id:d.id,x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
-        ziele:laeuft?revier(b.plan,d,d.name):null,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
+        laeuft,bahn:undefined,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
       else{tippbar.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:!!d.fertig,x:ox+d.x,y:oy+d.y,info});if(!weg)ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info)}
       for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
       const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
@@ -224,6 +229,8 @@ export function erstelleKarte(canvas){
     for(const m of meerZellen.values())m.bild=boden(m,[]).bild;
     gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};wackel=null;
     gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
+    /* Seit 16c: Boden der ganzen offenen Karte in Klassen, darüber ziehen die Tiere (bewegung.js) */
+    raster=baueRaster([...lage.slice(0,offen).map(g=>({g,plan:boden(g,wegeVon(g)).plan})),...[...meerZellen.values()].map(m=>({g:m,meer:true}))]);
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
     waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[222,214,192],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw;wolkenTon=ton??null}}
     loch=nebelLoch();
@@ -293,13 +300,16 @@ export function erstelleKarte(canvas){
     const z=still?2:zeit;
     /* Tiere */
     const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null;
-    for(const x of sichtbar)for(const a of x.tiere){
-      /* Wo das Tier gerade ist (fest aus der Uhr gerechnet, siehe plaetze.js). Bei reduzierter Bewegung bleibt es an seinem Platz. */
-      const p=a.ziele&&!still?tierBei(a.ziele,a.saat,jetzt):null;
+    /* Seit 16c: alle Tiere der Karte, nicht nur die der sichtbaren Gebiete, denn sie ziehen umher. Wer schläft, ist im Unterschlupf. */
+    const unterwegs=[];
+    for(const x of gebiete.values())for(const a of x.tiere){const p=ortVonTier(a);if(!p)continue;
+      if(p.x<sicht.x0-40||p.x>sicht.x1+40||p.y<sicht.y0-10||p.y>sicht.y1+60)continue;unterwegs.push([a,p])}
+    unterwegs.sort((u,v)=>u[1].y-v[1].y);
+    for(const [a,p] of unterwegs){
       /* Angetippt (Paket 12): zwei kleine Sprünge, dabei dreht es sich einmal um */
       const w=wackel&&wackel.id===a.id?Math.min(1,(performance.now()-wackel.t0)/WACKEL_MS):null;
-      const tx=p?a.ox+Math.round(p.x):a.x,ty=(p?a.oy+Math.round(p.y):a.y)-(w!=null&&!still?Math.round(Math.abs(Math.sin(w*Math.PI*2))*6/2)*2:0),dreh=(p?.schaut===1)!==(w!=null&&w>.25&&w<.75);
-      const regung=p?.laeuft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
+      const tx=p.x,ty=p.y-(w!=null&&!still?Math.round(Math.abs(Math.sin(w*Math.PI*2))*6/2)*2:0),dreh=(p.schaut===1)!==(w!=null&&w>.25&&w<.75);
+      const regung=p.laeuft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
       if(a.sprite&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
@@ -519,7 +529,16 @@ export function erstelleKarte(canvas){
     for(let y=Math.max(0,cy-R);y<=Math.min(r.H-1,cy+R);y++)for(let x=Math.max(0,cx-R);x<=Math.min(r.W-1,cx+R);x++)if(r.deck[y*r.W+x])return true;
     return false;
   }
-  function tierOrt(a){const p=a.ziele&&!ruhig.matches?tierBei(a.ziele,a.saat,Date.now()/1000):null;return p?{x:a.ox+Math.round(p.x),y:a.oy+Math.round(p.y)}:{x:a.x,y:a.y}}
+  /* Wo ein Tier gerade ist, in Kartenpixeln der Welt (gerundet), oder null, wenn es im Unterschlupf schläft.
+     Bei reduzierter Bewegung steht es an seinem Ort im Abschnitt, ohne zu gehen. */
+  function ortVonTier(a){
+    if(!a.laeuft||!raster)return {x:a.x,y:a.y,schaut:-1,laeuft:false};
+    if(a.bahn===undefined)a.bahn=bahnFuer(raster,a.info.name,{x:a.x,y:a.y},a.saat);
+    if(!a.bahn)return {x:a.x,y:a.y,schaut:-1,laeuft:false};
+    const s=uhrJetzt().getTime()/1000,o=ortDerBahn(raster,a.bahn,ruhig.matches?Math.floor(s/600)*600:s,breitengrad());
+    return o.schlaeft?null:{x:Math.round(o.x),y:Math.round(o.y),schaut:o.schaut,laeuft:o.laeuft&&!ruhig.matches};
+  }
+  function tierOrt(a){const p=ortVonTier(a);return p??{x:-1e6,y:-1e6}}
   /* Alles, was sich gerade antippen lässt, mit Rahmen in Weltpixeln */
   function tippbare(){
     const out=[];
@@ -612,6 +631,8 @@ export function erstelleKarte(canvas){
     lichte(dauer,wie){return starteLichten(dauer,wie)},
     lichtetGerade:()=>!!lichten,
     lichtetGebiete:()=>lichten?lichten.teile.length:0,
+    /* nur für Tests und Werkstatt (16c): wo die Tiere gerade sind */
+    tiereJetzt:()=>[...gebiete.values()].flatMap(x=>x.tiere.map(a=>({name:a.info.name,stufe:a.stufe,laeuft:a.laeuft,ort:ortVonTier(a)}))),
     /* t: Name (alt) oder Zustand aus lichtZustand(). Jahreszeit und Schatten werden nur bei merklicher Änderung neu gesetzt. */
     setTod(t){tod=t;
       const neu=t&&typeof t==='object'?t.jahreszeit??null:null;

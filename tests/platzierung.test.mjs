@@ -1,12 +1,12 @@
 /* Tests für die Platzierung (Paket 10c). Aufruf: node --test tests/platzierung.test.mjs
-   Prüft über viele Gebiete und Weltstände: kein Weg über ein Feld, Dinge mit Abstand zum Weg, Tiere rasten nie am Weg,
-   Landtiere laufen nicht durchs Wasser, Schwimmer bleiben im Wasser. Alles fest gerechnet, gleiche Eingabe gleiches Ergebnis. */
+   Prüft über viele Gebiete und Weltstände: kein Weg über ein Feld, Dinge mit Abstand zum Weg, Tiere bekommen Plätze
+   nach ihrer Vorliebe (die Bewegung prüft seit 16c tests/bewegung.test.mjs). Alles fest gerechnet, gleiche Eingabe gleiches Ergebnis. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {lageDerWelt,zellenArt,gelaende,KB,KH} from '../src/growth/weltkarte.js';
 import {regel} from '../src/growth/katalog.js';
-import {wegZwischen,planeGebiet,bodenArt,stelleDinge,revier,tierBei,wegAbstandPx,abstandZuLinie,
-  ABSTAND_KLEIN,ABSTAND_TIER,SCHWIMMT,VORLIEBE,ABSCHNITT,PLATZIERUNG} from '../src/canvas/plaetze.js';
+import {wegZwischen,planeGebiet,bodenArt,stelleDinge,wegAbstandPx,abstandZuLinie,
+  ABSTAND_KLEIN,ABSTAND_TIER,SCHWIMMT,VORLIEBE,PLATZIERUNG} from '../src/canvas/plaetze.js';
 
 const R=regel(2),KACHEL=32;
 const nummer=id=>+id.slice(id.lastIndexOf('-')+1);
@@ -88,35 +88,7 @@ test('Vorlieben: Wer Wasser, Waldrand oder Feld mag, bekommt so einen Platz, sol
   assert.deepEqual(fehler.slice(0,5),[],`${fehler.length} Dinge ohne passenden Platz, obwohl einer frei war`);
 });
 
-test('Tiere rasten nie am Weg, laufen an Land nicht durchs Wasser, Schwimmer bleiben im Wasser',()=>{
-  let proben=0,unterwegs=0,schwimmer=0;const fehler=[];
-  for(const [k,{g,plan}] of plaene()){
-    if(!k.startsWith('60|'))continue;
-    const d=dingeFuer(g).sort((a,b)=>rang(a)-rang(b)),lage=stelleDinge(plan,d,nummer);
-    for(const x of d){if(x.art!=='tier')continue;
-      const heim=lage.get(x.id),ziele=revier(plan,heim,x.name),sw=SCHWIMMT.has(x.name);if(sw)schwimmer++;
-      for(const [zx,zy] of ziele.slice(1))if(wegAbstandPx(plan,zx,zy)<ABSTAND_TIER)fehler.push(`${k} ${x.name} Rastplatz am Weg`);
-      for(let t=0;t<ABSCHNITT*40;t+=3){const p=tierBei(ziele,nummer(x.id)*131+g.nr*7+3,1.7e9+t);proben++;
-        const art=gelaende(g.gx*KB+p.x/KACHEL,g.gy*KH+p.y/KACHEL).art,zuHause=Math.hypot(p.x-heim.x,p.y-heim.y)<=32;
-        if(p.laeuft)unterwegs++;
-        if(!sw&&zuHause&&['wasser','meer'].includes(gelaende(g.gx*KB+heim.x/KACHEL,g.gy*KH+heim.y/KACHEL).art))fehler.push(`${k} ${x.name} wohnt im Wasser`);
-        if(!p.laeuft&&wegAbstandPx(plan,p.x,p.y)<ABSTAND_TIER-1e-9)fehler.push(`${k} ${x.name} rastet am Weg`);
-        if(!sw&&!zuHause&&['wasser','meer','feld','wald'].includes(art))fehler.push(`${k} ${x.name} an Land auf ${art}`);
-        if(sw&&!zuHause&&art!=='wasser')fehler.push(`${k} ${x.name} schwimmt auf ${art}`);
-        if(p.x<0||p.y<0||p.x>KB*KACHEL||p.y>KH*KACHEL)fehler.push(`${k} ${x.name} läuft aus dem Gebiet`)}}}
-  assert.ok(proben>20000&&unterwegs>proben*.1,`${proben} Proben, ${unterwegs} unterwegs`);
-  assert.deepEqual([...new Set(fehler)].slice(0,5),[],`${fehler.length} Fehler`);
-});
-
-test('Tiere bewegen sich sichtbar, aber nicht ständig, und fest nach der Uhr',()=>{
-  const {g,plan}=plaene().get('1|0');
-  const heim={x:plan.plaetze[0].tx*KACHEL+16,y:plan.plaetze[0].ty*KACHEL+16},ziele=revier(plan,heim,'Reh');
-  assert.ok(ziele.length>=3,`Revier zu klein: ${ziele.length}`);
-  let weg=0,da=0;for(let t=0;t<3600;t++){const p=tierBei(ziele,7,1.7e9+t);if(p.laeuft)weg++;if(p.x===heim.x&&p.y===heim.y)da++}
-  assert.ok(weg>200&&weg<1800,`läuft ${weg} von 3600 Sekunden`);
-  assert.ok(da>900,`zu Hause ${da} von 3600 Sekunden`);
-  assert.deepEqual(tierBei(ziele,7,1.7e9+123.5),tierBei(ziele,7,1.7e9+123.5));
-});
+/* Wie Tiere laufen und wo sie rasten, prüft seit Paket 16c tests/bewegung.test.mjs */
 
 test('Hilfsrechnung Abstand zur Linie',()=>{
   assert.equal(abstandZuLinie(0,1,[[0,0],[2,0]]),1);

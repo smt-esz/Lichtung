@@ -1,0 +1,230 @@
+/* Bewegung der Tiere (Paket 16c): Böden in klaren Klassen, jedes Tier mit Eigenschaften, Wege über die ganze offene Karte.
+
+   - Raster: jede Kachel (32 Kartenpixel) der offenen Gebiete und des sichtbaren Meeres bekommt eine Bodenklasse (BODEN).
+     Häuser und alles hinter dem Gebietsrand sind gesperrt, nur das offene Meer liegt auch dort frei.
+   - Art des Tiers (ARTEN): worüber es geht oder schwimmt (geht), wo es rastet (rast), wo es am liebsten ist (mag),
+     wie weit es sich von zu Hause entfernt. Dazu, wann es schläft (tag, nacht oder immer wach).
+   - Zuhause: die Kachel am Unterschlupf (oder die nächste, auf der das Tier rasten kann). Nachts (tagaktiv) oder am Tag
+     (nachtaktiv) ist es dort und nicht zu sehen.
+   - Ablauf: die Zeit ist in Abschnitte geteilt (ABSCHNITT Sekunden, pro Tier versetzt). Jeder Abschnitt hat einen Ort,
+     fest aus Uhr und Tier gerechnet: meist in der Nähe des Zuhauses, manchmal weiter weg, selten quer über die Karte.
+     Im Abschnitt rastet das Tier erst an seinem Ort und geht dann auf einem gesuchten Weg zum Ort des nächsten Abschnitts.
+     Darum steht es nach dem Neuladen an derselben Stelle.
+   Alles hier ist ohne DOM, damit es sich in Node prüfen lässt. */
+import {gelaende,KB,KH} from '../growth/weltkarte.js';
+import {hash} from './rauschen.js';
+import {sonnenstand} from './sonne.js';
+import {VORLIEBE,SCHWIMMT,WASSERTIER} from './plaetze.js';
+import {ABLEITUNG} from '../sprites/fantasyliste.js';
+
+const KACHEL=32;
+export const BODEN={WIESE:1,WALDRAND:2,FELD:3,WEG:4,SAND:5,UFER:6,FELS:7,SCHNEE:8,FLACH:9,MEER:10,HUEGEL:11,BRUECKE:12};
+const {WIESE,WALDRAND,FELD,WEG,SAND,UFER,FELS,SCHNEE,FLACH,MEER,HUEGEL,BRUECKE}=BODEN;
+const NASS=new Set(['wasser','meer']);
+
+/* ---------- Bodenklasse einer Kachel ---------- */
+/* Die Mitte der Kachel (drei mal drei Proben) entscheidet über Wasser, so passen auch schmale Bäche */
+function nassMitte(X,Y){let meer=0;for(const a of [.25,.5,.75])for(const b of [.3,.5,.7]){const art=gelaende(X+a,Y+b).art;if(!NASS.has(art))return 0;if(art==='meer')meer++}return meer>4?MEER:FLACH}
+/* k: Kachel aus dem Plan des Gebiets (oder null beim sichtbaren Meer), gesperrt: Haus oder hinter dem Rand */
+export function bodenKlasse(X,Y,k,gesperrt){
+  const n=nassMitte(X,Y);
+  if(n){if(k&&k.weg<.6)return BRUECKE;return n}
+  if(gesperrt)return 0;
+  if(k&&k.weg<.6)return WEG;
+  const art=gelaende(X+.5,Y+.5).art;
+  if(NASS.has(art)||art==='ufer')return UFER;
+  if(art==='strand')return SAND;
+  if(art==='fels')return FELS;
+  if(art==='schnee')return SCHNEE;
+  if(art==='huegel')return HUEGEL;
+  if(art==='feld')return FELD;
+  if(art==='wald')return 0;                     // dichter Wald ist kein Weg
+  return k&&k.rand<2.2?WALDRAND:WIESE;
+}
+
+/* ---------- Raster der offenen Karte ---------- */
+/* teile: [{g, plan}] für offene Gebiete, [{g, meer:true}] für sichtbares Meer daneben.
+   Ergebnis: {klasse(X,Y), kacheln: [[X,Y,klasse], ...]} in Kacheln der Weltkarte. */
+const schl=(X,Y)=>(X+40000)*80000+(Y+40000);
+export function baueRaster(teile){
+  const m=new Map();
+  for(const t of teile){const x0=t.g.gx*KB,y0=t.g.gy*KH;
+    for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const X=x0+tx,Y=y0+ty;
+      let c;
+      if(t.meer){const n=nassMitte(X,Y);c=n===MEER?MEER:0}
+      else if(t.plan.unterHaus(tx,ty))c=0;                       // unter einem Haus, auch einem Pfahlhaus im Wasser
+      else{const k=t.plan.kacheln[ty*KB+tx];c=bodenKlasse(X,Y,k,k.rand<0);if(k.rand<0&&c!==MEER)c=0}
+      if(c)m.set(schl(X,Y),c)}}
+  const kacheln=[];for(const [s,c] of m){const X=Math.floor(s/80000)-40000,Y=s%80000-40000;kacheln.push([X,Y,c])}
+  kacheln.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  return {klasse:(X,Y)=>m.get(schl(X,Y))??0,kacheln,groesse:m.size,merk:new Map()};
+}
+
+/* ---------- Arten von Tieren ---------- */
+const LAND=[WIESE,WALDRAND,FELD,WEG,BRUECKE,SAND,UFER,HUEGEL];
+export const ARTEN={
+  land:   {geht:[...LAND,SCHNEE],rast:[WIESE,WALDRAND,FELD,HUEGEL,SCHNEE],mag:[WALDRAND],weit:[3,9,30]},
+  feld:   {geht:[...LAND,SCHNEE],rast:[WIESE,FELD,WALDRAND,HUEGEL],mag:[FELD,WIESE],weit:[3,9,30]},
+  berg:   {geht:[...LAND,FELS,SCHNEE],rast:[FELS,HUEGEL,SCHNEE,WIESE],mag:[FELS,SCHNEE],weit:[3,9,30]},
+  ufer:   {geht:[WIESE,WALDRAND,WEG,BRUECKE,SAND,UFER,FLACH],rast:[UFER,FLACH,SAND,WIESE],mag:[UFER,FLACH],weit:[3,8,24]},
+  strand: {geht:[SAND,UFER,FLACH,WEG,BRUECKE,WIESE,FELS],rast:[SAND,UFER,FLACH,FELS],mag:[SAND,UFER],weit:[3,8,20]},
+  robbe:  {geht:[SAND,UFER,FLACH,MEER,FELS,BRUECKE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[3,9,30]},
+  schwimmt:{geht:[FLACH,UFER,BRUECKE],rast:[FLACH],mag:[FLACH],weit:[3,9,30]},
+  wasser: {geht:[FLACH,MEER,BRUECKE],rast:[FLACH,MEER],mag:[MEER,FLACH],weit:[3,10,34]},
+  tief:   {geht:[MEER],rast:[MEER],mag:[MEER],weit:[4,12,40]},
+  flug:   {geht:[...LAND,FELS,SCHNEE,FLACH,MEER],rast:[WIESE,WALDRAND,FELD,HUEGEL,FELS,SAND,UFER],mag:[WALDRAND,UFER],weit:[4,11,34]},
+  seevogel:{geht:[SAND,UFER,FELS,FLACH,MEER,WEG,BRUECKE,WIESE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[4,11,34]},
+  haus:   {geht:LAND,rast:[WIESE,FELD,WALDRAND],mag:[WIESE,FELD],weit:[2,5,5]}
+};
+/* Welche Art ein Tier ist. Wer hier fehlt, folgt seiner Vorlage (Fantasy) oder seiner Vorliebe beim Platz. */
+const ART_VON={
+  'Reh':'land','Fuchs':'land','Igel':'land','Hase':'land','Dachs':'land','Eule':'flug','Schneeeule':'flug','Yeti':'berg','Schneehase':'berg',
+  'Ente':'schwimmt','Schwan':'schwimmt','Biber':'ufer','Fischotter':'ufer','Eisvogel':'flug','Frosch':'ufer','Reiher':'ufer','Libellen':'flug',
+  'Schafe':'haus','Ziege':'haus','Hühner':'haus','Kuh':'haus','Feldhase':'feld','Storch':'feld','Murmeltier':'berg','Steinbock':'berg',
+  'Robbe':'robbe','Möwen':'seevogel','Krabbe':'strand','Schildkröte':'strand','Pinguine':'robbe',
+  /* Fantasy: was im Wasser lebt, obwohl seine Vorlage an Land geht */
+  'Leuchtfische':'wasser','Seepferdchen':'wasser','Krake':'wasser','Seeschlange':'wasser','Seedrache':'wasser','Meerjungfrau':'robbe','Nixe':'ufer',
+  'Wasserpferd':'ufer','Papagei':'flug','Fee':'flug','Feenmotten':'flug','Glühlibellen':'flug','Rabe':'flug','Weise Eule':'flug','Greif':'flug','Schneegreif':'flug',
+  'Drache':'berg','Eisdrache':'berg','Goldschaf':'haus',
+  /* Urzeit */
+  'Langhals':'land','Dreihorn':'feld','Kleiner Flitzer':'land','Entenschnabel':'ufer','Urlibelle':'flug','Panzerechse':'berg','Riesentausendfüßer':'land',
+  'Urkrokodil':'ufer','Riesenfrosch':'ufer','Urfisch':'wasser','Flugsaurier':'flug','Plattenrücken':'feld','Großkopf':'berg','Meeresechse':'wasser',
+  'Urschildkröte':'wasser','Trilobit':'strand','Lavaechse':'berg',
+  /* Meer */
+  'Einsiedlerkrebs':'strand','Pelikan':'seevogel','Seestern':'strand','Kormoran':'seevogel','Papageitaucher':'seevogel','Hummer':'strand',
+  'Wal':'tief','Delfin':'wasser','Meeresschildkröte':'wasser','Kugelfisch':'wasser','Anemonenfisch':'wasser','Rochen':'wasser','Seekuh':'wasser',
+  'Qualle':'wasser','Seeotter':'wasser','Fischschwarm':'wasser'
+};
+export function artVon(name){
+  if(ART_VON[name])return ART_VON[name];
+  if(ABLEITUNG[name]&&ART_VON[ABLEITUNG[name][0]])return ART_VON[ABLEITUNG[name][0]];
+  if(WASSERTIER.has(name))return 'wasser';
+  if(SCHWIMMT.has(name))return 'schwimmt';
+  return {wasser:'ufer',fels:'berg',feld:'feld'}[VORLIEBE[name]]??'land';
+}
+/* Wann ein Tier wach ist. Fische und Wale sind immer unterwegs. */
+const NACHTAKTIV=new Set(['Eule','Schneeeule','Weise Eule','Fuchs','Glühfuchs','Dachs','Igel','Biber','Fischotter','Baumtroll','Waldgeist','Moorgeist',
+  'Schwarzer Kater','Frostwolf','Schattenwolf','Mondhase','Feenmotten','Glühlibellen','Leuchtfische','Rabe','Riesentausendfüßer','Kröte mit Krone']);
+export function wachVon(name){
+  if(NACHTAKTIV.has(name))return 'nacht';
+  const a=artVon(name);if((a==='wasser'||a==='tief')&&name!=='Seeotter')return 'immer';
+  return 'tag';
+}
+
+/* ---------- Schlafen ---------- */
+/* Sonnenhöhe in der Mitte eines Abschnitts, gemerkt (alle Tiere teilen sich die Abschnitte bis auf den Versatz) */
+const sonneMerk=new Map();
+function sonneBei(s,breite){const k=Math.round(s/60)+'|'+breite;let h=sonneMerk.get(k);
+  if(h==null){h=sonnenstand(new Date(Math.round(s/60)*60000),breite).hoehe;if(sonneMerk.size>4000)sonneMerk.clear();sonneMerk.set(k,h)}return h}
+export function schlaeftBei(wach,s,breite=51){
+  if(wach==='immer')return false;
+  const h=sonneBei(s,breite);
+  return wach==='nacht'?h>4:h<-5;
+}
+
+/* ---------- Wege suchen ---------- */
+const NB=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+function darf(R,geht,X,Y){return geht.has(R.klasse(X,Y))}
+/* Abstand in Schritten von einer Kachel aus, über alles, was das Tier gehen darf (Breitensuche) */
+function abstaende(R,geht,start,grenze=80){
+  const d=new Map([[schl(...start),0]]),q=[start];
+  for(let i=0;i<q.length;i++){const [x,y]=q[i],w=d.get(schl(x,y));if(w>=grenze)continue;
+    for(const [dx,dy] of NB.slice(0,4)){const X=x+dx,Y=y+dy,s=schl(X,Y);if(d.has(s)||!darf(R,geht,X,Y))continue;d.set(s,w+1);q.push([X,Y])}}
+  return d;
+}
+/* A* mit acht Richtungen, ohne über Ecken zu schneiden. Ergebnis: Kacheln von a nach b, oder null */
+function suche(R,geht,a,b,max=9000){
+  const ziel=schl(...b),h=(x,y)=>{const dx=Math.abs(x-b[0]),dy=Math.abs(y-b[1]);return Math.max(dx,dy)+.414*Math.min(dx,dy)};
+  const g=new Map([[schl(...a),0]]),von=new Map(),offen=[[h(...a),a[0],a[1]]];let n=0;
+  while(offen.length&&n++<max){
+    let bi=0;for(let i=1;i<offen.length;i++)if(offen[i][0]<offen[bi][0])bi=i;
+    const [,x,y]=offen[bi];offen[bi]=offen[offen.length-1];offen.pop();
+    const s=schl(x,y);if(s===ziel){const p=[[x,y]];let k=s;while(von.has(k)){k=von.get(k);p.push([Math.floor(k/80000)-40000,k%80000-40000])}return p.reverse()}
+    const gx=g.get(s);
+    for(const [dx,dy,c] of NB){const X=x+dx,Y=y+dy;if(!darf(R,geht,X,Y))continue;
+      if(dx&&dy&&(!darf(R,geht,x+dx,y)||!darf(R,geht,x,y+dy)))continue;
+      const t=schl(X,Y),w=gx+c;if(g.has(t)&&g.get(t)<=w)continue;g.set(t,w);von.set(t,s);offen.push([w+h(X,Y),X,Y])}
+  }
+  return null;
+}
+/* Gerade Stücke: von jedem Punkt so weit wie möglich geradeaus, solange jede Probe auf erlaubtem Boden liegt */
+function glaette(R,geht,p){
+  if(p.length<3)return p;
+  const frei=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*3);for(let i=1;i<n;i++){const x=a[0]+(b[0]-a[0])*i/n+.5,y=a[1]+(b[1]-a[1])*i/n+.5;
+    if(!darf(R,geht,Math.floor(x),Math.floor(y))||!darf(R,geht,Math.floor(x+.3),Math.floor(y))||!darf(R,geht,Math.floor(x-.3),Math.floor(y))||!darf(R,geht,Math.floor(x),Math.floor(y+.3))||!darf(R,geht,Math.floor(x),Math.floor(y-.3)))return false}return true};
+  const aus=[p[0]];let i=0;
+  while(i<p.length-1){let j=p.length-1;while(j>i+1&&!frei(p[i],p[j]))j--;aus.push(p[j]);i=j}
+  return aus;
+}
+
+/* ---------- Ein Tier ---------- */
+export const ABSCHNITT=150, TEMPO=7;   // Sekunden, Kartenpixel pro Sekunde (eilt auf langen Wegen bis aufs Dreifache)
+/* Punkt in einer Kachel: nicht genau in der Mitte, fest für Tier und Kachel */
+const punkt=(X,Y,saat)=>({x:(X+.5+(hash(X,Y,saat+81)-.5)*.5)*KACHEL,y:(Y+.6+(hash(X,Y,saat+82)-.5)*.4)*KACHEL});
+
+/* Bahn eines Tiers. heim: Platz des Unterschlupfs in Kartenpixeln der Welt. Gibt null zurück, wenn das Tier nirgends rasten kann
+   (dann bleibt es wie bisher an seinem Platz stehen). */
+export function bahnFuer(R,name,heim,saat){
+  const k=`${name}|${Math.round(heim.x)}|${Math.round(heim.y)}|${saat}`;if(R.merk.has(k))return R.merk.get(k);
+  const art=ARTEN[artVon(name)],geht=new Set(art.geht),rast=new Set(art.rast),mag=new Set(art.mag);
+  /* Zuhause: die nächste Kachel, auf der das Tier rasten kann und von der aus es gehen darf */
+  const HX=Math.floor(heim.x/KACHEL),HY=Math.floor(heim.y/KACHEL);
+  let haus=null,beste=Infinity;
+  for(const [X,Y,c] of R.kacheln){if(!rast.has(c))continue;const d=(X-HX)**2+(Y-HY)**2;if(d<beste){beste=d;haus=[X,Y]}}
+  if(!haus){R.merk.set(k,null);return null}
+  /* Orte nach Abstand vom Zuhause, in drei Ringen; Lieblingsboden und Kacheln neben dem Lieblingsboden zählen dreifach */
+  const d=abstaende(R,geht,haus,art.weit[2]);
+  const ringe=[[],[],[]];
+  for(const [s,w] of d){const X=Math.floor(s/80000)-40000,Y=s%80000-40000,c=R.klasse(X,Y);if(!rast.has(c))continue;
+    const r=w<=art.weit[0]?0:w<=art.weit[1]?1:2;
+    let g=mag.has(c)?3:1;if(g===1)for(const [dx,dy] of NB.slice(0,4))if(mag.has(R.klasse(X+dx,Y+dy))){g=2;break}
+    ringe[r].push([X,Y,g])}
+  for(const r of ringe)r.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  const summen=ringe.map(r=>{let s=0;return r.map(x=>s+=x[2])});
+  const b={name,art:artVon(name),wach:wachVon(name),geht,haus,ringe,summen,saat,versatz:hash(saat,3,83)*ABSCHNITT,wege:new Map()};
+  R.merk.set(k,b);return b;
+}
+/* Ort eines Abschnitts: [X, Y] in Kacheln */
+function ortVon(b,n,schlaeft){
+  if(schlaeft)return b.haus;
+  const z=hash(b.saat,n,84);
+  if(z<.14)return b.haus;                                    // dösen zu Hause
+  let r=z<.58?0:z<.86?1:2;                                   // meist nah, manchmal weiter, selten quer über die Karte
+  while(r>0&&!b.ringe[r].length)r--;
+  const ring=b.ringe[r];if(!ring.length)return b.haus;
+  const s=b.summen[r],w=hash(b.saat,n,85)*s[s.length-1];
+  let lo=0,hi=s.length-1;while(lo<hi){const m=(lo+hi)>>1;if(s[m]>w)hi=m;else lo=m+1}
+  return ring[lo];
+}
+function wegVon(R,b,a,z){
+  const key=`${a[0]},${a[1]}>${z[0]},${z[1]}`;let w=b.wege.get(key);if(w)return w;
+  const roh=(a[0]===z[0]&&a[1]===z[1])?[a]:suche(R,b.geht,a,z)??[a];
+  /* Ein Weg, der nicht ans Ziel kommt, endet dort, wo er ist: dann bleibt das Tier stehen */
+  const ende=roh[roh.length-1];
+  /* Vom Rastpunkt erst zur Mitte der eigenen Kachel, dann über die geglätteten Ecken, am Ende von der Mitte zum Rastpunkt.
+     So bleibt jedes Stück auf erlaubtem Boden, auch das kurze vom versetzten Rastpunkt aus. */
+  const ecken=glaette(R,b.geht,roh),mitte=([X,Y])=>({x:(X+.5)*KACHEL,y:(Y+.5)*KACHEL});
+  const pts=[punkt(a[0],a[1],b.saat),...ecken.map(mitte),punkt(ende[0],ende[1],b.saat)];
+  let laenge=0;const abschnitte=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);abschnitte.push(l);laenge+=l}
+  w={pts,abschnitte,laenge,an:ende[0]===z[0]&&ende[1]===z[1]};
+  if(b.wege.size>24)b.wege.clear();
+  b.wege.set(key,w);return w;
+}
+/* Wo das Tier zur Zeit s ist (Sekunden der Uhr). Ergebnis: {x, y (Kartenpixel der Welt), schaut, laeuft, schlaeft} */
+export function tierOrt(R,b,s,breite=51){
+  const t=s+b.versatz,n=Math.floor(t/ABSCHNITT),f=t-n*ABSCHNITT;
+  const s0=n*ABSCHNITT-b.versatz,sch0=schlaeftBei(b.wach,s0+ABSCHNITT/2,breite),sch1=schlaeftBei(b.wach,s0+ABSCHNITT*1.5,breite);
+  const a=ortVon(b,n,sch0),z=ortVon(b,n+1,sch1),pa=punkt(a[0],a[1],b.saat);
+  const blick=hash(b.saat,n,86)<.5?-1:1;
+  if(sch0&&sch1)return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:true};
+  const w=wegVon(R,b,a,z);
+  const rast=(sch0?4:10)+hash(b.saat,n,87)*(sch0?10:40),dauer=Math.max(w.laenge/(TEMPO*3),Math.min(w.laenge/TEMPO,ABSCHNITT-rast-6));
+  if(f<rast||w.laenge<1){const daheim=sch0&&f<rast;return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:daheim}}
+  if(f<rast+dauer){
+    let rest=(f-rast)/dauer*w.laenge;
+    for(let i=0;i<w.abschnitte.length;i++){const l=w.abschnitte[i];if(rest<=l||i===w.abschnitte.length-1){const q=l?Math.min(1,rest/l):1,p=w.pts[i],o=w.pts[i+1];
+      return {x:p.x+(o.x-p.x)*q,y:p.y+(o.y-p.y)*q,schaut:o.x>p.x+.5?1:o.x<p.x-.5?-1:blick,laeuft:true,schlaeft:false}}rest-=l}
+  }
+  const e=w.pts[w.pts.length-1];
+  return {x:e.x,y:e.y,schaut:hash(b.saat,n,88)<.5?-1:1,laeuft:false,schlaeft:sch1&&w.an};
+}

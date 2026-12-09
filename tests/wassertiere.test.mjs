@@ -1,10 +1,11 @@
-/* Logik-Tests für Paket 16b: Wassertiere im Meer und in der Urzeit wohnen im offenen Wasser und schwimmen nur dort.
+/* Logik-Tests für Paket 16b: Wassertiere im Meer und in der Urzeit zeigen sich (Stufe 2, scheu) im offenen Wasser.
+   Wie sie auf Stufe 3 umherziehen, prüft seit Paket 16c tests/bewegung.test.mjs.
    Aufruf: node --test tests/wassertiere.test.mjs */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mulberry32} from '../src/growth/zufall.js';
 import {setzeKarte,zellenArt,lageDerWelt,waehleStart,gelaende,KB,KH} from '../src/growth/weltkarte.js';
-import {planeGebiet,stelleDinge,wegZwischen,revier,wasserPlatz,WASSERTIER,SCHWIMMT} from '../src/canvas/plaetze.js';
+import {planeGebiet,stelleDinge,wegZwischen,wasserPlatz,WASSERTIER,SCHWIMMT} from '../src/canvas/plaetze.js';
 import {regel} from '../src/growth/katalog.js';
 
 const NASS=new Set(['wasser','meer']);
@@ -34,9 +35,6 @@ function pruefeWelt(merkmale,saat){
           if(gibt)st.land.push(`${x.name}: bleibt am Ufer, obwohl das Gebiet Wasser hat (${g.art})`);continue}
         st.im++;
         if(!nass({gx:g.gx,gy:g.gy},w.x,w.y))st.land.push(`${x.name}: Platz nicht im Wasser (${g.art})`);
-        const z=revier(plan,w,x.name);
-        for(const [zx,zy] of z.slice(1))for(let k=1;k<=10;k++){const px=w.x+(zx-w.x)*k/10,py=w.y+(zy-w.y)*k/10;st.strecke++;
-          if(!NASS.has(gelaende(g.gx*KB+px/32,g.gy*KH+py/32).art))st.land.push(`${x.name}: Weg über ${gelaende(g.gx*KB+px/32,g.gy*KH+py/32).art} (${g.art})`)}
       }
     }
   }
@@ -48,8 +46,8 @@ test('Wassertiere sind keine Enten: die Liste kennt nur Namen, die es im Meer od
   const alle=new Set(['meer','urzeit'].flatMap(w=>Object.values(regel(1,w).themen).flatMap(t=>t.tier.map(d=>d.name))));
   for(const n of WASSERTIER){assert.ok(alle.has(n),n);assert.ok(!SCHWIMMT.has(n),n)}
 });
-for(const [welt,saat] of [['meer',1300],['urzeit',1400]])test(`${welt}: Wassertiere wohnen im Wasser, wo es im Gebiet welches gibt, und schwimmen nie über Strand oder Land`,()=>{
+for(const [welt,saat] of [['meer',1300],['urzeit',1400]])test(`${welt}: scheue Wassertiere zeigen sich im Wasser, wo es im Gebiet welches gibt`,()=>{
   const st=pruefeWelt(welt,saat);
   assert.deepEqual(st.land.slice(0,5),[],`${st.land.length} Fehler`);
-  console.log(`${welt}: ${st.gebiete} Gebiete mit Wassertieren, ${st.im} im Wasser, ${st.ufer} ohne Wasser in der Nähe, ${st.strecke} Wegpunkte geprüft`);
+  console.log(`${welt}: ${st.gebiete} Gebiete mit Wassertieren, ${st.im} im Wasser, ${st.ufer} ohne Wasser in der Nähe`);
 });
