@@ -112,6 +112,7 @@ for(const welt of ['standard','fantasy']){
     await s.screenshot({path:process.env.BILD_ORDNER?`${process.env.BILD_ORDNER}/fund-${welt}.png`:'/dev/null'}).catch(()=>{});
     if(ziel){await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),ziel.id);
       const b2=await blase(s);
+      if(process.env.BILD_ORDNER)await s.screenshot({path:`${process.env.BILD_ORDNER}/fundblase-${welt}.png`});
       pruefe(b2?.art==='fund'&&/Ein Zettel von dir|Darin liegt/.test(b2.text),`${welt}: ${ziel.name} öffnet sich und zeigt ein Fundstück (${b2?.text})`);
       pruefe((await s.evaluate(()=>window.lichtungKarte.wackelt()))?.art==='oeffnen',`${welt}: ${ziel.name} geht dabei auf`)}
     else console.log(`     ${welt}: Fundstück-Ding nicht ins Bild bekommen, übersprungen`);
