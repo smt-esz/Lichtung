@@ -47,7 +47,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
 
   /* ---------- Weltwahl (Paket 11a) ----------
      Jede Welt als Karte in ihren eigenen Farben (data-welt an der Karte). Antippen färbt gleich die ganze Einrichtung um.
-     Gespeichert wird beim Weiter. Den Schritt gibt es nur, wenn mehr als eine Welt wählbar ist (bis Paket 11b nur in der Werkstatt)
+     Gespeichert wird beim Weiter. Den Schritt gibt es nur, wenn mehr als eine Welt wählbar ist (seit Paket 11b für alle)
      und in der Welt noch nichts gewachsen ist. */
   const welten=waehlbareWelten(istWerkstatt());
   function weltKarte(w,neuZeichnen){

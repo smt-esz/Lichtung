@@ -29,13 +29,13 @@ const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import
 const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--acc').trim());
 
-/* ---------- 1. Ohne Werkstatt: nur eine Welt wählbar, kein Schritt "Deine Welt" ---------- */
+/* ---------- 1. Ohne Werkstatt: seit 11b sind beide Welten wählbar ---------- */
 {
   const {k,s}=await neu();
   await s.goto(basis);
   await s.waitForSelector('.onboarding[data-schritt]');
-  pruefe((await s.textContent('.onboarding h2'))==='Lichtung','Ohne Werkstatt beginnt das Onboarding mit der Begrüßung');
-  pruefe(await s.locator('.weltkarte').count()===0,'Keine Weltkarten, solange es nur eine wählbare Welt gibt');
+  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Auch ohne Werkstatt beginnt das Onboarding mit der Weltwahl');
+  pruefe(await s.locator('.weltkarte').count()===2,'Zwei Weltkarten, Standard und Fantasy');
   pruefe(await acc(s)==='#cdbbf0','Standardfarbe unverändert');
   await k.close();
 }

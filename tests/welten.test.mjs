@@ -132,7 +132,7 @@ test('Weltbeschreibungen: jede Welt mit Katalog, fünf Stimmungswörtern, Erzäh
   }
   assert.deepEqual(stimmungsWoerter('standard'),['schwer','zäh','still','leicht','hell']);
   assert.equal(weltInfo('gibtsnicht').id,STANDARDWELT);
-  assert.deepEqual(waehlbareWelten(false).map(w=>w.id),['standard']);
+  assert.deepEqual(waehlbareWelten(false).map(w=>w.id),['standard','fantasy']);
   assert.deepEqual(waehlbareWelten(true).map(w=>w.id),['standard','fantasy']);
 });
 
