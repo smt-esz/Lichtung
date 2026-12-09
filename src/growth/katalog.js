@@ -117,8 +117,7 @@ export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3});
 /* Fantasy, Regel 1 (Paket 11a): wächst wie die Standardwelt nach Regel 3 (eigener Start, keine Felder im Gelände,
    erstes Gebiet aus dem Gelände), nur mit eigenen Namen und Dingen. Die Gebietsarten sind dieselben Schlüssel wie in der
    Standardwelt, weil sie aus derselben Weltkarte kommen (weltkarte.js). Nur ihre Namen und Themen sind anders.
-   ENTWURF: Solange die Fantasy-Welt nur in der Werkstatt wählbar ist, darf sich diese Liste noch ändern.
-   Sobald sie für alle wählbar ist (Paket 11b), ist sie eingefroren wie jeder Katalog. */
+   Eingefroren seit Paket 11b (2026-12-09), wie jeder Katalog: Änderungen nur als neue Regel (fantasy 2). */
 const FANTASY_ELFENHAIN=thema([['Baumhaus der Elfen',12],['Hügelhaus mit runder Tür',11],['Pilzhaus',11],['Mondbrunnen',11],['Gasthaus am Hügel',13],['Feenturm',13],['Rosenlaube',10],['Zauberwerkstatt',12]],
   ['Leuchtpilze','Mondblumen','Feenglocken','Silberfarn','Sternmoos','Traumrose'],['Einhorn','Fee','Kobold','Elfenhirsch','Mondhase','Weise Eule'],
   ['Feenring','Irrlichter','Wunschstein','Elfenlaterne','Zauberstab im Moos','Schatztruhe']);
@@ -158,7 +157,9 @@ const FANTASY_1=Object.freeze({
       ['Mondlilien','Kristallschilf','Sternrosen','Silberbirke'],['Seeschlange','Schwanenprinz','Leuchtfische','Feenmotten'],['Nebelinsel','Schwert im Stein','Zauberspiegel','Lichtboot']),
     huegel:thema([['Burg',14],['Drachenreiter-Festung',14],['Zauberturm',13],['Drachenhort',12],['Zwergenstollen',11]],
       ['Feuerblumen','Drachenwurz','Goldklee','Runenbaum'],['Drache','Kleiner Drache','Greif','Zwerg','Goldschaf'],['Runenstein','Drachenei','Drachenschuppe','Goldmünzen','Riesenhelm']),
-    feld:FANTASY_ELFENHAIN,
+    /* Wichtelwiese: kleine Höfe und Gärten wie im Hügelland der Vorbilder, mit Dingen, die es schon gibt */
+    feld:thema([['Hügelhaus mit runder Tür',11],['Gasthaus am Hügel',13],['Pilzhaus',11],['Kräuterhütte',11],['Zauberwerkstatt',12]],
+      ['Goldklee','Mondblumen','Feenglocken','Sternrosen','Traumrose'],['Goldschaf','Mondhase','Kobold','Zwerg','Glühfuchs'],['Feenring','Schatzkarte','Zauberstab im Moos','Zaubertrank','Wunschstein']),
     kueste:thema([['Leuchtturm der Magier',14],['Muschelpalast',13],['Piratenwrack',11],['Felsen der Meerjungfrau',10]],
       ['Perlengras','Korallenbaum','Meeresleuchten','Sternpalme'],['Meerjungfrau','Krake','Riesenschildkröte','Seepferdchen'],['Schatzkarte','Perlenmuschel','Muschelhorn','Flaschenpost']),
     berge:thema([['Eispalast',14],['Eiswall',14],['Wachturm am Eiswall',13],['Zwergenhalle',13],['Kristallhöhle',12],['Sternwarte der Magier',14]],

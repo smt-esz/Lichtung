@@ -54,3 +54,8 @@ test('jedes Ding der Fantasy-Liste hat eine eigene Grafik, keine bloße Umfärbu
     assert.equal(g.stufen.length,n,`${art} ${name}`);
   }
 });
+
+test('Fantasy-Katalog ist eingefroren (Regel 1, feste Prüfsumme)', async ()=>{
+  const {createHash}=await import('node:crypto');
+  assert.equal(createHash('sha256').update(JSON.stringify(KATALOGE.fantasy[1])).digest('hex').slice(0,16),'75c5c9cf6e8c1181');
+});

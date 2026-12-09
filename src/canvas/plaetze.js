@@ -44,7 +44,22 @@ const V={
 const VORLIEBE_STANDARD=Object.fromEntries(Object.entries(V).flatMap(([k,l])=>l.map(n=>[n,k])));
 /* Seit Paket 11b: Die Dinge der Fantasy-Welt erben Vorliebe und Schwimmen von ihrer Vorlage (sprites/fantasyliste.js).
    Für die Standardwelt ändert sich nichts, es kommen nur neue Namen dazu. */
-export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_STANDARD};
+/* Seit Schub 5 von 11b: Für die Fantasy-Welt gezielt gesetzt, weil die Dinge jetzt eigene Grafiken haben
+   (die Meerjungfrau sitzt am Wasser, auch wenn ihre Vorlage die Robbe war). Wer hier fehlt, erbt weiter von der Vorlage. */
+const VF={
+  wasser:['Moorlilien','Silberschilf','Nixenlilien','Weinende Weide','Wasserkristalle','Mondlilien','Kristallschilf','Meeresleuchten','Perlengras','Sternpalme','Korallenbaum',
+    'Seedrache','Riesenschildkröte','Meerjungfrau','Nixe','Wasserpferd','Glühlibellen','Froschkönig','Kröte mit Krone','Seeschlange','Schwanenprinz',
+    'Leuchtfische','Krake','Seepferdchen','Papagei','Goldene Kugel','Zauberboot','Lichtboot','Zauberspiegel','Wunschmuschel','Perlenmuschel','Muschelhorn'],
+  waldrand:['Leuchtpilze','Silberfarn','Sternmoos','Traumrose','Riesenpilze','Leuchtmoos','Sprechender Baum','Krummbaum','Silberbirke','Runenbaum','Nebelkraut',
+    'Einhorn','Elfenhirsch','Mondhase','Weise Eule','Waldgeist','Glühfuchs','Baumtroll','Rabe','Schwarzer Kater','Moorgeist','Feenmotten','Fee',
+    'Feenring','Irrlichter','Irrlicht','Wunschstein','Zauberstab im Moos','Elfenlaterne','Hexenkessel','Zauberbuch','Verwunschener Brunnen'],
+  feld:['Goldklee','Mondblumen','Feenglocken','Lichtglocken','Sternrosen','Goldschaf','Kobold','Besen im Moor','Zaubertrank','Schatzkarte'],
+  fels:['Feuerblumen','Drachenwurz','Eisrosen','Kristallblumen','Frostfarn','Schneelilie','Weißer Wächterbaum',
+    'Drache','Eisdrache','Kleiner Drache','Greif','Schneegreif','Frostwolf','Schattenwolf','Eisriese','Zwerg',
+    'Runenstein','Drachenei','Drachenschuppe','Goldmünzen','Riesenhelm','Schwert im Stein','Sprechender Stein','Eiskrone','Gefrorener Wasserfall','Schneekristall']
+};
+const VORLIEBE_FANTASY=Object.fromEntries(Object.entries(VF).flatMap(([k,l])=>l.map(n=>[n,k])));
+export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
 /* Diese Tiere schwimmen: Sie bringen ihr Wasser mit und laufen nur auf dem Wasser umher */
 export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filter(([,[b]])=>b==='Ente'||b==='Schwan').map(([n])=>n)]);
 
