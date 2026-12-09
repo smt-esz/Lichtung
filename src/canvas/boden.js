@@ -25,6 +25,8 @@ const PAL=Object.fromEntries(Object.entries({
   sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70'],
   erde:['#b89d6b','#a3895c','#cbb282'],
   schnee:['#e8eef2','#d6e0e8','#f7f9fb','#c6d3de'],
+  /* Seit Paket 15b: Waldboden in einer Schneise, Moos, Erde und Nadeln */
+  waldboden:['#4d6a2e','#43602a','#5a7634','#6b5a36','#7d6a40'],
   eis:['#b9d4e2','#dbeaf2','#9fc0d2'],
   fels:['#8d887d','#68645b','#aca79c'],
   feld:['#c9a94a','#b08f38','#d8bd62','#7a8a3a'],
@@ -194,6 +196,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
   const RANDU=10,W=UB+RANDU*2,H=UH+RANDU*2;   // mit Rand, damit Baumkronen über die Grenze hinweg gleich aussehen
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
   const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data;
+  /* Seit Paket 15b: zweite Fassung ohne Wald (Waldboden statt Kronen). Aus ihr schneidet rodung.js die Schneise eines Wegs. */
+  const cvF=document.createElement('canvas');cvF.width=UB;cvF.height=UH;
+  const cF=cvF.getContext('2d'),imgF=cF.createImageData(UB,UH),dF=imgF.data;
   const x0=g.gx*KB,y0=g.gy*KH;
   /* Abstand (in Kacheln) zum nächsten nicht entdeckten Nachbarn */
   const zu=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&!sichtbar(g.gx+dx,g.gy+dy))zu.push([dx,dy]);
@@ -240,18 +245,22 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig}){
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
     const ueber=Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
-    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:Math.round(255*ueber*ueber*(3-2*ueber));nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
+    const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:Math.round(255*ueber*ueber*(3-2*ueber));
+    {let f=col;if(a==='wald'){const hoch=G.hoehe>.68&&!ohneWinter,q=vn(X*2.2+5,Y*2.2);
+      f=hoch?(n<.5?PAL.schnee[1]:PAL.schnee[0]):q>.62?PAL.waldboden[2]:q<.3?PAL.waldboden[1]:PAL.waldboden[0];
+      if(!hoch&&n2<.05)f=PAL.waldboden[n2<.02?4:3]}
+     dF[i]=f[0];dF[i+1]=f[1];dF[i+2]=f[2];dF[i+3]=d[i+3]}nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
   }
-  c.putImageData(img,0,0);
+  c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
   kronen(c,kronenPunkte.filter(p=>!p[2]&&!p[5]),false,false);
   kronen(c,kronenPunkte.filter(p=>p[2]),true,false);
   for(const [k,P] of Object.entries(KRONEN))kronen(c,kronenPunkte.filter(p=>!p[2]&&p[5]===k),false,false,P);
   vernebeln(c,nebel);
-  const bild=alsBild(cv);
+  const bild=alsBild(cv),frei=alsBild(cvF);
 
   const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig});
   const fluege=plan.plaetze.slice(0,24).map(p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL]);
-  return {bild,plan,wasser,gras,fluege};
+  return {bild,frei,plan,wasser,gras,fluege};
 }
 
 /* Baumkronen von oben: dunkler Rand, Fläche, Licht oben links. Punkte in Einheiten, von oben nach unten gezeichnet.
