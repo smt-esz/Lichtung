@@ -120,7 +120,8 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   const st=await stand(s);
   pruefe(st.aktivitaeten.length===3,'Die sieben Standard-Aktivitäten sind nicht dabei');
   pruefe((await meta(s)).onboardingFertig===true,'Der Merker steht in der Meta');
-  pruefe(st.wachstum.geschenk===true&&!(await meta(s)).geschenkHinweis,'Das Geschenk steht im Wachstum, ohne extra Hinweis');
+  pruefe(st.wachstum.geschenk===true&&typeof (await meta(s)).geschenkHinweis==='boolean','Das Geschenk steht im Wachstum, der Hinweis ist gesetzt (oder schon gezeigt)');
+  pruefe(await s.waitForFunction(()=>document.querySelector('#ort .gruss')?.textContent.startsWith('Zum Start'),null,{timeout:5000}).then(()=>true,()=>false),'Auch nach der Story zeigt die Karte den Geschenk-Hinweis');
 
   /* Eintragen zeigt die Aktivitäten mit Symbolen */
   await s.goto(basis+'#eintragen');

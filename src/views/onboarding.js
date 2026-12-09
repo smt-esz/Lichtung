@@ -175,7 +175,8 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   }
   async function abschliessen(){
     knopf.weiter.disabled=true;
-    try{await schenke()}catch(f){console.warn('Geschenk:',f.message)}
+    let geschenkt=false;try{geschenkt=await schenke()}catch(f){console.warn('Geschenk:',f.message)}
+    if(geschenkt)await setzeMeta({geschenkHinweis:true});        // die Karte sagt einmal, dass das Haus schon da ist (für alle, nach Story und nach "Später")
     const stand=await ladeStand();
     const basis=hatEintraege(stand)?stand.aktivitaeten:[];          // wer schon Einträge hat, behält seine Aktivitäten (nur ausgeblendet, nie gelöscht)
     const {aktivitaeten}=wendeZieleAn(basis,z.ziele);
