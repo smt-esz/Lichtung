@@ -13,6 +13,7 @@ import {stimmungen,mondSvg} from '../ui/mond.js';
 import {nimmWunsch} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
+import {frageFuer,schrittVon} from '../growth/schreibanlaesse.js';
 
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 function tagLabel(tag,heute){
@@ -48,11 +49,19 @@ export function erstelleEintragen(){
     <div class="block leerhinweis glas" hidden><p>Noch keine Ziele. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Ziele einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3>Was du getan hast</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
-    <div class="block"><h3>Gedanke</h3><textarea rows="2" maxlength="2000" placeholder="Wenn du magst" aria-label="Gedanke"></textarea></div>
+    <div class="block gedanke"><h3>Gedanke</h3>
+      <div class="einladung glas"><p class="einladesatz"></p>
+        <div class="knoepfe"><button type="button" class="leise" data-schreiben>Ja</button><button type="button" class="leise" data-anlass>Frag mich etwas</button></div></div>
+      <div class="schreiben" hidden>
+        <p class="anlass" aria-live="polite" hidden></p>
+        <textarea rows="3" maxlength="2000" aria-label="Gedanke"></textarea>
+        <div class="anlassknoepfe"><button type="button" class="leise klein" data-anlass>Frag mich etwas</button><button type="button" class="leise klein" data-ohne hidden>Ohne Frage</button></div>
+      </div></div>
     <div class="fuss"><p class="zeichen" aria-live="polite"></p><button type="button" class="primary" data-fertig>Fertig</button></div>`;
 
   const q=s=>el.querySelector(s);
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
+  let offen=false, frage=null, schritt=-1;      // Schreibfeld offen, gewählter Schreibanlass und seine Stelle im Vorrat (Paket 19b)
   let vorId=null, stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   stimmungen().forEach((m,i)=>{
@@ -76,10 +85,20 @@ export function erstelleEintragen(){
       .catch(()=>{zeichen.textContent='Das Speichern hat nicht geklappt. Versuch es gleich nochmal.';zeichen.classList.add('fehler')});
     return kette;
   }
+  /* Die Frage gehört nur dann zum Eintrag, wenn auch ein Gedanke dasteht. */
+  const frageAnEintrag=()=>{if(frage&&eintrag.gedanke.trim())eintrag.frage=frage;else delete eintrag.frage};
   function gedankeSichern(){
     if(timer==null)return;
     clearTimeout(timer);timer=null;
-    eintrag.gedanke=feld.value;sichere();
+    eintrag.gedanke=feld.value;frageAnEintrag();sichere();
+  }
+  /* Neue Frage (oder keine): sofort speichern, wenn schon ein Gedanke dasteht */
+  function setzeFrage(f){
+    gedankeSichern();
+    frage=f;
+    const vorher=eintrag.frage;frageAnEintrag();
+    if(eintrag.frage!==vorher)sichere();
+    zeigeGedanke();
   }
 
   /* ---------- Anzeige ---------- */
@@ -113,12 +132,27 @@ export function erstelleEintragen(){
     monde.querySelectorAll('.mondknopf').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stimmung===eintrag.stimmung)));
     aktivitaetenListe();
     if(document.activeElement!==feld)feld.value=eintrag.gedanke;
+    zeigeGedanke();
+  }
+  /* Gedanke: erst die Einladung, mit "Ja" oder einer Frage das Schreibfeld. Steht schon etwas da, ist es gleich offen. */
+  function zeigeGedanke(){
+    const h=heute();
+    q('.einladesatz').textContent=`Möchtest du noch einen Gedanken für ${tag===h?'heute':tag===tagPlus(h,-1)?'gestern':'diesen Tag'} festhalten?`;
+    q('.einladung').hidden=offen;
+    q('.schreiben').hidden=!offen;
+    const a=q('.anlass');a.hidden=!frage;a.textContent=frage||'';
+    q('.anlassknoepfe [data-anlass]').textContent=frage?'Andere Frage':'Frag mich etwas';
+    q('[data-ohne]').hidden=!frage;
+    feld.placeholder=frage?'':'Ein Satz reicht';
   }
   function waehleTag(neu){
     gedankeSichern();
     tag=neu;
     eintrag=stand.eintraege[tag]?{...stand.eintraege[tag],erledigt:[...stand.eintraege[tag].erledigt]}:neuerEintrag(tag);
     feld.value=eintrag.gedanke;
+    offen=!!eintrag.gedanke.trim();
+    frage=eintrag.frage||null;
+    schritt=frage?schrittVon(tag,frage):-1;
     zeichne();
   }
 
@@ -143,6 +177,16 @@ export function erstelleEintragen(){
       if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
       return;
     }
+    if('schreiben' in t.dataset){offen=true;zeigeGedanke();feld.focus();return}
+    if('anlass' in t.dataset){
+      offen=true;schritt++;
+      let f=frageFuer(tag,schritt);
+      if(f===frage){schritt++;f=frageFuer(tag,schritt)}  // eine gespeicherte Frage, die nicht mehr im Vorrat ist
+      setzeFrage(f);
+      if(t.closest('.einladung'))feld.focus();
+      return;
+    }
+    if('ohne' in t.dataset){setzeFrage(null);return}
     if('einrichten' in t.dataset){oeffneOnboarding();return}
     if('fertig' in t.dataset)fertig();
   });

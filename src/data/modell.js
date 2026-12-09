@@ -4,7 +4,7 @@
    stand = {
      formatVersion: 2,
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
-     eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', geaendert: ISO-Zeit} },
+     eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', frage?: 'Schreibanlass', geaendert: ISO-Zeit} },
      wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}}   // nach welcher Regel die Welt wächst (src/growth/katalog.js)
    }
 
@@ -61,7 +61,14 @@ export function pruefeEintrag(e,schluessel){
   if(!Array.isArray(erledigt)||erledigt.some(x=>typeof x!=='string'))throw new Error(`Die Aktivitäten am ${datum} sind nicht lesbar.`);
   const gedanke=e.gedanke??'';
   if(typeof gedanke!=='string')throw new Error(`Der Gedanke am ${datum} ist kein Text.`);
-  return {datum,stimmung:s,erledigt:[...new Set(erledigt)],gedanke,geaendert:typeof e.geaendert==='string'?e.geaendert:new Date().toISOString()};
+  const r={datum,stimmung:s,erledigt:[...new Set(erledigt)],gedanke,geaendert:typeof e.geaendert==='string'?e.geaendert:new Date().toISOString()};
+  /* Freiwillig seit Paket 19b: der Schreibanlass, auf den der Gedanke antwortet. Nur mit Gedanke, sonst fällt er still weg.
+     Das Sicherungsformat bleibt 2, ältere Sicherungen gelten unverändert. */
+  if(e.frage!=null){
+    if(typeof e.frage!=='string'||e.frage.length>300)throw new Error(`Die Frage zum Gedanken am ${datum} ist nicht lesbar.`);
+    if(e.frage.trim()&&gedanke.trim())r.frage=e.frage.trim();
+  }
+  return r;
 }
 
 export function pruefeAktivitaet(a){

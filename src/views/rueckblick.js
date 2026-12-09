@@ -138,6 +138,7 @@ export function erstelleRueckblick(){
     if(alt&&alt.gedanke===text)return;
     const e=alt?{...alt,erledigt:[...alt.erledigt]}:neuerEintrag(tag);
     e.gedanke=text;
+    if(!text.trim())delete e.frage;                         // die Frage gehört nur zu einem Gedanken (Paket 19b)
     stand.eintraege[tag]=e;
     const zeichen=q('.tagfenster .zeichen');
     kette=kette.then(()=>speichereEintrag({...e,erledigt:[...e.erledigt]}))
@@ -163,6 +164,7 @@ export function erstelleRueckblick(){
       for(const a of t.aktivitaeten){const li=document.createElement('li');li.append(symbolMitName(a),el_('span',null,a.name));liste.append(li)}
       box.append(liste);
     }
+    if(e?.frage&&e.gedanke.trim())box.append(el_('p','tffrage',e.frage));
     feld=document.createElement('textarea');feld.rows=3;feld.maxLength=2000;feld.dataset.tag=gewaehlt;
     feld.placeholder='Wenn dir noch etwas dazu einfällt';feld.setAttribute('aria-label','Gedanke zu diesem Tag');
     feld.value=e?e.gedanke:'';
@@ -182,7 +184,7 @@ export function erstelleRueckblick(){
     const ek=erinnerungsKarte(stand,h),kEl=q('.erinnerung');
     kEl.hidden=!ek;
     if(ek){
-      kEl.dataset.log=ek.datum;kEl.replaceChildren(el_('span','ekopf',ek.label),el_('span','edatum',tagText(ek.datum,h)),el_('span','etext',ek.text));
+      kEl.dataset.log=ek.datum;kEl.replaceChildren(el_('span','ekopf',ek.label),el_('span','edatum',tagText(ek.datum,h)),...(ek.frage?[el_('span','efrage',ek.frage)]:[]),el_('span','etext',ek.text));
       kEl.setAttribute('aria-label',`${ek.label}, ${datumKurz(ek.datum,h)}. ${ek.text}. Antippen zum Öffnen.`);
     }
     /* Gedankenblasen */

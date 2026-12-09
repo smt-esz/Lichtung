@@ -80,7 +80,8 @@ export function erinnerungsKarte(stand,heute){
     const tageDort=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
     if(t>tageDort)continue;
     const k=schluessel(d.getFullYear(),d.getMonth()+1,t);
-    if(hatText(stand.eintraege[k]))return {datum:k,label,text:kurz(stand.eintraege[k].gedanke,110)};
+    const e=stand.eintraege[k];
+    if(hatText(e))return {datum:k,label,text:kurz(e.gedanke,110),...(e.frage?{frage:e.frage}:{})};
   }
   return null;
 }
