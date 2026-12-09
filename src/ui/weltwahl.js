@@ -17,8 +17,8 @@ export const BILD=Object.freeze({
   urzeit:{bauwerk:'Höhle am Hang',pflanze:'Baumfarn',tier:'Langhals',boden:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28']},
   /* Das Meer: Wasser rundherum, eine Sandinsel mit Haus und Palme, der Delfin schwimmt daneben */
   meer:{bauwerk:'Pfahlhaus',pflanze:'Kokospalme',tier:'Delfin',boden:['#3a96b0','#3389a3','#52aec4','#2a7690'],
-    insel:{cx:86,cy:138,rx:38,ry:22,sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']},
-    lage:{bauwerk:[80,150],pflanze:[112,130],tier:[146,128]}}
+    insel:{cx:124,cy:136,rx:24,ry:13,sand:['#e2cf9a','#d3bd84','#efe0b2','#c4ab70']},
+    lage:{bauwerk:[78,146],pflanze:[124,134],tier:[100,170]}}
 });
 const B=144,H=126,RAND=4;   // Kartenpixel, auf der Kachel etwa doppelt so groß und scharf
 
