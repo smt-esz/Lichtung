@@ -8,7 +8,7 @@ import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon} from '../sprites/zeic
 import {hash} from '../canvas/rauschen.js';
 import {symbol} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
-import {kugel,lufthuelle,landschaftVon,LW,LH,BAU_X as WX,BAU_Y as WY,SICHT} from './planeten.js';
+import {kugel,lufthuelle,landschaftVon,lichtungsPfad,LW,LH,BAU_X as WX,BAU_Y as WY,SICHT} from './planeten.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -97,6 +97,8 @@ function wachse(c,art,name,x,y,alt,neu,f,hoch){
   for(let i=0;i<7;i++){const a=(1-g)*(.4+.6*Math.abs(Math.sin(f*14+i*1.9)));
     c.fillStyle=`rgba(255,236,170,${a})`;c.fillRect(Math.round(x-breite+hash(i,9,7)*breite*2),kante-1+Math.round(Math.sin(f*9+i)*2),2,2)}
 }
+/* Der Trampelpfad aus der Landschaft der Lichtung, an derselben Stelle zur Hütte, damit er beim Zoom weiterläuft */
+const pfad=(c,anteil=1)=>{c.save();c.translate(HX-WX,HY-WY);lichtungsPfad(c,anteil);c.restore()};
 const wachseHuette=(c,alt,neu,f)=>wachse(c,'bauwerk',HUETTE,HX,HY,alt,neu,f,96);
 const wachsePflanze=(c,name,x,y,alt,neu,f)=>wachse(c,'pflanze',name,x,y,alt,neu,f,34);
 /* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
@@ -144,6 +146,7 @@ const SZENEN={
     const d=klemme((t-2.4)/.8)-klemme((t-4.4)/.8);  // Abend, Nacht, Morgen
     const f=(t-2.8)/1.8,fertig=f>=.7;                 // über Nacht wird alles fertig, sanft und nicht auf einen Schlag
     c.drawImage(boden(W),0,0);
+    pfad(c,glatt(klemme(f)));                         // mit der fertigen Hütte entsteht der Pfad zur Tür
     pflanze(c,2,'Holunder',42,86);
     wachsePflanze(c,'Lavendel',196,104,1,2,f+.15);wachsePflanze(c,'Farn',30,140,1,2,f);wachsePflanze(c,'Sonnenblumen',214,138,0,2,f-.1);
     wachseHuette(c,2,3,f);
@@ -156,6 +159,7 @@ const SZENEN={
   ueberraschung:{standbild:2.2,bild(c,t,teile){
     const takt=t%6.5;
     c.drawImage(boden(W),0,0);
+    pfad(c);
     pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,2,'Sonnenblumen',214,138);ding(c,'Pilzring',196,70);
     huette(c,3);huettenRauch(c,t);
     const hopp=takt>1&&takt<1.6?Math.sin((takt-1)/.6*Math.PI)*7:0;

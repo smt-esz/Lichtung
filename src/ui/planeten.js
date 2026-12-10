@@ -6,6 +6,7 @@ import {ZEICHNER,zeichneTier,farbeVon,grafikVon} from '../sprites/zeichner.js';
 import {spriteBild,stempel} from '../sprites/pinsel.js';
 import {hash} from '../canvas/rauschen.js';
 import {erzeugeWald} from '../canvas/boden.js';
+import {zeichneWege} from '../sprites/weg.js';
 
 /* Größe der Landschaft in Kartenpixeln (viermal die Szene der Story), Mitte und Lage des Leitbaus */
 export const LW=960,LH=600,MX=LW/2,MY=LH/2,BAU_X=MX,BAU_Y=MY+44;
@@ -73,6 +74,18 @@ function welt(c,leitbau,{b,p,d,t},tierPlaetze=PLAETZE.t){
   setze(c,liste);
 }
 
+/* Der Trampelpfad durch die Lichtung (Wunsch des Nutzers nach v95): kommt unten links aus dem Wald, führt zur Tür der Hütte
+   und geht rechts wieder in den Wald. Zwei Wege, die beide an der Tür beginnen, so wächst er in der Story von der Tür aus.
+   Am Waldrand verschwindet er unter den Bäumen. anteil: wie weit er schon reicht (0 bis 1). Gezeichnet in Kartenpixeln der Landschaft. */
+const TUER=[-24,6];
+const PFAD=[[TUER,[-20,40],[-50,100],[-110,150],[-200,210]],[TUER,[20,24],[100,36],[160,20],[240,-10]]];
+export function lichtungsPfad(c,anteil=1){
+  if(anteil<=0)return;
+  c.save();oval(c,LICHTUNG_R*1.06,LICHTUNG_R*1.06,21,.14);c.clip();
+  zeichneWege(c,PFAD.map(w=>({punkte:w.map(([dx,dy])=>[BAU_X+dx,BAU_Y+dy]),anteil,art:'trampel',frei:[false,anteil<1]})));
+  c.restore();
+}
+
 /* ---------- Die vier Landschaften ---------- */
 const LANDSCHAFT={
   /* Die Lichtung: Wiese im Wald, die Hütte aus der Story in der Mitte */
@@ -85,6 +98,7 @@ const LANDSCHAFT={
       g.addColorStop(0,'rgba(255,236,170,.16)');g.addColorStop(.62,'rgba(255,236,170,0)');g.addColorStop(.86,'rgba(10,30,14,.18)');g.addColorStop(1,'rgba(10,30,14,.5)');
       c.fillStyle=g;c.fillRect(0,0,LW,LH);
     },.14);
+    lichtungsPfad(c);
     welt(c,'Hütte mit Kamin',{b:['Brunnen'],p:['Holunder','Lavendel','Sonnenblumen','Sonnenblumen','Lavendel','Farn','Holunder'],
       d:['Pilzring','Vogelhaus','Bienenstock'],t:['Reh','Hase','Fuchs','Ente']});
   },
