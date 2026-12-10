@@ -21,12 +21,26 @@ const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.cl
 const EREIGNIS='lichtung-ziele';
 const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Jedes Wort in ein eigenes span, damit sich ein Satz Wort für Wort aufbauen kann (der Text bleibt für Vorleser derselbe) */
+/* Schrift aus Bausteinen (Wunsch des Nutzers nach v97): jeder Buchstabe ist ein Stein. Er fällt auf seinen Platz und wird dort
+   zum Buchstaben, Zeile für Zeile von unten links nach oben. Beim Gehen wird er wieder zum Stein und fällt nach unten weg.
+   Die Wörter bleiben beisammen (.obwort), damit nur zwischen Wörtern umbrochen wird. */
+const stein=b=>{const s=document.createElement('span');s.className='obstein';s.textContent=b;return s};
 function inWoerter(wurzel){
-  let i=0;
   for(const knoten of wurzel.querySelectorAll('h2,p')){
     const woerter=knoten.textContent.split(' ');knoten.textContent='';
-    woerter.forEach((w,k)=>{const s=document.createElement('span');s.className='obwort';s.style.setProperty('--w',i++);s.textContent=w;knoten.append(s);if(k<woerter.length-1)knoten.append(' ')});
+    woerter.forEach((w,k)=>{const wort=document.createElement('span');wort.className='obwort';for(const b of w)wort.append(stein(b));
+      knoten.append(wort);if(k<woerter.length-1)knoten.append(' ')});
   }
+}
+/* Die Reihenfolge beim Bauen: unterste Zeile zuerst, jeweils von links. dauer: so lange baut der ganze Text (ms). */
+function ordneSteine(wurzel,dauer=1200,abstand=null){
+  const lage=[...wurzel.querySelectorAll('.obstein')].map(s=>{const r=s.getBoundingClientRect();return {s,y:r.top+r.height/2,x:r.left}});
+  lage.sort((a,b)=>b.y-a.y);
+  const zeilen=[];for(const l of lage){const z=zeilen.at(-1);if(z&&Math.abs(z[0].y-l.y)<8)z.push(l);else zeilen.push([l])}
+  const reihe=zeilen.flatMap(z=>z.sort((a,b)=>a.x-b.x));
+  const schritt=abstand??Math.min(40,dauer/Math.max(1,reihe.length));
+  reihe.forEach(({s},i)=>{s.style.setProperty('--d',`${Math.round(i*schritt)}ms`);
+    s.style.setProperty('--z',`${(i*37)%11*45}ms`);s.style.setProperty('--r',`${((i*53)%9-4)*5}deg`)});
 }
 
 /* Nur für Tests: Wer den Merker im Browser setzt, sieht das Onboarding beim Start nicht (die Tests starten mit leerem Speicher). */
@@ -107,9 +121,10 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         for(const a of texte.querySelectorAll('.obteil.da')){a.classList.remove('da');a.setAttribute('aria-hidden','true');
           if(!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
         const name=el_('div','obteil obname');const h=el_('h2');
-        [...'Lichtung'].forEach((b,i)=>{const s=el_('span','obwort',b);s.style.setProperty('--w',i);h.append(s)});
+        const wort=el_('span','obwort');for(const b of 'Lichtung')wort.append(stein(b));h.append(wort);
         h.setAttribute('aria-label','Lichtung');
-        name.append(h);name.style.setProperty('--v',still?'0s':'.8s');texte.append(name);
+        name.append(h);name.style.setProperty('--v',still?'0s':'1s');texte.append(name);
+        ordneSteine(name,0,150);
         void name.offsetWidth;name.classList.add('da');
       },
       /* Weiterblättern: die neue Szene blendet über die alte, der alte Satz geht Wort für Wort, der neue baut sich auf */
@@ -120,7 +135,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         for(const a of inhalt.querySelectorAll('.obteil')){
           const neu=a.dataset.teil===teil.id,war=a.classList.contains('da');
           a.classList.remove('geht');
-          if(neu){a.classList.remove('da');void a.offsetWidth;a.style.setProperty('--v',erst?'.3s':'.75s');a.classList.add('da');a.removeAttribute('aria-hidden')}
+          if(neu){a.classList.remove('da');ordneSteine(a);void a.offsetWidth;a.style.setProperty('--v',erst?'.3s':'.9s');a.classList.add('da');a.removeAttribute('aria-hidden')}
           else{a.classList.remove('da');a.setAttribute('aria-hidden','true');
             if(war&&!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
         }
@@ -133,10 +148,10 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         if(szene.dataset.name)this.zeigeName();                       // bei reduzierter Bewegung steht der Name gleich da
       }},
     {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
-      /* Seit 2026-12-10: Die Story zoomt aus der Lichtung einen Planeten, der hier an seinen Platz fliegt. Der Text baut sich Wort für Wort auf. */
+      /* Seit 2026-12-10: Die Story zoomt aus der Lichtung einen Planeten, der hier an seinen Platz fliegt. Der Text baut sich aus Steinen auf. */
       const kopf=el_('div','obteil da');kopf.style.setProperty('--v','.35s');
       kopf.append(el_('h2',null,'Wähle deine Welt'),el_('p','obtext','Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
-      inWoerter(kopf);inhalt.append(kopf);
+      inWoerter(kopf);inhalt.append(kopf);ordneSteine(kopf);
       const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
         if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
         z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
@@ -229,11 +244,9 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   function fliegePlanet(p){
     const kachel=inhalt.querySelector('.weltkachel[data-welt="standard"]'),ziel=kachel?.querySelector('canvas');
     if(!ziel)return;
-    const o=el.getBoundingClientRect(),zr=ziel.getBoundingClientRect(),planet=ziel.classList.contains('planet');
-    /* Ziel: im Planeten der Kachel liegt die Kugel mit Radius PLANET.r, der Abzug zeigt seine Kugel mit dem Anteil p.anteil */
-    let z;
-    if(planet){const d=zr.width*(2*PLANET.r/PLANET.groesse)/p.anteil;z={x:zr.left+zr.width/2-d/2,y:zr.top+zr.height/2-d/2,w:d,h:d,r:'50%'}}
-    else z={x:zr.left,y:zr.top,w:zr.width,h:zr.height,r:'11px'};
+    const o=el.getBoundingClientRect(),zr=ziel.getBoundingClientRect();
+    /* Ziel: im Planeten der Weltwahl liegt die Kugel mit Radius PLANET.r, der Abzug zeigt seine Kugel mit dem Anteil p.anteil */
+    const d=zr.width*(2*PLANET.r/PLANET.groesse)/p.anteil,z={x:zr.left+zr.width/2-d/2,y:zr.top+zr.height/2-d/2,w:d,h:d,r:'50%'};
     const flug=p.bild;flug.className='obflug';
     const lage=(q,r)=>({left:`${q.x-o.left}px`,top:`${q.y-o.top}px`,width:`${q.w}px`,height:`${q.h}px`,borderRadius:r});
     Object.assign(flug.style,lage(p,p.rund?'50%':'20px'));

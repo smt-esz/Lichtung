@@ -62,12 +62,13 @@ function setze(c,liste){
   for(const [art,name,dx,dy] of [...liste].sort((a,b)=>a[3]-b[3])){const x=BAU_X+dx,y=BAU_Y+dy;
     art==='p'?pflanze(c,name,x,y):art==='b'?bau(c,name,x,y):art==='d'?ding(c,name,x,y):tier(c,name,x,y)}
 }
-/* Seit v95 hat jede Welt gleich viel: den Leitbau, ein zweites Bauwerk, sieben Pflanzen aus drei Arten, drei Dinge, vier Tiere.
-   Die Plätze sind für alle Welten dieselben. Die der Lichtung passen zu den Szenen der Story davor (Holunder, Lavendel, Sonnenblumen, Pilzring). */
-const PLAETZE={b:[[-110,-70]],p:[[-82,-46],[72,-28],[90,6],[-100,-120],[-60,70],[60,60],[20,-128]],d:[[72,-62],[100,-110],[-110,20]],t:[[-72,-4],[-130,-30],[130,-40],[40,80]]};
-function welt(c,leitbau,{b,p,d,t},tierPlaetze=PLAETZE.t){
+/* Jede Welt hat gleich viel, seit v98 etwas weniger (Wunsch des Nutzers): den Leitbau, sechs Pflanzen aus drei Arten, ein Fundstück,
+   drei Tiere, auf denselben Plätzen. Bei der Lichtung ist alles, was in der letzten Szene der Story zu sehen ist, genau das,
+   was beim Zoom in der Mitte steht (Holunder, Lavendel, Sonnenblumen, Farn, Pilzring, Reh). Der Igel, der in der Story
+   links hinausläuft, sitzt am linken Waldrand. Die übrigen Plätze liegen außerhalb des Bildes der Story. */
+const PLAETZE={p:[[-82,-46],[72,-28],[90,6],[-94,8],[-70,74],[50,70]],d:[[72,-62]],t:[[-72,-4],[-148,14],[136,-30]]};
+function welt(c,leitbau,{p,d,t},tierPlaetze=PLAETZE.t){
   const liste=[['b',leitbau,0,0]];
-  b.forEach((n,i)=>liste.push(['b',n,...PLAETZE.b[i]]));
   p.forEach((n,i)=>liste.push(['p',n,...PLAETZE.p[i]]));
   d.forEach((n,i)=>liste.push(['d',n,...PLAETZE.d[i]]));
   t.forEach((n,i)=>liste.push(['t',n,...tierPlaetze[i]]));
@@ -99,33 +100,29 @@ const LANDSCHAFT={
       c.fillStyle=g;c.fillRect(0,0,LW,LH);
     },.14);
     lichtungsPfad(c);
-    welt(c,'Hütte mit Kamin',{b:['Brunnen'],p:['Holunder','Lavendel','Sonnenblumen','Sonnenblumen','Lavendel','Farn','Holunder'],
-      d:['Pilzring','Vogelhaus','Bienenstock'],t:['Reh','Hase','Fuchs','Ente']});
+    welt(c,'Hütte mit Kamin',{p:['Holunder','Lavendel','Sonnenblumen','Farn','Lavendel','Sonnenblumen'],d:['Pilzring'],t:['Reh','Igel','Fuchs']});
   },
   /* Das Zauberland: Wiese im violetten Zauberwald, der Feenturm in der Mitte */
   fantasy(c){
     wald(c,'rgba(120,70,200,.8)');c.save();c.globalCompositeOperation='screen';c.fillStyle='rgba(50,30,80,.5)';c.fillRect(0,0,LW,LH);c.restore();   // violett, aber hell genug für Bäume
     imOval(c,RUND,RUND,23,()=>flaeche(c,['#4f7a46','#446c3e','#628c52','#3a5c36'],17),.14);
-    welt(c,'Feenturm',{b:['Mondbrunnen'],p:['Mondblumen','Feenglocken','Leuchtpilze','Mondblumen','Feenglocken','Leuchtpilze','Mondblumen'],
-      d:['Feenring','Elfenlaterne','Wunschstein'],t:['Einhorn','Mondhase','Elfenhirsch','Fee']});
-    for(let i=0;i<30;i++){const a=hash(i,5,9)*6.283,r=40+hash(i,6,9)*110;c.fillStyle=i%3?'rgba(255,232,160,.9)':'rgba(220,200,255,.9)';
+    welt(c,'Feenturm',{p:['Mondblumen','Feenglocken','Leuchtpilze','Mondblumen','Feenglocken','Leuchtpilze'],d:['Feenring'],t:['Einhorn','Mondhase','Elfenhirsch']});
+    for(let i=0;i<18;i++){const a=hash(i,5,9)*6.283,r=40+hash(i,6,9)*110;c.fillStyle=i%3?'rgba(255,232,160,.9)':'rgba(220,200,255,.9)';
       c.fillRect(Math.round(MX+Math.cos(a)*r),Math.round(MY+Math.sin(a)*r),2,2)}
   },
   /* Die Urzeit: Sand zwischen rotem Fels, die Höhle am Hang in der Mitte */
   urzeit(c){
     flaeche(c,['#8a5a3c','#7a4c32','#9b6a46','#6a4028'],31,4);
     imOval(c,RUND,RUND,25,()=>flaeche(c,['#c4a46a','#b8965c','#d2b47a','#a88650'],19),.16);
-    welt(c,'Höhle am Hang',{b:['Großes Nest'],p:['Baumfarn','Palmfarn','Schachtelhalme','Baumfarn','Palmfarn','Schachtelhalme','Baumfarn'],
-      d:['Ammonit','Dinosaurier-Ei','Fußabdruck im Stein'],t:['Compsognathus','Ankylosaurus','Triceratops','Rhamphorhynchus']});
+    welt(c,'Höhle am Hang',{p:['Baumfarn','Palmfarn','Schachtelhalme','Baumfarn','Palmfarn','Schachtelhalme'],d:['Dinosaurier-Ei'],t:['Compsognathus','Ankylosaurus','Triceratops']});
   },
   /* Das Meer: eine Insel im blauen Wasser, das Pfahlhaus in der Mitte, Delfine im Wasser */
   meer(c){
     flaeche(c,['#3a96b0','#3389a3','#52aec4','#2a7690'],41);
     c.save();oval(c,RUND,RUND*.9,27,.14);c.lineWidth=10;c.strokeStyle='rgba(232,244,242,.55)';c.stroke();c.restore();   // Schaum am Ufer
     imOval(c,RUND,RUND*.9,27,()=>flaeche(c,['#e2cf9a','#d3bd84','#efe0b2','#c4ab70'],29),.14);
-    welt(c,'Pfahlhaus',{b:['Netzschuppen'],p:['Kokospalme','Dünenrose','Strandnelke','Kokospalme','Dünenrose','Strandnelke','Kokospalme'],
-      d:['Jakobsmuschel','Treibholz','Kompass im Sand'],t:['Einsiedlerkrebs','Delfin','Delfin','Seestern']},
-      [[-72,-4],[-160,-110],[172,-10],[40,80]]);
+    welt(c,'Pfahlhaus',{p:['Kokospalme','Dünenrose','Strandnelke','Kokospalme','Dünenrose','Strandnelke'],d:['Jakobsmuschel'],t:['Einsiedlerkrebs','Delfin','Delfin']},
+      [[-72,-4],[-165,-100],[172,-10]]);
   }
 };
 const cache=new Map();
