@@ -55,7 +55,7 @@ export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp}){
 /* Probe (Wunsch des Nutzers, 2026-12-10, v108): statt acht Pillen sechs Dinge der Welt als kleines Bild mit Namensschild.
    Zurück zu den Pillen: localStorage "lichtung-weltkarte" = "pillen". */
 const mitBildern=()=>{try{return localStorage.getItem('lichtung-weltkarte')!=='pillen'}catch{return true}};
-const DING_B=60,DING_H=42;                                            // Bildfläche in CSS-Pixeln
+const DING_B=46,DING_H=32;                                            // Bildfläche in CSS-Pixeln
 const dingMerk=new Map();
 function dingBild(art,name){
   let quelle=dingMerk.get(name);
