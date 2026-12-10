@@ -24,9 +24,12 @@ export function rasten(z,st){
 }
 
 /* Hält die Mitte so, dass der sichtbare Ausschnitt in der Grenze bleibt. Ist der Ausschnitt größer als die Grenze, steht sie mittig. */
-export function begrenze(k,vw,vh,grenze,st){
+/* frei: zusätzliches Spiel oben und unten als Anteil der Bildschirmhöhe (seit 21c), damit Dinge am Rand nicht unter
+   den Leisten oben und unten bleiben. In Bildschirmpunkten, also nah herangezoomt weniger Karte als weit draußen. */
+export function begrenze(k,vw,vh,grenze,st,frei=null){
   const z=Math.min(st.max,Math.max(st.min,k.z));   // beim Ziehen gibt der Aufrufer etwas Spiel (st.min kleiner), danach rastet es ein
   const hw=vw/(2*z),hh=vh/(2*z);
+  if(frei)grenze={...grenze,y0:grenze.y0-frei.o*vh/z,y1:grenze.y1+frei.u*vh/z};
   const achse=(v,a0,a1,h)=>2*h>=a1-a0?(a0+a1)/2:Math.min(a1-h,Math.max(a0+h,v));
   return {x:achse(k.x,grenze.x0,grenze.x1,hw),y:achse(k.y,grenze.y0,grenze.y1,hh),z};
 }

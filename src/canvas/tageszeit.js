@@ -83,6 +83,37 @@ function stuetze(liste,h){
   return Array.isArray(a)?a.map((v,k)=>misch(v,b[k],t)):misch(a,b,t);
 }
 
+/* Seit Paket 21c: Sonne und Himmel getrennt, wie im Stiltest Lagerfeuer. Sonnenlicht warm (am Abend orange), Himmelslicht blaugrün.
+   Ergebnis sind Faktoren, mit denen die fertig gemalte Karte multipliziert wird (Mittag ist 1). offen: freies Land,
+   deck: unter Kronen und am Waldrand (abends fast schwarzgrün), lampen: wie stark Feuer, Fenster und Laternen leuchten,
+   glut: wie stark Lava, Pilze und Kristalle selbst leuchten. */
+const HL=[-18,-9,-3,2,7,14];
+const LICHT={
+  sonne:[0,0,0,.3,.6,.74],
+  himmel:[.17,.18,.22,.28,.34,.4],
+  farbeAbend:[[1,1,1],[1,1,1],[1,1,1],[1.3,.72,.42],[1.18,.92,.66],[1.07,1,.84]],
+  farbeMorgen:[[1,1,1],[1,1,1],[1,1,1],[1.25,.82,.58],[1.12,.96,.74],[1.07,1,.84]],
+  himmelFarbe:[[.36,.47,.86],[.38,.48,.84],[.46,.48,.78],[.44,.58,.82],[.56,.76,.9],[.66,.84,.92]]
+};
+const MITTAG=[1.07*.74+.66*.4,.74+.84*.4,.84*.74+.92*.4];
+const NACHTGRUND=[.16,.19,.27],DECKTON=[.3,.46,.34];
+function stuetzeL(liste,h){
+  if(h<=HL[0])return liste[0];if(h>=HL.at(-1))return liste.at(-1);
+  let i=0;while(h>HL[i+1])i++;
+  const t=(h-HL[i])/(HL[i+1]-HL[i]),a=liste[i],b=liste[i+1];
+  return Array.isArray(a)?a.map((v,k)=>misch(v,b[k],t)):misch(a,b,t);
+}
+export function lichtFarben(h,vormittag=false,mondHell=0){
+  const sonne=stuetzeL(LICHT.sonne,h),himmel=stuetzeL(LICHT.himmel,h);
+  const sf=stuetzeL(vormittag?LICHT.farbeMorgen:LICHT.farbeAbend,h),hf=stuetzeL(LICHT.himmelFarbe,h);
+  const nacht=1-glatt(-2,4,h),mond=(1-glatt(-12,-4,h))*mondHell;
+  const offen=[0,1,2].map(i=>Math.min(1,(sf[i]*sonne+hf[i]*himmel)/MITTAG[i]+NACHTGRUND[i]*nacht+[.08,.09,.12][i]*mond));
+  const tief=1-sonne/.74;                       // 0 am Mittag, 1 ohne Sonne
+  const dk=.08+.72*tief;                        // wie stark Deckung dunkelt
+  const deck=offen.map((v,i)=>v*(1-dk*(1-DECKTON[i])));
+  return {offen,deck,lampen:stuetzeL([1,.95,.75,.35,.06,0],h),glut:.15+.85*tief,sonne,himmel};
+}
+
 /* Zustand des Lichts zu einem Zeitpunkt. Wird von der Karte (licht.js) und dem Zeichen im Datum benutzt. */
 export function lichtZustand(datum,breite=BREITENGRAD){
   const sonne=sonnenstand(datum,breite),h=sonne.hoehe,vormittag=sonne.stundenwinkel<0;
@@ -108,6 +139,7 @@ export function lichtZustand(datum,breite=BREITENGRAD){
     sterne:nacht*(1-hell*.5),
     mond:{phase,hell:hell*nacht},
     schatten,
+    licht:lichtFarben(h,vormittag,hell),
     zeichen:h>=10?'tag':h<-6?'nacht':vormittag?'morgen':'abend',
     sonne,jahreszeit:jz
   };

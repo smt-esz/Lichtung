@@ -45,7 +45,8 @@ async function mitDaten(s,tage,{heute=false,regel=null}={}){
 }
 const info=s=>s.evaluate(()=>window.lichtungKarte.info());
 const welt=s=>s.evaluate(async()=>{const sp=await import('./src/data/speicher.js');const {berechneWelt}=await import('./src/growth/welt.js');return berechneWelt(await sp.ladeStand())});
-const imRahmen=(i)=>{const {kamera:k,grenze:g,stufen:st}=i,[w,h]=[390*3,664*3];
+const imRahmen=(i)=>{const {kamera:k,stufen:st}=i,[w,h]=[390*3,664*3],fr=i.frei??{o:0,u:0};   // seit 21c: Spiel oben und unten für die Leisten
+  const g={...i.grenze,y0:i.grenze.y0-fr.o*h/k.z,y1:i.grenze.y1+fr.u*h/k.z};
   const hw=w/(2*k.z),hh=h/(2*k.z),ok=(v,a0,a1,hh)=>2*hh>=a1-a0?Math.abs(v-(a0+a1)/2)<1:v-hh>=a0-1&&v+hh<=a1+1;
   return ok(k.x,g.x0,g.x1,hw)&&ok(k.y,g.y0,g.y1,hh)&&k.z>=st.min-1e-9&&k.z<=st.max+1e-9};
 

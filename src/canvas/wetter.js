@@ -68,15 +68,15 @@ export function wetterTeilchen(c,sicht,z,welt,nebelBei){
       const f=nebelBei(x,y);if(f<.05)continue;
       c.globalAlpha=(.45+.4*a4)*f;c.fillStyle=farbe;c.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,v>40?6:v>22?4:2,2);
     }else if(a4<.3){
-      /* Seit Paket 21: verspielter Wind, eine Linie mit Schlaufe oder eine Welle, die sich beim Ziehen zeichnet und hinten wieder vergeht */
-      const leben=6+a3*4,t=((z+a2*leben*5)/leben)%1,L=56+Math.round(a3*48),b=7+a1*5,schlaufe=a4<.15,R=Math.PI*2*(schlaufe?1:1.5);
+      /* Seit 21c: langer, gerader Windstrich, der sich beim Ziehen zeichnet und hinten wieder vergeht, an beiden Enden weich.
+         Vorher (Paket 21) eine Linie mit Schlaufe oder eine Welle, das sah aus wie Würmer (Rückmeldung des Nutzers). */
+      const leben=6+a3*4,t=((z+a2*leben*5)/leben)%1,L=50+Math.round(a3*50);
       x=kx*T+((a1*T+z*v*.7)%T+T)%T;y=ky*T+a2*T;
       const f=nebelBei(x+L/2,y);if(f<.05)continue;
-      const kopf=t*1.8,schwanz=kopf-.85;c.fillStyle=farbe;
-      for(let u=Math.max(0,schwanz);u<=Math.min(1,kopf);u+=1/(L*3)){const p=u*R;
-        const q=Math.max(0,Math.min(1,(u-.35)/.3))*Math.PI*2,rs=L*.3/(Math.PI*2)*1.7;   // Schlaufe: gerade hinein, ein Kringel in der Mitte, gerade hinaus
-        const px=schlaufe?u*L-rs*Math.sin(q):u*L,py=schlaufe?-rs*(1-Math.cos(q)):Math.sin(p)*b*.6;
-        c.globalAlpha=Math.sin(t*Math.PI)*.55*f*Math.min(1,(u-schwanz)/.2);c.fillRect(Math.round((x+px)/2)*2,Math.round((y+py)/2)*2,2,2)}
+      const kopf=t*1.6,schwanz=kopf-.7,staerke=Math.sin(t*Math.PI)*.4*f;c.fillStyle=farbe;
+      for(let u=Math.max(0,schwanz);u<=Math.min(1,kopf);u+=2/L){
+        const w=Math.min(1,(u-schwanz)/.25,(kopf-u)/.12);if(w<=0)continue;
+        c.globalAlpha=staerke*w;c.fillRect(Math.round((x+u*L)/2)*2,Math.round(y/2)*2,2,2)}
     }else{
       /* Windstreifen: helle Linien, die auftauchen, ein Stück ziehen und wieder vergehen */
       const leben=4+a3*3,t=((z+a4*leben*7)/leben)%1;

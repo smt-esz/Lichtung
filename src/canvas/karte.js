@@ -32,7 +32,7 @@ import {schattenform} from '../sprites/pinsel.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
 import {mondBild} from '../sprites/himmel.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
-import {zeichneLicht,zustandVon} from './licht.js';
+import {zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
 import {schleierBaender,wetterTeilchen,WETTER_TON} from './wetter.js';
@@ -59,7 +59,7 @@ export function erstelleKarte(canvas){
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
-  let loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
+  let sichtNow=null,loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
   let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
   const mess={bilder:[],fps:0,ms:0};
@@ -179,7 +179,7 @@ export function erstelleKarte(canvas){
     const glitzern=b.wasser.filter((_,i)=>i%Math.max(1,Math.ceil(b.wasser.length/50))===0).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,3)*6}));
     const gras=b.gras.slice(0,30).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,6)*6}));
     const fluege=b.fluege.map(([x,y],i)=>({x:ox+x,y:oy+y-8,p:hash(i,g.nr,7)*6,s:.6+hash(i,g.nr,8)*.8}));
-    const x={g,rodung,grundRoh:grund,dingeRoh:dingeBild,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege,tippbar,ohne};
+    const x={g,boden:b,licht:null,lichtKey:null,rodung,grundRoh:grund,dingeRoh:dingeBild,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege,tippbar,ohne};
     jahreszeitAnwenden(x);zusammensetzen(x);
     if(merk)gezeichnet=merk;
     return x;
@@ -345,19 +345,21 @@ export function erstelleKarte(canvas){
   function nebelBei(x,y){if(!loch)return 1;const fx=x/KACHEL-loch.tx0-.5,fy=y/KACHEL-loch.ty0-.5,ix=Math.floor(fx),iy=Math.floor(fy),wx=fx-ix,wy=fy-iy;
     const A=(tx,ty)=>tx<0||ty<0||tx>=loch.w||ty>=loch.h?0:loch.daten[(ty*loch.w+tx)*4+3]/255;
     return 1-((A(ix,iy)*(1-wx)+A(ix+1,iy)*wx)*(1-wy)+(A(ix,iy+1)*(1-wx)+A(ix+1,iy+1)*wx)*wy)}
+  /* Seit 21c (Wunsch des Nutzers): im offenen Gebiet liegt kein Nebel, er setzt erst an der Grenze ein und wird nach außen
+     über so viele Kacheln dichter */
+  const AUSLAUF_NEBEL=5;
   function nebelLoch(){
     const offen=(tx,ty)=>zelle.has(`${Math.floor(tx/KB)},${Math.floor(ty/KH)}`);
     let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
     for(const k of zelle.keys()){const [x,y]=k.split(',').map(Number);gx0=Math.min(gx0,x);gy0=Math.min(gy0,y);gx1=Math.max(gx1,x);gy1=Math.max(gy1,y)}
-    /* Vorzeichenbehafteter Abstand zur Grenze des Erforschten, in Kacheln: innen positiv, außen negativ.
-       Der Nebel läuft über beide Seiten weich aus, so entsteht keine Linie an der Grenze. */
-    const M=3,R=7,tx0=gx0*KB-M,ty0=gy0*KH-M,w=(gx1-gx0+1)*KB+2*M,h=(gy1-gy0+1)*KH+2*M;
+    /* Abstand zur Grenze des Erforschten in Kacheln. Innen ist alles frei, außen kommt der Nebel weich zurück. */
+    const M=AUSLAUF_NEBEL+1,R=7,tx0=gx0*KB-M,ty0=gy0*KH-M,w=(gx1-gx0+1)*KB+2*M,h=(gy1-gy0+1)*KH+2*M;
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const lc=cv.getContext('2d'),img=lc.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y,auf=offen(tx,ty);
       let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&offen(tx+dx,ty+dy)!==auf)d=e}
-      const t=Math.max(0,Math.min(1,((auf?d-.5:.5-d)+2.5)/9)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
+      const t=auf?1:Math.max(0,Math.min(1,1-(d-.5)/AUSLAUF_NEBEL)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
     lc.putImageData(img,0,0);
-    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL,daten:img.data,tx0,ty0,w,h};
+    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,hoehe:h*KACHEL,daten:img.data,tx0,ty0,w,h};   // hoehe in Pixeln, h in Kacheln (bis 21c stand beides als h da, die Maske wurde zu einem Streifen)
   }
 
   /* Seit Paket 16: Wird die Welt neu gesetzt, während die Karte nicht zu sehen ist (Umzug oder Neubeginn im Rückblick),
@@ -365,7 +367,10 @@ export function erstelleKarte(canvas){
      bis die Karte wieder zu sehen ist (ResizeObserver unten). */
   let spaeterVermessen=false;
   const zuSehen=()=>{const r=canvas.parentElement.getBoundingClientRect();return r.width>0&&r.height>0};
-  function neuVermessen(){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=begrenze({...k,z:rasten(k.z,st)},vw,vh,grenze,st)}
+  /* Spiel oben und unten für die Leisten über der Karte (Datum, Hinweise, Knopf Heute, Reiter) */
+  const FREI={o:.3,u:.25};
+  const bg=(kk,vw,vh,stufen)=>begrenze(kk,vw,vh,grenze,stufen,FREI);
+  function neuVermessen(){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=bg({...k,z:rasten(k.z,st)},vw,vh,st)}
 
   /* Start dort, wo heute gearbeitet wird, sonst beim Bauwerk im aktuellen Gebiet, sonst in der Mitte des aktuellen Gebiets */
   function fokus(){
@@ -373,7 +378,7 @@ export function erstelleKarte(canvas){
     if(ak.arbeit.length)return ak.arbeit[0];
     const g=ak.g;return {x:g.gx*GEBIET_B+GEBIET_B/2,y:g.gy*GEBIET_H+GEBIET_H/2};
   }
-  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=begrenze({x:f.x,y:f.y,z:st.nah},vw,vh,grenze,st);
+  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=bg({x:f.x,y:f.y,z:st.nah},vw,vh,st);
     if(gleitend&&!ruhig.matches)anim={von:{...k},nach:ziel,t0:performance.now(),dauer:420};else{anim=null;k=ziel}bitteZeichnen()}
 
   /* ---------- Zeichnen ---------- */
@@ -409,7 +414,7 @@ export function erstelleKarte(canvas){
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
         else if(m&&!AHNT.has(welt?.welt))c.drawImage(m.bild,gx*GEBIET_B,gy*GEBIET_H);   // seit Paket 21: wo eine Ahnung liegt, zeigt sie auch diese Zellen (sonst gerade Kanten)
       }
-    const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;
+    const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;
     /* Tiere */
     const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null;
@@ -441,23 +446,12 @@ export function erstelleKarte(canvas){
     if(!still){
       for(const x of sichtbar){
         for(const f of x.glitzern){const a=Math.sin(z*1.7+f.p);if(a<.5)continue;c.globalAlpha=a*T.glitzern;c.fillStyle='#e8f6ff';c.fillRect(f.x,f.y,2,2)}
-        /* Nachts spiegeln sich Sterne im Wasser, bei Mond auch er selbst */
-        if(T.sterne>.05)for(const f of x.glitzern){const a=.5+.5*Math.sin(z*2.6+f.p*5);if(a<.35)continue;
-          c.globalAlpha=T.sterne*a*.9;c.fillStyle=f.p>3?'#fff6dc':'#d6e0ff';c.fillRect(f.x+3,f.y+1,1,1)}
-        if(T.mond&&T.mond.hell>.05&&x.glitzern.length){const f=x.glitzern[Math.floor(x.glitzern.length/2)],m=mondBild(T.mond.phase);
-          c.globalAlpha=T.mond.hell*(.8+.2*Math.sin(z*1.1));c.drawImage(m,Math.round(f.x-m.width/2),Math.round(f.y-m.height/2));
-          c.fillStyle='#e8ecf8';for(let i=0;i<3;i++){const w=6-i*2+Math.round(Math.sin(z*1.8+i)*1);c.globalAlpha=T.mond.hell*.45/(i+1);c.fillRect(Math.round(f.x-w/2),Math.round(f.y+m.height/2+1+i*2),w,1)}}
         c.globalAlpha=1;
         const grasFarbe=welt?.welt==='urzeit'?['#c4ae64','#8a7a3c']:!J?['#7aa84e','#3b6a2c']:J.natur.herbst>.5||J.natur.matt>.5?['#b0a050','#6d6a30']:J.natur.frisch>.5?['#8cc05a','#467a2e']:['#7aa84e','#3b6a2c'];
         if(!J||J.schnee<.6)for(const f of x.gras){const l=Math.sin(z*1.4+f.p)>0?2:0;c.fillStyle=grasFarbe[0];c.fillRect(f.x+l,f.y-4,2,2);c.fillStyle=grasFarbe[1];c.fillRect(f.x,f.y-2,2,4)}
         /* Tau am Morgen: kleine helle Funken im Gras */
         if(T.tau>.05){c.fillStyle='#f4fbff';for(const f of x.gras){const a=Math.sin(z*2.3+f.p*3);if(a<.55)continue;c.globalAlpha=T.tau*(a-.55)*2.2;c.fillRect(f.x+3,f.y-3,1,1);c.fillRect(f.x-2,f.y,1,1)}c.globalAlpha=1}
-        const n=Math.round(x.fluege.length*T.fly);
-        for(let i=0;i<n;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.7*f.s+f.p)*8),fy=Math.round(f.y+Math.cos(z*.5*f.s+f.p*1.7)*6),a=Math.sin(z*1.3+f.p*2.1);
-          if(a<.2)continue;c.fillStyle=i%4===0?'#cdb8ff':'#ffe27a';c.globalAlpha=a*.28;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a;c.fillRect(fx,fy,2,2)}
-        /* Seit Paket 11b: im Zauberwald schweben Lichter auch am Tag, über dem Hexenmoor ziehen Nebelschwaden */
-        if(x.g.art==='zauberwald'){const m=Math.min(14,x.fluege.length);for(let i=0;i<m;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.5*f.s+f.p)*10),fy=Math.round(f.y-4+Math.cos(z*.4*f.s+f.p*1.3)*7),a=.5+.5*Math.sin(z*.9+f.p*3);
-          c.fillStyle=i%2?'#8ef0e0':'#f0a8e0';c.globalAlpha=a*.2;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a*.75;c.fillRect(fx,fy,2,2)}}
+        /* Seit Paket 11b: über dem Hexenmoor ziehen Nebelschwaden. Glühwürmchen, Lichter im Zauberwald und Sterne im Wasser leuchten seit 21c nach der Lichtkarte (leuchtendes). */
         if(x.g.art==='hexenmoor'){c.fillStyle='#d8e4d0';for(let i=0;i<6;i++){const nr=x.g.nr,sp=hash(i,nr,31),t=(z/(45+sp*30)+hash(i,nr,32))%1,bx=Math.round(x.g.gx*GEBIET_B+((hash(i,nr,33)+t*.4)%1)*GEBIET_B),by=Math.round(x.g.gy*GEBIET_H+20+hash(i,nr,34)*(GEBIET_H-40));
           c.globalAlpha=Math.sin(t*Math.PI)*.16;c.fillRect(bx-40,by-4,80,8);c.fillRect(bx-28,by-8,56,16);c.fillRect(bx-14,by-10,28,20)}}
         c.globalAlpha=1;
@@ -504,17 +498,22 @@ export function erstelleKarte(canvas){
       /* Seit Paket 21: die Grundfüllung wirkt wieder (vorher stand sie im Kommentar). Ein gleichmäßiger Schleier über allem Unerforschten,
          in jeder Welt, auch als dünner Dunst über dem Meer. So ist klar, wo der Nebel liegt. */
       n.fillStyle=`rgba(${nr},${ng},${nb},${SCHLEIER[welt?.welt]??.42})`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
-      for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)n.drawImage(nebelBild,x,y,NB+1,NH+1);
+      nebelMuster(n,sicht,dx,dy,NB,NH);
       {const NB2=NB*1.6,NH2=NH*1.6,dx2=((-z*9)%NB2+NB2)%NB2+NB2*.37,dy2=(z*7)%NH2+NH2*.21;
         n.globalAlpha=.55+.35*Math.sin(z/11);
-        for(let y=Math.floor((sicht.y0-dy2)/NH2)*NH2+dy2;y<sicht.y1;y+=NH2)for(let x=Math.floor((sicht.x0-dx2)/NB2)*NB2+dx2;x<sicht.x1;x+=NB2)n.drawImage(nebelBild,x,y,NB2+1,NH2+1);
+        nebelMuster(n,sicht,dx2,dy2,NB2,NH2);
         n.globalAlpha=1}
       schleierBaender(n,sicht,z,welt?.welt);   // seit Paket 21: Schimmer, Sandsturm, Nebelbänke
-      if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
+      if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.hoehe);n.globalCompositeOperation='source-over'}
       if(!still){const w=wolkenTon??[236,240,244],m=(a,b)=>Math.round(a*.4+b*.6);zeichneWolken(n,sicht,jetzt,`rgb(${m(nr,w[0])},${m(ng,w[1])},${m(nb,w[2])})`)}   // Wolken: halb Licht der Tageszeit, halb Farbe der Welt
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
       c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
       wetterTeilchen(c,sicht,z,welt?.welt,nebelBei)}
+    /* Seit 21c: die Figur, die arbeitet, liegt unter dem Licht (nachts im Dunkeln), Irrlichter und Schein leuchten danach */
+    for(const x of sichtbar)for(const a of x.arbeit)if(a.figur)zeichneArbeit(c,a,z,still,a.winter||(J?.schnee??0)>.5);
+    /* Licht (seit Paket 21c: Lichtkarte je Gebiet) */
+    zeichneLichtkarten(c,sicht,T,sichtbar,z,still);
+    leuchtendes(c,T,z,sichtbar,still);
     /* Seit Paket 11b: Irrlichter im unerforschten Wald der Fantasy-Welt, nah am Rand, ab und zu */
     if(!still&&welt?.welt==='fantasy'){
       for(const x of gebiete.values()){const g=x.g;
@@ -528,7 +527,7 @@ export function erstelleKarte(canvas){
       c.globalAlpha=1}
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){
-      if(a.figur){zeichneArbeit(c,a,z,still,a.winter||(J?.schnee??0)>.5);continue}
+      if(a.figur)continue;
       const puls=still?.8:.7+.3*Math.sin(z*2.2);
       c.globalCompositeOperation='lighter';
       c.fillStyle=`rgba(255,214,140,${.10*puls})`;c.beginPath();c.ellipse(a.x,a.y,30,22,0,0,6.283);c.fill();
@@ -537,10 +536,106 @@ export function erstelleKarte(canvas){
       if(!still)for(let i=0;i<4;i++){const p=(z*.6+i/4)%1,px=a.x+Math.sin(i*2.1+z)*10,py=a.y-p*28;c.globalAlpha=(1-p)*.8;c.fillStyle=i%2?'#fff0c0':'#e4d8fb';c.fillRect(Math.round(px/2)*2,Math.round(py/2)*2,2,2)}
       c.globalAlpha=1;
     }
-    /* Licht */
-    const lichter=sichtbar.flatMap(x=>x.lichter);
-    zeichneLicht(c,sicht,tod,lichter,z);
     const dauer=performance.now()-t0;mess.bilder.push([t0,dauer]);if(mess.bilder.length>60)mess.bilder.shift();
+  }
+
+  /* ---------- Licht (Paket 21c) ---------- */
+  /* Jedes sichtbare Gebiet bekommt seine Lichtkarte (licht.js) mit "multiply", außerhalb der Gebiete liegt das Licht des Unerforschten
+     (Wald dunkel wie unter Kronen, Meer wie freies Land). Pro Bild werden höchstens zwei Karten neu gerechnet, der Rest folgt im nächsten Bild. */
+  const RAND_DECK={meer:0,urzeit:0,fantasy:0};
+  /* Fantasy hat viele bunte Lampen und Glut auf engem Raum, dort scheinen sie nachts weicher (Wunsch des Nutzers nach 21c) */
+  const SANFT={fantasy:{lampen:.6,glut:.5}};
+  function weltLicht(T){const L=lichtVon(T),s=SANFT[welt?.welt];return s?{...L,lampen:L.lampen*s.lampen,glut:L.glut*s.glut}:L}
+  /* Nebelschicht als durchgehendes Muster. Bis 21c lagen hier einzelne Kacheln mit einem Bildpunkt Überlappung,
+     dort lag der Nebel doppelt: helle Linien, die mit dem Wind waagrecht und senkrecht über das Bild wanderten. */
+  let nebelMusterBild=null,nebelMusterQuelle=null;
+  function nebelMuster(n,sicht,dx,dy,B,H){
+    if(nebelMusterQuelle!==nebelBild){nebelMusterBild=n.createPattern(nebelBild,'repeat');nebelMusterQuelle=nebelBild}
+    const kx=B/nebelBild.width,ky=H/nebelBild.height;
+    n.save();n.translate(dx,dy);n.scale(kx,ky);n.fillStyle=nebelMusterBild;
+    n.fillRect((sicht.x0-dx)/kx-2,(sicht.y0-dy)/ky-2,(sicht.x1-sicht.x0)/kx+4,(sicht.y1-sicht.y0)/ky+4);n.restore();
+  }
+  /* Alles Licht kommt erst auf eine Fläche in der Größe des Bildschirms: draußen das Licht des Unerforschten, darüber die
+     Lichtkarten der Gebiete. Sie wird einmal mit "multiply" über das Bild gelegt. Getrennt gemischt blieb beim Herauszoomen
+     an jeder Gebietsgrenze ein dünner heller Streifen. */
+  let lichtFlaeche=null,lichtBild=0;
+  /* Feine Lichtkarten brauchen Speicher (etwa 1 MB je Fläche): nur die zuletzt gesehenen Gebiete behalten ihre */
+  const LICHT_BEHALTEN=12;
+  function lichtAufraeumen(sichtbar){
+    lichtBild++;for(const x of sichtbar)x.lichtZuletzt=lichtBild;
+    const mit=[...gebiete.values()].filter(x=>x.licht);if(mit.length<=LICHT_BEHALTEN)return;
+    mit.sort((a,b)=>(a.lichtZuletzt??0)-(b.lichtZuletzt??0));
+    for(const x of mit.slice(0,mit.length-LICHT_BEHALTEN)){if(x.lichtZuletzt===lichtBild)continue;x.licht=null;x.lichtKey=null;if(x.boden){x.boden.fein=null;x.boden.feinF=null}}
+  }
+  function zeichneLichtkarten(c,sicht,T,sichtbar,z,still){
+    const L=weltLicht(T),lk=lichtSchluessel(L);
+    if(mittaghell(L))return;
+    const alle=[];for(const x of gebiete.values())for(const l of x.lichter)alle.push(l);
+    const w=RAND_DECK[welt?.welt]??1,aussen=L.offen.map((v,i)=>v+(L.deck[i]-v)*w*.35),ak=aussen.map(v=>Math.round(v*255));
+    const W=c.canvas.width,H=c.canvas.height,M=c.getTransform();
+    lichtFlaeche??=document.createElement('canvas');
+    if(lichtFlaeche.width!==W||lichtFlaeche.height!==H){lichtFlaeche.width=W;lichtFlaeche.height=H}
+    const f=lichtFlaeche.getContext('2d');
+    f.setTransform(1,0,0,1,0,0);f.fillStyle=`rgb(${ak})`;f.fillRect(0,0,W,H);
+    f.setTransform(M);f.imageSmoothingEnabled=!!LICHTART.weich;
+    let frei=LICHTART.fein>1?1:2;   // feine Lichtkarten sind teurer, dann eine je Bild
+    for(const x of sichtbar){const {gx,gy}=x.g,ox=gx*GEBIET_B,oy=gy*GEBIET_H,lampen=lampenNah(alle,ox,oy);
+      const rand={o:!zelle.has(`${gx},${gy-1}`),u:!zelle.has(`${gx},${gy+1}`),l:!zelle.has(`${gx-1},${gy}`),r:!zelle.has(`${gx+1},${gy}`)};
+      const key=lk+'|'+lampenSchluessel(lampen)+'|'+(rand.o?1:0)+(rand.u?1:0)+(rand.l?1:0)+(rand.r?1:0);
+      if(x.lichtKey!==key&&(frei>0||!x.licht)){frei--;x.licht=lichtKarte(x.boden,lampen,L,x.licht,rand,aussen);x.lichtKey=key}
+      /* ein halber Kunstpixel Überstand, damit beim Verkleinern keine Fuge zum Nachbarn bleibt */
+      f.drawImage(x.licht.mul,ox-.5,oy-.5,GEBIET_B+1,GEBIET_H+1)}
+    if(frei<=0)bitteZeichnen();
+    lichtAufraeumen(sichtbar);
+    c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.globalCompositeOperation='multiply';c.drawImage(lichtFlaeche,0,0);
+    c.setTransform(M);c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=!!LICHTART.weich;
+    for(const x of sichtbar)if(x.licht.add)c.drawImage(x.licht.add,x.g.gx*GEBIET_B,x.g.gy*GEBIET_H,GEBIET_B,GEBIET_H);
+    c.restore();
+    flackern(c,sichtbar.flatMap(x=>x.lichter),L,z,still);
+  }
+  /* Was selbst leuchtet, nach der Lichtkarte: Kerne der Lampen, Glühwürmchen, Lichter im Zauberwald, Sterne und Mond im Wasser */
+  const meerPunkt=new Map();
+  function istMeer(cx,cy){const k=cx+','+cy;let v=meerPunkt.get(k);if(v===undefined){if(meerPunkt.size>4000)meerPunkt.clear();
+    const a=gelaende((cx+.5)*26/KACHEL,(cy+.5)*26/KACHEL).art;v=a==='meer'||a==='wasser';meerPunkt.set(k,v)}return v}
+  function leuchtendes(c,T,z,sichtbar,still){
+    const L=weltLicht(T);
+    kerne(c,sichtbar.flatMap(x=>x.lichter),L,z,still);
+    if(still)return;
+    const alt=c.globalCompositeOperation;
+    /* Glühwürmchen: im Sommer am meisten, in Urzeit und Meer (kein Winter) jede dunkle Nacht ein paar */
+    const fly=OHNE_WINTER.has(welt?.welt)?Math.max(T.fly??0,.5*L.lampen):Math.max(T.fly??0,.3*L.lampen*(1-(T.jahreszeit?.winter??0)));
+    for(const x of sichtbar){
+      const n=Math.round(x.fluege.length*fly);
+      c.globalCompositeOperation='lighter';
+      for(let i=0;i<n;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.7*f.s+f.p)*8),fy=Math.round(f.y+Math.cos(z*.5*f.s+f.p*1.7)*6),a=Math.sin(z*1.3+f.p*2.1);
+        if(a<.2)continue;c.fillStyle=welt?.welt==='fantasy'&&i%3===0?'#cdb8ff':'#e8ff8c';
+        c.globalAlpha=a*.16;c.fillRect(fx-4,fy-2,10,6);c.fillRect(fx-2,fy-4,6,10);c.globalAlpha=a*.35;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a;c.fillRect(fx,fy,2,2)}
+      /* Seit Paket 11b: im Zauberwald schweben Lichter auch am Tag */
+      if(x.g.art==='zauberwald'){const m=Math.min(14,x.fluege.length);for(let i=0;i<m;i++){const f=x.fluege[i],fx=Math.round(f.x+Math.sin(z*.5*f.s+f.p)*10),fy=Math.round(f.y-4+Math.cos(z*.4*f.s+f.p*1.3)*7),a=.5+.5*Math.sin(z*.9+f.p*3);
+        c.fillStyle=i%2?'#8ef0e0':'#f0a8e0';c.globalAlpha=a*.25;c.fillRect(fx-2,fy-2,6,6);c.globalAlpha=a*.8;c.fillRect(fx,fy,2,2)}}
+      /* Nachts funkeln Sterne im Wasser, die hellen als kleines Kreuz, bei Mond liegt er selbst darin mit einer glitzernden Bahn */
+      if(T.sterne>.05){const ws=x.boden.wasser,schritt=Math.max(1,Math.ceil(ws.length/200)),ox=x.g.gx*GEBIET_B,oy=x.g.gy*GEBIET_H;
+        for(let i=0;i<ws.length;i+=schritt){const [wx,wy]=ws[i],p=hash(i,x.g.nr,71)*6,a=.5+.5*Math.sin(z*(1.6+p*.3)+p*5);if(a<.45)continue;
+          stern(c,ox+wx+3,oy+wy+1,T.sterne*a,p>3,a>.9&&p<1.5)}}
+      c.globalCompositeOperation=alt;
+      if(T.mond&&T.mond.hell>.05&&x.glitzern.length){const f=x.glitzern[Math.floor(x.glitzern.length/2)],m=mondBild(T.mond.phase);
+        c.globalAlpha=T.mond.hell*(.85+.15*Math.sin(z*1.1));c.drawImage(m,Math.round(f.x-m.width/2),Math.round(f.y-m.height/2));
+        c.globalCompositeOperation='lighter';c.fillStyle='#c8d4f0';
+        for(let i=0;i<5;i++){const w=8-i+Math.round(Math.sin(z*1.8+i*1.7)*2),an=.5+.5*Math.sin(z*2.2+i*2.3);c.globalAlpha=T.mond.hell*.5*an/(1+i*.4);c.fillRect(Math.round(f.x-w/2),Math.round(f.y+m.height/2+1+i*3),w,1)}
+        c.globalCompositeOperation=alt}
+      c.globalAlpha=1}
+    /* Im Meer funkeln die Sterne auch auf dem offenen Wasser jenseits der Gebiete */
+    if(welt?.welt==='meer'&&T.sterne>.05){const sicht=sichtNow;if(sicht){c.globalCompositeOperation='lighter';
+      for(let cy=Math.floor(sicht.y0/26);cy<=Math.floor(sicht.y1/26);cy++)for(let cx=Math.floor(sicht.x0/26);cx<=Math.floor(sicht.x1/26);cx++){
+        if(hash(cx,cy,72)<.45)continue;const gx=Math.floor(cx*26/GEBIET_B),gy=Math.floor(cy*26/GEBIET_H);if(zelle.has(`${gx},${gy}`)||!istMeer(cx,cy))continue;
+        const p=hash(cx,cy,73)*6,a=.5+.5*Math.sin(z*(1.4+p*.3)+p*5);if(a<.3)continue;
+        stern(c,cx*26+Math.floor(hash(cx,cy,74)*24),cy*26+Math.floor(hash(cx,cy,75)*24),T.sterne*Math.min(1,a*1.1),p>3.5,a>.85&&p<2)}
+      c.globalCompositeOperation=alt}}
+    c.globalAlpha=1;c.globalCompositeOperation=alt;
+  }
+  function stern(c,x,y,a,warm,kreuz){
+    c.fillStyle=warm?'#fff2d0':'#d8e4ff';c.globalAlpha=a;c.fillRect(x,y,1,1);
+    if(kreuz){c.globalAlpha=a*.55;c.fillRect(x-2,y,2,1);c.fillRect(x+1,y,2,1);c.fillRect(x,y-2,1,2);c.fillRect(x,y+1,1,2)}
   }
 
   /* ---------- Wolken (16b) ---------- */
@@ -652,7 +747,7 @@ export function erstelleKarte(canvas){
     if(anim){const p=Math.min(1,(jetzt-anim.t0)/anim.dauer),e=1-(1-p)**3;
       k={x:anim.von.x+(anim.nach.x-anim.von.x)*e,y:anim.von.y+(anim.nach.y-anim.von.y)*e,z:anim.von.z+(anim.nach.z-anim.von.z)*e};
       if(p>=1){k={...anim.nach};anim=null}}
-    else if(schwung){k=begrenze({x:k.x-schwung.vx/k.z*16,y:k.y-schwung.vy/k.z*16,z:k.z},vw,vh,grenze,st);schwung.vx*=.9;schwung.vy*=.9;if(Math.hypot(schwung.vx,schwung.vy)<.05)schwung=null}
+    else if(schwung){k=bg({x:k.x-schwung.vx/k.z*16,y:k.y-schwung.vy/k.z*16,z:k.z},vw,vh,st);schwung.vx*=.9;schwung.vy*=.9;if(Math.hypot(schwung.vx,schwung.vy)<.05)schwung=null}
   }
   function bild(jetzt){
     raf=0;
@@ -666,13 +761,13 @@ export function erstelleKarte(canvas){
 
   function rastenZu(z,px,py){
     const {vw,vh}=groesse();
-    const ziel=begrenze(zoomUm(k,z,px??vw/2,py??vh/2,vw,vh),vw,vh,grenze,{...st,min:z});
+    const ziel=bg(zoomUm(k,z,px??vw/2,py??vh/2,vw,vh),vw,vh,{...st,min:z});
     if(ruhig.matches){k=ziel;bitteZeichnen();return}
     anim={von:{...k},nach:ziel,t0:performance.now(),dauer:240};bitteZeichnen();
   }
   /* Überblick: alle Gebiete, mittig */
   function ueberblick(){const {vw,vh}=groesse();
-    const ziel=begrenze({x:(ohneRand.x0+ohneRand.x1)/2,y:(ohneRand.y0+ohneRand.y1)/2,z:st.min},vw,vh,grenze,st);
+    const ziel=bg({x:(ohneRand.x0+ohneRand.x1)/2,y:(ohneRand.y0+ohneRand.y1)/2,z:st.min},vw,vh,st);
     if(ruhig.matches){k=ziel;bitteZeichnen();return}
     anim={von:{...k},nach:ziel,t0:performance.now(),dauer:300};bitteZeichnen()}
   /* ---------- Antippen (Paket 12) ---------- */
@@ -776,15 +871,15 @@ export function erstelleKarte(canvas){
   let tempo={vx:0,vy:0,t:0};
   verbindeGesten(canvas.parentElement,{
     verschiebe(dx,dy){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;beiBewegung?.();
-      k=begrenze({x:k.x-dx*dpr/k.z,y:k.y-dy*dpr/k.z,z:k.z},vw,vh,grenze,{...st,min:st.min*.85});
+      k=bg({x:k.x-dx*dpr/k.z,y:k.y-dy*dpr/k.z,z:k.z},vw,vh,{...st,min:st.min*.85});
       const t=performance.now(),d=Math.max(8,t-tempo.t);tempo={vx:dx*dpr/d,vy:dy*dpr/d,t};bitteZeichnen()},
     zoome(f,x,y){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;fokusPunkt=[x*dpr,y*dpr];beiBewegung?.();
       const nz=Math.min(st.max*1.15,Math.max(st.min*.85,k.z*f));
-      k=begrenze(zoomUm(k,nz,x*dpr,y*dpr,vw,vh),vw,vh,grenze,{...st,min:st.min*.85});tempo={vx:0,vy:0,t:0};bitteZeichnen()},
+      k=bg(zoomUm(k,nz,x*dpr,y*dpr,vw,vh),vw,vh,{...st,min:st.min*.85});tempo={vx:0,vy:0,t:0};bitteZeichnen()},
     ende(){anfassen=false;const z=rasten(k.z,st);
       if(Math.abs(z-k.z)>.001){rastenZu(z,...(fokusPunkt??[]))}
       else if(!ruhig.matches&&performance.now()-tempo.t<60&&Math.hypot(tempo.vx,tempo.vy)>.3)schwung={vx:tempo.vx,vy:tempo.vy};
-      else{const {vw,vh}=groesse();k=begrenze(k,vw,vh,grenze,st);bitteZeichnen()}
+      else{const {vw,vh}=groesse();k=bg(k,vw,vh,st);bitteZeichnen()}
       fokusPunkt=null},
     doppeltipp(x,y){const {dpr}=groesse();anfassen=false;
       /* Nah: zum Überblick. Im Überblick (oder irgendwo anders): zurück dorthin, wo gerade gebaut wird */
@@ -820,7 +915,7 @@ export function erstelleKarte(canvas){
     stop(){laeuft=false;if(raf)cancelAnimationFrame(raf);raf=0},
     /* Für Tests und die Werkstatt */
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
-      return {kamera:{...k},stufen:{...st},grenze:{...grenze},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
+      return {kamera:{...k},stufen:{...st},grenze:{...grenze},frei:{...FREI},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
         naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),ms,fps,leinwand:[canvas.width,canvas.height]}},
     /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */
     beiTipp(fn){beiTipp=fn},
@@ -832,6 +927,6 @@ export function erstelleKarte(canvas){
     tippbar(alle=false){if(!abbildung)return [];const {vw,vh,dpr}=groesse(),bw=vw/dpr,bh=vh/dpr;
       return tippbare().map(t=>{const wy=t.y+(t.r.y0+t.r.y1)/2,m=aufSchirm(t.x,wy);return {id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,x:m.x,y:m.y,wx:t.x,wy}}).filter(t=>alle||(t.x>0&&t.y>0&&t.x<bw&&t.y<bh))},
     /* Nur für Tests: Kamera direkt setzen (wird wie ein Finger begrenzt) */
-    setzeKamera(neu){const {vw,vh}=groesse();k=begrenze({...k,...neu},vw,vh,grenze,st);bitteZeichnen()}
+    setzeKamera(neu){const {vw,vh}=groesse();k=bg({...k,...neu},vw,vh,st);bitteZeichnen()}
   };
 }

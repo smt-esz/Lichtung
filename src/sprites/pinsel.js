@@ -54,6 +54,6 @@ const umrisse=new WeakMap();
 export function schattenform(s){
   let cv=umrisse.get(s);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=s.oben.width;cv.height=s.oben.height;
-  const c=cv.getContext('2d');c.drawImage(s.oben,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#16202c';c.fillRect(0,0,cv.width,cv.height);
+  const c=cv.getContext('2d');c.drawImage(s.oben,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#0c2a30';c.fillRect(0,0,cv.width,cv.height);   // seit 21c blaugrün: Schatten bekommen nur Himmelslicht
   umrisse.set(s,cv);return cv;
 }
