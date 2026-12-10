@@ -35,6 +35,57 @@ const PAL=Object.fromEntries(Object.entries({
   nebel:['#c8c4d8']
 }).map(([k,v])=>[k,v.map(hx)]));
 
+/* Seit Paket 21d (Stiltest Lagerfeuer, Baustein "Dichter Boden" und "Farbtemperatur"): die Wiese als Farbreihe von kühl und dunkel
+   nach warm und hell. Die Stufen gehen gerastert ineinander über (Bayer 4 x 4), wie in Pixelspielen. Alle Stufen bleiben heller als
+   die Baumkronen am Waldrand (Helligkeit über 78), sonst hielte jahreszeitfarben.js die Wiese für Laub und streute im Winter Schnee darauf. */
+const GRAS=['#4b7a4a','#5c8c45','#6f9d43','#86ae47','#a0c052','#bccf66'].map(hx);
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
+/* Wie dicht der Boden besetzt ist (1 wie im Stiltest, kleiner ruhiger). Zum Vergleichen in der Werkstatt einstellbar. */
+export const BODEN={dichte:(()=>{try{const v=localStorage.getItem('lichtung-boden-dichte');return v==null?1:+v}catch{return 1}})()};   // nur zum Vergleichen, ohne Merker 1
+function grasStufe(X,Y,UX,UY){
+  const t=1.55+vn(X*.3+310,Y*.3+310)*2.3+(vn(X*1.1+320,Y*1.1+320)-.5)*.9+(bay(UX,UY)-.5)*.4;   // Raster nur in einem schmalen Saum an jeder Stufe, sonst wirkt es wie ein Netz
+  return GRAS[Math.max(0,Math.min(4,Math.floor(t)))];
+}
+const heller=(c,k)=>mix(c,k>0?[220,232,128]:[34,70,58],Math.abs(k));
+/* Büschel (l hell, m mittel), Fußpunkt unten. Drei Formen wie im Stiltest, eine kleine dazu. */
+const BUESCHEL=[['.l.l','lmlm','.mm.'],['l..l','.lm.','.mm.'],['..l.','l.m.','.mml'],['.l.','lml']];
+const BLUMENFARBEN=[[242,211,74],[244,241,230],[239,143,180],[154,143,240],[224,83,63],[176,123,224]];
+/* Zweiter Gang über die fertigen Bodenpunkte: Büschel, Blumen in Gruppen und Kiesel. Nur auf Wiese (typ 1), nach Weltpunkten
+   gewürfelt, damit Dinge an der Gebietsgrenze im Nachbarn genauso weiterlaufen. */
+function dichterBoden(d,dF,typ,gx,gy){
+  const k=BODEN.dichte;if(k<=0)return;
+  const ox=gx*UB,oy=gy*UH;
+  const setz=(ux,uy,col)=>{if(ux<0||uy<0||ux>=UB||uy>=UH)return;const j=uy*UB+ux;if(!typ[j])return;const i=j*4;if(d[i+3]<250)return;
+    d[i]=dF[i]=col[0];d[i+1]=dF[i+1]=col[1];d[i+2]=dF[i+2]=col[2]};
+  const ton=(ux,uy)=>{ux=Math.max(0,Math.min(UB-1,ux));uy=Math.max(0,Math.min(UH-1,uy));const i=(uy*UB+ux)*4;return [d[i],d[i+1],d[i+2]]};
+  const da=(ux,uy)=>ux>=0&&uy>=0&&ux<UB&&uy<UH&&typ[uy*UB+ux]===1;
+  /* Kiesel: kleine Steine mit Licht oben links und Schatten darunter */
+  {const Z=26;for(let cy=Math.floor((oy-4)/Z);cy<=Math.floor((oy+UH+4)/Z);cy++)for(let cx=Math.floor((ox-4)/Z);cx<=Math.floor((ox+UB+4)/Z);cx++){
+    if(hash(cx,cy,201)>.3*k)continue;
+    const wx=cx*Z+Math.floor(hash(cx,cy,202)*Z),wy=cy*Z+Math.floor(hash(cx,cy,203)*Z),x=wx-ox,y=wy-oy;if(!da(x,y))continue;
+    const gross=hash(cx,cy,204)<.4,rx=gross?2:1,st=PAL.fels;
+    for(let v=-1;v<=1;v++)for(let u=-rx;u<=rx;u++){if(Math.abs(u)===rx&&v!==0&&gross)continue;
+      setz(x+u,y+v,v<0&&u<=0?st[2]:v>0?st[1]:st[0])}
+    for(let u=-rx+1;u<=rx;u++)setz(x+u,y+2,heller(ton(x+u,y+2),-.35))}}
+  /* Büschel */
+  {const Z=6;for(let cy=Math.floor((oy-2)/Z);cy<=Math.floor((oy+UH+4)/Z);cy++)for(let cx=Math.floor((ox-5)/Z);cx<=Math.floor((ox+UB+2)/Z);cx++){
+    if(hash(cx,cy,211)>.5*k)continue;
+    const wx=cx*Z+Math.floor(hash(cx,cy,212)*Z),wy=cy*Z+Math.floor(hash(cx,cy,213)*Z),x=wx-ox,y=wy-oy;if(!da(x,y))continue;
+    const S=BUESCHEL[Math.floor(hash(cx,cy,214)*BUESCHEL.length)],base=ton(x,y);
+    for(let r=0;r<S.length;r++)for(let q=0;q<S[r].length;q++){const ch=S[r][q];if(ch==='.')continue;
+      setz(x+q,y+r-S.length+1,heller(base,ch==='l'?.42:.18))}
+    setz(x+1,y+1,heller(base,-.3));setz(x+2,y+1,heller(base,-.2))}}
+  /* Blumen in Gruppen: eine Farbe je Gruppe, Blüte mit Stiel */
+  {const Z=44;for(let cy=Math.floor((oy-16)/Z);cy<=Math.floor((oy+UH+16)/Z);cy++)for(let cx=Math.floor((ox-16)/Z);cx<=Math.floor((ox+UB+16)/Z);cx++){
+    if(hash(cx,cy,221)>.38*k)continue;
+    const mx=cx*Z+hash(cx,cy,222)*Z,my=cy*Z+hash(cx,cy,223)*Z,f=BLUMENFARBEN[Math.floor(hash(cx,cy,224)*BLUMENFARBEN.length)];
+    const anz=5+Math.floor(hash(cx,cy,225)*7*k),dunkel=mix(f,[60,20,40],.35);
+    for(let q=0;q<anz;q++){const w=hash(cx,cy,230+q)*6.283,rr=Math.sqrt(hash(cx,cy,250+q))*9,x=Math.round(mx+Math.cos(w)*rr)-ox,y=Math.round(my+Math.sin(w)*rr*.7)-oy;
+      if(!da(x,y))continue;
+      setz(x,y,f);setz(x,y+1,heller(ton(x,y+1),-.25));if(q%3===0)setz(x+1,y,dunkel)}}}
+}
+
 /* Merkmale eigener Welten (Paket 11a, Fantasy). Vorläufige Färbung, die eigentlichen Grafiken kommen in Paket 11b.
    zauber: Moos mit Türkis und Lichtpunkten, kristall: Fels und Schnee mit Fliederschimmer und Funkeln,
    moor: dunkles Oliv, trübes Wasser, insel: wie das Land der Standardwelt. */
@@ -246,6 +297,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   /* Seit Paket 21c: Deckung (Wald, Waldsaum, Rand zum Unerforschten) und Glut (Lava, leuchtende Pilze, Kristalle) je Einheit, für die Lichtkarte */
   const deck=new Uint8Array(UB*UH);let emit=null;
+  const typ=new Uint8Array(UB*UH);   // seit 21d: 1 Wiese, auf der Büschel, Blumen und Kiesel liegen dürfen
   const randDeck={meer:0,urzeit:0,fantasy:0}[aktuelleKarte().merkmale]??1;   // seit 21c: wo eine Ahnung der Landschaft liegt, ist der Rand kein Wald
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
   const saum=!['meer','urzeit','fantasy'].includes(aktuelleKarte().merkmale);   // seit Paket 14: im Meer kein Saum aus Baumkronen, seit Paket 21 auch in Urzeit und Fantasy nicht (der Rand läuft weich in die Ahnung aus)
@@ -275,10 +327,15 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
     else if(a==='wald'){const hoch=G.hoehe>.68&&!ohneWinter,P=hoch?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0];if(n<.035)kronenPunkte.push([ux,uy,hoch,UX,UY,KRONE_EIGEN[G.merkmal]])}
     else{const schnee=a==='schnee',grund=schnee?PAL.schnee:PAL.wiese,v=vn(X*.9,Y*.9);
       col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
-      if(!schnee){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];if(n2>.9985)gras.push([ux*2,uy*2]);
-        if(a!=='huegel'&&n2>.9935&&n2<.998&&vn(X*.7+3,Y*.7)>.55)col=BLUETEN[Math.floor(n*BLUETEN.length)]}
+      if(!schnee){
+        /* Seit 21d: Farbreihe mit gerasterten Übergängen statt drei Flächen. Wo die Wiese besetzt wird, kommen Büschel, Blumen
+           und Kiesel im zweiten Gang (dichterBoden). Ohne ihn (Dichte 0) bleiben die alten Punkte und Blüten. */
+        if(BODEN.dichte>0&&(!G.merkmal||G.merkmal==='insel')){col=grasStufe(X,Y,UX,UY);if(n<.02)col=heller(col,-.18);else if(n>.985)col=heller(col,.22);typ[uy*UB+ux]=1}
+        else{if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];
+          if(a!=='huegel'&&n2>.9935&&n2<.998&&vn(X*.7+3,Y*.7)>.55)col=BLUETEN[Math.floor(n*BLUETEN.length)]}
+        if(n2>.9985)gras.push([ux*2,uy*2])}
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
-      if(a==='huegel'&&((G.hoehe*30)%1)<.12)col=grund[1];
+      if(a==='huegel'&&((G.hoehe*30)%1)<.12){col=typ[uy*UB+ux]?heller(col,-.16):grund[1];typ[uy*UB+ux]=2}
       frei=true}
     if(G.merkmal){const roh=col;col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
       /* Seit Paket 21: das Hexenmoor beginnt weich. Vorher wurde der Boden an der Schwelle sofort dunkel, das gab gerade Kanten. */
@@ -298,6 +355,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
      dF[i]=f[0];dF[i+1]=f[1];dF[i+2]=f[2];dF[i+3]=d[i+3]}nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
     deck[uy*UB+ux]=a==='wald'?255:Math.round((255-d[i+3])*randDeck);
   }
+  dichterBoden(d,dF,typ,g.gx,g.gy);
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
   for(const [x,y,,,,art] of kronenPunkte){const r=art==='busch'?2:4;   // Kronen am Saum decken den Boden darunter
     for(let v=Math.max(0,y-r);v<=Math.min(UH-1,y+r);v++)for(let u=Math.max(0,x-r);u<=Math.min(UB-1,x+r);u++)if((u-x)**2+(v-y)**2<=r*r)deck[v*UB+u]=255}
