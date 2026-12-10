@@ -36,9 +36,8 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
     if(!stand)await auffrischen();
     if(w.id===welt){await oeffneWeltfenster(w,{knopf:null,hinweis:'Hier wohnst du gerade.'});return}
     const warSchon=!!stand.wachstum?.frueher?.[w.id];
-    const hinweis=(warSchon?'Du warst schon einmal hier. Die Landschaft von damals wartet so, wie du sie verlassen hast.'
-      :'Deine Einträge und Vorhaben ziehen mit. Die Landschaft wächst hier aus ihnen neu, an einer eigenen Stelle.')
-      +` ${weltInfo(welt).name} bleibt gemerkt, du kannst jederzeit zurück.`;
+    const hinweis=warSchon?'Du warst schon einmal hier. Alles wartet, wie du es verlassen hast.'
+      :`Einträge und Vorhaben ziehen mit. ${weltInfo(welt).name} bleibt gemerkt.`;
     if(!await oeffneWeltfenster(w,{knopf:warSchon?'Zurückziehen':'Hierher umziehen',hinweis}))return;
     beschaeftigt=true;
     try{

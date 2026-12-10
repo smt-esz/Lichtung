@@ -185,7 +185,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       kopf.append(el_('h2',null,'Wähle deine Welt'),el_('p','obtext','Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
       inWoerter(kopf);inhalt.append(kopf);ordneSteine(kopf);
       const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
-        if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
+        if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',hinweis:'Wechseln geht später jederzeit, alles kommt mit.',wurzel:el}))return;
         z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
         z.set=null;                                                   // die Stimmung folgt dem Vorschlag der neuen Welt
       }});

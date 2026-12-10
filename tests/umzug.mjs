@@ -47,13 +47,18 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   const spalten=await s.$$eval('.onboarding .weltkachel',l=>new Set(l.map(e=>Math.round(e.getBoundingClientRect().left))).size);
   pruefe(spalten===2,'Kacheln stehen zu zweit nebeneinander');
   if(BILD)await s.screenshot({path:BILD+'/2-weltwahl.png'});
+  const lagen=[];
   for(const id of ['standard','fantasy','meer','urzeit']){
     await s.click(`.onboarding .weltkachel[data-weltwahl=${id}]`);await s.waitForSelector('.weltfenster');await s.waitForTimeout(250);
-    const f=await s.evaluate(()=>{const b=document.querySelector('.wfblatt'),r=b.getBoundingClientRect();return {ganz:b.scrollHeight<=b.clientHeight+1,oben:r.top}});
+    const f=await s.evaluate(()=>{const b=document.querySelector('.wfblatt'),r=b.getBoundingClientRect(),k=b.querySelector('[data-weltja]').getBoundingClientRect();
+      return {ganz:b.scrollHeight<=b.clientHeight+1,oben:r.top,knopf:Math.round(k.top),pillen:b.querySelectorAll('.weltgebiet').length}});
     pruefe(f.ganz&&f.oben>=0,`Fenster ${id} passt ohne Scrollen`);
+    pruefe(f.pillen===8,`Fenster ${id} zeigt acht Merkmale (${f.pillen})`);
+    lagen.push(`${Math.round(f.oben)}/${f.knopf}`);
     if(BILD)await s.screenshot({path:BILD+`/3-fenster-${id}.png`});
     if(id!=='urzeit'){await s.click('.weltfenster',{position:{x:10,y:10}});await s.waitForSelector('.weltfenster',{state:'detached'})}
   }
+  pruefe(new Set(lagen).size===1,'Alle Weltkarten haben dieselbe Oberkante und den Knopf an derselben Stelle ('+[...new Set(lagen)].join(', ')+')');
   await s.click('.weltfenster [data-weltja=urzeit]');await s.waitForSelector('.weltfenster',{state:'detached'});
   pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=urzeit]','aria-pressed')==='true','Urzeit gewählt, Tippen daneben hat nichts gewählt');
   if(BILD)await s.screenshot({path:BILD+'/4-urzeit-gewaehlt.png'});
