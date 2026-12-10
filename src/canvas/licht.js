@@ -65,7 +65,7 @@ export function lampenNah(alle,ox,oy){
 }
 export const lampenSchluessel=ls=>ls.map(l=>`${Math.round(l.x)},${Math.round(l.y)},${l.r},${l.farbe??''},${l.flackern}`).join(';');
 const q2=v=>Math.round(v*40);
-export const lichtSchluessel=L=>[...L.offen,...L.deck,L.lampen,L.glut].map(q2).join(',');
+export const lichtSchluessel=L=>[...L.offen,...L.deck,L.lampen,L.glut].map(q2).join(',')+`|${LICHTART.fein}${LICHTART.raster?'r':'w'}${LICHTART.stufen}`;
 /* Ist das Licht so hell wie am Mittag, braucht es keine Karte (spart auf dem iPhone die ganze Mischung) */
 export const mittaghell=L=>L.offen.every(v=>v>.985)&&L.deck.every(v=>v>.97)&&L.lampen<.01;
 
@@ -73,29 +73,50 @@ export const mittaghell=L=>L.offen.every(v=>v>.985)&&L.deck.every(v=>v>.97)&&L.l
 /* rand: Seiten, an denen Unerforschtes anschließt ({o,u,l,r}), aussen: Licht dort (0 bis 1 je Farbe).
    Zu diesen Seiten läuft die Karte weich in das Licht draußen aus, sonst gibt es an der Gebietsgrenze eine Kante. */
 const AUSLAUF=14;
+/* Seit 21c (nach dem Blick am iPhone): wie fein das Licht ist. fein 1: ein Lichtpunkt je Kunstpixel (2 x 2 Kartenpixel),
+   fein 2: ein Lichtpunkt je Kartenpixel wie Fassung B im Stiltest. raster: Stufen mit Bayer-Rasterung, sonst Stufen ohne Raster. */
+export const LICHTART={fein:1,raster:true,stufen:10};
+const zwischen=(a,w,h,x,y,k,kn)=>{   // weich zwischen den Kunstpixeln gelesen
+  const fx=Math.max(0,Math.min(w-1,x)),fy=Math.max(0,Math.min(h-1,y)),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),tx=fx-x0,ty=fy-y0;
+  const g=(xx,yy)=>a[(yy*w+xx)*kn+k];
+  return (g(x0,y0)*(1-tx)+g(x1,y0)*tx)*(1-ty)+(g(x0,y1)*(1-tx)+g(x1,y1)*tx)*ty};
+/* Deckung und Glut in der Auflösung des Lichts, je Boden einmal gerechnet (bei fein 2 weich hochgerechnet) */
+function fein(b,F){
+  if(F===1)return {D:b.deckW,E:b.emitW};
+  if(b.feinF===F)return b.fein;
+  const BW=UB*F,BH=UH*F,D=b.deckW?new Float32Array(BW*BH):null,E=b.emitW?new Float32Array(BW*BH*3):null;
+  for(let v=0;v<BH;v++){const sy=(v+.5)/F-.5;for(let u=0;u<BW;u++){const sx=(u+.5)/F-.5,i=v*BW+u;
+    if(D)D[i]=zwischen(b.deckW,UB,UH,sx,sy,0,1);
+    if(E)for(let k=0;k<3;k++)E[i*3+k]=zwischen(b.emitW,UB,UH,sx,sy,k,3)}}
+  b.feinF=F;b.fein={D,E};return b.fein;
+}
 export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
   bereite(b);
-  const mulCv=alt?.mul??Object.assign(document.createElement('canvas'),{width:UB,height:UH});
-  const mc=mulCv.getContext('2d'),img=mc.createImageData(UB,UH),m=img.data;
-  const acc=new Float32Array(N*3),D=b.deckW,E=b.emitW,[or,og,ob]=L.offen,[dr,dg,db]=L.deck;
-  for(let i=0;i<N;i++){const w=D?D[i]:0;
+  const F=LICHTART.fein,BW=UB*F,BH=UH*F,BN=BW*BH,P=2/F;   // P: Kartenpixel je Lichtpunkt
+  const passt=cv=>cv&&cv.width===BW&&cv.height===BH?cv:null;
+  const mulCv=passt(alt?.mul)??Object.assign(document.createElement('canvas'),{width:BW,height:BH});
+  const mc=mulCv.getContext('2d'),img=mc.createImageData(BW,BH),m=img.data;
+  const acc=new Float32Array(BN*3),[or,og,ob]=L.offen,[dr,dg,db]=L.deck;
+  const {D,E}=fein(b,F);
+  for(let i=0;i<BN;i++){const w=D?D[i]:0;
     acc[i*3]=or+(dr-or)*w;acc[i*3+1]=og+(dg-og)*w;acc[i*3+2]=ob+(db-ob)*w;
     if(E){const g=L.glut;acc[i*3]+=E[i*3]*g;acc[i*3+1]+=E[i*3+1]*g;acc[i*3+2]+=E[i*3+2]*g}}
-  if(rand&&aussen&&(rand.o||rand.u||rand.l||rand.r))for(let v=0;v<UH;v++)for(let u=0;u<UB;u++){
-    const d=Math.min(rand.l?u:1e9,rand.r?UB-1-u:1e9,rand.o?v:1e9,rand.u?UH-1-v:1e9);if(d>=AUSLAUF)continue;
-    const t=1-(d+.5)/AUSLAUF,w=t*t*(3-2*t),i=(v*UB+u)*3;
+  const AL=AUSLAUF*F;
+  if(rand&&aussen&&(rand.o||rand.u||rand.l||rand.r))for(let v=0;v<BH;v++)for(let u=0;u<BW;u++){
+    const d=Math.min(rand.l?u:1e9,rand.r?BW-1-u:1e9,rand.o?v:1e9,rand.u?BH-1-v:1e9);if(d>=AL)continue;
+    const t=1-(d+.5)/AL,w=t*t*(3-2*t),i=(v*BW+u)*3;
     for(let k=0;k<3;k++)acc[i+k]+=(aussen[k]-acc[i+k])*w}
-  let ueber=false;
+  let ueber=false;const ST=LICHTART.raster?STUFEN:LICHTART.stufen;
   if(L.lampen>.01)for(const l of lampen){
-    const R=reichweite(l)/2,cx=l.x/2,cy=l.y/2,I=staerke(l)*L.lampen*(l.flackern>=.3?.9:1),f=farbeAus(l.farbe);
-    const u0=Math.max(0,Math.floor(cx-R)),u1=Math.min(UB-1,Math.ceil(cx+R)),v0=Math.max(0,Math.floor(cy-R/1.2)),v1=Math.min(UH-1,Math.ceil(cy+R/1.2));
+    const R=reichweite(l)/P,cx=l.x/P,cy=l.y/P,I=staerke(l)*L.lampen*(l.flackern>=.3?.9:1),f=farbeAus(l.farbe);
+    const u0=Math.max(0,Math.floor(cx-R)),u1=Math.min(BW-1,Math.ceil(cx+R)),v0=Math.max(0,Math.floor(cy-R/1.2)),v1=Math.min(BH-1,Math.ceil(cy+R/1.2));
     for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const d=Math.hypot(u+.5-cx,(v+.5-cy)*1.2);if(d>=R)continue;
-      let q=I*(1-d/R)**2;q=Math.floor(q*STUFEN+bay(u,v))/STUFEN;if(q<=0)continue;
-      const i=(v*UB+u)*3;acc[i]+=f[0]*q;acc[i+1]+=f[1]*q;acc[i+2]+=f[2]*q;ueber=true}}
+      let q=I*(1-d/R)**2;q=LICHTART.raster?Math.floor(q*ST+bay(u,v))/ST:Math.round(q*ST)/ST;if(q<=0)continue;
+      const i=(v*BW+u)*3;acc[i]+=f[0]*q;acc[i+1]+=f[1]*q;acc[i+2]+=f[2]*q;ueber=true}}
   if(E&&L.glut>.3)ueber=true;
   let addCv=null,ad=null;
-  if(ueber){addCv=alt?.add??Object.assign(document.createElement('canvas'),{width:UB,height:UH});ad=addCv.getContext('2d').createImageData(UB,UH)}
-  for(let i=0;i<N;i++){const j=i*4;
+  if(ueber){addCv=passt(alt?.add)??Object.assign(document.createElement('canvas'),{width:BW,height:BH});ad=addCv.getContext('2d').createImageData(BW,BH)}
+  for(let i=0;i<BN;i++){const j=i*4;
     for(let k=0;k<3;k++){const v=acc[i*3+k];m[j+k]=v>=1?255:Math.round(v*255);if(ad&&v>1)ad.data[j+k]=Math.round(Math.min(1,v-1)*120)}
     m[j+3]=255;if(ad)ad.data[j+3]=255}
   mc.putImageData(img,0,0);
@@ -106,11 +127,11 @@ export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
 /* Flackern eines Feuers: ein Schein in Stufen, der in jedem Bild mit "lighter" dazukommt, je nach Flamme stärker oder schwächer */
 const scheine=new Map();
 function schein(R,farbe){
-  const key=`${R}|${farbe}`;let cv=scheine.get(key);if(cv)return cv;
-  const r=Math.ceil(R/2),w=r*2+1,f=farbeAus(farbe);cv=document.createElement('canvas');cv.width=w;cv.height=w;
+  const F=LICHTART.fein,key=`${R}|${farbe}|${F}|${LICHTART.raster}|${LICHTART.stufen}`;let cv=scheine.get(key);if(cv)return cv;
+  const r=Math.ceil(R/2*F),w=r*2+1,f=farbeAus(farbe);cv=document.createElement('canvas');cv.width=w;cv.height=w;
   const c=cv.getContext('2d'),img=c.createImageData(w,w);
   for(let v=0;v<w;v++)for(let u=0;u<w;u++){const d=Math.hypot(u-r,(v-r)*1.2);if(d>=r)continue;
-    let q=(1-d/r)**2;q=Math.floor(q*STUFEN+bay(u,v))/STUFEN;if(q<=0)continue;const j=(v*w+u)*4;
+    let q=(1-d/r)**2;q=LICHTART.raster?Math.floor(q*STUFEN+bay(u,v))/STUFEN:Math.round(q*LICHTART.stufen)/LICHTART.stufen;if(q<=0)continue;const j=(v*w+u)*4;
     img.data[j]=f[0]*255;img.data[j+1]=f[1]*255;img.data[j+2]=f[2]*255;img.data[j+3]=q*255}
   c.putImageData(img,0,0);scheine.set(key,cv);return cv;
 }
@@ -121,7 +142,7 @@ export function flackern(c,lampen,L,zeit,still){
     const t=zeit+l.x*.013+l.y*.007,fl=still?.5:.5+.25*Math.sin(t*11.3)+.15*Math.sin(t*6.1+2)+.1*Math.sin(t*17.7);
     const R=reichweite(l)*.8,s=schein(Math.round(R),l.farbe);
     c.globalAlpha=Math.max(0,fl)*.22*L.lampen;
-    c.drawImage(s,Math.round((l.x-R)/2)*2,Math.round((l.y-R/1.2)/2)*2,s.width*2,s.height*2)}
+    c.drawImage(s,Math.round((l.x-R)/2)*2,Math.round((l.y-R/1.2)/2)*2,s.width*2/LICHTART.fein,s.height*2/LICHTART.fein)}
   c.globalAlpha=1;c.globalCompositeOperation=alt;
 }
 
