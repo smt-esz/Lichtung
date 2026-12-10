@@ -13,7 +13,7 @@ export const WELTEN=Object.freeze([
   {
     id:'standard',
     name:'Die Lichtung',
-    erzaehlung:'Eine Wiese im Wald, zwischen Fluss und Hügeln. Hier wachsen Hütten mit Kamin, und abends steht ein Reh am Waldrand.',
+    erzaehlung:'Eine Wiese mitten im alten Wald, wo das Licht durch die Kronen fällt. Aus dem Kamin steigt Rauch, und in der Dämmerung tritt ein Reh aus dem Unterholz.',
     merkmale:['Hütte mit Kamin','Holunder','Reh','Fuchs','Pilzring','Flusslauf','Leuchtturm','Yeti'],
     gebiete:['Lichtung','Flusslauf','Seeufer','Hügel','Küste','Schneeberge'],
     besonderes:'Weiter draußen warten ein Leuchtturm mit Robben und Berge mit Iglu und Yeti.',
@@ -22,7 +22,7 @@ export const WELTEN=Object.freeze([
   {
     id:'fantasy',
     name:'Das Zauberland',
-    erzaehlung:'Hinter dem Nebel liegt ein Elfenhain mit Pilzhäusern und Mondblumen. Dahinter ein Wald, der nachts von selbst leuchtet.',
+    erzaehlung:'Unter einer Schicht aus Glitzerstaub schläft ein Elfenhain mit Pilzhäusern und Mondblumen. Wenn es dunkel wird, fängt der Wald von selbst an zu leuchten.',
     merkmale:['Feenturm','Pilzhaus','Mondblumen','Einhorn','Fee','Feenring','Drachenhügel','Mondsee'],
     gebiete:['Elfenhain','Zauberwald','Hexenmoor','Wichtelwiese','Feeninsel','Drachenhügel','Kristallberge','Mondsee','Feenbach','Sirenenküste'],
     besonderes:'Auf den Drachenhügeln wachsen Burg und Festung der Drachenreiter, und ab und zu zieht ein Drache als Schatten über das Land. Am Mondsee steht ein Palast für die Nacht, und hoch in den Kristallbergen hält ein Eiswall die Kälte zusammen.',
@@ -31,7 +31,7 @@ export const WELTEN=Object.freeze([
   {
     id:'urzeit',
     name:'Die Urzeit',
-    erzaehlung:'Warmes Land ganz am Anfang. Riesen ziehen durch die Farne, und statt Häusern gibt es Höhlen und Nester.',
+    erzaehlung:'Ein warmes Land aus der Zeit vor aller Zeit. Riesen stapfen durch die Farne, Nester liegen in den Höhlen, und hinten rauchen die Feuerberge.',
     merkmale:['Höhle am Hang','Großes Nest','Baumfarn','Triceratops','Brachiosaurus','Dinosaurier-Ei','Bernstein','Feuerberge'],
     gebiete:['Steppenlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Rote Felsen','Sandebene','Urmeerküste','Feuerberge'],
     besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu ein Plesiosaurus auf. Die Tiere stammen aus verschiedenen Zeitaltern, vom Devon bis zur Kreide. Das Schild sagt, aus welchem.',
@@ -40,7 +40,7 @@ export const WELTEN=Object.freeze([
   {
     id:'meer',
     name:'Das Meer',
-    erzaehlung:'Eine Düne, dahinter Wasser bis zum Horizont. Pfahlhäuser stehen zwischen den Inseln, die Lagune ist türkis.',
+    erzaehlung:'Salz in der Luft und Wasser bis zum Horizont. Zwischen den Inseln stehen Pfahlhäuser, und unter der türkisen Lagune schimmert ein altes Riff.',
     merkmale:['Pfahlhaus','Leuchtturm auf der Klippe','Kokospalme','Delfin','Seestern','Korallenriff','Schiffswrack','Vulkaninsel'],
     gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Vulkaninsel','Salzsee','Strandwiese'],
     besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack, und auf mancher Insel raucht ein Vulkan. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',

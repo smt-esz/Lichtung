@@ -53,8 +53,9 @@ function pixelMaske(spalten,zeilen,zelle){
 function ordneSteine(wurzel,schritt=null){
   const steine=[...wurzel.querySelectorAll('.obstein')];
   const s=schritt??Math.min(32,1400/Math.max(1,steine.length));
+  const zs=Math.min(28,1200/Math.max(1,steine.length));        // beim Zerfall im Zoom: höchstens 1,2 s vom ersten bis zum letzten Buchstaben
   steine.forEach((st,i)=>{
-    st.style.setProperty('--d',`${Math.round(i*s)}ms`);st.style.setProperty('--z',`${Math.round(i*Math.min(12,s))}ms`);
+    st.style.setProperty('--d',`${Math.round(i*s)}ms`);st.style.setProperty('--z',`${Math.round(i*Math.min(12,s))}ms`);st.style.setProperty('--zz',`${Math.round(i*zs)}ms`);
     if(ruhig())return;
     const r=st.getBoundingClientRect(),gr=parseFloat(getComputedStyle(st).fontSize)||17;
     const zelle=Math.max(2,Math.round(gr/5.5)),spalten=Math.max(1,Math.ceil(r.width/zelle)),zeilen=Math.max(1,Math.ceil(r.height/zelle));
@@ -140,7 +141,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       satzWeg(){
         const still=ruhig();
         for(const a of inhalt.querySelectorAll('.obtexte .obteil.da:not(.obname)')){a.classList.remove('da');a.setAttribute('aria-hidden','true');
-          if(!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
+          if(!still){a.classList.add('geht','zerfall');setTimeout(()=>a.classList.remove('geht','zerfall'),2600)}}
       },
       /* Am Ende des Zooms baut sich der Name der App auf */
       zeigeName(){
@@ -163,7 +164,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         const buehne=inhalt.querySelector('.obbuehne'),still=ruhig();
         for(const a of inhalt.querySelectorAll('.obteil')){
           const neu=a.dataset.teil===teil.id,war=a.classList.contains('da');
-          a.classList.remove('geht');
+          a.classList.remove('geht','zerfall');
           if(neu){a.classList.remove('da');ordneSteine(a);void a.offsetWidth;a.style.setProperty('--v',erst?'.3s':'.9s');a.classList.add('da');a.removeAttribute('aria-hidden')}
           else{a.classList.remove('da');a.setAttribute('aria-hidden','true');
             if(war&&!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}

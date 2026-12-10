@@ -110,7 +110,7 @@ function laeufer(c,name,x,y,t,{rechts=false,geht=true}={}){
 const wachsePflanze=(c,name,x,y,alt,neu,f)=>wachse(c,'pflanze',name,x,y,alt,neu,f,34);
 /* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
 const PLANET_R=59,ZOOM_ENDE=PLANET_R/SICHT;
-const SATZ_WEG=3;                                   // Sekunden: mitten im Zoom zerfällt der Satz, die Fläche ist frei, bevor der Planet steht
+const SATZ_WEG=3.8;                                 // Sekunden: mitten im Zoom zerfällt der Satz (gut 2 s lang), die Fläche ist frei, bevor der Planet bei 6,2 steht
 const NAME_AB=7.6;                                   // Sekunden: Zoom und Rundung fertig bei 6,2, dann gut eine Sekunde Ruhe
 const landschaft=()=>landschaftVon('standard');
 /* ein paar Sterne um den Planeten */
@@ -181,7 +181,7 @@ const SZENEN={
     else tier(c,'Reh',52,128-hopp,Math.floor(t/.7)%2);
     pflanze(c,2,'Farn',30,140);
     if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(46,112,8+f*18,5+f*11,0,0,7);c.stroke()}
-    teile.sage(takt>1.1&&takt<5.6,46/W,84/H,131/H);
+    teile.sage(takt>1.1&&takt<5.6,46/W,84/H,131/H,51.5/W);   // das Schild mittig unter den Beinen (38 bis 64), die Blase beim Kopf
   }},
   /* Zoom: die Kamera zieht von der Hütte zurück, man sieht die Lichtung im Wald. Kommt danach die Weltwahl,
      rundet sich das Bild zu einem kleinen Planeten (planet:true). */
@@ -225,7 +225,8 @@ export function erstelleSzene(id,opt={}){
   if(id==='ueberraschung'){schild=el_('span','obschild','Reh');blase=el_('span','obblase','Tapp. Tapp.');fig.append(schild,blase)}
   const teile={
     tippe:(i,an)=>chips[i]?.classList.toggle('an',!!an),
-    sage:(an,x,yBlase,ySchild)=>{for(const e of [schild,blase]){e.classList.toggle('da',!!an);e.style.left=`${x*100}%`}
+    sage:(an,x,yBlase,ySchild,xSchild=x)=>{for(const e of [schild,blase])e.classList.toggle('da',!!an);
+      blase.style.left=`${x*100}%`;schild.style.left=`${xSchild*100}%`;
       blase.style.top=`${yBlase*100}%`;schild.style.top=`${ySchild*100}%`},
     satzWeg:()=>{if(fig.dataset.satzWeg)return;fig.dataset.satzWeg='1';fig.dispatchEvent(new CustomEvent('lichtung-satzweg',{bubbles:true}))},
     name:()=>{if(fig.dataset.name)return;fig.dataset.name='1';fig.dispatchEvent(new CustomEvent('lichtung-name',{bubbles:true}))},
