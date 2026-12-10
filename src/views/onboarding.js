@@ -123,7 +123,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         const liste=this.teile();z.teil=Math.min(z.teil,liste.length-1);
         const kasten=el_('div','obstory');
         const buehne=el_('div','obbuehne');
-        buehne.addEventListener('click',()=>knopf.weiter.click());     // aufs Bild tippen blättert weiter, wie bei einer Story
+        buehne.addEventListener('click',()=>{if(!el.classList.contains('obruhe'))knopf.weiter.click()});   // aufs Bild tippen blättert weiter, wie bei einer Story
         const texte=el_('div','obtexte');
         for(const teil of liste){
           const a=el_('div','obteil');a.dataset.teil=teil.id;a.setAttribute('aria-hidden','true');
@@ -152,6 +152,8 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         h.setAttribute('aria-label','Lichtung');
         name.append(h);name.style.setProperty('--v',still?'0s':'1s');texte.append(name);
         ordneSteine(name,150);
+        /* Die Knöpfe kommen eine Sekunde, nachdem der Name steht (1 s Wartezeit, 8 Buchstaben, 1,1 s Aufbau, 1 s Ruhe) */
+        clearTimeout(this.ruheZeit);this.ruheZeit=setTimeout(()=>el.classList.remove('obruhe'),still?0:1000+7*150+1100+1000);
         void name.offsetWidth;name.classList.add('da');
       },
       /* Weiterblättern: die neue Szene blendet über die alte, der alte Satz geht Wort für Wort, der neue baut sich auf */
@@ -167,8 +169,11 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
             if(war&&!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
         }
         inhalt.querySelector('.obname')?.remove();
+        /* Im letzten Absatz vor der Weltwahl gehen die Knöpfe, solange Zoom und Name laufen (Wunsch des Nutzers nach v102) */
+        const planet=teil.id===liste.at(-1).id&&welten.length>1&&!!z.weltWaehlbar;
+        clearTimeout(this.ruheZeit);el.classList.toggle('obruhe',planet&&!still);
         const alte=[...buehne.children];
-        const szene=erstelleSzene(teil.id,{planet:teil.id===liste.at(-1).id&&welten.length>1&&!!z.weltWaehlbar}).el;
+        const szene=erstelleSzene(teil.id,{planet}).el;
         if(!erst&&!still){szene.classList.add('neu');setTimeout(()=>alte.forEach(x=>x.remove()),1500)}
         else alte.forEach(x=>x.remove());
         buehne.append(szene);
@@ -243,6 +248,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       const vorher=el.dataset.schritt;
       const planet=vorher==='willkommen'&&s.id==='welt'&&!ruhig()?schnappePlanet():null;
       inhalt.replaceChildren();
+      el.classList.remove('obruhe');                                  // der letzte Absatz der Story setzt es bei Bedarf neu
       s.zeige(aktualisiereKnoepfe);
       if(planet)fliegePlanet(planet);
       else if(vorher&&!ruhig())inhalt.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'});
