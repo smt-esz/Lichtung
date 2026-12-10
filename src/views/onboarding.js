@@ -132,15 +132,21 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
           inWoerter(a);texte.append(a);
         }
         buehne.addEventListener('lichtung-name',()=>this.zeigeName());
+        buehne.addEventListener('lichtung-satzweg',()=>this.satzWeg());
         kasten.append(buehne,texte);inhalt.append(kasten);
         this.wechsle(true);
       },
-      /* Am Ende des Zooms: der Satz geht, der Name der App baut sich Buchstabe für Buchstabe auf */
+      /* Mitten im Zoom zerfällt der letzte Satz (Wunsch des Nutzers nach v100), damit die Fläche frei ist, wenn der Planet steht */
+      satzWeg(){
+        const still=ruhig();
+        for(const a of inhalt.querySelectorAll('.obtexte .obteil.da:not(.obname)')){a.classList.remove('da');a.setAttribute('aria-hidden','true');
+          if(!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
+      },
+      /* Am Ende des Zooms baut sich der Name der App auf */
       zeigeName(){
         const texte=inhalt.querySelector('.obtexte');if(!texte||texte.querySelector('.obname'))return;
         const still=ruhig();
-        for(const a of texte.querySelectorAll('.obteil.da')){a.classList.remove('da');a.setAttribute('aria-hidden','true');
-          if(!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
+        this.satzWeg();
         const name=el_('div','obteil obname');const h=el_('h2');
         const wort=el_('span','obwort');for(const b of 'Lichtung')wort.append(stein(b));h.append(wort);
         h.setAttribute('aria-label','Lichtung');

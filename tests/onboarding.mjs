@@ -66,6 +66,8 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkachel[data-welt=standard] canvas')).opacity==='1'),'Nach dem Flug steht die Lichtung an ihrem Platz');
   await s.click('[data-zurueck]');
   pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='umschauen'&&await s.locator('.obbild[data-mit-planet]').count()===1,'Zurück führt zum letzten Absatz, der zum Planeten wird');
+  pruefe(await s.waitForFunction(()=>!document.querySelector('.obteil.da:not(.obname)'),null,{timeout:6000}).then(()=>true,()=>false)&&!(await s.locator('.obname').count()),
+    'Mitten im Zoom zerfällt der Satz, bevor der Name kommt');
   pruefe(await s.waitForSelector('.obname.da',{timeout:14000}).then(()=>true,()=>false)&&(await s.textContent('.obname'))==='Lichtung'&&!(await s.locator('.obteil.da:not(.obname)').count()),'Ist der Planet fertig, kommt nach kurzer Ruhe der Name der App statt des Satzes');
   pruefe(await s.evaluate(async()=>{const {planetBild}=await import('./src/ui/weltwahl.js');const {PLANET}=await import('./src/ui/weltwahl.js');
     /* Der Planet am Ende der Story und der Planet der Lichtung in der Weltwahl zeigen dasselbe: Mitte vergleichen */

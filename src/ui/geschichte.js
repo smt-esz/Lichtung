@@ -110,6 +110,7 @@ function laeufer(c,name,x,y,t,{rechts=false,geht=true}={}){
 const wachsePflanze=(c,name,x,y,alt,neu,f)=>wachse(c,'pflanze',name,x,y,alt,neu,f,34);
 /* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
 const PLANET_R=59,ZOOM_ENDE=PLANET_R/SICHT;
+const SATZ_WEG=3;                                   // Sekunden: mitten im Zoom zerfällt der Satz, die Fläche ist frei, bevor der Planet steht
 const NAME_AB=7.6;                                   // Sekunden: Zoom und Rundung fertig bei 6,2, dann gut eine Sekunde Ruhe
 const landschaft=()=>landschaftVon('standard');
 /* ein paar Sterne um den Planeten */
@@ -203,6 +204,7 @@ const SZENEN={
     c.restore();
     if(p>0)kugel(c,W/2,H/2,Math.min(w,h)/2,p);
     teile.planet?.(p);
+    if(opt?.planet&&t>=SATZ_WEG)teile.satzWeg?.();
     if(opt?.planet&&t>=NAME_AB)teile.name?.();          // kurz innehalten, dann kommt der Name der App
   }}
 };
@@ -225,6 +227,7 @@ export function erstelleSzene(id,opt={}){
     tippe:(i,an)=>chips[i]?.classList.toggle('an',!!an),
     sage:(an,x,yBlase,ySchild)=>{for(const e of [schild,blase]){e.classList.toggle('da',!!an);e.style.left=`${x*100}%`}
       blase.style.top=`${yBlase*100}%`;schild.style.top=`${ySchild*100}%`},
+    satzWeg:()=>{if(fig.dataset.satzWeg)return;fig.dataset.satzWeg='1';fig.dispatchEvent(new CustomEvent('lichtung-satzweg',{bubbles:true}))},
     name:()=>{if(fig.dataset.name)return;fig.dataset.name='1';fig.dispatchEvent(new CustomEvent('lichtung-name',{bubbles:true}))},
     planet:p=>{const an=p>0,rund=p>=1;if(an!==(fig.dataset.planet==='1'))an?fig.dataset.planet='1':delete fig.dataset.planet;if(rund!==(fig.dataset.rund==='1'))rund?fig.dataset.rund='1':delete fig.dataset.rund}
   };
