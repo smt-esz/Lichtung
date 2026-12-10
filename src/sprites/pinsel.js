@@ -23,6 +23,11 @@ export function pinsel(c,x0,y0,k=1){
   return {R,P,E,D,L,flaeche:c,fx:x0,fy:y0};
 }
 
+/* Seit Paket 21e: trocken, solange ein Bauwerk fern vom Wasser gezeichnet wird (zeichner.js setzt es). Boote liegen dann auf Böcken. */
+let TROCKEN=false;
+export function setzeTrocken(v){TROCKEN=!!v}
+export const istTrocken=()=>TROCKEN;
+
 const merk=new Map();
 const UMRISS=[26,22,18,215];
 

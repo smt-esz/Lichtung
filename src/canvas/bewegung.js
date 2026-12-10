@@ -276,7 +276,12 @@ export function heimPlatz(plan,p,name,belegt=[],ziel=heimZiel(name)){
 /* Seit Paket 21: Pflanzen und Funde, die gern am Wasser stehen (Seerosen, Mangrove, Schilf ...), bringen ihren kleinen Wasserfleck mit.
    Steht so ein Ding mitten auf Wiese oder Sand, rückt es wie ein Unterschlupf ans nächste Ufer oder flache Wasser des Gebiets.
    Gibt es im Gebiet kein Wasser, bleibt es, wo es ist. */
-export const uferPlatz=(plan,p,name,belegt=[])=>heimPlatz(plan,p,name,belegt,[UFER,'kante']);
+/* Seit Paket 21e: was im Wasser wächst oder schwimmt, rückt ins flache Wasser direkt am Land (dann ohne eigenen Teich).
+   Seit dem Ufer mit Steinen sah ein Teich mit Sandrand neben dem Fluss aus wie Wasser aus dem Nichts. Der Rest bleibt am Ufer. */
+export const IM_WASSER=new Set(['Seerosen','Rohrkolben','Floß','Ruderboot','Nebelinsel','Trittsteine','Moorlilien','Silberschilf','Nixenlilien',
+  'Wasserkristalle','Goldene Kugel','Zauberboot','Mondlilien','Kristallschilf','Lichtboot','Meeresleuchten','Calamites','Archaefructus',
+  'Sumpfgas','Stromatolith','Mangrove','Lagunenlilie','Seeanemone','Hirnkoralle','Fächerkoralle','Geweihkoralle','Riesentang','Seetang']);
+export const uferPlatz=(plan,p,name,belegt=[])=>heimPlatz(plan,p,name,belegt,IM_WASSER.has(name)?['kante',UFER]:[UFER,'kante']);
 
 /* ---------- Meerestiere nie an Land (Paket 17) ---------- */
 /* Ein Meerestier schwimmt nur (Art wasser oder tief) oder zeigt sich scheu im Wasser (WASSERTIER). */

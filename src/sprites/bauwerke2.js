@@ -3,7 +3,8 @@
    wie die Hütte der Lichtung. Besondere Formen (Türme, Mühle, Iglu, Brücken) haben eigene Zeichner.
    Format wie bauwerke.js. Im Schnee (Gebiet berge) liegt auf den Dächern Schnee. */
 import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from './farben.js';
-import {sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,BAUWERKE} from './bauwerke.js';
+import {sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,boecke,BAUWERKE} from './bauwerke.js';
+import {istTrocken} from './pinsel.js';
 
 const DACH={rot:K,schiefer:{roof:'#4a5a6e',roofD:'#36425a',roofL:'#6a7a90'},dunkel:{roof:'#5a4a40',roofD:'#433630',roofL:'#7a6a5a'},
   reet:{roof:'#b8994a',roofD:'#94783a',roofL:'#d4b466'},gruen:{roof:'#4f7a5a',roofD:'#3a5c44',roofL:'#6a9a74'},blau:{roof:'#3e6a8a',roofD:'#2e5068',roofL:'#5a8aaa'}};
@@ -48,7 +49,8 @@ function muehlrad(o,x,y,r,ganz){o.D(x,y,r,H.postD);o.D(x,y,r-1,Wa.m);for(let k=0
 function netz(o,x,y){o.R(x,y-8,.7,8,H.postD);o.R(x+8,y-8,.7,8,H.postD);o.R(x,y-8,8.7,.5,H.postD);for(let i=0;i<4;i++)o.L(x+.5+i*2,y-7.5,x+1.5+i*2,y-3,'#8a8a70',.25);o.L(x+.5,y-5,x+8,y-5.5,'#8a8a70',.25);
   for(let i=0;i<3;i++){o.R(x+1.5+i*2.5,y-7.5,.5,2,'#a8b4c0');o.P(x+1.5+i*2.5,y-5.5,'#7a8590')}}
 function fass(o,x,y){o.R(x-1.5,y-4,3,4,H.post);o.R(x-1.5,y-3.5,3,.5,'#4a4a4a');o.R(x-1.5,y-1.2,3,.5,'#4a4a4a');o.R(x-1.5,y-4,3,.5,H.postL)}
-function boot(o,x,y){o.E(x,y-1.5,4.5,1.7,H.plank2);o.E(x,y-1.8,3.5,1,H.back);o.R(x-3.5,y-2,7,.4,H.plankL)}
+/* Seit Paket 21e: fern vom Wasser liegt das Boot auf Böcken */
+function boot(o,x,y){if(istTrocken()){boecke(o,[x-2.5,x+2.5],y,2.2);y-=2.6}o.E(x,y-1.5,4.5,1.7,H.plank2);o.E(x,y-1.8,3.5,1,H.back);o.R(x-3.5,y-2,7,.4,H.plankL)}
 function meerFleck(u,x,y,rx,ry){u.E(x,y,rx,ry,'#c4ab70');u.E(x,y-.4,rx-1,ry-.8,'#4f92b8');u.E(x+.5,y-.6,rx-3,ry-1.8,'#2f6f93');u.R(x-rx+3,y-1,2.5,.5,'#d8f0fb')}
 
 /* ---------- Türme ---------- */

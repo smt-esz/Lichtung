@@ -120,12 +120,17 @@ function teich(u){u.E(2,-11,21,9.5,Wa.ufer);u.E(2,-11.5,19.5,8.5,Wa.m);u.E(3.5,-
 function schilf(o,x,y){for(let i=0;i<4;i++){const xx=x+i*1.2-2;o.L(xx,y,xx+(i%2?.5:-.5),y-6-(i%3),'#5d8a38',.5);if(i%2===0)o.R(xx-.25,y-7-(i%3),1,2,'#6e4a2a')}}
 function stegPfosten(o){for(const y of [-6,-11,-16]){o.R(-5,y-1,1.5,3,H.postD);o.R(3.5,y-1,1.5,3,H.postD)}}
 function stegBretter(o,bis){for(let yy=-2.5,i=0;yy>=bis;yy-=2,i++){o.R(-4.5,yy,9,1.7,i%2?H.plank2:H.plank);o.R(-4.5,yy,9,.4,H.plankL);o.P(-3.5,yy+.5,H.plankD);o.P(3,yy+.5,H.plankD)}}
+/* Seit Paket 21e: Steht der Steg nicht am Wasser, liegt das Boot auf zwei Böcken an Land (Wasser nur mit Herkunft) */
+export function boecke(o,xs,y,h=2.6){for(const x of xs){o.L(x-1.3,y,x,y-h,H.postD,.5);o.L(x+1.3,y,x,y-h,H.postD,.5);o.R(x-1.6,y-h-.4,3.2,.6,H.plankD)}}
+function bootAufBoecken(o,x,y){boecke(o,[x-3,x+3],y);const b=y-3.2;
+  o.E(x,b,5.5,2.2,H.plank2);o.E(x,b-.3,4.2,1.3,H.back);o.R(x-2.5,b-.5,5,.5,H.plankL);o.R(x-5,b+.8,10,.4,H.plankD)}
 const STEG={breite:8,lichter:[[-5.5,-24.5,9]],stufen:[
   (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);stegPfosten(o);stegBretter(o,-4.5);stapel(o,8,1)},
   (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);stegPfosten(o);stegBretter(o,-10.5)},
   (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);stegPfosten(o);stegBretter(o,-17)},
-  (o,u)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);
-    o.E(13,-12,5.5,2.2,H.plank2);o.E(13,-12.3,4.2,1.3,H.back);o.R(10.5,-12.5,5,.5,H.plankL);o.L(8,-12,4.5,-15,'#d8c8a0',.5);
+  (o,u,info)=>{teich(u);schilf(o,-16,-5);schilf(o,19,-13);
+    if(info?.trocken)bootAufBoecken(o,13,-9);
+    else{o.E(13,-12,5.5,2.2,H.plank2);o.E(13,-12.3,4.2,1.3,H.back);o.R(10.5,-12.5,5,.5,H.plankL);o.L(8,-12,4.5,-15,'#d8c8a0',.5)}
     stegPfosten(o);stegBretter(o,-17);
     o.R(3.5,-20,1.5,4,H.postD);o.R(-6,-24,1,7,H.postD);o.R(-7,-26.5,3,3,K.frame);o.R(-6.5,-26,2,2,K.glow);o.R(-7.5,-27.5,4,1,K.frame)}
 ]};
