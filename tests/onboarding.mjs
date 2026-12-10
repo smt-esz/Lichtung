@@ -42,10 +42,11 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(/Schön, dass du da bist/.test(await s.textContent('.obinhalt'))&&await s.locator('.obbild canvas').count()===1,'Der erste Absatz hat ein Bild und einen Satz');
   pruefe(await s.isHidden('[data-zurueck]'),'Im ersten Absatz gibt es kein Zurück');
   /* Die Story: Absatz für Absatz, jeder mit Szene, alles ohne Scrollen */
-  const teile=[],saetze=[];let passtAlles=true;
+  const teile=[],saetze=[],lagen=[];let passtAlles=true;await s.waitForTimeout(900);
   for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){
     teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));
-    saetze.push(await s.textContent('.obsatz'));
+    saetze.push(await s.textContent('.obteil.da .obsatz'));
+    lagen.push(await s.evaluate(()=>{const b=document.querySelector('.obbuehne').getBoundingClientRect(),x=document.querySelector('.obtexte').getBoundingClientRect();const o=document.querySelector('.onboarding').getBoundingClientRect().top;return [Math.round(b.top-o),Math.round(b.height),Math.round(x.top-o),Math.round(x.height)].join('/')}));
     passtAlles&&=await s.evaluate(()=>{const i=document.querySelector('.obinhalt');return i.scrollHeight<=i.clientHeight+1});
     if(i===1){await s.click('[data-zurueck]');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='nebel','Zurück blättert in der Story einen Absatz zurück');await s.click('.obbild');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='wachsen','Tippen aufs Bild blättert weiter');await s.click('[data-weiter]');}
     else await s.click('[data-weiter]');
@@ -53,6 +54,7 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(teile.join()==='nebel,wachsen,tagnacht,antippen,ueberraschung,umschauen,welten','Sieben Absätze in der richtigen Reihenfolge: '+teile.join());
   pruefe(/über Nacht/.test(saetze.join(' '))&&saetze.at(-1)==='Wähle zuerst deine Welt.','Die Story erklärt, wie es geht, und führt zur Welt');
   pruefe(passtAlles,'Jeder Absatz passt bei 375 mal 667 ohne Scrollen');
+  pruefe(new Set(lagen).size===1,'Beim Blättern springt nichts: Bild und Textfeld bleiben an derselben Stelle ('+[...new Set(lagen)].join(', ')+')');
   pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
   await s.click('[data-zurueck]');
   pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='welten'&&await s.locator('.obwelt').count()===4,'Zurück führt zum letzten Absatz mit den vier Welten');

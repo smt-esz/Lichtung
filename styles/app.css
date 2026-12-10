@@ -573,14 +573,26 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 
 /* Story im Onboarding (Paket 22): ein Absatz pro Bild, die Szene oben, der Satz darunter, beides blendet sanft ein */
 .obstory{display:flex;flex-direction:column;min-height:100%;justify-content:center;gap:4px;padding-bottom:8px}
-.obstory>*{animation:obAuf .7s ease-out both}
-.obstory>h2,.obstory>.obsatz{animation-delay:.15s}
-.obstory>h2+.obsatz{animation-delay:.35s}
-.obsatz{font:600 26px/1.25 var(--display);color:var(--ink);text-wrap:balance;outline:none}
-.obstory h2+.obsatz{font:inherit;font-size:19px;line-height:1.45}
+/* Fester Rahmen für die Szenen: die neue blendet über die alte, so geht ein Bild ins nächste über */
+.obbuehne{position:relative;aspect-ratio:240/150;margin:0 0 18px;border-radius:20px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 10px 30px rgba(0,0,0,.28);animation:obAuf .7s ease-out both}
+.obbuehne::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(var(--perl),.3);pointer-events:none}
+.obbuehne>.obbild{position:absolute;inset:0;margin:0}
+.obbuehne>.obbild.neu{animation:obBlende .85s ease-in-out both}
 .obbild{position:relative;margin:0 0 18px;border-radius:20px;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;
   box-shadow:inset 0 0 0 1px rgba(var(--perl),.3),0 10px 30px rgba(0,0,0,.28)}
+.obbuehne>.obbild{border-radius:0;box-shadow:none}
 .obbild>canvas{display:block;width:100%;height:auto;aspect-ratio:240/150;image-rendering:pixelated}
+/* Alle Sätze liegen übereinander, die Höhe richtet sich nach dem längsten */
+.obtexte{display:grid}
+.obteil{grid-area:1/1;visibility:hidden}
+.obteil.da,.obteil.geht{visibility:visible}
+.obteil h2{display:block;outline:none}
+.obsatz{font:600 26px/1.25 var(--display);color:var(--ink);text-wrap:balance;outline:none}
+.obteil h2+.obsatz{font:inherit;font-size:19px;line-height:1.45}
+.obwort{display:inline-block}
+.obteil.da .obwort{animation:obWort .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--v,.25s) + var(--w) * 60ms)}
+.obteil.geht .obwort{animation:obWortWeg .38s ease-in both;animation-delay:calc(var(--w) * 22ms)}
 .obchips{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .obchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;font-size:14px;color:var(--ink);
   background:linear-gradient(145deg,rgba(var(--dunkel3),.55),rgba(var(--dunkel3),.35));box-shadow:inset 0 0 0 1px rgba(var(--perl),.35);transition:background .3s,box-shadow .3s,transform .3s}
@@ -591,9 +603,12 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .obblase::after{content:"";position:absolute;left:calc(50% - 6px);bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(250,246,236,.96)}
 .obschild{transform:translate(-50%,0);padding:3px 10px;border-radius:6px;background:linear-gradient(#a7774a,#8a5f38);color:#fbefd8;font:700 13px/1.2 var(--display);box-shadow:inset 0 0 0 1px rgba(60,36,18,.5),0 2px 6px rgba(0,0,0,.3)}
 .obblase.da,.obschild.da{opacity:1}
-.obwelten{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;background:linear-gradient(150deg,rgba(255,255,255,.08),rgba(255,255,255,.02));cursor:pointer}
+.obwelten{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;padding:8px;background:linear-gradient(150deg,rgba(255,255,255,.08),rgba(255,255,255,.02));cursor:pointer}
 .obwelt{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px 6px 8px;border-radius:14px;text-align:center;background:rgba(255,255,255,.05);animation:obAuf .6s ease-out both;animation-delay:calc(var(--i) * .35s + .2s)}
-.obwelt canvas{display:block;width:100%;height:auto;border-radius:10px;image-rendering:pixelated}
+.obwelt canvas{display:block;width:100%;flex:1;min-height:0;object-fit:cover;border-radius:10px;image-rendering:pixelated}
 .obwelt .kachelname{font-size:15px}
 @keyframes obAuf{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.obstory>*,.obwelt{animation:none}}
+@keyframes obBlende{from{opacity:0}to{opacity:1}}
+@keyframes obWort{from{opacity:0;filter:blur(6px);transform:translateY(.3em)}to{opacity:1;filter:none;transform:none}}
+@keyframes obWortWeg{from{opacity:1;filter:none;transform:none}to{opacity:0;filter:blur(5px);transform:translateY(-.25em)}}
+@media (prefers-reduced-motion:reduce){.obbuehne,.obbuehne>.obbild.neu,.obteil .obwort,.obwelt{animation:none}}

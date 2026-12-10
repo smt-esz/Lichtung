@@ -19,6 +19,15 @@ import {TEILE,erstelleSzene} from '../ui/geschichte.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 const EREIGNIS='lichtung-ziele';
+const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Jedes Wort in ein eigenes span, damit sich ein Satz Wort für Wort aufbauen kann (der Text bleibt für Vorleser derselbe) */
+function inWoerter(wurzel){
+  let i=0;
+  for(const knoten of wurzel.querySelectorAll('h2,p')){
+    const woerter=knoten.textContent.split(' ');knoten.textContent='';
+    woerter.forEach((w,k)=>{const s=document.createElement('span');s.className='obwort';s.style.setProperty('--w',i++);s.textContent=w;knoten.append(s);if(k<woerter.length-1)knoten.append(' ')});
+  }
+}
 
 /* Nur für Tests: Wer den Merker im Browser setzt, sieht das Onboarding beim Start nicht (die Tests starten mit leerem Speicher). */
 const ohneOnboarding=()=>{try{return localStorage.getItem('lichtung-ohne-onboarding')==='1'}catch{return false}};
@@ -74,17 +83,39 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       vor(){if(z.teil<this.teile().length-1){z.teil++;return true}return false},
       zurueck(){if(z.teil>0){z.teil--;return true}return false},
       kannZurueck(){return z.teil>0},
+      /* Einmal aufbauen: ein fester Rahmen für die Szenen, alle Sätze liegen übereinander (die Höhe richtet sich nach dem längsten, nichts springt) */
       zeige(){
         const liste=this.teile();z.teil=Math.min(z.teil,liste.length-1);
-        const teil=liste[z.teil];
-        el.dataset.teil=teil.id;
-        const szene=erstelleSzene(teil.id).el;
-        szene.addEventListener('click',()=>knopf.weiter.click());     // aufs Bild tippen blättert weiter, wie bei einer Story
         const kasten=el_('div','obstory');
-        kasten.append(szene);
-        if(teil.titel)kasten.append(el_('h2',null,teil.titel));
-        kasten.append(el_('p','obtext obsatz',teil.text));
-        inhalt.append(kasten);
+        const buehne=el_('div','obbuehne');
+        buehne.addEventListener('click',()=>knopf.weiter.click());     // aufs Bild tippen blättert weiter, wie bei einer Story
+        const texte=el_('div','obtexte');
+        for(const teil of liste){
+          const a=el_('div','obteil');a.dataset.teil=teil.id;a.setAttribute('aria-hidden','true');
+          if(teil.titel)a.append(el_('h2',null,teil.titel));
+          a.append(el_('p','obtext obsatz',teil.text));
+          inWoerter(a);texte.append(a);
+        }
+        kasten.append(buehne,texte);inhalt.append(kasten);
+        this.wechsle(true);
+      },
+      /* Weiterblättern: die neue Szene blendet über die alte, der alte Satz geht Wort für Wort, der neue baut sich auf */
+      wechsle(erst=false){
+        const liste=this.teile(),teil=liste[z.teil];
+        el.dataset.teil=teil.id;
+        const buehne=inhalt.querySelector('.obbuehne'),still=ruhig();
+        for(const a of inhalt.querySelectorAll('.obteil')){
+          const neu=a.dataset.teil===teil.id,war=a.classList.contains('da');
+          a.classList.remove('geht');
+          if(neu){a.classList.remove('da');void a.offsetWidth;a.style.setProperty('--v',erst?'.25s':'.32s');a.classList.add('da');a.removeAttribute('aria-hidden')}
+          else{a.classList.remove('da');a.setAttribute('aria-hidden','true');
+            if(war&&!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),700)}}
+        }
+        const alte=[...buehne.children];
+        const szene=erstelleSzene(teil.id).el;
+        if(!erst&&!still){szene.classList.add('neu');setTimeout(()=>alte.forEach(x=>x.remove()),900)}
+        else alte.forEach(x=>x.remove());
+        buehne.append(szene);
       }},
     {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
       inhalt.append(el_('h2',null,'Deine Welt'),
@@ -147,15 +178,22 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   function zeige(){
     const SCHRITTE=sichtbar();
     const s=SCHRITTE[z.schritt];
-    inhalt.replaceChildren();
-    s.zeige(aktualisiereKnoepfe);
+    const bleibt=s.wechsle&&el.dataset.schritt===s.id&&inhalt.querySelector('.obstory');
+    if(bleibt)s.wechsle();
+    else{
+      const vorher=el.dataset.schritt;
+      inhalt.replaceChildren();
+      s.zeige(aktualisiereKnoepfe);
+      if(vorher&&!ruhig())inhalt.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'});
+    }
     el.dataset.schritt=s.id;
     knopf.zurueck.hidden=z.schritt===0&&!s.kannZurueck?.();
     knopf.spaeter.hidden=z.schritt===SCHRITTE.length-1;
     knopf.weiter.textContent=s.weiter;
     aktualisiereKnoepfe();
-    inhalt.scrollTop=0;
-    const h=inhalt.querySelector('h2')||inhalt.querySelector('.obsatz');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
+    if(!bleibt)inhalt.scrollTop=0;
+    const k=inhalt.querySelector('.obteil.da')||inhalt;
+    const h=k.querySelector('h2')||k.querySelector('.obsatz');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
   }
   function aktualisiereKnoepfe(){
     const s=sichtbar()[z.schritt];
