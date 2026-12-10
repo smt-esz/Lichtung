@@ -240,14 +240,14 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     el.append(flug);
     const dauer=1500;
     flug.animate([lage(p,p.rund?'50%':'20px'),lage(z,z.r)],{duration:dauer,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
-    ziel.style.opacity='0';
+    ziel.style.opacity='0';kachel.classList.add('landet');   // der Platz leuchtet erst, wenn der Planet da ist
     const name=kachel.querySelector('.kachelname');
     name?.animate([{opacity:0},{opacity:1}],{duration:700,delay:dauer-300,fill:'backwards',easing:'ease-out'});
     [...inhalt.querySelectorAll('.weltkachel')].filter(k=>k!==kachel).forEach((k,i)=>
       k.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:900,delay:dauer*.55+i*220,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'}));
     setTimeout(()=>{
       if(!flug.isConnected)return;
-      ziel.style.opacity='';
+      ziel.style.opacity='';kachel.classList.remove('landet');
       ziel.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease-out'});
       flug.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'}).finished.then(()=>flug.remove(),()=>flug.remove());
     },dauer);

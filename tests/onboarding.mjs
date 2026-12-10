@@ -43,6 +43,9 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(await s.isHidden('[data-zurueck]'),'Im ersten Absatz gibt es kein Zurück');
   /* Die Story: Absatz für Absatz, jeder mit Szene, alles ohne Scrollen */
   const teile=[],saetze=[],lagen=[];let passtAlles=true;await s.waitForTimeout(900);
+  await s.evaluate(()=>{window.__landung=[];new MutationObserver(ms=>{for(const m of ms){const k=m.target;
+    if(k.classList?.contains('weltkachel')&&k.dataset.welt==='standard')window.__landung.push(k.classList.contains('landet')+':'+getComputedStyle(k,'::before').opacity)}})
+    .observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})});
   for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){
     teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));
     saetze.push(await s.textContent('.obteil.da .obsatz'));
@@ -57,7 +60,9 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(new Set(lagen).size===1,'Beim Blättern springt nichts: Bild und Textfeld bleiben an derselben Stelle ('+[...new Set(lagen)].join(', ')+')');
   pruefe((await s.textContent('.onboarding h2'))==='Wähle deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
   pruefe(await s.locator('.onboarding .obflug').count()===1,'Der Planet aus der Story fliegt in die Weltwahl');
+  pruefe(await s.evaluate(()=>window.__landung[0]==='true:0'),'Der Platz der Lichtung leuchtet noch nicht, solange der Planet fliegt');
   await s.waitForFunction(()=>!document.querySelector('.onboarding .obflug'),null,{timeout:5000});
+  pruefe(await s.evaluate(()=>!document.querySelector('.weltkachel.landet')),'Nach der Landung leuchtet der Platz wieder');
   pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkachel[data-welt=standard] canvas')).opacity==='1'),'Nach dem Flug steht die Lichtung an ihrem Platz');
   await s.click('[data-zurueck]');
   pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='umschauen'&&await s.locator('.obbild[data-mit-planet]').count()===1,'Zurück führt zum letzten Absatz, der zum Planeten wird');
