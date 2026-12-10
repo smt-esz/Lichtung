@@ -493,10 +493,10 @@ export function erstelleKarte(canvas){
       /* Seit Paket 21: die Grundfüllung wirkt wieder (vorher stand sie im Kommentar). Ein gleichmäßiger Schleier über allem Unerforschten,
          in jeder Welt, auch als dünner Dunst über dem Meer. So ist klar, wo der Nebel liegt. */
       n.fillStyle=`rgba(${nr},${ng},${nb},${SCHLEIER[welt?.welt]??.42})`;n.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
-      for(let y=Math.floor((sicht.y0-dy)/NH)*NH+dy;y<sicht.y1;y+=NH)for(let x=Math.floor((sicht.x0-dx)/NB)*NB+dx;x<sicht.x1;x+=NB)n.drawImage(nebelBild,x,y,NB+1,NH+1);
+      nebelMuster(n,sicht,dx,dy,NB,NH);
       {const NB2=NB*1.6,NH2=NH*1.6,dx2=((-z*9)%NB2+NB2)%NB2+NB2*.37,dy2=(z*7)%NH2+NH2*.21;
         n.globalAlpha=.55+.35*Math.sin(z/11);
-        for(let y=Math.floor((sicht.y0-dy2)/NH2)*NH2+dy2;y<sicht.y1;y+=NH2)for(let x=Math.floor((sicht.x0-dx2)/NB2)*NB2+dx2;x<sicht.x1;x+=NB2)n.drawImage(nebelBild,x,y,NB2+1,NH2+1);
+        nebelMuster(n,sicht,dx2,dy2,NB2,NH2);
         n.globalAlpha=1}
       schleierBaender(n,sicht,z,welt?.welt);   // seit Paket 21: Schimmer, Sandsturm, Nebelbänke
       if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
@@ -541,6 +541,15 @@ export function erstelleKarte(canvas){
   /* Fantasy hat viele bunte Lampen und Glut auf engem Raum, dort scheinen sie nachts weicher (Wunsch des Nutzers nach 21c) */
   const SANFT={fantasy:{lampen:.6,glut:.5}};
   function weltLicht(T){const L=lichtVon(T),s=SANFT[welt?.welt];return s?{...L,lampen:L.lampen*s.lampen,glut:L.glut*s.glut}:L}
+  /* Nebelschicht als durchgehendes Muster. Bis 21c lagen hier einzelne Kacheln mit einem Bildpunkt Überlappung,
+     dort lag der Nebel doppelt: helle Linien, die mit dem Wind waagrecht und senkrecht über das Bild wanderten. */
+  let nebelMusterBild=null,nebelMusterQuelle=null;
+  function nebelMuster(n,sicht,dx,dy,B,H){
+    if(nebelMusterQuelle!==nebelBild){nebelMusterBild=n.createPattern(nebelBild,'repeat');nebelMusterQuelle=nebelBild}
+    const kx=B/nebelBild.width,ky=H/nebelBild.height;
+    n.save();n.translate(dx,dy);n.scale(kx,ky);n.fillStyle=nebelMusterBild;
+    n.fillRect((sicht.x0-dx)/kx-2,(sicht.y0-dy)/ky-2,(sicht.x1-sicht.x0)/kx+4,(sicht.y1-sicht.y0)/ky+4);n.restore();
+  }
   /* Alles Licht kommt erst auf eine Fläche in der Größe des Bildschirms: draußen das Licht des Unerforschten, darüber die
      Lichtkarten der Gebiete. Sie wird einmal mit "multiply" über das Bild gelegt. Getrennt gemischt blieb beim Herauszoomen
      an jeder Gebietsgrenze ein dünner heller Streifen. */
