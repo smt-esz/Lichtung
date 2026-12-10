@@ -35,46 +35,39 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 21b: Stiltest Lagerfeuer.**
+**Paket 21c: Licht.**
 
-Stand: Paket 21 (Feinschliff der Welten) und Paket 22 (Namen und Texte) sind zusammen als v84 in `main`, auf GitHub Pages und im Artefakt "Lichtung Arbeitsstand". Aus 21: Jede Welt hat ihren eigenen Nebel über dem Unerforschten: im Zauberland ein lila Schimmer mit goldenem Glitzern, in der Urzeit ein rötlicher Sandsturm mit treibenden Körnern, im Meer Nebelbänke mit Windstreifen und Kringeln, in der Lichtung weiter der Wald (`src/canvas/wetter.js`). Darunter liegt in Urzeit, Fantasy und Meer eine weiche Ahnung des Geländes. Dinge mit Wasser stehen am Ufer, die Urzeit-Pflanzen sind größer, die App ist in der Urzeit röter. Aus 22: Reiter Karte, Heute, Rückblick, Vorhaben statt Ziele, Onboarding als Story zum Durchklicken, in der eine Hütte wächst, danach steht der Leitbau der gewählten Welt schon als Geschenk auf der Karte, kleine Grüße auf der Karte. Einzelheiten in PLAN.md unter "Feinschliff der Welten (Paket 21)" und "Namen und Texte".
+Stand: In `main` liegen Paket 21 (Feinschliff der Welten) und Paket 22 (Namen und Texte) als v84, auf GitHub Pages und im Artefakt "Lichtung Arbeitsstand". Paket 21b (Stiltest Lagerfeuer) ist fertig. Der Test liegt in `stiltest/lagerfeuer/index.html` und als eigenes Artefakt "Stiltest Lagerfeuer" (https://claude.ai/artifact/9Xz6MPswwgH5P2AsSuPW62), die App ist dabei unverändert geblieben. Entschieden: **Fassung A mit allen fünf Bausteinen.** Das Raster bleibt bei 16 Kunstpixeln pro Kachel. Die Bausteine kommen nacheinander: 21c Licht, 21d Farben und Boden, 21e Ufer und Wasser, 21f Bäume. Einzelheiten in PLAN.md unter "Stiltest Lagerfeuer (Paket 21b)".
 
 ### Zuerst
-- Zweige von `main` ab, dort liegen 21 und 22.
+- Branch für 21b war `claude/epic-ptolemy-b23rp7`, abgezweigt von `main` (v84). Darin geändert sind nur `stiltest/lagerfeuer/` und `PLAN.md`, die App nicht. Prüfe mit `git log origin/main`, ob das schon in `main` ist. Falls nicht, frag mich, ob du es mitnehmen sollst. Zweige dann von `main` ab.
 - Ins Artefakt "Lichtung Arbeitsstand" schreibt zwischendurch auch ein anderer Chat. Vor dem Veröffentlichen mit `list_files` den Stand holen, nur die eigenen geänderten Dateien schicken, bei einem Konflikt neu lesen.
-- Am iPhone offen aus 21: Flackert es noch am Rand der offenen Gebiete? Ist der Sandsturm jetzt ruhig genug? Gefallen die Kringel im Meer? Offen sind auch noch die Punkte aus der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste", https://claude.ai/artifact/JUZ4RUUt3M8LKRUJ7K7MUt): Größe der Sauropoden, Rodung, Wegenden, Unterschlüpfe, Schild und Bewegungen, Karte flüssig, lange Namen.
-- Offen aus 21, noch ohne Entscheidung: Stege mit Boot auf trockenem Land. Entweder eine Variante ohne Wasser (etwa ein Boot auf Böcken) oder der Bauplatz rückt ans Wasser, dann ändert sich die Platzierung.
-- Dann Paket 21b kurz mit Aufgabenliste vorstellen und auf mein Okay warten.
+- Am iPhone offen: Flackert es am Rand der offenen Gebiete? Ist der Sandsturm ruhig genug? Gefallen die Kringel im Meer? Dazu die Punkte der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste", https://claude.ai/artifact/JUZ4RUUt3M8LKRUJ7K7MUt). Frag auch nach der Bildrate, die der Stiltest am iPhone bei A gezeigt hat.
+- Dann Paket 21c kurz mit Aufgabenliste vorstellen und auf mein Okay warten.
 
 ### Regeln
-- Arbeite auf einem eigenen Branch (siehe oben). Nach `main` erst, wenn ich das Paket abgenickt habe.
+- Arbeite auf einem eigenen Branch. Nach `main` erst, wenn ich das Paket abgenickt habe.
 - Nach jedem Paket: alle Tests grün (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` alle Browser-Tests in `tests/*.mjs` außer `testdaten-*`), `VERSION` in `sw.js` erhöhen, neue Dateien in `DATEIEN`, `node tools/pruefe-cache.mjs`, Commit und Push, Status in `PLAN.md`, neuer Stand der App ins Artefakt "Lichtung Arbeitsstand". Vorher und Nachher zeigst du mir im Chat. Keine Paketberichte und keine Links darauf in der App im Artefakt, sie verdecken die Reiter.
-- Beta: Jede Änderung ist erlaubt, auch an der Standardwelt und an eingefrorenen Welten (Fantasy, Meer, Urzeit). Prüfsummen werden dann bewusst neu gesetzt, die Änderung steht im Chat und in `PLAN.md`. Nicht vorher um Erlaubnis fragen. Die Daten am iPhone sind Testdaten.
+- Beta: Jede Änderung ist erlaubt, auch an der Standardwelt und an eingefrorenen Welten. Prüfsummen werden dann bewusst neu gesetzt, die Änderung steht im Chat und in `PLAN.md`. Nicht vorher um Erlaubnis fragen.
 - Zieldatei abwärtskompatibel (`art: ziele`, `formatVersion` 1), Sicherungsformat unverändert (`formatVersion` 2).
 - Repository öffentlich: keine persönlichen Daten. Texte ruhig, ohne Ausrufezeichen, ohne Gedankenstriche. Keine Namen aus Büchern, Filmen oder Spielen. Echte wissenschaftliche Namen sind erlaubt.
 - Tests lesen Konsolenwarnungen mit. Eine Fläche nicht mehrfach mit `getImageData` auslesen, sonst warnt Chrome und `tests/karte.mjs` und `tests/jahreszeiten.mjs` schlagen fehl.
 
-### Paket 21b: Stiltest Lagerfeuer
-Ich möchte die Lichtung schöner machen, und dafür zuerst den Stil klären. Vorbild sind zwei Bilder, die ich dir in den Chat lege: eine Hütte mit Lagerfeuer am Bach (warm, sehr detailreich) und eine Szene mit Trauerweide, bunten Blumengruppen, Schmetterlingen und Holzbrücken. Nur als Anregung, nichts nachzeichnen und nichts davon ins Repository. Die Perspektive ist mir nicht wichtig, die Draufsicht bleibt. Mir geht es um:
-- **Licht:** warme Lichtinsel ums Feuer, nach außen dunkler, unter Bäumen fast schwarzgrün. Auch an Fenstern, Laternen, später Kristallen und Lava. Die App hat schon eine Lichtebene (`src/canvas/licht.js`).
-- **Farbtemperatur:** Schatten ziehen ins Blaugrüne, Licht ins Gelbe. Bei uns sind die Grüntöne bisher eher flach.
-- **Dichter Boden:** Grasbüschel, Moos, kleine Steine, Blumen in Gruppen.
-- **Uferkante:** am Wasser Steine mit dunkler Unterseite, ein Hauch von Höhe ohne andere Perspektive.
-- **Bäume** in verschiedenen Höhen, mit mehreren Kronenschichten und Schatten auf dem Boden.
-- **Pixeldichte:** Bisher ist ein Kunstpixel 2 mal 2 Bildpunkte groß (16 pro Kachel, `pinsel` in `src/sprites/pinsel.js`, Boden in `erzeugeBoden` mit `UB = GEBIET_B/2`). Meine Idee: die Pixel vierteln, also 32 pro Kachel bei gleicher Kachelgröße.
+### Paket 21c: Licht
+Die Lichtebene der App soll wirken wie im Stiltest (Bausteine "Licht" und der Lichtanteil von "Farbtemperatur"). Heute legt `src/canvas/licht.js` nur eine Tönung über das Bild und zeichnet weiche runde Lichtflecken mit `lighter` (`zeichneLicht(c, sicht, tod, lichter, zeit)`, Lichter kommen aus `lichterVon` in `src/sprites/zeichner.js`, der Zustand aus `lichtZustand` in `src/canvas/tageszeit.js`).
+- **Himmel und Sonne getrennt:** Sonnenlicht warm (gelb, am Abend orange), Himmelslicht blaugrün. Schatten bekommen nur Himmelslicht und ziehen dadurch ins Blaugrüne.
+- **Lichtinseln in Stufen:** Licht um Feuer, Fenster, Laternen fällt in wenigen Stufen ab, mit Rasterung (Bayer 4 x 4) an den Kanten, wie in Pixelspielen. Feuer flackert, Fenster und Laternen ruhig. In den anderen Welten später auch Kristalle und Lava, dafür eine Farbe pro Lichtquelle.
+- **Nach außen dunkler:** Am Abend und in der Nacht ist es unter Kronen und am Waldrand fast schwarzgrün.
+- **Rechenweg offen:** Im Stiltest wird jeder Kunstpixel gerechnet (Grundfarbe mal Licht). In der App sind die Bilder schon fertig gemalt. Naheliegend ist eine Lichtkarte in Kunstpixel-Auflösung nur für den sichtbaren Ausschnitt, mit `multiply` darübergelegt und das Licht der Lampen hinzugefügt. Vor dem Bau prüfen, was auf dem iPhone flüssig bleibt (Ziel 30 Bilder pro Sekunde, wie heute).
+- Vergleich Vorher und Nachher: mittags, abends, nachts in allen vier Welten.
 
-Vorschlag für den Ablauf:
-- Ein eigener Stiltest als eigene Seite (wie `stiltest/index.html` aus Paket 0), veröffentlicht als eigenes Artefakt, nicht in der App. Ein Gebiet mit Hütte, Lagerfeuer, Bach mit Uferkante, Bäumen und dichtem Boden, je mittags und abends.
-- Zwei Fassungen nebeneinander: **A** im jetzigen Raster mit Licht, Farbtemperatur und dichtem Boden. **B** im feinen Raster. Dazu ein Ausschnitt der heutigen Lichtung als Vergleich.
-- Ehrlich sagen, was B kosten würde: Feine und grobe Pixel nebeneinander wirken meist unruhig, B hieße auf Dauer alle Dinge neu zeichnen (mehrere hundert). Und ob es auf dem iPhone flüssig bleibt.
-- Am Ende eine Liste, was danach in welchem Paket angepasst wird (zuerst Licht, dann Farben und Boden, dann Ufer, dann Bäume, bei B danach die Dinge Welt für Welt).
-
-Fertig, wenn ich mich für A oder B und die Bausteine entschieden habe und die Liste der Folgepakete in `PLAN.md` steht.
+Fertig, wenn die Karte abends und nachts wie im Stiltest wirkt und am iPhone flüssig läuft.
 
 ### Danach
-Die Folgepakete aus dem Stiltest. Dann Paket 22 (Namen und Texte, wird in einem eigenen Chat vorbereitet, den Ergebnisblock bringe ich mit). Später: Urzeit mit Herden und Gebieten, die sich über die Tiere öffnen (PLAN.md, Wünsche), `theme-color` pro Welt, die Fledermaus (Höhle gehört bisher der Eule), eigene Wörter für das Stimmungs-Set.
+21d Farben und Boden, 21e Ufer und Wasser (mit Boot auf Böcken und Wasser nur mit Herkunft), 21f Bäume. Später: Urzeit mit Herden und Gebieten, die sich über die Tiere öffnen, `theme-color` pro Welt, die Fledermaus (Höhle gehört bisher der Eule), eigene Wörter für das Stimmungs-Set.
 
 ---
+
 
 ## Teil C: PLAN.md (Stand bei Übergabe)
 
@@ -511,6 +504,14 @@ Den ganzen Tag sichtbar, immer nur eine Frage auf einmal. Freundlich formuliert,
 - **Anstoß:** Gemeint ist das Wort für die Frage zum Gedanken (bisher "Schreibanlass", Pille "Frag mich"). Wo genau "Anstoß" sichtbar stehen soll, ist noch offen.
 - **Offen aus dem Chat:** Gebietsnamen der Urzeit (Urwaldsumpf, Schachtelhalmsee, Farnwald, Teergruben) passen evtl. nicht mehr zur trockenen Welt. Welche Dinosaurier es gibt, ist offen (echte Arten, verschiedene Zeitalter sind gewollt). Wo "höchstens drei Schritte am Tag" erklärt wird, ist offen.
 
+## Stiltest Lagerfeuer (Paket 21b, begonnen 2026-12-10)
+- **Seite:** `stiltest/lagerfeuer/index.html`, eigenes Artefakt "Stiltest Lagerfeuer" (https://claude.ai/artifact/9Xz6MPswwgH5P2AsSuPW62, Slug `451c9b53-623d-4b76-a9e9-91c3d34db587`). Ein Gebiet (18 x 15 Kacheln) mit Hütte, Lagerfeuer, Bach mit Steinufer, Brücke, Laterne, Bäumen, mittags, abends und nachts. Fassung A (16 pro Kachel), B (32 pro Kachel), A und B mit Regler, Heute (echte Bilder der App, Standardwelt, Lichtung am Fluss, Beispieldaten von 200 Tagen, 15. Juli, erzeugt mit Playwright). Bausteine einzeln schaltbar: Licht, Farbtemperatur, Dichter Boden, Uferkante, Bäume.
+- **Licht im Test:** Sonne und Himmel getrennt (Sonne warm, Himmel blaugrün), Dunkel unter Bäumen, Lichtringe in Stufen mit Rasterung (Bayer 4 x 4), Feuer flackert. Aus: Modell der App (Tönung und weiche Lichtflecken wie `licht.js`).
+- **Gemessen im Browser (Desktop, ohne Drosselung):** je Bild A etwa 0,6 ms, B etwa 2,5 ms, Szene erzeugen A etwa 70 ms, B etwa 200 ms. Am iPhone noch nicht gemessen.
+- **Vorbilder:** zwei Bilder des Nutzers (Hütte mit Lagerfeuer am Bach, Trauerweide mit Blumen und Brücken), nur als Anregung, nicht im Repository.
+- **Entschieden (Nutzer, 2026-12-10): Fassung A mit allen fünf Bausteinen.** Das Raster bleibt bei 16 Kunstpixeln pro Kachel (2 x 2 Bildpunkte), die Dinge werden nicht neu gezeichnet. Licht, Farbtemperatur, dichter Boden, Uferkante und Bäume kommen in vier Folgepaketen in die App (21c bis 21f). Die Wirkung im Test kam vor allem von Licht und Farbtemperatur, das feine Raster B fiel erst bei 4-facher Vergrößerung auf und hätte über 400 Namen neu gezeichnet verlangt.
+- **Wasser nur mit Herkunft (Wunsch des Nutzers, 2026-12-10, für später):** Wasser darf nicht aus dem Nichts kommen. Bauwerke, die Wasser brauchen (Stege mit Boot), stehen nur am Wasser oder bekommen eine Variante ohne Wasser. Erste Folge: Steg mit Boot auf trockenem Land zeigt ein Boot auf Böcken (nach dem Stiltest bauen). Grundsätzlich: Gewässer in der Weltlogik nur mit Herkunft (Quellen in Bergen, Flüsse, Seen), kein Wasserfleck ohne Zusammenhang.
+
 ## Arbeitspakete
 Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höher gehen.
 
@@ -546,9 +547,13 @@ Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höh
 | 20 | Stimmungs-Set | Stimmungssymbole und Wörter zum Zusammenstellen (siehe Wünsche), dazu das Stimmungsbild im Rückblick | Opus 5.5 | ich mein eigenes Set gewählt habe |
 | 21 | Feinschliff der Welten | Was in einzelnen Welten auffällt, gesammelt in "Rückmeldung nach Paket 17": Dinge, die ihr eigenes Wasser mitbringen, obwohl rundum Land ist (Meer und Fantasy). Nebel über dem Unerforschten im Meer: Wasser frei lassen, nur Inseln bedecken, und zwar nicht mit Bäumen. Beim Aufdecken verschwindet Wasser, das an Land lag. Land und Wasser in den Welten passen noch nicht zusammen. Seit Paket 18 dazu: Nebel in Fantasy und Meer passend zur Karte, wie in der Urzeit (Ahnung des Geländes statt Wald), und die Urzeit-Pflanzen größer, damit sie neben den Sauropoden nicht winzig wirken | Opus 5.5 | jede Welt in sich stimmig aussieht |
 | 21b | Stiltest Lagerfeuer | Ein Gebiet mit Hütte und Lagerfeuer als eigener Stiltest, mittags und abends, in zwei Fassungen: A im jetzigen Raster (2 px, 16 pro Kachel), B im feinen Raster (1 px, 32 pro Kachel). Dazu Licht ums Feuer, Farbtemperatur (Schatten blaugrün, Licht gelb), dichter Boden, Uferkante aus Steinen, Bäume in verschiedenen Höhen. Vorbild: zwei Bilder des Nutzers (Hütte mit Lagerfeuer, Weide mit Blumen und Bach), nur als Anregung | Opus 5.5 | ich mich für A oder B und die Bausteine entschieden habe und die Liste steht, was danach in welchem Paket angepasst wird |
+| 21c | Licht | Lichtebene neu nach dem Stiltest: Himmel blaugrün und Sonne warm getrennt, Lichtinseln in Stufen mit Rasterung um Feuer, Fenster, Laternen (später Kristalle und Lava), nach außen dunkler, unter Kronen und am Waldrand am Abend fast schwarzgrün, Feuer flackert. Alle Welten | Opus 5.5 | die Karte abends und nachts wie im Stiltest wirkt und am iPhone flüssig läuft |
+| 21d | Farben und Boden | Grüntöne von kühl nach warm verschoben, Schatten blaugrün, Boden dichter: Grasbüschel, Moos, Kiesel, Blumen in Gruppen, Laub unter Bäumen, gerasterte Übergänge. Alle Welten mit ihren eigenen Böden | Opus 5.5 | der Boden wie im Stiltest wirkt und die Gebiete sich weiter klar unterscheiden |
+| 21e | Ufer und Wasser | Uferkante aus Steinen mit dunkler Unterseite, Felsen mit Moos, Kiesel am flachen Ufer. Dazu Wasser nur mit Herkunft: Steg mit Boot auf trockenem Land als Boot auf Böcken | Opus 5.5 | jedes Ufer eine Kante hat und kein Wasser aus dem Nichts kommt |
+| 21f | Bäume | Kronen aus mehreren Schichten, Tannen, Büsche, Bäume in verschiedenen Höhen, Schatten auf dem Boden, Waldsaum und Wald unter dem Nebel passend | Opus 5.5 | Bäume und Wald wie im Stiltest wirken |
 | 22 | Namen und Texte | App-Name, Name der Karte und der Reiter, Namen und Erzählungen der Welten, Onboarding mit Begrüßung, einheitliche Begriffe (Baustelle, Gebiet, Nebel und so weiter). Zuerst in einem eigenen Chat ohne Code nachdenken (Übergabe `UEBERGABE-TEXTE.md`, Artefakt "Lichtung Namen und Texte", https://claude.ai/artifact/HqWXTVCWGMztYyDE8RMtyn), dann bringt der Ergebnisblock den Bau | Opus 5.5 | mir Namen und Texte gefallen und sie überall gleich sind |
 
-Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11a, 11b, 12, 13, 14 (alle in `main` seit 2026-12-09), dann 16, 17, 19 (in `main`), dann 19b und 20 (in `main`), danach die Welten: 15 (mit 15b Rodung, in `main`), 18 (in `main`), 21 (Wunsch des Nutzers 2026-12-09 nach Paket 17: erst die allgemeine Mechanik und das Grundgerüst, dann die einzelnen Welten, zum Schluss der Feinschliff pro Welt). Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5.
+Reihenfolge: 0, 1, 2, 3, 6, 4, 5, 7, 7b, 7c, 8, 9, 10, 10b, 10c, 10d, 11a, 11b, 12, 13, 14 (alle in `main` seit 2026-12-09), dann 16, 17, 19 (in `main`), dann 19b und 20 (in `main`), danach die Welten: 15 (mit 15b Rodung, in `main`), 18 (in `main`), 21 (Wunsch des Nutzers 2026-12-09 nach Paket 17: erst die allgemeine Mechanik und das Grundgerüst, dann die einzelnen Welten, zum Schluss der Feinschliff pro Welt). Das Onboarding ist in zwei Teile geteilt (siehe Onboarding und Welten): Der Teil Ziele (7c) kommt jetzt, weil er `proWoche` und eigene Aktivitäten liefert, die der Tagesvorschlag (8) braucht, und weil die Bausteine aus 7b noch frisch sind. Die Welten (11) kommen nach Version 1 und einer Woche Benutzung, denn eine zweite Welt ist von der Größe wie Paket 5. Nach Paket 21 und 22: 21b (Stiltest Lagerfeuer), dann 21c Licht, 21d Farben und Boden, 21e Ufer und Wasser, 21f Bäume (entschieden 2026-12-10, Reihenfolge aus dem Stiltest).
 
 ## Rückmeldung zur Nachtschicht (Nutzer, 2026-12-09)
 Abgenickt: 11b, 12, 13 und 14, nach `main` übernommen. Das offene Meer statt Wald unter der Karte findet er "absolut richtig". Die bewegte, antippbare Welt gefällt ihm sehr, auch das Wackeln.
@@ -692,7 +697,9 @@ Der Nutzer schlief, diese Punkte habe ich ohne Rückfrage entschieden. Jeder lä
 | 18 | fertig, abgenickt, in `main` (2026-12-09) | Urzeit echt: trockene Karte mit Steppe, Wüste und roten Felsen, Nebel mit Ahnung des Geländes, echte Namen mit Zeitalter auf dem Schild, 23 Tiere naturnah in echten Größen (sechs neu), Sauropoden stapfen weit, Pflanzen nach Vorbild, sachliche Sätze, Steintafel, eingefroren, doppelt so viele Tierplätze wie Pflanzenplätze. 216 Logik-Tests und alle 17 Browser-Tests grün, v79. Standardwelt unverändert (Prüfsummen). |
 | 15b | in `main` (2026-12-09), wartet auf Blick am iPhone | Rodung unter Wegen durch Wald mit Waldboden, Stümpfen und einmaliger Animation (siehe Rodung). v76, neu `tests/rodung.mjs`. |
 | 21 | in `main` (2026-12-09), zusammen mit Paket 22 als v84, wartet auf Blick am iPhone | Jede Welt mit eigenem Nebel (Feenstaub, Sandsturm, Wind mit Kringeln), Ahnung weich und ohne Kanten, Hexenmoor blendet ein, Kronen laufen aus, Dinge mit Wasser ans Ufer, kein Teich im Wasser, Bauwerke auf Land ohne Wasser, Urzeit-Pflanzen größer, Urzeit-App röter. 216 Logik-Tests und 17 Browser-Tests grün. Offen: Stege auf Land, Flackern am Rand am iPhone prüfen. |
-| 21b | als Nächstes | Stiltest Lagerfeuer |
+| 21b | fertig (2026-12-10) | Stiltest Lagerfeuer als eigenes Artefakt (A, B, A und B, Heute, fünf Bausteine), entschieden: A mit allen fünf Bausteinen. App unverändert (v84) |
+| 21c | als Nächstes | Licht |
+| 21d bis 21f | danach | Farben und Boden, Ufer und Wasser, Bäume |
 | 22 | in `main` (2026-12-09), zusammen mit Paket 21 als v84, im Arbeitsstand-Artefakt | Namen und Texte aus dem Chat eingebaut (siehe Namen und Texte): Reiter Heute, Vorhaben statt Ziele, Gemacht statt Erledigt, Neuer Startpunkt, Onboarding als Story mit sieben Szenen und einer wachsenden Hütte, Geschenk zum Anfang (Leitbau der Welt), kleine Texte auf der Karte, Urzeit-Erzählung, `ANLEITUNG.md`. 228 Logik-Tests und alle 18 Browser-Tests grün, neu `tests/gruss.test.mjs`, `tests/gruss.mjs` und `tests/geschenk.test.mjs`. |
 | Zusammenführen | in `main` (2026-12-09), v57 | Arbeitsbranch der Nacht und `main` (Erledigt-Knopf, Welt neu beginnen, Streifen) zusammengeführt. Dabei behoben: Welt neu beginnen machte Fantasy, Urzeit und Meer zur Standardwelt. 168 Logik-Tests und alle 14 Browser-Tests grün. |
 
