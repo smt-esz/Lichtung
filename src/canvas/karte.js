@@ -32,7 +32,7 @@ import {schattenform} from '../sprites/pinsel.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
 import {mondBild} from '../sprites/himmel.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
-import {zustandVon,lichtVon,lichtKarte,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
+import {zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
 import {schleierBaender,wetterTeilchen,WETTER_TON} from './wetter.js';
@@ -555,7 +555,15 @@ export function erstelleKarte(canvas){
   /* Alles Licht kommt erst auf eine Fläche in der Größe des Bildschirms: draußen das Licht des Unerforschten, darüber die
      Lichtkarten der Gebiete. Sie wird einmal mit "multiply" über das Bild gelegt. Getrennt gemischt blieb beim Herauszoomen
      an jeder Gebietsgrenze ein dünner heller Streifen. */
-  let lichtFlaeche=null;
+  let lichtFlaeche=null,lichtBild=0;
+  /* Feine Lichtkarten brauchen Speicher (etwa 1 MB je Fläche): nur die zuletzt gesehenen Gebiete behalten ihre */
+  const LICHT_BEHALTEN=12;
+  function lichtAufraeumen(sichtbar){
+    lichtBild++;for(const x of sichtbar)x.lichtZuletzt=lichtBild;
+    const mit=[...gebiete.values()].filter(x=>x.licht);if(mit.length<=LICHT_BEHALTEN)return;
+    mit.sort((a,b)=>(a.lichtZuletzt??0)-(b.lichtZuletzt??0));
+    for(const x of mit.slice(0,mit.length-LICHT_BEHALTEN)){if(x.lichtZuletzt===lichtBild)continue;x.licht=null;x.lichtKey=null;if(x.boden){x.boden.fein=null;x.boden.feinF=null}}
+  }
   function zeichneLichtkarten(c,sicht,T,sichtbar,z,still){
     const L=weltLicht(T),lk=lichtSchluessel(L);
     if(mittaghell(L))return;
@@ -566,8 +574,8 @@ export function erstelleKarte(canvas){
     if(lichtFlaeche.width!==W||lichtFlaeche.height!==H){lichtFlaeche.width=W;lichtFlaeche.height=H}
     const f=lichtFlaeche.getContext('2d');
     f.setTransform(1,0,0,1,0,0);f.fillStyle=`rgb(${ak})`;f.fillRect(0,0,W,H);
-    f.setTransform(M);f.imageSmoothingEnabled=false;
-    let frei=2;
+    f.setTransform(M);f.imageSmoothingEnabled=!!LICHTART.weich;
+    let frei=LICHTART.fein>1?1:2;   // feine Lichtkarten sind teurer, dann eine je Bild
     for(const x of sichtbar){const {gx,gy}=x.g,ox=gx*GEBIET_B,oy=gy*GEBIET_H,lampen=lampenNah(alle,ox,oy);
       const rand={o:!zelle.has(`${gx},${gy-1}`),u:!zelle.has(`${gx},${gy+1}`),l:!zelle.has(`${gx-1},${gy}`),r:!zelle.has(`${gx+1},${gy}`)};
       const key=lk+'|'+lampenSchluessel(lampen)+'|'+(rand.o?1:0)+(rand.u?1:0)+(rand.l?1:0)+(rand.r?1:0);
@@ -575,8 +583,9 @@ export function erstelleKarte(canvas){
       /* ein halber Kunstpixel Überstand, damit beim Verkleinern keine Fuge zum Nachbarn bleibt */
       f.drawImage(x.licht.mul,ox-.5,oy-.5,GEBIET_B+1,GEBIET_H+1)}
     if(frei<=0)bitteZeichnen();
+    lichtAufraeumen(sichtbar);
     c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.globalCompositeOperation='multiply';c.drawImage(lichtFlaeche,0,0);
-    c.setTransform(M);c.globalCompositeOperation='lighter';
+    c.setTransform(M);c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=!!LICHTART.weich;
     for(const x of sichtbar)if(x.licht.add)c.drawImage(x.licht.add,x.g.gx*GEBIET_B,x.g.gy*GEBIET_H,GEBIET_B,GEBIET_H);
     c.restore();
     flackern(c,sichtbar.flatMap(x=>x.lichter),L,z,still);

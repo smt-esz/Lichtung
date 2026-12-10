@@ -75,20 +75,22 @@ export const mittaghell=L=>L.offen.every(v=>v>.985)&&L.deck.every(v=>v>.97)&&L.l
 const AUSLAUF=14;
 /* Seit 21c (nach dem Blick am iPhone): wie fein das Licht ist. fein 1: ein Lichtpunkt je Kunstpixel (2 x 2 Kartenpixel),
    fein 2: ein Lichtpunkt je Kartenpixel wie Fassung B im Stiltest. raster: Stufen mit Bayer-Rasterung, sonst Stufen ohne Raster. */
-export const LICHTART={fein:1,raster:true,stufen:10};
+export const LICHTART={fein:1,raster:false,stufen:40,weich:true};   // entschieden 2026-12-10: fein und fast weich in allen Welten (Fassung 4)
+/* weich: die Karte wird beim Zeichnen weich vergrößert. Ohne Raster sieht das aus wie fein 2, kostet aber ein Viertel. */
 const zwischen=(a,w,h,x,y,k,kn)=>{   // weich zwischen den Kunstpixeln gelesen
   const fx=Math.max(0,Math.min(w-1,x)),fy=Math.max(0,Math.min(h-1,y)),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),tx=fx-x0,ty=fy-y0;
   const g=(xx,yy)=>a[(yy*w+xx)*kn+k];
   return (g(x0,y0)*(1-tx)+g(x1,y0)*tx)*(1-ty)+(g(x0,y1)*(1-tx)+g(x1,y1)*tx)*ty};
 /* Deckung und Glut in der Auflösung des Lichts, je Boden einmal gerechnet (bei fein 2 weich hochgerechnet) */
 function fein(b,F){
-  if(F===1)return {D:b.deckW,E:b.emitW};
+  if(F===1)return {D:b.deckW,E:b.emitW,dk:1,ek:1};
   if(b.feinF===F)return b.fein;
-  const BW=UB*F,BH=UH*F,D=b.deckW?new Float32Array(BW*BH):null,E=b.emitW?new Float32Array(BW*BH*3):null;
+  /* in Bytes abgelegt (Deckung mal 255, Glut mal 200), sonst bis zu 4 MB je Gebiet */
+  const BW=UB*F,BH=UH*F,D=b.deckW?new Uint8Array(BW*BH):null,E=b.emitW?new Uint8Array(BW*BH*3):null;
   for(let v=0;v<BH;v++){const sy=(v+.5)/F-.5;for(let u=0;u<BW;u++){const sx=(u+.5)/F-.5,i=v*BW+u;
-    if(D)D[i]=zwischen(b.deckW,UB,UH,sx,sy,0,1);
-    if(E)for(let k=0;k<3;k++)E[i*3+k]=zwischen(b.emitW,UB,UH,sx,sy,k,3)}}
-  b.feinF=F;b.fein={D,E};return b.fein;
+    if(D)D[i]=Math.round(zwischen(b.deckW,UB,UH,sx,sy,0,1)*255);
+    if(E)for(let k=0;k<3;k++)E[i*3+k]=Math.round(Math.min(1.2,zwischen(b.emitW,UB,UH,sx,sy,k,3))*200)}}
+  b.feinF=F;b.fein={D,E,dk:1/255,ek:1/200};return b.fein;
 }
 export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
   bereite(b);
@@ -97,10 +99,10 @@ export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
   const mulCv=passt(alt?.mul)??Object.assign(document.createElement('canvas'),{width:BW,height:BH});
   const mc=mulCv.getContext('2d'),img=mc.createImageData(BW,BH),m=img.data;
   const acc=new Float32Array(BN*3),[or,og,ob]=L.offen,[dr,dg,db]=L.deck;
-  const {D,E}=fein(b,F);
-  for(let i=0;i<BN;i++){const w=D?D[i]:0;
+  const {D,E,dk,ek}=fein(b,F),g=L.glut*ek;
+  for(let i=0;i<BN;i++){const w=D?D[i]*dk:0;
     acc[i*3]=or+(dr-or)*w;acc[i*3+1]=og+(dg-og)*w;acc[i*3+2]=ob+(db-ob)*w;
-    if(E){const g=L.glut;acc[i*3]+=E[i*3]*g;acc[i*3+1]+=E[i*3+1]*g;acc[i*3+2]+=E[i*3+2]*g}}
+    if(E){acc[i*3]+=E[i*3]*g;acc[i*3+1]+=E[i*3+1]*g;acc[i*3+2]+=E[i*3+2]*g}}
   const AL=AUSLAUF*F;
   if(rand&&aussen&&(rand.o||rand.u||rand.l||rand.r))for(let v=0;v<BH;v++)for(let u=0;u<BW;u++){
     const d=Math.min(rand.l?u:1e9,rand.r?BW-1-u:1e9,rand.o?v:1e9,rand.u?BH-1-v:1e9);if(d>=AL)continue;
