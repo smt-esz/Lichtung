@@ -28,7 +28,7 @@ const gedrueckt=(s,sel)=>s.$$eval(sel+'[aria-pressed=true]',l=>l.map(e=>e.datase
 const woerterEintragen=s=>s.$$eval('#eintragen .mondknopf .wort',l=>l.map(e=>e.textContent));
 
 /* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. */
-const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]',{timeout:20000})};   // im letzten Absatz ruhen die Knöpfe gut 12 Sekunden (v103)
 
 /* ---------- 1. Onboarding: Welt wählen, dann Stimmung ---------- */
 {

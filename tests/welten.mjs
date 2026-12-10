@@ -32,7 +32,7 @@ const acc=s=>s.evaluate(()=>getComputedStyle(document.documentElement).getProper
 /* Seit Paket 22: Willkommen, Welt, Stimmung, Vorhaben, Fertig. Bis zur Weltwahl laufen. */
 const BEGRUESSUNG='Herzlich willkommen in der Lichtung';
 /* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. Durchblättern bis zum nächsten Schritt. */
-const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]',{timeout:20000})};   // im letzten Absatz ruhen die Knöpfe gut 12 Sekunden (v103)
 
 const zurWelt=async s=>{
   await s.waitForFunction(t=>document.querySelector('.onboarding h2')?.textContent===t,BEGRUESSUNG);
