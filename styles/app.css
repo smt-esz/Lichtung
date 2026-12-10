@@ -108,7 +108,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 @keyframes grussAuf{to{opacity:1;transform:none}}
 @keyframes grussWeg{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){#ort .top .gruss.da{animation:none;opacity:1;transform:none}#ort .top .gruss.weg{animation:none;opacity:0}}
-#ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:26px}
+#ort .top .date{display:inline-flex;padding:6px 18px 6px 10px;border-radius:var(--rp);font-size:min(26px,6.4vw);max-width:100%}
+/* Seit 21d: das Datum bleibt in einer Zeile (schmale iPhones: Schrift etwas kleiner), das Zeichen steht ohne Abstand darunter in der Mitte */
+#ort .top .date .txt{white-space:nowrap}
+#ort .top .date .slot{display:flex;align-items:center;flex:none}
 #ort .ortbody{position:relative;z-index:2;margin-top:auto;padding:0 20px 18px}
 #ort .ortbody a{pointer-events:auto}
 /* Glas auf der Karte (10c): ohne Unschärfe, nur leicht lila getönt. Safari zog die Unschärfe über der Karte nicht mit,
