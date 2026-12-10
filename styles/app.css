@@ -143,6 +143,16 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .leise{min-height:44px;padding:0 16px;border:0;border-radius:var(--rp);background:transparent;color:var(--ink);font:600 15px var(--body);box-shadow:var(--edge)}
 .leise:disabled,.primary:disabled{opacity:.5}
 .primary.klein{width:auto;min-height:44px;padding:0 20px;font-size:15px}
+/* v111 (Wunsch des Nutzers): "Fertig" in Eintragen bleibt voll in der Farbe der Welt, schimmert aber etwas mehr:
+   Glanz oben und alle paar Sekunden ein langsamer Lichtstreif */
+.primary[data-fertig]{position:relative;overflow:hidden;isolation:isolate;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--acc);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),var(--edgeAcc),0 0 22px rgba(var(--schein),.28)}
+.primary[data-fertig]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.42) 50%,transparent 70%);background-size:260% 100%;background-position:130% 0;
+  animation:fertigGlanz 5.5s ease-in-out 1.2s infinite}
+@keyframes fertigGlanz{0%{background-position:130% 0}28%,100%{background-position:-30% 0}}
+@media (prefers-reduced-motion:reduce){.primary[data-fertig]::after{animation:none;opacity:0}}
 .sichern .frage,.weltfach .frage{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg3)}
 .sichern .frage p,.weltfach .neubeginn .frage p{margin:0 0 10px;color:var(--ink);font-size:15px}
 .sichern .frage,.weltfach .frage{scroll-margin-bottom:calc(var(--tabsH) + 16px)}
@@ -416,6 +426,7 @@ div.zelle{cursor:default}
 .weltgebiete{display:flex;flex-wrap:wrap;gap:6px}
 .weltgebiet{font-size:12.5px;padding:4px 10px;border-radius:var(--rp);background:rgba(var(--perl),.14);box-shadow:inset 0 0 0 1px rgba(var(--perl),.32)}
 /* Probe v108: sechs Dinge mit Bild und Namensschild, drei nebeneinander */
+.weltdinge+.weltmonde{margin-top:12px}                          /* v111: etwas Luft zwischen den Dingen und den Stimmungswörtern */
 .weltdinge{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .weltding{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .weltdingbild{width:46px;height:32px;image-rendering:pixelated}
