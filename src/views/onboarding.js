@@ -96,8 +96,21 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
           a.append(el_('p','obtext obsatz',teil.text));
           inWoerter(a);texte.append(a);
         }
+        buehne.addEventListener('lichtung-name',()=>this.zeigeName());
         kasten.append(buehne,texte);inhalt.append(kasten);
         this.wechsle(true);
+      },
+      /* Am Ende des Zooms: der Satz geht, der Name der App baut sich Buchstabe für Buchstabe auf */
+      zeigeName(){
+        const texte=inhalt.querySelector('.obtexte');if(!texte||texte.querySelector('.obname'))return;
+        const still=ruhig();
+        for(const a of texte.querySelectorAll('.obteil.da')){a.classList.remove('da');a.setAttribute('aria-hidden','true');
+          if(!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
+        const name=el_('div','obteil obname');const h=el_('h2');
+        [...'Lichtung'].forEach((b,i)=>{const s=el_('span','obwort',b);s.style.setProperty('--w',i);h.append(s)});
+        h.setAttribute('aria-label','Lichtung');
+        name.append(h);name.style.setProperty('--v',still?'0s':'.8s');texte.append(name);
+        void name.offsetWidth;name.classList.add('da');
       },
       /* Weiterblättern: die neue Szene blendet über die alte, der alte Satz geht Wort für Wort, der neue baut sich auf */
       wechsle(erst=false){
@@ -111,11 +124,13 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
           else{a.classList.remove('da');a.setAttribute('aria-hidden','true');
             if(war&&!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
         }
+        inhalt.querySelector('.obname')?.remove();
         const alte=[...buehne.children];
         const szene=erstelleSzene(teil.id,{planet:teil.id===liste.at(-1).id&&welten.length>1&&!!z.weltWaehlbar}).el;
         if(!erst&&!still){szene.classList.add('neu');setTimeout(()=>alte.forEach(x=>x.remove()),1500)}
         else alte.forEach(x=>x.remove());
         buehne.append(szene);
+        if(szene.dataset.name)this.zeigeName();                       // bei reduzierter Bewegung steht der Name gleich da
       }},
     {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
       /* Seit 2026-12-10: Die Story zoomt aus der Lichtung einen Planeten, der hier an seinen Platz fliegt. Der Text baut sich Wort für Wort auf. */

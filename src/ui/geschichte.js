@@ -8,8 +8,7 @@ import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon} from '../sprites/zeic
 import {hash} from '../canvas/rauschen.js';
 import {symbol} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
-import {kugel,lufthuelle} from './weltwahl.js';
-import {erzeugeWald} from '../canvas/boden.js';
+import {kugel,lufthuelle,landschaftVon,LW,LH,BAU_X as WX,BAU_Y as WY,SICHT} from './planeten.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -74,29 +73,11 @@ const huette=(c,stufe)=>bau(c,stufe,HUETTE,HX,HY);
 const huettenRauch=(c,t)=>rauch(c,t,rauchVon('bauwerk',3,HUETTE,HX,HY,3));
 const huettenLicht=()=>lichterVon('bauwerk',3,HUETTE,HX,HY,3);
 const MITTE=[HX,HY-40];
-/* Die ganze Lichtung für den Zoom: Wiese in einem Ring aus Wald (derselbe Wald wie auf der Karte), die Hütte in der Mitte.
-   Einmal gezeichnet, danach nur noch verkleinert. */
-const LW=W*4,LH=H*4,WX=LW/2,WY=LH/2+44,ZOOM_ENDE=W/LW;
+/* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
+const PLANET_R=59,ZOOM_ENDE=PLANET_R/SICHT;
 const glatt=x=>x*x*(3-2*x);
-let landschaftsBild=null;
-function landschaft(){
-  if(landschaftsBild)return landschaftsBild;
-  const cv=document.createElement('canvas');cv.width=LW;cv.height=LH;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  try{c.fillStyle=c.createPattern(erzeugeWald(),'repeat');c.fillRect(0,0,LW,LH)}catch{c.fillStyle='#163322';c.fillRect(0,0,LW,LH)}
-  /* die Lichtung: ein Oval mit unruhigem Rand */
-  c.save();c.beginPath();
-  for(let i=0;i<=120;i++){const a=i/120*6.283,n=1+(hash(i%120,3,21)-.5)*.1+Math.sin(a*3+1)*.04;
-    const x=LW/2+Math.cos(a)*LW*.4*n,y=LH/2+Math.sin(a)*LH*.4*n;i?c.lineTo(x,y):c.moveTo(x,y)}
-  c.clip();c.drawImage(boden(LW,LH),0,0);c.restore();
-  const o=(dx,dy)=>[WX+dx,WY+dy];
-  const um=[ ['p','Holunder',-82,-46],['p','Lavendel',72,-28],['p','Sonnenblumen',90,6],['d','Pilzring',72,-62],
-    ['b','Brunnen',-190,-60],['p','Sonnenblumen',-150,-120],['d','Vogelhaus',180,-110],['b','Laube',230,40],['p','Holunder',260,-70],
-    ['d','Bienenstock',-230,50],['p','Lavendel',-120,90],['p','Farn',150,110],['p','Holunder',-300,-20],['p','Farn',320,-10],['p','Lavendel',40,120]];
-  for(const [art,name,dx,dy] of um){const [x,y]=o(dx,dy);art==='p'?pflanze(c,2,name,x,y):art==='b'?bau(c,3,name,x,y):ding(c,name,x,y)}
-  bau(c,3,HUETTE,WX,WY);
-  for(const [name,dx,dy] of [['Reh',-72,-4],['Hase',-160,40],['Fuchs',200,-40],['Ente',120,70]]){const [x,y]=o(dx,dy);tier(c,name,x,y)}
-  return landschaftsBild=cv;
-}
+const NAME_AB=8.8;                                   // Sekunden: Planet fertig bei 7,5, dann gut eine Sekunde Ruhe
+const landschaft=()=>landschaftVon('standard');
 /* ein paar Sterne um den Planeten */
 function sterne(c,t,p){
   for(let i=0;i<22;i++){const x=hash(i,1,41)*W,y=hash(i,2,41)*H,dx=x-W/2,dy=y-H/2;if(dx*dx+dy*dy<76*76)continue;
@@ -164,7 +145,7 @@ const SZENEN={
     const s=1+(ZOOM_ENDE-1)*z;
     const kx=(WX-HX+W/2)+(LW/2-(WX-HX+W/2))*z,ky=(WY-HY+H/2)+(LH/2-(WY-HY+H/2))*z;   // Blickmitte: erst wie davor, dann die Mitte der Lichtung
     const p=opt?.planet?glatt(klemme((t-5.6)/1.9)):0;  // 0: Rechteck, 1: Kugel
-    const D=118,w=W+(D-W)*p,h=H+(D-H)*p,rr=Math.min(w,h)/2*p;
+    const D=PLANET_R*2,w=W+(D-W)*p,h=H+(D-H)*p,rr=Math.min(w,h)/2*p;
     c.clearRect(0,0,W,H);
     if(p>0){sterne(c,t,p);lufthuelle(c,W/2,H/2,Math.min(w,h)/2,p*(.85+.15*Math.sin(t*1.3)))}
     c.save();
@@ -177,6 +158,7 @@ const SZENEN={
     c.restore();
     if(p>0)kugel(c,W/2,H/2,Math.min(w,h)/2,p);
     teile.planet?.(p);
+    if(opt?.planet&&t>=NAME_AB)teile.name?.();          // kurz innehalten, dann kommt der Name der App
   }}
 };
 
@@ -198,6 +180,7 @@ export function erstelleSzene(id,opt={}){
     tippe:(i,an)=>chips[i]?.classList.toggle('an',!!an),
     sage:(an,x,yBlase,ySchild)=>{for(const e of [schild,blase]){e.classList.toggle('da',!!an);e.style.left=`${x*100}%`}
       blase.style.top=`${yBlase*100}%`;schild.style.top=`${ySchild*100}%`},
+    name:()=>{if(fig.dataset.name)return;fig.dataset.name='1';fig.dispatchEvent(new CustomEvent('lichtung-name',{bubbles:true}))},
     planet:p=>{const an=p>0,rund=p>=1;if(an!==(fig.dataset.planet==='1'))an?fig.dataset.planet='1':delete fig.dataset.planet;if(rund!==(fig.dataset.rund==='1'))rund?fig.dataset.rund='1':delete fig.dataset.rund}
   };
   if(opt.planet)fig.dataset.mitPlanet='1';
@@ -209,4 +192,4 @@ export function erstelleSzene(id,opt={}){
   return {el:fig};
 }
 /* Für den Flug in die Weltwahl: Mitte und Durchmesser des Planeten im Bild, als Anteil der Bildbreite und -höhe */
-export const PLANET_D=118;
+export const PLANET_D=PLANET_R*2;

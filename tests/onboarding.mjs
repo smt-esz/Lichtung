@@ -61,6 +61,14 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkachel[data-welt=standard] canvas')).opacity==='1'),'Nach dem Flug steht die Lichtung an ihrem Platz');
   await s.click('[data-zurueck]');
   pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='umschauen'&&await s.locator('.obbild[data-mit-planet]').count()===1,'Zurück führt zum letzten Absatz, der zum Planeten wird');
+  pruefe(await s.waitForSelector('.obname.da',{timeout:14000}).then(()=>true,()=>false)&&(await s.textContent('.obname'))==='Lichtung'&&!(await s.locator('.obteil.da:not(.obname)').count()),'Ist der Planet fertig, kommt nach kurzer Ruhe der Name der App statt des Satzes');
+  pruefe(await s.evaluate(async()=>{const {planetBild}=await import('./src/ui/weltwahl.js');const {PLANET}=await import('./src/ui/weltwahl.js');
+    /* Der Planet am Ende der Story und der Planet der Lichtung in der Weltwahl zeigen dasselbe: Mitte vergleichen */
+    const a=document.querySelector('.obbild[data-mit-planet] canvas'),b=planetBild('standard');
+    const pa=a.getContext('2d').getImageData(a.width/2-6,a.height/2-6,12,12).data,q=document.createElement('canvas');q.width=a.width;q.height=a.height;
+    const k=q.getContext('2d');k.drawImage(b,a.width/2-PLANET.groesse/2*59/PLANET.r,a.height/2-PLANET.groesse/2*59/PLANET.r,PLANET.groesse*59/PLANET.r,PLANET.groesse*59/PLANET.r);
+    const pb=k.getImageData(a.width/2-6,a.height/2-6,12,12).data;let d=0;for(let i=0;i<pa.length;i+=4)d+=Math.abs(pa[i]-pb[i])+Math.abs(pa[i+1]-pb[i+1])+Math.abs(pa[i+2]-pb[i+2]);
+    return d/(pa.length/4)<60}),'Der Planet am Ende der Story ist derselbe wie die Lichtung in der Weltwahl');
   await s.click('[data-weiter]');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');

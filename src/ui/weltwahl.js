@@ -7,6 +7,7 @@ import {vorschlagFuer} from '../stimmung.js';
 import {ZEICHNER,zeichneTier,farbeVon,grafikVon} from '../sprites/zeichner.js';
 import {spriteBild,stempel} from '../sprites/pinsel.js';
 import {hash} from '../canvas/rauschen.js';
+import {zeichnePlanet} from './planeten.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -58,32 +59,13 @@ export function weltBild(id){
 /* Seit dem Wunsch nach der Story (2026-12-10): Welten als kleine runde Planeten. Form umschaltbar zum Vergleich:
    localStorage "lichtung-weltform" = "kachel" zeigt die eckigen Kacheln, sonst Planeten. */
 export const weltForm=()=>{try{return localStorage.getItem('lichtung-weltform')==='kachel'?'kachel':'planet'}catch{return 'planet'}};
-/* Licht auf einer Kugel: heller oben links, dunkler zum Rand hin */
-export function kugel(c,cx,cy,r,staerke=1){
-  const g=c.createRadialGradient(cx-r*.38,cy-r*.42,r*.05,cx,cy,r);
-  g.addColorStop(0,`rgba(255,248,226,${.2*staerke})`);g.addColorStop(.5,'rgba(255,248,226,0)');
-  g.addColorStop(.82,`rgba(8,12,34,${.22*staerke})`);g.addColorStop(1,`rgba(8,12,34,${.62*staerke})`);
-  c.fillStyle=g;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
-}
-/* Ein weicher Schein um die Kugel, wie eine Lufthülle */
-export function lufthuelle(c,cx,cy,r,staerke=1,farbe='196,232,206'){
-  const g=c.createRadialGradient(cx,cy,r*.92,cx,cy,r*1.22);
-  g.addColorStop(0,`rgba(${farbe},${.4*staerke})`);g.addColorStop(1,`rgba(${farbe},0)`);
-  c.fillStyle=g;c.fillRect(cx-r*1.3,cy-r*1.3,r*2.6,r*2.6);
-}
 export const PLANET=Object.freeze({groesse:140,r:60});
-/* Die Welt als Planet: das Kachelbild rund ausgeschnitten, mit Licht und Lufthülle */
+/* Die Welt als Planet: ihre Landschaft von oben, rund (src/ui/planeten.js). Die Lichtung ist dasselbe Bild wie am Ende der Story. */
 export function planetBild(id){
   const {groesse:G,r}=PLANET,m=G/2;
   const cv=document.createElement('canvas');cv.width=cv.height=G;cv.className='weltbild planet';cv.setAttribute('aria-hidden','true');
-  const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  const quelle=weltBild(id);
-  lufthuelle(c,m,m,r);
-  c.save();c.beginPath();c.arc(m,m,r,0,7);c.clip();
-  c.drawImage(quelle,Math.round(m-B/2),Math.round(m-H/2)-2);
-  c.restore();
-  kugel(c,m,m,r);
-  for(const k of ['passt','mass'])if(quelle.dataset[k])cv.dataset[k]=quelle.dataset[k];
+  cv.dataset.welt=id;
+  zeichnePlanet(cv.getContext('2d'),m,m,r,id);
   return cv;
 }
 

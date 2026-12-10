@@ -601,6 +601,10 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .obsatz{font:600 26px/1.25 var(--display);color:var(--ink);text-wrap:balance;outline:none}
 .obteil h2+.obsatz{font:inherit;font-size:19px;line-height:1.45}
 .obwort{display:inline-block}
+/* Der Name der App am Ende der Story, über dem Planeten */
+.obname{align-self:center;justify-self:center;text-align:center}
+.obname h2{display:block;margin:0;font:600 56px/1.1 var(--display);letter-spacing:.07em;color:var(--ink);text-shadow:0 0 26px rgba(var(--perl),.5)}
+.obteil.obname.da .obwort{animation-duration:1.5s;animation-delay:calc(var(--v,.8s) + var(--w) * 140ms)}
 .obteil.da .obwort{animation:obWort 1s cubic-bezier(.25,.6,.25,1) both;animation-delay:calc(var(--v,.3s) + var(--w) * 95ms)}
 .obteil.geht .obwort{animation:obWortWeg .75s ease-in-out both;animation-delay:calc(var(--w) * 45ms)}
 .obchips{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
