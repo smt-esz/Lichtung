@@ -62,7 +62,7 @@ pruefe(!/wenn du magst|ein satz reicht/i.test(await seite.textContent('#eintrage
 {
   const f=await seite.locator('#eintragen .feld textarea').boundingBox(),k=await seite.locator('.innen').boundingBox();
   const mitte=Math.abs((k.y+k.height/2)-(f.y+f.height/2));
-  pruefe(k.x+k.width<=f.x+f.width&&mitte<=1&&k.height>=44,`Pille "Frag mich" rechts im Feld, senkrecht mittig (Abweichung ${mitte.toFixed(1)} px), ${Math.round(k.height)} px hoch`);
+  pruefe(k.x+k.width<=f.x+f.width&&mitte<=1&&k.height>=44,`Pille "Gedankenanstoß" rechts im Feld, senkrecht mittig (Abweichung ${mitte.toFixed(1)} px), ${Math.round(k.height)} px hoch`);
   const st=await seite.locator('#eintragen .feld .stift').boundingBox();
   pruefe(Math.abs((st.y+st.height/2)-(f.y+f.height/2))<=1,'Stift senkrecht mittig im Feld');
 }
@@ -115,7 +115,7 @@ pruefe(await seite.inputValue('#eintragen textarea')==='Der Himmel war klar.','N
 await seite.click('[data-tag="-1"]');await seite.click('[data-tag="-1"]');
 const {erste,zweite}=await seite.evaluate(async()=>{const m=await import('./src/growth/schreibanlaesse.js');return {erste:m.frageFuer('2026-12-06',0),zweite:m.frageFuer('2026-12-06',1)}});
 await seite.click('.innen');
-pruefe((await seite.textContent('.anlass p'))===erste&&await seite.isHidden('.innen')&&await seite.isVisible('.anlass [data-anlass]')&&await seite.isVisible('[data-ohne]'),'Frag mich: Frage über dem Feld, Pille weg, Mischen und × daneben: '+erste);
+pruefe((await seite.textContent('.anlass p'))===erste&&await seite.isHidden('.innen')&&await seite.isVisible('.anlass [data-anlass]')&&await seite.isVisible('[data-ohne]'),'Gedankenanstoß: Frage über dem Feld, Pille weg, Mischen und × daneben: '+erste);
 pruefe(!JSON.parse(await ladeStand()).eintraege['2026-12-06'],'Nur eine Frage ohne Gedanke legt keinen Tag an');
 {
   const t=await seite.locator('.anlass p').boundingBox(),m=await seite.locator('.anlass [data-anlass]').boundingBox(),x=await seite.locator('[data-ohne]').boundingBox();

@@ -45,7 +45,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
       await speichereWachstum(umzug(aktuell.wachstum,w.id,zufallDesGeraets),aktuell.wachstum);
       await setzeMeta({waldGelichtet:false,neuBegonnen:true});          // auf der Karte lichtet sich der Wald einmal
       await auffrischen();
-      fertig(warSchon?`Zurück in ${w.name}. Auf der Karte lichtet sich der Wald.`:`Umgezogen in ${w.name}. Auf der Karte lichtet sich der Wald.`);
+      fertig(warSchon?`Zurück ${w.insName}. Auf der Karte lichtet sich der Wald.`:`Umgezogen ${w.insName}. Auf der Karte lichtet sich der Wald.`);
     }catch(f){meldung.textContent=f?.message||'Das hat nicht geklappt.'}
     finally{beschaeftigt=false}
   }
@@ -53,7 +53,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
   /* Welt neu beginnen: Rückfrage im Fach selbst, wie im Fach Sichern */
   const frage=neu.querySelector('.frage'),knopf=neu.querySelector('[data-tun]');
   knopf.addEventListener('click',()=>{
-    frage.querySelector('p').textContent=`Neuer Startpunkt in ${weltInfo(welt).name}? Deine Einträge und Vorhaben bleiben. Die Landschaft wächst an einem anderen Ort noch einmal aus ihnen.`;
+    frage.querySelector('p').textContent=`Neuer Startpunkt ${weltInfo(welt).imName}? Deine Einträge und Vorhaben bleiben. Die Landschaft wächst an einem anderen Ort noch einmal aus ihnen.`;
     frage.hidden=false;knopf.hidden=true;frage.scrollIntoView?.({block:'nearest',behavior:'smooth'});
   });
   frage.addEventListener('click',async e=>{

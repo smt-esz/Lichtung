@@ -443,6 +443,18 @@ div.zelle{cursor:default}
 .weltbild.planet{aspect-ratio:1;border-radius:0;width:min(100%,150px);align-self:center}
 .weltfenster{position:fixed;inset:0;z-index:55;display:flex;align-items:flex-end;justify-content:center;background:rgba(var(--schwarz),.52);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:swEin .22s ease-out both}
 .weltfenster.zu{opacity:0;transition:opacity .16s}
+/* Sicherung einspielen (v110): Zusammenfassung und Frage nach der Welt */
+.einspielen .wfblatt{height:auto;min-height:min(440px,90dvh)}
+.ezliste{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.ezliste li{padding:8px 12px;border-radius:12px;background:rgba(var(--perl),.1);box-shadow:inset 0 0 0 1px rgba(var(--perl),.22);font-size:14.5px}
+.ezvon{margin:0;color:var(--mute);font-size:13px;line-height:1.4}
+.ezwelten{display:flex;flex-wrap:wrap;gap:8px}
+.ezwelten[hidden]{display:none}
+.einspielen .ezwoanders{margin-top:auto;align-self:stretch}
+.sichern .vonvorn{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sichern .vonvorn .hinweis{margin:0 0 8px}
+.textknopf{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.obsicherung{margin-top:14px;color:var(--mute)}
 .wfblatt{width:100%;max-width:440px;height:min(440px,90dvh);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;color:var(--ink);
   background:linear-gradient(160deg,rgba(var(--dunkel2),.9),rgba(var(--tiefgrund),.94));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
 .wfkopf{display:flex;align-items:center;gap:12px}

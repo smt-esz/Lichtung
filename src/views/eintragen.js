@@ -56,7 +56,7 @@ export function erstelleEintragen(){
     <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute</h3>
       <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="klein-rund" data-anlass aria-label="Andere Frage">${MISCHEN}</button><button type="button" class="klein-rund" data-ohne aria-label="Ohne Frage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
       <div class="feld">${STIFT}<textarea rows="1" maxlength="2000" placeholder="Schreib hier los" aria-label="Gedanke"></textarea>
-        <button type="button" class="innen" data-anlass aria-label="Frag mich etwas">${FUNKELN}<span>Frag mich</span></button></div></div>
+        <button type="button" class="innen" data-anlass aria-label="Gedankenanstoß: eine Frage zum Schreiben">${FUNKELN}<span>Gedankenanstoß</span></button></div></div>
     <div class="fuss"><p class="zeichen" aria-live="polite"></p><button type="button" class="primary" data-fertig>Fertig</button></div>`;
 
   const q=s=>el.querySelector(s);

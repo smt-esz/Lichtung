@@ -52,10 +52,8 @@ export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp}){
    Oben Planet und Name, dann zwei Sätze, acht Merkmale als Pillen, die Stimmungswörter, unten klein der Hinweis und der Knopf.
    knopf: Text des Knopfes, oder null (dann nur Schließen, etwa für die Welt, in der man wohnt).
    hinweis: kleine Zeile über dem Knopf. Ergebnis: true, wenn der Knopf getippt wurde, sonst false. */
-/* Probe (Wunsch des Nutzers, 2026-12-10, v108): statt acht Pillen sechs Dinge der Welt als kleines Bild mit Namensschild.
-   Zurück zu den Pillen: localStorage "lichtung-weltkarte" = "pillen". */
-const mitBildern=()=>{try{return localStorage.getItem('lichtung-weltkarte')!=='pillen'}catch{return true}};
-const DING_B=46,DING_H=32;                                            // Bildfläche in CSS-Pixeln
+/* Seit v108 (Wunsch des Nutzers): sechs Dinge der Welt als kleines Bild mit Namensschild, statt acht Pillen (die sind seit v110 raus) */
+const DING_B=46,DING_H=32,DING_STAUCH=DING_H/120**.4;            // Bildfläche in CSS-Pixeln, Stauchung der echten Größen                                            // Bildfläche in CSS-Pixeln
 const dingMerk=new Map();
 function dingBild(art,name){
   let quelle=dingMerk.get(name);
@@ -69,8 +67,11 @@ function dingBild(art,name){
   const k=2,cv=document.createElement('canvas');cv.width=DING_B*k;cv.height=DING_H*k;cv.className='weltdingbild';cv.setAttribute('aria-hidden','true');
   if(quelle.w>0){
     const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-    const f=Math.min(cv.width/quelle.w,cv.height/quelle.h),m=f>=1?Math.floor(f):f;   // ganzzahlig vergrößern, damit die Pixel scharf bleiben
-    const w=quelle.w*m,h=quelle.h*m;
+    /* v110 (Wunsch des Nutzers): Größen in echter Relation, ein Maßstab für alle Karten, aber gestaucht (Größe hoch 0,4),
+       damit ein Fuchs neben dem Feenturm klein bleibt und ein Ei trotzdem zu sehen ist. Das Größte (gut 120) füllt die Höhe. */
+    const gross=Math.max(quelle.w,quelle.h),ziel=DING_STAUCH*gross**.4*k;
+    const m=Math.min(ziel/gross,cv.width/quelle.w,cv.height/quelle.h);
+    const w=Math.round(quelle.w*m),h=Math.round(quelle.h*m);
     c.drawImage(quelle.roh,quelle.x0,quelle.y0,quelle.w,quelle.h,Math.round((cv.width-w)/2),cv.height-h,w,h);
   }
   return cv;
@@ -90,8 +91,7 @@ export function oeffneWeltfenster(w,{knopf='Diese Welt',hinweis='',wurzel=docume
     const zu=el_('button','leise klein wfzu','Schließen');zu.type='button';
     const kopf=el_('div','wfkopf'),planet=planetBild(w.id);planet.classList.add('wfplanet');
     kopf.append(planet,el_('h3','weltname',w.name),zu);
-    let merkmale=el_('div','weltgebiete');merkmale.setAttribute('aria-label','Das gibt es hier');for(const g of w.merkmale)merkmale.append(el_('span','weltgebiet',g));
-    if(mitBildern()&&w.zeigen)merkmale=weltDinge(w);
+    const merkmale=weltDinge(w);
     const monde=el_('div','weltmonde');monde.setAttribute('aria-label','Stimmungswörter');
     w.stimmung.forEach((wort,i)=>{const m=el_('span','weltmond');m.append(stimmungsZeichen(i,vorschlagFuer(w.id)),el_('span',null,wort));monde.append(m)});
     blatt.append(kopf,el_('p','welterzaehlung',w.erzaehlung),merkmale,monde,el_('p','wfhinweis',hinweis||''));

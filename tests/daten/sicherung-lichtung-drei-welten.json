@@ -1,0 +1,119 @@
+{
+ "app": "lichtung",
+ "art": "sicherung",
+ "formatVersion": 2,
+ "exportiertAm": "2026-12-10T06:47:29.038Z",
+ "daten": {
+  "aktivitaeten": [
+   {
+    "id": "spazieren",
+    "name": "Spazieren",
+    "bereich": "aktivitaet",
+    "aktiv": true,
+    "symbol": "spazieren"
+   },
+   {
+    "id": "tee-trinken",
+    "name": "Tee trinken",
+    "bereich": "aktivitaet",
+    "aktiv": true
+   },
+   {
+    "id": "musik",
+    "name": "Musik hören",
+    "bereich": "aktivitaet",
+    "aktiv": true
+   },
+   {
+    "id": "lesen",
+    "name": "Lesen",
+    "bereich": "aktivitaet",
+    "aktiv": true,
+    "symbol": "lesen"
+   },
+   {
+    "id": "kochen",
+    "name": "Kochen",
+    "bereich": "aktivitaet",
+    "aktiv": true
+   },
+   {
+    "id": "blumen-giessen",
+    "name": "Blumen gießen",
+    "bereich": "nicht-vergessen",
+    "aktiv": true
+   },
+   {
+    "id": "wasser-trinken",
+    "name": "Wasser trinken",
+    "bereich": "nicht-vergessen",
+    "aktiv": true
+   }
+  ],
+  "eintraege": {
+   "2026-12-08": {
+    "datum": "2026-12-08",
+    "stimmung": 3,
+    "erledigt": [
+     "lesen",
+     "kochen"
+    ],
+    "gedanke": "Ein Gedanke zum Testen.",
+    "geaendert": "2026-12-08T21:24:10.281Z"
+   },
+   "2026-12-09": {
+    "datum": "2026-12-09",
+    "stimmung": 3,
+    "erledigt": [
+     "lesen"
+    ],
+    "gedanke": "Noch ein Gedanke zum Testen.",
+    "geaendert": "2026-12-09T20:19:00.074Z",
+    "frage": "Was war heute leicht?"
+   },
+   "2026-12-10": {
+    "datum": "2026-12-10",
+    "stimmung": null,
+    "erledigt": [
+     "blumen-giessen"
+    ],
+    "gedanke": "",
+    "geaendert": "2026-12-10T06:11:52.387Z"
+   }
+  },
+  "wachstum": {
+   "regelVersion": 3,
+   "start": {
+    "x": 1200,
+    "y": -800
+   },
+   "frueher": {
+    "fantasy": {
+     "regelVersion": 1,
+     "start": {
+      "x": 300,
+      "y": 600
+     }
+    },
+    "meer": {
+     "regelVersion": 1,
+     "start": {
+      "x": -400,
+      "y": 200
+     }
+    },
+    "urzeit": {
+     "regelVersion": 1,
+     "start": {
+      "x": -900,
+      "y": 1100
+     }
+    }
+   }
+  },
+  "stimmungsSet": {
+   "zeichen": "stern",
+   "woerter": "klassisch"
+  }
+ }
+}

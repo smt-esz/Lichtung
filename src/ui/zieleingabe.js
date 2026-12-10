@@ -2,6 +2,7 @@
    Wird im Onboarding und im Ziele-Fach (Plus-Knopf) benutzt. Jedes neue Ziel geht an beiNeu({name, bereich, proWoche?, symbol?}).
    vorhanden(name) sagt, ob es den Namen schon gibt (dann wird das Ziel von Hand abgewiesen). */
 import {leseZiele} from '../data/ziele.js';
+import {istSicherung} from './einspielen.js';
 import {idAusName} from '../data/modell.js';
 import {symbol,HAT_SYMBOL,KEIN_SYMBOL} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
@@ -18,7 +19,7 @@ export function symbolFuer(name,gewuenscht){
   return schlageVor(name)[0];
 }
 
-export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand'}={}){
+export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand',beiSicherung=null}={}){
   const el=el_('div','zieleingabe');
   const wege=el_('div','wege');wege.setAttribute('role','group');wege.setAttribute('aria-label','Weg wählen');
   const WEGE=[['hand','Von Hand'],['text','Text einfügen'],['prompt','Prompt für meine KI']];
@@ -95,7 +96,15 @@ export function erstelleZieleingabe({beiNeu,vorhanden=()=>false,weg='hand'}={}){
         feld.leeren();
         meld.textContent=`${ziele.length} Vorhaben übernommen.`+(fremd.length?` Bei ${fremd.join(', ')} kannte die App das Symbol nicht, dort steht ein Vorschlag.`:'');
         
-      }catch(f){meld.textContent=f.message;meld.classList.add('fehler')}
+      }catch(f){
+        /* v110: Eine Sicherung hier eingefügt (etwa im Onboarding nach einem Neustart): gleich anbieten, sie einzuspielen */
+        if(beiSicherung&&istSicherung(feld.text())){
+          meld.textContent='Das ist eine ganze Sicherung, keine Liste mit Vorhaben.';
+          const ein=el_('button','leise klein','Sicherung einspielen');ein.type='button';ein.dataset.sicherungEin='';
+          ein.addEventListener('click',async()=>{try{if(await beiSicherung(feld.text()))feld.leeren()}catch(f2){meld.textContent=f2.message;meld.classList.add('fehler')}});
+          meld.append(' ',ein);
+        }else{meld.textContent=f.message;meld.classList.add('fehler')}
+      }
     });
     box.append(feld.el,b,meld);
     return box;

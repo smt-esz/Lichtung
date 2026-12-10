@@ -76,9 +76,9 @@ await seite.click('[data-tun=loeschen]');await seite.click('.fach-sichern .frage
 await seite.waitForFunction(()=>/^0 Tage/.test(document.querySelector('.stand').textContent));
 const [wahl]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[data-tun=import]')]);
 await wahl.setFiles({name:'s.json',mimeType:'application/json',buffer:Buffer.from(datei)});
-await seite.waitForSelector('.fach-sichern .frage:not([hidden])');
-console.log('      Rückfrage: '+await seite.textContent('.fach-sichern .frage p'));
-await seite.click('.fach-sichern .frage [data-a=ja]');
+await seite.waitForSelector('.einspielen .wfblatt');                 // seit v110: Fenster mit Zusammenfassung und Frage nach der Welt
+console.log('      Zusammenfassung: '+[...await seite.$$eval('.einspielen .ezliste li',l=>l.map(x=>x.textContent))].join(' | '));
+await seite.click('.einspielen .wfja');
 await seite.waitForFunction(()=>/Sicherung eingespielt/.test(document.querySelector('.fach-sichern .meldung').textContent));
 const wieder=await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()));
 const ausDatei=await seite.evaluate(async t=>JSON.stringify((await import('./src/data/format.js')).leseSicherung(t).stand),datei);

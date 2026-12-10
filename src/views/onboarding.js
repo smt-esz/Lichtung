@@ -15,6 +15,8 @@ import {brauchtOnboarding,brauchtMerker,hatEintraege} from '../data/erststart.js
 import {symbol,KEIN_SYMBOL} from '../ui/symbole.js';
 import {waehleSymbol} from '../ui/symbolwahl.js';
 import {erstelleZieleingabe} from '../ui/zieleingabe.js';
+import {spieleSicherungEin} from '../ui/einspielen.js';
+import {waehleDatei} from '../data/teilen.js';
 import {TEILE,erstelleSzene,PLANET_D} from '../ui/geschichte.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
@@ -229,8 +231,15 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
 
       const eingabe=erstelleZieleingabe({
         beiNeu:ziel=>{fuegeHinzu(ziel);zeichneListe();neuZeichnen()},
-        vorhanden:n=>z.ziele.some(x=>x.name.toLowerCase()===n.toLowerCase()),weg:z.weg});
+        vorhanden:n=>z.ziele.some(x=>x.name.toLowerCase()===n.toLowerCase()),weg:z.weg,beiSicherung:mitSicherung});
       inhalt.append(eingabe.el);
+      /* v110: Wer schon eine Sicherung hat, spielt sie hier ein und ist fertig */
+      const sich=el_('p','obtext klein obsicherung','Du hast schon eine Sicherung? ');
+      const sk=el_('button','textknopf','Sicherung einspielen');sk.type='button';sk.dataset.obSicherung='';
+      const skMeld=el_('p','obmeldung');skMeld.setAttribute('aria-live','polite');
+      sk.addEventListener('click',async()=>{const t=await waehleDatei();if(t==null)return;skMeld.classList.remove('fehler');skMeld.textContent='';
+        await mitSicherung(t).catch(f=>{skMeld.textContent=f.message;skMeld.classList.add('fehler')})});
+      sich.append(sk);inhalt.append(sich,skMeld);
     }},
     {id:'fertig',weiter:'Zur Lichtung',zeige(){
       inhalt.append(el_('h2',null,'Fertig'),
@@ -326,6 +335,12 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     await speichereAktivitaeten(aktivitaeten);
     await setzeMeta({onboardingFertig:true});
     schliesse();
+  }
+  /* v110: Sicherung einspielen aus dem Onboarding: das Fenster fragt nach der Welt, danach ist das Onboarding vorbei */
+  async function mitSicherung(text){
+    const ok=await spieleSicherungEin(text,{wurzel:el});
+    if(ok)schliesse();
+    return ok;
   }
   async function spaeter(){
     try{await speichereWelt()}catch(f){console.warn('Welt:',f.message)}   // eine gewählte Welt gilt auch bei "Später"

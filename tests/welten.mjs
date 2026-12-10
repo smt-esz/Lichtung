@@ -82,6 +82,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await waehle(s,'fantasy');
   pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','"Diese Welt" wählt die Fantasy-Welt');
   pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#f0d48c','Die ganze Einrichtung färbt sich gleich um');
+  pruefe(await s.getAttribute('meta[name="theme-color"]','content')==='#15121f','Auch die Leiste des Browsers bekommt den Grund der Welt (v110)');
   pruefe((await stand(s)).wachstum.welt===undefined,'Gespeichert wird erst beim Weiter');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');

@@ -13,8 +13,8 @@ export const WELTEN=Object.freeze([
   {
     id:'standard',
     name:'Die Lichtung',
+    imName:'in der Lichtung',insName:'in die Lichtung',          // für Sätze: "Zuletzt warst du in der Lichtung", "Zurück in die Lichtung"
     erzaehlung:'Eine Wiese mitten im alten Wald, wo das Licht durch die Kronen fällt. Aus dem Kamin steigt Rauch, und in der Dämmerung tritt ein Reh aus dem Unterholz.',
-    merkmale:['Hütte mit Kamin','Holunder','Reh','Fuchs','Pilzring','Flusslauf','Leuchtturm','Yeti'],
     zeigen:[['bauwerk','Hütte mit Kamin'],['pflanze','Holunder'],['tier','Reh'],['tier','Fuchs'],['ding','Pilzring'],['bauwerk','Leuchtturm']],
     gebiete:['Lichtung','Flusslauf','Seeufer','Hügel','Küste','Schneeberge'],
     besonderes:'Weiter draußen warten ein Leuchtturm mit Robben und Berge mit Iglu und Yeti.',
@@ -23,8 +23,8 @@ export const WELTEN=Object.freeze([
   {
     id:'fantasy',
     name:'Das Zauberland',
+    imName:'im Zauberland',insName:'ins Zauberland',          // für Sätze: "Zuletzt warst du im Zauberland", "Zurück ins Zauberland"
     erzaehlung:'Unter einer Schicht aus Glitzerstaub schläft ein Elfenhain mit Pilzhäusern und Mondblumen. Wenn es dunkel wird, fängt der Wald von selbst an zu leuchten.',
-    merkmale:['Feenturm','Pilzhaus','Mondblumen','Einhorn','Fee','Feenring','Drachenhügel','Mondsee'],
     zeigen:[['bauwerk','Feenturm'],['bauwerk','Pilzhaus'],['pflanze','Mondblumen'],['tier','Einhorn'],['tier','Fee'],['ding','Feenring']],
     gebiete:['Elfenhain','Zauberwald','Hexenmoor','Wichtelwiese','Feeninsel','Drachenhügel','Kristallberge','Mondsee','Feenbach','Sirenenküste'],
     besonderes:'Auf den Drachenhügeln wachsen Burg und Festung der Drachenreiter, und ab und zu zieht ein Drache als Schatten über das Land. Am Mondsee steht ein Palast für die Nacht, und hoch in den Kristallbergen hält ein Eiswall die Kälte zusammen.',
@@ -33,8 +33,8 @@ export const WELTEN=Object.freeze([
   {
     id:'urzeit',
     name:'Die Urzeit',
+    imName:'in der Urzeit',insName:'in die Urzeit',          // für Sätze: "Zuletzt warst du in der Urzeit", "Zurück in die Urzeit"
     erzaehlung:'Ein warmes Land aus der Zeit vor aller Zeit. Riesen stapfen durch die Farne, Nester liegen in den Höhlen, und hinten rauchen die Feuerberge.',
-    merkmale:['Höhle am Hang','Großes Nest','Baumfarn','Triceratops','Brachiosaurus','Dinosaurier-Ei','Bernstein','Feuerberge'],
     zeigen:[['bauwerk','Höhle am Hang'],['pflanze','Baumfarn'],['tier','Triceratops'],['tier','Brachiosaurus'],['ding','Dinosaurier-Ei'],['ding','Bernstein']],
     gebiete:['Steppenlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Rote Felsen','Sandebene','Urmeerküste','Feuerberge'],
     besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu ein Plesiosaurus auf. Die Tiere stammen aus verschiedenen Zeitaltern, vom Devon bis zur Kreide. Das Schild sagt, aus welchem.',
@@ -43,8 +43,8 @@ export const WELTEN=Object.freeze([
   {
     id:'meer',
     name:'Das Meer',
+    imName:'im Meer',insName:'ins Meer',          // für Sätze: "Zuletzt warst du im Meer", "Zurück ins Meer"
     erzaehlung:'Salz in der Luft und Wasser bis zum Horizont. Zwischen den Inseln stehen Pfahlhäuser, und unter der türkisen Lagune schimmert ein altes Riff.',
-    merkmale:['Pfahlhaus','Leuchtturm auf der Klippe','Kokospalme','Delfin','Seestern','Korallenriff','Schiffswrack','Vulkaninsel'],
     zeigen:[['bauwerk','Pfahlhaus'],['bauwerk','Leuchtturm auf der Klippe','Leuchtturm'],['pflanze','Kokospalme'],['tier','Delfin'],['tier','Seestern'],['bauwerk','Schiffswrack']],
     gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Vulkaninsel','Salzsee','Strandwiese'],
     besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack, und auf mancher Insel raucht ein Vulkan. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',
@@ -64,6 +64,8 @@ export function merkeWelt(id=STANDARDWELT){
   if(typeof document==='undefined')return;
   const h=document.documentElement;
   if(aktiv===STANDARDWELT)delete h.dataset.welt;else h.dataset.welt=aktiv;
+  /* v110: Die Leiste des Browsers (theme-color) bekommt den Grund der Welt, vorher war sie für alle Welten waldgrün */
+  try{const farbe=getComputedStyle(h).getPropertyValue('--bg').trim(),m=document.querySelector('meta[name="theme-color"]');if(m&&farbe)m.setAttribute('content',farbe)}catch{}
 }
 
 /* Die fünf Stimmungswörter der Welt (Stufe 0 bis 4). Was in Eintragen und Rückblick steht, kommt seit Paket 20 aus src/stimmung.js. */

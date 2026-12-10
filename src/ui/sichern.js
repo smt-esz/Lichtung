@@ -4,6 +4,7 @@ import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicher
 import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
 import {leseZiele,wendeZieleAn} from '../data/ziele.js';
 import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
+import {spieleSicherungEin} from './einspielen.js';
 import {beispielStand} from '../data/beispiel.js';
 import {berechneWelt,weltAlsText,weltVon,wachstumFuerWelt} from '../growth/welt.js';
 import {symbol,HAT_SYMBOL,loeseSchluessel,KEIN_SYMBOL} from './symbole.js';
@@ -39,6 +40,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     </div>
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
+    ${sicher?`<div class="vonvorn"><p class="hinweis">Ganz von vorn: alles löschen und die Begrüßung noch einmal sehen. Mach vorher eine Sicherung, dann kannst du sie danach wieder einspielen.</p>
+      <button type="button" class="leise" data-tun="vonVorn">Ganz von vorn anfangen</button></div>`:''}
     ${sicher?`<div class="version"><p class="hinweis" data-version aria-live="polite"></p>
       <button type="button" class="leise" data-tun="version">Auf neue Version prüfen</button></div>`:''}
     ${sicher&&werkstatt?`<div class="werkstatt"><p>Werkstatt, nur zum Ausprobieren</p>
@@ -105,13 +108,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     },
     async import(){
       const text=await waehleDatei();if(text==null)return;
-      const {stand,exportiertAm}=leseSicherung(text);
-      const n=Object.keys(stand.eintraege).length;
-      const von=exportiertAm?` vom ${datumKurz(exportiertAm)}`:'';
-      if(!await frage(`Sicherung${von} mit ${n} ${n===1?'Tag':'Tagen'}. Sie ersetzt alles, was gerade in der App ist.`,'Einspielen'))return melde('');
-      await ersetzeStand(stand);
-      await setzeMeta({onboardingFertig:true});          // wer eine Sicherung einspielt, braucht das Onboarding nicht
-      if(exportiertAm)await setzeMeta({zuletztExportiert:exportiertAm});
+      /* v110: Zusammenfassung und Frage nach der Welt im eigenen Fenster (src/ui/einspielen.js). Setzt auch den Merker fürs Onboarding. */
+      if(!await spieleSicherungEin(text))return melde('');
       melde('Sicherung eingespielt.');
     },
     async ziele(){
@@ -178,6 +176,15 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     },
     async onboarding(){await setzeMeta({onboardingFertig:false});oeffneOnboarding()},
     async grafiken(){const {zeigeMusterbogen}=await import('../views/musterbogen.js');zeigeMusterbogen()},
+    /* v110 (Wunsch des Nutzers): Neustart für alle, nicht nur in der Werkstatt. Löscht den Stand und die Merker, danach kommt das Onboarding. */
+    async vonVorn(){
+      const ohne=!(await ladeMeta()).zuletztExportiert;
+      if(!await frage(`Wirklich alles löschen? Einträge, Vorhaben, Gedanken und alle Welten sind dann weg.${ohne?' Du hast noch keine Sicherung gemacht.':''}`,'Alles löschen und neu starten'))return melde('');
+      await loescheAlles();
+      await setzeMeta({onboardingFertig:false,geschenkHinweis:false,waldGelichtet:false,neuBegonnen:false});
+      melde('Alles gelöscht. Die App startet neu ...');
+      setTimeout(()=>{location.hash='';location.reload()},600);
+    },
     async loeschen(){if(await frage('Alles löschen? Nur zum Testen.','Löschen')){await loescheAlles();melde('Alles gelöscht.')}}
   };
 

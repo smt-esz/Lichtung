@@ -259,7 +259,7 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   await s.evaluate(()=>document.querySelector('#rueckblick .fach-sichern').open=true);
   const [chooser]=await Promise.all([s.waitForEvent('filechooser'),s.click('[data-tun=import]')]);
   await chooser.setFiles({name:'sicherung.json',mimeType:'application/json',buffer:Buffer.from(text)});
-  await s.click('.fach-sichern .frage [data-a=ja]');
+  await s.click('.einspielen .wfja');
   await s.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeMeta()).onboardingFertig===true);
   pruefe(true,'Beim Einspielen einer Sicherung gilt das Onboarding als erledigt');
   await k.close();
