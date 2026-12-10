@@ -244,6 +244,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
     const ax=dx<0?tx:dx>0?KB-tx:Infinity,ay=dy<0?ty:dy>0?KH-ty:Infinity;
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
+  /* Seit Paket 21c: Deckung (Wald, Waldsaum, Rand zum Unerforschten) und Glut (Lava, leuchtende Pilze, Kristalle) je Einheit, für die Lichtkarte */
+  const deck=new Uint8Array(UB*UH);let emit=null;
+  const randDeck={meer:0,urzeit:.55,fantasy:.55}[aktuelleKarte().merkmale]??1;
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
   const saum=!['meer','urzeit','fantasy'].includes(aktuelleKarte().merkmale);   // seit Paket 14: im Meer kein Saum aus Baumkronen, seit Paket 21 auch in Urzeit und Fantasy nicht (der Rand läuft weich in die Ahnung aus)
   const urzeit=aktuelleKarte().merkmale==='urzeit';              // seit Paket 18: trockener Waldboden, Büsche statt Kronen am Saum
@@ -279,7 +282,8 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       frei=true}
     if(G.merkmal){const roh=col;col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
       /* Seit Paket 21: das Hexenmoor beginnt weich. Vorher wurde der Boden an der Schwelle sofort dunkel, das gab gerade Kanten. */
-      if(G.merkmal==='moor'&&a!=='wasser'){const t=moorKante(X,Y);if(t<1&&n>t)col=mix(roh,col,t*.6)}}
+      if(G.merkmal==='moor'&&a!=='wasser'){const t=moorKante(X,Y);if(t<1&&n>t)col=mix(roh,col,t*.6)}
+      const k=glut(G.merkmal,col);if(k>0){emit??=new Uint8Array(UB*UH*3);const j=(uy*UB+ux)*3;emit[j]=col[0]*k;emit[j+1]=col[1]*k;emit[j+2]=col[2]*k}}
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
     if(saum&&a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,urzeit&&'busch']);
@@ -292,8 +296,11 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       f=hoch?(n<.5?PAL.schnee[1]:PAL.schnee[0]):q>.62?WB[2]:q<.3?WB[1]:WB[0];
       if(!hoch&&n2<.05)f=WB[n2<.02?4:3]}
      dF[i]=f[0];dF[i+1]=f[1];dF[i+2]=f[2];dF[i+3]=d[i+3]}nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
+    deck[uy*UB+ux]=a==='wald'?255:Math.round((255-d[i+3])*randDeck);
   }
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
+  for(const [x,y,,,,art] of kronenPunkte){const r=art==='busch'?2:4;   // Kronen am Saum decken den Boden darunter
+    for(let v=Math.max(0,y-r);v<=Math.min(UH-1,y+r);v++)for(let u=Math.max(0,x-r);u<=Math.min(UB-1,x+r);u++)if((u-x)**2+(v-y)**2<=r*r)deck[v*UB+u]=255}
   kronen(c,kronenPunkte.filter(p=>!p[2]&&!p[5]),false,false);
   kronen(c,kronenPunkte.filter(p=>p[2]),true,false);
   for(const [k,P] of Object.entries(KRONEN))kronen(c,kronenPunkte.filter(p=>!p[2]&&p[5]===k),false,false,P);
@@ -307,7 +314,19 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
 
   const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk});
   const fluege=plan.plaetze.slice(0,24).map(p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL]);
-  return {bild,frei,plan,wasser,gras,fluege};
+  return {bild,frei,plan,wasser,gras,fluege,deck,emit};
+}
+
+/* Seit Paket 21c: wie stark ein Bodenpunkt selbst leuchtet (0 bis 1). Lava glüht, Pilze im Zauberwald, Kristalle und Funken schimmern. */
+const hell=c=>(c[0]*.3+c[1]*.55+c[2]*.15);
+function glut(m,col){
+  if(m==='lava')return col[0]>160?.95:0;
+  if(m==='vulkan')return col[0]===228?.7:0;
+  if(m==='zauber')return hell(col)>150?.7:0;
+  if(m==='kristall')return hell(col)>205?.55:0;
+  if(m==='moor')return col[0]===190&&col[1]===240?.6:0;
+  if(m==='klippe')return col[0]===236&&col[1]===150?.4:0;
+  return 0;
 }
 
 /* Baumkronen von oben: dunkler Rand, Fläche, Licht oben links. Punkte in Einheiten, von oben nach unten gezeichnet.

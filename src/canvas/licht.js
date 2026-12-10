@@ -1,40 +1,130 @@
-/* Lichtebene (Paket 4, seit Paket 9 fließend).
+/* Lichtebene (Paket 4, seit Paket 9 fließend, seit Paket 21c nach dem Stiltest Lagerfeuer).
    tod ist entweder einer der vier alten Namen (TAGESZEIT, für Musterbogen und Tests) oder ein Zustand aus
    lichtZustand() in tageszeit.js mit denselben Feldern, berechnet aus dem Sonnenstand.
-   Schnittstelle bleibt: zeichneLicht(c, sicht, tod, lichter, zeit). */
 
-/* Je Tageszeit: Tönung [r,g,b,deckkraft], Stärke der Lichter, Feinheiten (Glühwürmchen, Glitzern, Tau, Vogel, Nebel) */
+   Seit Paket 21c: Statt einer Tönung über allem bekommt jedes Gebiet eine Lichtkarte in Kunstpixeln (2 x 2 Kartenpixel).
+   Sie wird mit "multiply" über das fertige Bild gelegt. Darin stecken Sonne und Himmel getrennt (lichtFarben),
+   Dunkel unter Kronen und am Waldrand (Deckung aus boden.js), Glut von Lava, Pilzen und Kristallen und die Lichtinseln
+   um Feuer, Fenster und Laternen in Stufen mit Rasterung (Bayer 4 x 4). Die Karte wird nur neu gerechnet, wenn sich
+   das Licht merklich ändert oder neue Lampen dazukommen. Pro Bild bleibt ein drawImage je Gebiet, dazu das Flackern der Feuer. */
+import {lichtFarben} from './tageszeit.js';
+import {GEBIET_B,GEBIET_H} from './lage.js';
+
+/* Je Tageszeit: Tönung (nur noch für Werkzeuge), Stärke der Lichter, Feinheiten (Glühwürmchen, Glitzern, Tau, Vogel, Nebel) */
 export const TAGESZEIT={
-  morgen:{toenung:[255,185,140,.14],lichter:.35,fly:.25,glitzern:.9,tau:1,vogel:1,nebel:[225,205,215],nebelK:1.3},
-  tag:{toenung:[255,238,190,.05],lichter:0,fly:0,glitzern:1,tau:0,vogel:1,nebel:[190,205,185],nebelK:.5},
-  abend:{toenung:[255,130,60,.2],lichter:.8,fly:.7,glitzern:.6,tau:0,vogel:0,nebel:[205,165,175],nebelK:1},
-  nacht:{toenung:[40,55,140,.42],lichter:1,fly:1,glitzern:.4,tau:0,vogel:0,nebel:[125,120,195],nebelK:1.1}
+  morgen:{toenung:[255,185,140,.14],lichter:.35,fly:.25,glitzern:.9,tau:1,vogel:1,nebel:[225,205,215],nebelK:1.3,licht:lichtFarben(4,true)},
+  tag:{toenung:[255,238,190,.05],lichter:0,fly:0,glitzern:1,tau:0,vogel:1,nebel:[190,205,185],nebelK:.5,licht:lichtFarben(30)},
+  abend:{toenung:[255,130,60,.2],lichter:.8,fly:.7,glitzern:.6,tau:0,vogel:0,nebel:[205,165,175],nebelK:1,licht:lichtFarben(4)},
+  nacht:{toenung:[40,55,140,.42],lichter:1,fly:1,glitzern:.4,tau:0,vogel:0,nebel:[125,120,195],nebelK:1.1,sterne:.8,licht:lichtFarben(-20,false,.5)}
 };
 
 /* Zustand zu tod: Objekt bleibt, Name wird nachgeschlagen */
 export const zustandVon=tod=>tod&&typeof tod==='object'?tod:TAGESZEIT[tod]??TAGESZEIT.tag;
+export const lichtVon=T=>T.licht??TAGESZEIT.tag.licht;
 
-const kreis=new Map();
-/* Weicher Lichtkreis als fertiges Bild, damit pro Bild nur drawImage nötig ist */
-function lichtBild(farbe){
-  if(kreis.has(farbe))return kreis.get(farbe);
-  const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');
-  const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,`rgba(${farbe},.55)`);g.addColorStop(.35,`rgba(${farbe},.22)`);g.addColorStop(1,`rgba(${farbe},0)`);
-  c.fillStyle=g;c.fillRect(0,0,64,64);kreis.set(farbe,cv);return cv;
+const UB=GEBIET_B/2,UH=GEBIET_H/2,N=UB*UH;
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+export const STUFEN=6;
+const bay=(u,v)=>BAYER[(v&3)*4+(u&3)];
+
+export const farbeAus=s=>{const f=(s??'255,205,130').split(',').map(Number),m=Math.max(...f)||1;return f.map(v=>v/m)};
+/* Reichweite und Stärke einer Lampe. Feuer und offene Flammen (flackern ab .3) reichen weiter. */
+export const reichweite=l=>Math.max(30,Math.min(120,l.r*(l.flackern>=.3?5.2:4.2)));
+const staerke=l=>l.flackern>=.3?1.1:.85;
+
+/* Weichzeichnen (Kastenfilter, waagrecht und senkrecht), eine Ebene */
+function weich(a,w,h,r){
+  const t=new Float32Array(a.length),o=new Float32Array(a.length),k=1/(2*r+1);
+  for(let y=0;y<h;y++){const z=y*w;let s=0;for(let x=-r;x<=r;x++)s+=a[z+Math.max(0,Math.min(w-1,x))];
+    for(let x=0;x<w;x++){t[z+x]=s*k;s+=a[z+Math.min(w-1,x+r+1)]-a[z+Math.max(0,x-r)]}}
+  for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.max(0,Math.min(h-1,y))*w+x];
+    for(let y=0;y<h;y++){o[y*w+x]=s*k;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}
+  return o;
 }
 
-/* c: Kontext mit Kartenkoordinaten. sicht: sichtbarer Ausschnitt {x0,y0,x1,y1}. lichter: [{x,y,r,farbe,flackern}] in Kartenpixeln. */
-export function zeichneLicht(c,sicht,tod,lichter,zeit){
-  const T=zustandVon(tod),[r,g,b,a]=T.toenung;
-  c.fillStyle=`rgba(${r},${g},${b},${a})`;
-  c.fillRect(sicht.x0-2,sicht.y0-2,sicht.x1-sicht.x0+4,sicht.y1-sicht.y0+4);
-  if(T.lichter<.01)return;
+/* Einmal je Boden: Deckung weich ausgelaufen (Waldrand wird nach außen dunkler), Glut als Schein um die Quelle */
+export function bereite(b){
+  if(b.deckW!==undefined)return;
+  if(!b.deck){b.deckW=null;b.emitW=null;return}
+  const d=new Float32Array(N);for(let i=0;i<N;i++)d[i]=b.deck[i]/255;
+  b.deckW=weich(weich(d,UB,UH,4),UB,UH,3);
+  for(let i=0;i<N;i++)b.deckW[i]=Math.max(b.deckW[i],d[i]*.85);   // unter der Krone selbst bleibt es dunkel
+  if(!b.emit){b.emitW=null;return}
+  const e=new Float32Array(N*3);
+  for(let k=0;k<3;k++){const a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=b.emit[i*3+k]/255;
+    const w=weich(weich(a,UB,UH,5),UB,UH,4);for(let i=0;i<N;i++)e[i*3+k]=Math.min(1.2,w[i]*3+a[i]*.6)}
+  b.emitW=e;
+}
+
+/* Lampen in der Nähe eines Gebiets (auch die der Nachbarn, damit Licht über die Grenze reicht), in Pixeln relativ zum Gebiet */
+export function lampenNah(alle,ox,oy){
+  const aus=[];
+  for(const l of alle){const R=reichweite(l);
+    if(l.x+R<ox||l.y+R<oy||l.x-R>ox+GEBIET_B||l.y-R>oy+GEBIET_H)continue;aus.push({...l,x:l.x-ox,y:l.y-oy})}
+  return aus;
+}
+export const lampenSchluessel=ls=>ls.map(l=>`${Math.round(l.x)},${Math.round(l.y)},${l.r},${l.farbe??''},${l.flackern}`).join(';');
+const q2=v=>Math.round(v*40);
+export const lichtSchluessel=L=>[...L.offen,...L.deck,L.lampen,L.glut].map(q2).join(',');
+/* Ist das Licht so hell wie am Mittag, braucht es keine Karte (spart auf dem iPhone die ganze Mischung) */
+export const mittaghell=L=>L.offen.every(v=>v>.985)&&L.deck.every(v=>v>.97)&&L.lampen<.01;
+
+/* Die Lichtkarte eines Gebiets. alt: die vorige Karte, deren Flächen wiederverwendet werden. */
+export function lichtKarte(b,lampen,L,alt=null){
+  bereite(b);
+  const mulCv=alt?.mul??Object.assign(document.createElement('canvas'),{width:UB,height:UH});
+  const mc=mulCv.getContext('2d'),img=mc.createImageData(UB,UH),m=img.data;
+  const acc=new Float32Array(N*3),D=b.deckW,E=b.emitW,[or,og,ob]=L.offen,[dr,dg,db]=L.deck;
+  for(let i=0;i<N;i++){const w=D?D[i]:0;
+    acc[i*3]=or+(dr-or)*w;acc[i*3+1]=og+(dg-og)*w;acc[i*3+2]=ob+(db-ob)*w;
+    if(E){const g=L.glut;acc[i*3]+=E[i*3]*g;acc[i*3+1]+=E[i*3+1]*g;acc[i*3+2]+=E[i*3+2]*g}}
+  let ueber=false;
+  if(L.lampen>.01)for(const l of lampen){
+    const R=reichweite(l)/2,cx=l.x/2,cy=l.y/2,I=staerke(l)*L.lampen*(l.flackern>=.3?.9:1),f=farbeAus(l.farbe);
+    const u0=Math.max(0,Math.floor(cx-R)),u1=Math.min(UB-1,Math.ceil(cx+R)),v0=Math.max(0,Math.floor(cy-R/1.2)),v1=Math.min(UH-1,Math.ceil(cy+R/1.2));
+    for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const d=Math.hypot(u+.5-cx,(v+.5-cy)*1.2);if(d>=R)continue;
+      let q=I*(1-d/R)**2;q=Math.floor(q*STUFEN+bay(u,v))/STUFEN;if(q<=0)continue;
+      const i=(v*UB+u)*3;acc[i]+=f[0]*q;acc[i+1]+=f[1]*q;acc[i+2]+=f[2]*q;ueber=true}}
+  if(E&&L.glut>.3)ueber=true;
+  let addCv=null,ad=null;
+  if(ueber){addCv=alt?.add??Object.assign(document.createElement('canvas'),{width:UB,height:UH});ad=addCv.getContext('2d').createImageData(UB,UH)}
+  for(let i=0;i<N;i++){const j=i*4;
+    for(let k=0;k<3;k++){const v=acc[i*3+k];m[j+k]=v>=1?255:Math.round(v*255);if(ad&&v>1)ad.data[j+k]=Math.round(Math.min(1,v-1)*120)}
+    m[j+3]=255;if(ad)ad.data[j+3]=255}
+  mc.putImageData(img,0,0);
+  if(addCv)addCv.getContext('2d').putImageData(ad,0,0);
+  return {mul:mulCv,add:addCv};
+}
+
+/* Flackern eines Feuers: ein Schein in Stufen, der in jedem Bild mit "lighter" dazukommt, je nach Flamme stärker oder schwächer */
+const scheine=new Map();
+function schein(R,farbe){
+  const key=`${R}|${farbe}`;let cv=scheine.get(key);if(cv)return cv;
+  const r=Math.ceil(R/2),w=r*2+1,f=farbeAus(farbe);cv=document.createElement('canvas');cv.width=w;cv.height=w;
+  const c=cv.getContext('2d'),img=c.createImageData(w,w);
+  for(let v=0;v<w;v++)for(let u=0;u<w;u++){const d=Math.hypot(u-r,(v-r)*1.2);if(d>=r)continue;
+    let q=(1-d/r)**2;q=Math.floor(q*STUFEN+bay(u,v))/STUFEN;if(q<=0)continue;const j=(v*w+u)*4;
+    img.data[j]=f[0]*255;img.data[j+1]=f[1]*255;img.data[j+2]=f[2]*255;img.data[j+3]=q*255}
+  c.putImageData(img,0,0);scheine.set(key,cv);return cv;
+}
+export function flackern(c,lampen,L,zeit,still){
+  if(L.lampen<.05)return;
+  const alt=c.globalCompositeOperation;c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=false;
+  for(const l of lampen){if(l.flackern<.3)continue;
+    const t=zeit+l.x*.013+l.y*.007,fl=still?.5:.5+.25*Math.sin(t*11.3)+.15*Math.sin(t*6.1+2)+.1*Math.sin(t*17.7);
+    const R=reichweite(l)*.8,s=schein(Math.round(R),l.farbe);
+    c.globalAlpha=Math.max(0,fl)*.22*L.lampen;
+    c.drawImage(s,Math.round((l.x-R)/2)*2,Math.round((l.y-R/1.2)/2)*2,s.width*2,s.height*2)}
+  c.globalAlpha=1;c.globalCompositeOperation=alt;
+}
+
+/* Kleiner leuchtender Kern einer Lampe (Fenster, Laterne, Flamme), nach der Lichtkarte gezeichnet, damit er nicht mit dunkelt */
+export function kerne(c,lampen,L,zeit,still){
+  if(L.lampen<.05)return;
   const alt=c.globalCompositeOperation;c.globalCompositeOperation='lighter';
-  for(const l of lichter){
-    if(l.x+l.r<sicht.x0||l.x-l.r>sicht.x1||l.y+l.r<sicht.y0||l.y-l.r>sicht.y1)continue;
-    const f=1-l.flackern*(.5+.5*Math.sin(zeit*7+l.x)*Math.sin(zeit*3.1+l.y));
-    c.globalAlpha=T.lichter*f;
-    c.drawImage(lichtBild(l.farbe),l.x-l.r,l.y-l.r,l.r*2,l.r*2);
-  }
+  for(const l of lampen){const f=farbeAus(l.farbe),fl=l.flackern>=.3&&!still?.8+.2*Math.sin(zeit*9+l.x):1;
+    const col=`rgb(${f.map(v=>Math.round(110*v)).join(',')})`,x=Math.round(l.x/2)*2,y=Math.round(l.y/2)*2;
+    c.fillStyle=col;c.globalAlpha=.22*L.lampen*fl;c.fillRect(x-4,y-2,8,4);c.fillRect(x-2,y-4,4,8);
+    c.globalAlpha=.4*L.lampen*fl;c.fillRect(x-2,y-2,4,4)}
   c.globalAlpha=1;c.globalCompositeOperation=alt;
 }
