@@ -246,7 +246,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   const nebel=new Float32Array(UB*UH),kronenPunkte=[],wasser=[],gras=[];
   /* Seit Paket 21c: Deckung (Wald, Waldsaum, Rand zum Unerforschten) und Glut (Lava, leuchtende Pilze, Kristalle) je Einheit, für die Lichtkarte */
   const deck=new Uint8Array(UB*UH);let emit=null;
-  const randDeck={meer:0,urzeit:.55,fantasy:.55}[aktuelleKarte().merkmale]??1;
+  const randDeck={meer:0,urzeit:0,fantasy:0}[aktuelleKarte().merkmale]??1;   // seit 21c: wo eine Ahnung der Landschaft liegt, ist der Rand kein Wald
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
   const saum=!['meer','urzeit','fantasy'].includes(aktuelleKarte().merkmale);   // seit Paket 14: im Meer kein Saum aus Baumkronen, seit Paket 21 auch in Urzeit und Fantasy nicht (der Rand läuft weich in die Ahnung aus)
   const urzeit=aktuelleKarte().merkmale==='urzeit';              // seit Paket 18: trockener Waldboden, Büsche statt Kronen am Saum

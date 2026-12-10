@@ -345,19 +345,21 @@ export function erstelleKarte(canvas){
   function nebelBei(x,y){if(!loch)return 1;const fx=x/KACHEL-loch.tx0-.5,fy=y/KACHEL-loch.ty0-.5,ix=Math.floor(fx),iy=Math.floor(fy),wx=fx-ix,wy=fy-iy;
     const A=(tx,ty)=>tx<0||ty<0||tx>=loch.w||ty>=loch.h?0:loch.daten[(ty*loch.w+tx)*4+3]/255;
     return 1-((A(ix,iy)*(1-wx)+A(ix+1,iy)*wx)*(1-wy)+(A(ix,iy+1)*(1-wx)+A(ix+1,iy+1)*wx)*wy)}
+  /* Seit 21c (Wunsch des Nutzers): im offenen Gebiet liegt kein Nebel, er setzt erst an der Grenze ein und wird nach außen
+     über so viele Kacheln dichter */
+  const AUSLAUF_NEBEL=5;
   function nebelLoch(){
     const offen=(tx,ty)=>zelle.has(`${Math.floor(tx/KB)},${Math.floor(ty/KH)}`);
     let gx0=Infinity,gy0=Infinity,gx1=-Infinity,gy1=-Infinity;
     for(const k of zelle.keys()){const [x,y]=k.split(',').map(Number);gx0=Math.min(gx0,x);gy0=Math.min(gy0,y);gx1=Math.max(gx1,x);gy1=Math.max(gy1,y)}
-    /* Vorzeichenbehafteter Abstand zur Grenze des Erforschten, in Kacheln: innen positiv, außen negativ.
-       Der Nebel läuft über beide Seiten weich aus, so entsteht keine Linie an der Grenze. */
-    const M=3,R=7,tx0=gx0*KB-M,ty0=gy0*KH-M,w=(gx1-gx0+1)*KB+2*M,h=(gy1-gy0+1)*KH+2*M;
+    /* Abstand zur Grenze des Erforschten in Kacheln. Innen ist alles frei, außen kommt der Nebel weich zurück. */
+    const M=AUSLAUF_NEBEL+1,R=7,tx0=gx0*KB-M,ty0=gy0*KH-M,w=(gx1-gx0+1)*KB+2*M,h=(gy1-gy0+1)*KH+2*M;
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const lc=cv.getContext('2d'),img=lc.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y,auf=offen(tx,ty);
       let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&offen(tx+dx,ty+dy)!==auf)d=e}
-      const t=Math.max(0,Math.min(1,((auf?d-.5:.5-d)+2.5)/9)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
+      const t=auf?1:Math.max(0,Math.min(1,1-(d-.5)/AUSLAUF_NEBEL)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
     lc.putImageData(img,0,0);
-    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,h:h*KACHEL,daten:img.data,tx0,ty0,w,h};
+    return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,hoehe:h*KACHEL,daten:img.data,tx0,ty0,w,h};   // hoehe in Pixeln, h in Kacheln (bis 21c stand beides als h da, die Maske wurde zu einem Streifen)
   }
 
   /* Seit Paket 16: Wird die Welt neu gesetzt, während die Karte nicht zu sehen ist (Umzug oder Neubeginn im Rückblick),
@@ -499,7 +501,7 @@ export function erstelleKarte(canvas){
         nebelMuster(n,sicht,dx2,dy2,NB2,NH2);
         n.globalAlpha=1}
       schleierBaender(n,sicht,z,welt?.welt);   // seit Paket 21: Schimmer, Sandsturm, Nebelbänke
-      if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.h);n.globalCompositeOperation='source-over'}
+      if(loch){n.globalCompositeOperation='destination-out';n.drawImage(loch.bild,loch.x,loch.y,loch.b,loch.hoehe);n.globalCompositeOperation='source-over'}
       if(!still){const w=wolkenTon??[236,240,244],m=(a,b)=>Math.round(a*.4+b*.6);zeichneWolken(n,sicht,jetzt,`rgb(${m(nr,w[0])},${m(ng,w[1])},${m(nb,w[2])})`)}   // Wolken: halb Licht der Tageszeit, halb Farbe der Welt
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
       c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
@@ -537,7 +539,7 @@ export function erstelleKarte(canvas){
   /* ---------- Licht (Paket 21c) ---------- */
   /* Jedes sichtbare Gebiet bekommt seine Lichtkarte (licht.js) mit "multiply", außerhalb der Gebiete liegt das Licht des Unerforschten
      (Wald dunkel wie unter Kronen, Meer wie freies Land). Pro Bild werden höchstens zwei Karten neu gerechnet, der Rest folgt im nächsten Bild. */
-  const RAND_DECK={meer:0,urzeit:.55,fantasy:.55};
+  const RAND_DECK={meer:0,urzeit:0,fantasy:0};
   /* Fantasy hat viele bunte Lampen und Glut auf engem Raum, dort scheinen sie nachts weicher (Wunsch des Nutzers nach 21c) */
   const SANFT={fantasy:{lampen:.6,glut:.5}};
   function weltLicht(T){const L=lichtVon(T),s=SANFT[welt?.welt];return s?{...L,lampen:L.lampen*s.lampen,glut:L.glut*s.glut}:L}
