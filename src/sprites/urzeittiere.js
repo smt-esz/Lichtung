@@ -9,7 +9,8 @@ import {SCHATTEN,O,WASSER as Wa,STEIN as S} from './farben.js';
 import {tierEintrag} from './tiere.js';
 
 const AUGE='#fff6e0';
-const wellen=(o,x,w)=>{o.R(x-w,-1.5,w*2,.5,'#d8f0fb');o.R(x-w+1,-1,w*2-2,.5,'rgba(216,240,251,.6)')};
+/* Seit 21e: weiche Wasserlinie ohne Umriss (halb durchsichtig, darum zieht pinsel.js keinen Rand), vorher ein harter weißer Balken */
+const wellen=(o,x,w)=>{o.E(x,-1.2,w*.85,1.3,'rgba(232,246,252,.22)');o.R(x-w*.7,-1.5,w*.45,.5,'rgba(232,246,252,.5)');o.R(x+w*.2,-.9,w*.35,.5,'rgba(232,246,252,.4)')};
 const beine=(o,xs,y,h,w,f)=>xs.forEach(x=>o.R(x,y,w,h,f));
 /* Flecken auf dem Rücken, fest gestreut */
 const flecken=(o,pts,f)=>pts.forEach(([x,y])=>o.P(x,y,f));
