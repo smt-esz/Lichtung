@@ -250,6 +250,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       const planet=vorher==='willkommen'&&s.id==='welt'&&!ruhig()?schnappePlanet():null;
       inhalt.replaceChildren();
       el.classList.remove('obruhe');                                  // der letzte Absatz der Story setzt es bei Bedarf neu
+      if(z.welt)merkeWelt(z.welt);                                   // ladeStand beim Speichern setzt die Farben auf die gespeicherte Welt zurück, die gewählte gilt (v106)
       s.zeige(aktualisiereKnoepfe);
       if(planet)fliegePlanet(planet);
       else if(vorher&&!ruhig())inhalt.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'});

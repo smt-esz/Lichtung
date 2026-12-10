@@ -85,8 +85,10 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   pruefe((await stand(s)).wachstum.welt===undefined,'Gespeichert wird erst beim Weiter');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');
+  pruefe(await s.getAttribute('html','data-welt')==='fantasy'&&await acc(s)==='#f0d48c','Die Stimmung erscheint schon in den Farben der gewählten Welt (v106)');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
+  pruefe(await s.evaluate(()=>document.documentElement.dataset.welt)==='fantasy','Auch die Vorhaben stehen in den Farben der gewählten Welt');
   const w=(await stand(s)).wachstum;
   pruefe(w.welt==='fantasy'&&w.regelVersion===1,'Nach Weiter: Welt fantasy, Regel 1 gespeichert');
   await s.click('[data-zurueck]');await s.click('[data-zurueck]');

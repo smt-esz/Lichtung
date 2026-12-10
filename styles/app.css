@@ -619,7 +619,7 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .obstein{display:inline-block;padding:.3em .12em;margin:-.3em -.12em;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:0 0;-webkit-mask-position:0 0}
 /* Der Name der App am Ende der Story, über dem Planeten */
 .obname{align-self:center;justify-self:center;text-align:center}
-.obname h2{display:block;margin:0;font:600 56px/1.1 var(--display);letter-spacing:.07em;color:var(--ink);text-shadow:0 0 26px rgba(var(--perl),.5)}
+.obname h2{display:block;margin:0;font:600 56px/1.1 var(--display);letter-spacing:.07em;color:var(--ink);filter:drop-shadow(0 0 14px rgba(var(--perl),.45))}   /* der Schein folgt den Buchstaben; text-shadow wurde von der Pixelmaske jedes Buchstabens als Kasten abgeschnitten (v106) */
 .obchips{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .obchip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:999px;font-size:14px;color:var(--ink);
   background:linear-gradient(145deg,rgba(var(--dunkel3),.55),rgba(var(--dunkel3),.35));box-shadow:inset 0 0 0 1px rgba(var(--perl),.35);transition:background .3s,box-shadow .3s,transform .3s}
