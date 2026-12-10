@@ -7,6 +7,7 @@ import {vorschlagFuer} from '../stimmung.js';
 import {ZEICHNER,zeichneTier,farbeVon,grafikVon} from '../sprites/zeichner.js';
 import {spriteBild,stempel} from '../sprites/pinsel.js';
 import {hash} from '../canvas/rauschen.js';
+import {zeichnePlanet} from './planeten.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -55,15 +56,28 @@ export function weltBild(id){
   return cv;
 }
 
+/* Seit dem Wunsch nach der Story (2026-12-10): Welten als kleine runde Planeten. Form umschaltbar zum Vergleich:
+   localStorage "lichtung-weltform" = "kachel" zeigt die eckigen Kacheln, sonst Planeten. */
+export const weltForm=()=>{try{return localStorage.getItem('lichtung-weltform')==='kachel'?'kachel':'planet'}catch{return 'planet'}};
+export const PLANET=Object.freeze({groesse:140,r:60});
+/* Die Welt als Planet: ihre Landschaft von oben, rund (src/ui/planeten.js). Die Lichtung ist dasselbe Bild wie am Ende der Story. */
+export function planetBild(id){
+  const {groesse:G,r}=PLANET,m=G/2;
+  const cv=document.createElement('canvas');cv.width=cv.height=G;cv.className='weltbild planet';cv.setAttribute('aria-hidden','true');
+  cv.dataset.welt=id;
+  zeichnePlanet(cv.getContext('2d'),m,m,r,id);
+  return cv;
+}
+
 /* Die Kacheln. aktuell: die gewählte oder bewohnte Welt (markiert). beiTipp(welt) öffnet das Fenster. */
-export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp}){
-  const raster=el_('div','weltkacheln');raster.setAttribute('role','group');raster.setAttribute('aria-label','Welten');
+export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp,form=weltForm()}){
+  const raster=el_('div','weltkacheln'+(form==='planet'?' planeten':''));raster.setAttribute('role','group');raster.setAttribute('aria-label','Welten');
   const zeichne=(gewaehlt=aktuell)=>{
     raster.replaceChildren(...welten.map(w=>{
       const k=el_('button','weltkachel');k.type='button';k.dataset.welt=w.id;k.dataset.weltwahl=w.id;
       k.setAttribute('aria-pressed',String(gewaehlt===w.id));
       k.setAttribute('aria-label',`${w.name}${gewaehlt===w.id?', gewählt':''}, mehr dazu`);
-      k.append(weltBild(w.id),el_('span','kachelname',w.name));
+      k.append(form==='planet'?planetBild(w.id):weltBild(w.id),el_('span','kachelname',w.name));
       k.addEventListener('click',()=>beiTipp(w));
       return k;
     }));

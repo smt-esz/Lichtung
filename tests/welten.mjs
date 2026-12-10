@@ -37,7 +37,7 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
 const zurWelt=async s=>{
   await s.waitForFunction(t=>document.querySelector('.onboarding h2')?.textContent===t,BEGRUESSUNG);
   await durchStory(s);
-  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Wähle deine Welt');
 };
 /* Von der Welt aus: Stimmung, ein Vorhaben, Fertig, schließen */
 const bisFertig=async(s,ziel='Lesen')=>{
@@ -90,7 +90,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   const w=(await stand(s)).wachstum;
   pruefe(w.welt==='fantasy'&&w.regelVersion===1,'Nach Weiter: Welt fantasy, Regel 1 gespeichert');
   await s.click('[data-zurueck]');await s.click('[data-zurueck]');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt'&&await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
+  pruefe((await s.textContent('.onboarding h2'))==='Wähle deine Welt'&&await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
   await bisFertig(s);
   await s.waitForSelector('.onboarding',{state:'detached'});
   pruefe(true,'Onboarding abgeschlossen');
@@ -126,8 +126,9 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.waitForSelector('.onboarding[data-schritt]');
   pruefe((await s.textContent('.onboarding h2'))===BEGRUESSUNG,'Mit Einträgen beginnt es mit der Begrüßung');
   const teile=[];
-  for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));await s.click('[data-weiter]')}
-  pruefe(teile.length===6&&!teile.includes('welten'),'Ohne Weltwahl fehlt der Absatz "Wähle zuerst deine Welt": '+teile.join());
+  let planet=false;
+  for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));planet||=await s.locator('.obbild[data-mit-planet]').count()>0;await s.click('[data-weiter]')}
+  pruefe(teile.length===6&&!planet,'Ohne Weltwahl wird die Lichtung am Ende nicht zum Planeten: '+teile.join());
   pruefe((await s.textContent('.onboarding h2'))==='Deine Stimmung','Nach der Begrüßung kommt gleich die Stimmung');
   await k.close();
 }

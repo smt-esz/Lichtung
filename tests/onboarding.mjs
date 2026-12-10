@@ -42,20 +42,38 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(/Schön, dass du da bist/.test(await s.textContent('.obinhalt'))&&await s.locator('.obbild canvas').count()===1,'Der erste Absatz hat ein Bild und einen Satz');
   pruefe(await s.isHidden('[data-zurueck]'),'Im ersten Absatz gibt es kein Zurück');
   /* Die Story: Absatz für Absatz, jeder mit Szene, alles ohne Scrollen */
-  const teile=[],saetze=[];let passtAlles=true;
+  const teile=[],saetze=[],lagen=[];let passtAlles=true;await s.waitForTimeout(900);
+  await s.evaluate(()=>{window.__landung=[];new MutationObserver(ms=>{for(const m of ms){const k=m.target;
+    if(k.classList?.contains('weltkachel')&&k.dataset.welt==='standard')window.__landung.push(k.classList.contains('landet')+':'+getComputedStyle(k,'::before').opacity)}})
+    .observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})});
   for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding').dataset.schritt==='willkommen');i++){
     teile.push(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil));
-    saetze.push(await s.textContent('.obsatz'));
+    saetze.push(await s.textContent('.obteil.da .obsatz'));
+    lagen.push(await s.evaluate(()=>{const b=document.querySelector('.obbuehne').getBoundingClientRect(),x=document.querySelector('.obtexte').getBoundingClientRect();const o=document.querySelector('.onboarding').getBoundingClientRect().top;return [Math.round(b.top-o),Math.round(b.height),Math.round(x.top-o),Math.round(x.height)].join('/')}));
     passtAlles&&=await s.evaluate(()=>{const i=document.querySelector('.obinhalt');return i.scrollHeight<=i.clientHeight+1});
     if(i===1){await s.click('[data-zurueck]');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='nebel','Zurück blättert in der Story einen Absatz zurück');await s.click('.obbild');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='wachsen','Tippen aufs Bild blättert weiter');await s.click('[data-weiter]');}
     else await s.click('[data-weiter]');
   }
-  pruefe(teile.join()==='nebel,wachsen,tagnacht,antippen,ueberraschung,umschauen,welten','Sieben Absätze in der richtigen Reihenfolge: '+teile.join());
-  pruefe(/über Nacht/.test(saetze.join(' '))&&saetze.at(-1)==='Wähle zuerst deine Welt.','Die Story erklärt, wie es geht, und führt zur Welt');
+  pruefe(teile.join()==='nebel,wachsen,tagnacht,antippen,ueberraschung,umschauen','Sechs Absätze in der richtigen Reihenfolge: '+teile.join());
+  pruefe(/über Nacht/.test(saetze.join(' '))&&saetze.at(-1)==='Schau dich um und sieh, was wächst.','Die Story erklärt, wie es geht, und führt zur Welt');
   pruefe(passtAlles,'Jeder Absatz passt bei 375 mal 667 ohne Scrollen');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
+  pruefe(new Set(lagen).size===1,'Beim Blättern springt nichts: Bild und Textfeld bleiben an derselben Stelle ('+[...new Set(lagen)].join(', ')+')');
+  pruefe((await s.textContent('.onboarding h2'))==='Wähle deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
+  pruefe(await s.locator('.onboarding .obflug').count()===1,'Der Planet aus der Story fliegt in die Weltwahl');
+  pruefe(await s.evaluate(()=>window.__landung[0]==='true:0'),'Der Platz der Lichtung leuchtet noch nicht, solange der Planet fliegt');
+  await s.waitForFunction(()=>!document.querySelector('.onboarding .obflug'),null,{timeout:5000});
+  pruefe(await s.evaluate(()=>!document.querySelector('.weltkachel.landet')),'Nach der Landung leuchtet der Platz wieder');
+  pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkachel[data-welt=standard] canvas')).opacity==='1'),'Nach dem Flug steht die Lichtung an ihrem Platz');
   await s.click('[data-zurueck]');
-  pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='welten'&&await s.locator('.obwelt').count()===4,'Zurück führt zum letzten Absatz mit den vier Welten');
+  pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='umschauen'&&await s.locator('.obbild[data-mit-planet]').count()===1,'Zurück führt zum letzten Absatz, der zum Planeten wird');
+  pruefe(await s.waitForSelector('.obname.da',{timeout:14000}).then(()=>true,()=>false)&&(await s.textContent('.obname'))==='Lichtung'&&!(await s.locator('.obteil.da:not(.obname)').count()),'Ist der Planet fertig, kommt nach kurzer Ruhe der Name der App statt des Satzes');
+  pruefe(await s.evaluate(async()=>{const {planetBild}=await import('./src/ui/weltwahl.js');const {PLANET}=await import('./src/ui/weltwahl.js');
+    /* Der Planet am Ende der Story und der Planet der Lichtung in der Weltwahl zeigen dasselbe: Mitte vergleichen */
+    const a=document.querySelector('.obbild[data-mit-planet] canvas'),b=planetBild('standard');
+    const pa=a.getContext('2d').getImageData(a.width/2-6,a.height/2-6,12,12).data,q=document.createElement('canvas');q.width=a.width;q.height=a.height;
+    const k=q.getContext('2d');k.drawImage(b,a.width/2-PLANET.groesse/2*59/PLANET.r,a.height/2-PLANET.groesse/2*59/PLANET.r,PLANET.groesse*59/PLANET.r,PLANET.groesse*59/PLANET.r);
+    const pb=k.getImageData(a.width/2-6,a.height/2-6,12,12).data;let d=0;for(let i=0;i<pa.length;i+=4)d+=Math.abs(pa[i]-pb[i])+Math.abs(pa[i+1]-pb[i+1])+Math.abs(pa[i+2]-pb[i+2]);
+    return d/(pa.length/4)<60}),'Der Planet am Ende der Story ist derselbe wie die Lichtung in der Weltwahl');
   await s.click('[data-weiter]');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');

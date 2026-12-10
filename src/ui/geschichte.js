@@ -8,20 +8,18 @@ import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon} from '../sprites/zeic
 import {hash} from '../canvas/rauschen.js';
 import {symbol} from './symbole.js';
 import {schlageVor} from './vorschlag.js';
-import {weltBild} from './weltwahl.js';
-import {WELTEN} from '../welten.js';
+import {kugel,lufthuelle,landschaftVon,lichtungsPfad,LW,LH,BAU_X as WX,BAU_Y as WY,SICHT} from './planeten.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
-/* Die Absätze. welt: nur, wenn danach die Weltwahl kommt. */
+/* Die Absätze. Seit 2026-12-10 endet die Story mit dem Zoom: die Lichtung wird zum Planeten und fliegt in die Weltwahl. */
 export const TEILE=Object.freeze([
   {id:'nebel',titel:'Herzlich willkommen in der Lichtung',text:'Schön, dass du da bist.'},
   {id:'wachsen',text:'Hier erschaffst du deine Landschaft aus dem, was du tust.'},
   {id:'tagnacht',text:'Hier geht nichts verloren, alles ist immer da.'},
   {id:'antippen',text:'Tipp an, was du heute gemacht hast, und über Nacht tut sich etwas auf der Karte.'},
   {id:'ueberraschung',text:'Überall warten kleine Überraschungen auf dich.'},
-  {id:'umschauen',text:'Schau dich um und sieh, was wächst.'},
-  {id:'welten',text:'Wähle zuerst deine Welt.',welt:true}
+  {id:'umschauen',text:'Schau dich um und sieh, was wächst.'}
 ]);
 
 const W=240,H=150;                                   // Kartenpixel wie auf der Karte, eine Hütte ist etwa 96 breit und 91 hoch
@@ -32,11 +30,11 @@ const klemme=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 
 /* Wiese als Kachel, einmal gezeichnet */
 const bodenCache=new Map();
-function boden(breite){
-  if(bodenCache.has(breite))return bodenCache.get(breite);
-  const cv=document.createElement('canvas');cv.width=breite;cv.height=H;const c=cv.getContext('2d');
-  for(let y=0;y<H;y+=2)for(let x=0;x<breite;x+=2){const n=hash(x,y,11);c.fillStyle=n<.08?BODEN[3]:n>.93?BODEN[2]:n<.5?BODEN[0]:BODEN[1];c.fillRect(x,y,2,2)}
-  bodenCache.set(breite,cv);return cv;
+function boden(breite,hoehe=H){
+  const k=breite+'x'+hoehe;if(bodenCache.has(k))return bodenCache.get(k);
+  const cv=document.createElement('canvas');cv.width=breite;cv.height=hoehe;const c=cv.getContext('2d');
+  for(let y=0;y<hoehe;y+=2)for(let x=0;x<breite;x+=2){const n=hash(x,y,11);c.fillStyle=n<.08?BODEN[3]:n>.93?BODEN[2]:n<.5?BODEN[0]:BODEN[1];c.fillRect(x,y,2,2)}
+  bodenCache.set(k,cv);return cv;
 }
 const sicher=f=>{try{f()}catch(e){console.warn('Szene:',e.message)}};
 const bau=(c,stufe,name,x,y)=>sicher(()=>ZEICHNER.bauwerk[stufe]?.(c,x,y,info(name)));
@@ -75,6 +73,43 @@ const huette=(c,stufe)=>bau(c,stufe,HUETTE,HX,HY);
 const huettenRauch=(c,t)=>rauch(c,t,rauchVon('bauwerk',3,HUETTE,HX,HY,3));
 const huettenLicht=()=>lichterVon('bauwerk',3,HUETTE,HX,HY,3);
 const MITTE=[HX,HY-40];
+const glatt=x=>x*x*(3-2*x);
+
+/* Wachsen statt Springen (Wunsch nach v94): jede Stufe liegt einmal als eigenes Bild vor. Beim Übergang blendet die alte Stufe aus,
+   die neue baut sich von unten nach oben auf, an der Wachskante funkelt es. f läuft von 0 bis 1. */
+const stufenCache=new Map();
+function stufenBild(art,stufe,name,x,y){
+  const k=[art,stufe,name,x,y].join('|');if(stufenCache.has(k))return stufenCache.get(k);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+  art==='bauwerk'?bau(c,stufe,name,x,y):pflanze(c,stufe,name,x,y);
+  stufenCache.set(k,cv);return cv;
+}
+function wachse(c,art,name,x,y,alt,neu,f,hoch){
+  f=klemme(f);
+  const altes=alt==null?null:stufenBild(art,alt,name,x,y),neues=stufenBild(art,neu,name,x,y);
+  if(f<=0){if(altes)c.drawImage(altes,0,0);return}
+  if(f>=1){c.drawImage(neues,0,0);return}
+  const g=glatt(f);
+  if(altes){c.globalAlpha=1-g;c.drawImage(altes,0,0);c.globalAlpha=1}
+  const kante=Math.round(y+2-(hoch+4)*g);             // bis hierher ist die neue Stufe schon da
+  c.save();c.beginPath();c.rect(0,kante,W,H-kante);c.clip();c.globalAlpha=Math.min(1,.35+g);c.drawImage(neues,0,0);c.restore();
+  const breite=hoch*.6;
+  for(let i=0;i<7;i++){const a=(1-g)*(.4+.6*Math.abs(Math.sin(f*14+i*1.9)));
+    c.fillStyle=`rgba(255,236,170,${a})`;c.fillRect(Math.round(x-breite+hash(i,9,7)*breite*2),kante-1+Math.round(Math.sin(f*9+i)*2),2,2)}
+}
+/* Der Trampelpfad aus der Landschaft der Lichtung, an derselben Stelle zur Hütte, damit er beim Zoom weiterläuft */
+const pfad=(c,anteil=1)=>{c.save();c.translate(HX-WX,HY-WY);lichtungsPfad(c,anteil);c.restore()};
+const wachseHuette=(c,alt,neu,f)=>wachse(c,'bauwerk',HUETTE,HX,HY,alt,neu,f,96);
+const wachsePflanze=(c,name,x,y,alt,neu,f)=>wachse(c,'pflanze',name,x,y,alt,neu,f,34);
+/* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
+const PLANET_R=59,ZOOM_ENDE=PLANET_R/SICHT;
+const NAME_AB=7.6;                                   // Sekunden: Zoom und Rundung fertig bei 6,2, dann gut eine Sekunde Ruhe
+const landschaft=()=>landschaftVon('standard');
+/* ein paar Sterne um den Planeten */
+function sterne(c,t,p){
+  for(let i=0;i<22;i++){const x=hash(i,1,41)*W,y=hash(i,2,41)*H,dx=x-W/2,dy=y-H/2;if(dx*dx+dy*dy<76*76)continue;
+    const a=p*(.35+.45*(.5+.5*Math.sin(t*1.6+i*2.3)));c.fillStyle=`rgba(255,246,214,${a})`;c.fillRect(Math.round(x),Math.round(y),i%5?1:2,i%5?1:2)}
+}
 const SZENEN={
   nebel:{standbild:4,bild(c,t){
     c.drawImage(boden(W),0,0);
@@ -90,31 +125,33 @@ const SZENEN={
         c.fillRect(Math.round(16+hash(i,7,5)*206+Math.sin(t*.7+i)*5),Math.round(16+hash(i,8,5)*90+Math.cos(t*.6+i)*4),2,2)}
       funkeln(c,t,HX,HY-10,14,.35+.25*Math.sin(t*1.5))}   // hier wird gleich etwas entstehen
   }},
-  wachsen:{standbild:4,chips:['Spazieren'],bild(c,t,teile){
+  wachsen:{standbild:5,chips:['Spazieren'],bild(c,t,teile){
     c.drawImage(boden(W),0,0);
     pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
-    const stufe=t<1?null:t<2.6?0:1;
-    if(stufe!=null)huette(c,stufe);
-    for(const ab of [1,2.6])if(t>=ab&&t<ab+1)funkeln(c,t,MITTE[0],stufe?MITTE[1]:HY-14,stufe?40:26,1-(t-ab));
+    if(t<2.6)wachseHuette(c,null,0,(t-1)/1.2);      // erst das Fundament, dann wächst das Gerüst darauf
+    else wachseHuette(c,0,1,(t-2.6)/1.6);
+    for(const [ab,dauer] of [[1,1.2],[2.6,1.6]])if(t>=ab+dauer&&t<ab+dauer+1)funkeln(c,t,MITTE[0],ab>2?MITTE[1]:HY-14,ab>2?40:26,1-(t-ab-dauer));
     teile.tippe(0,(t>.7&&t<1.1)||(t>2.3&&t<2.7));
   }},
   tagnacht:{standbild:7,bild(c,t){
     const d=t<6?(1-Math.cos(t/6*6.283))/2:0;       // einmal Abend, Nacht und Morgen
     c.drawImage(boden(W),0,0);
     pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);tier(c,'Igel',58,146,Math.floor(t/.9)%2);
-    const stufe=t<3?1:2;huette(c,stufe);
-    if(t>=3&&t<4.6)funkeln(c,t,MITTE[0],MITTE[1],40,1-(t-3)/1.6);
+    wachseHuette(c,1,2,(t-2.6)/1.8);                  // wächst in der Nacht
+    if(t>=4.4&&t<5.6)funkeln(c,t,MITTE[0],MITTE[1],40,1-(t-4.4)/1.2);
     nacht(c,d);
     himmelskoerper(c,d);
   }},
   antippen:{standbild:7,chips:['Lesen','Spazieren','Gitarre'],bild(c,t,teile){
     const d=klemme((t-2.4)/.8)-klemme((t-4.4)/.8);  // Abend, Nacht, Morgen
-    const fertig=t>=3.4;
+    const f=(t-2.8)/1.8,fertig=f>=.7;                 // über Nacht wird alles fertig, sanft und nicht auf einen Schlag
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Holunder',42,86);pflanze(c,fertig?2:1,'Lavendel',196,104);pflanze(c,fertig?2:1,'Farn',30,140);pflanze(c,fertig?2:0,'Sonnenblumen',214,138);
-    huette(c,fertig?3:2);
+    pfad(c,glatt(klemme(f)));                         // mit der fertigen Hütte entsteht der Pfad zur Tür
+    pflanze(c,2,'Holunder',42,86);
+    wachsePflanze(c,'Lavendel',196,104,1,2,f+.15);wachsePflanze(c,'Farn',30,140,1,2,f);wachsePflanze(c,'Sonnenblumen',214,138,0,2,f-.1);
+    wachseHuette(c,2,3,f);
     if(fertig)huettenRauch(c,t);
-    if(fertig&&t<5.8)funkeln(c,t,MITTE[0],MITTE[1],44,1-(t-3.4)/2.4);
+    if(t>=4.6&&t<6.4)funkeln(c,t,MITTE[0],MITTE[1],44,1-(t-4.6)/1.8);
     nacht(c,d,fertig?huettenLicht():[]);
     himmelskoerper(c,d,52);
     for(let i=0;i<3;i++)teile.tippe(i,t>=.5+i*.6);
@@ -122,38 +159,45 @@ const SZENEN={
   ueberraschung:{standbild:2.2,bild(c,t,teile){
     const takt=t%6.5;
     c.drawImage(boden(W),0,0);
+    pfad(c);
     pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,2,'Sonnenblumen',214,138);ding(c,'Pilzring',196,70);
     huette(c,3);huettenRauch(c,t);
     const hopp=takt>1&&takt<1.6?Math.sin((takt-1)/.6*Math.PI)*7:0;
-    tier(c,'Reh',52,140-hopp,Math.floor(t/.7)%2);
-    if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(46,124,8+f*18,5+f*11,0,0,7);c.stroke()}
-    teile.sage(takt>1.1&&takt<5.6,46/W,96/H,144/H);
+    tier(c,'Reh',52,128-hopp,Math.floor(t/.7)%2);
+    if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(46,112,8+f*18,5+f*11,0,0,7);c.stroke()}
+    teile.sage(takt>1.1&&takt<5.6,46/W,84/H,131/H);
   }},
-  umschauen:{breite:W*2,standbild:0,bild(c,t){
-    const x0=Math.round((1-Math.cos(t/14*6.283))/2*W);     // langsam hin und zurück
-    c.save();c.translate(-x0,0);
-    c.drawImage(boden(W*2),0,0);
-    pflanze(c,2,'Holunder',42,86);huette(c,3);huettenRauch(c,t);pflanze(c,2,'Lavendel',196,104);tier(c,'Hase',40,140,Math.floor(t/.6)%2);
-    bau(c,3,'Brunnen',262,128);pflanze(c,2,'Sonnenblumen',300,80);ding(c,'Vogelhaus',318,140);tier(c,'Ente',226,146,Math.floor(t/.5)%2);
-    tier(c,'Fuchs',366,104,Math.floor(t/.8)%2);bau(c,3,'Laube',424,128);pflanze(c,2,'Holunder',462,76);ding(c,'Bienenstock',466,144);
+  /* Zoom: die Kamera zieht von der Hütte zurück, man sieht die Lichtung im Wald. Kommt danach die Weltwahl,
+     rundet sich das Bild zu einem kleinen Planeten (planet:true). */
+  umschauen:{standbild:9,bild(c,t,teile,opt){
+    const L=landschaft();
+    const z=glatt(klemme((t-.8)/5.4));                // 0: wie die Szene davor, 1: die ganze Lichtung
+    const s=1+(ZOOM_ENDE-1)*z;
+    const kx=(WX-HX+W/2)+(LW/2-(WX-HX+W/2))*z,ky=(WY-HY+H/2)+(LH/2-(WY-HY+H/2))*z;   // Blickmitte: erst wie davor, dann die Mitte der Lichtung
+    const p=opt?.planet?glatt(klemme((t-2.2)/4)):0;   // 0: Rechteck, 1: Kugel. Läuft mit dem Zoom mit (Wunsch nach v94), beide fertig bei 6,2
+    const D=PLANET_R*2,w=W+(D-W)*p,h=H+(D-H)*p,rr=Math.min(w,h)/2*p;
+    c.clearRect(0,0,W,H);
+    if(p>0){sterne(c,t,p);lufthuelle(c,W/2,H/2,Math.min(w,h)/2,p*(.85+.15*Math.sin(t*1.3)),'standard')}
+    c.save();
+    c.beginPath();c.roundRect?c.roundRect(W/2-w/2,H/2-h/2,w,h,rr):c.rect(W/2-w/2,H/2-h/2,w,h);c.clip();
+    c.translate(W/2,H/2);c.scale(s,s);c.translate(-kx,-ky);
+    c.imageSmoothingEnabled=s<.999;
+    c.drawImage(L,0,0);
+    c.imageSmoothingEnabled=false;
+    rauch(c,t,rauchVon('bauwerk',3,HUETTE,WX,WY,3));
     c.restore();
+    if(p>0)kugel(c,W/2,H/2,Math.min(w,h)/2,p);
+    teile.planet?.(p);
+    if(opt?.planet&&t>=NAME_AB)teile.name?.();          // kurz innehalten, dann kommt der Name der App
   }}
 };
 
-/* Die vier Welten: kein Zeichenlauf, nur die Kacheln der Weltwahl, die nacheinander auftauchen */
-function weltenBild(){
-  const fig=el_('figure','obbild obwelten');fig.setAttribute('aria-hidden','true');fig.dataset.szene='welten';
-  WELTEN.forEach((w,i)=>{const k=el_('div','obwelt');k.style.setProperty('--i',i);k.dataset.welt=w.id;k.append(weltBild(w.id),el_('span','kachelname',w.name));fig.append(k)});
-  return fig;
-}
-
-export function erstelleSzene(id){
-  if(id==='welten')return {el:weltenBild()};
+/* opt.planet: am Ende des Zooms wird die Lichtung zum Planeten (nur wenn danach die Weltwahl kommt).
+   Das Bild trägt dann data-planet, damit der Rahmen verschwindet und das Onboarding den Planeten weiterfliegen lassen kann. */
+export function erstelleSzene(id,opt={}){
   const sz=SZENEN[id];
   const fig=el_('figure','obbild');fig.setAttribute('aria-hidden','true');fig.dataset.szene=id;
   const cv=el_('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  const breite=sz.breite??W;
-  const flaeche=breite>W?Object.assign(document.createElement('canvas'),{width:breite,height:H}):null;
   fig.append(cv);
 
   /* Was über dem Bild liegt: angetippte Vorhaben wie unter "Heute", Schild und Sprechblase wie auf der Karte */
@@ -165,15 +209,17 @@ export function erstelleSzene(id){
   const teile={
     tippe:(i,an)=>chips[i]?.classList.toggle('an',!!an),
     sage:(an,x,yBlase,ySchild)=>{for(const e of [schild,blase]){e.classList.toggle('da',!!an);e.style.left=`${x*100}%`}
-      blase.style.top=`${yBlase*100}%`;schild.style.top=`${ySchild*100}%`}
+      blase.style.top=`${yBlase*100}%`;schild.style.top=`${ySchild*100}%`},
+    name:()=>{if(fig.dataset.name)return;fig.dataset.name='1';fig.dispatchEvent(new CustomEvent('lichtung-name',{bubbles:true}))},
+    planet:p=>{const an=p>0,rund=p>=1;if(an!==(fig.dataset.planet==='1'))an?fig.dataset.planet='1':delete fig.dataset.planet;if(rund!==(fig.dataset.rund==='1'))rund?fig.dataset.rund='1':delete fig.dataset.rund}
   };
-  const male=t=>{
-    if(flaeche){const f=flaeche.getContext('2d');f.imageSmoothingEnabled=false;f.clearRect(0,0,breite,H);sz.bild(f,t,teile);c.clearRect(0,0,W,H);c.drawImage(flaeche,0,0)}
-    else{c.clearRect(0,0,W,H);sz.bild(c,t,teile)}
-  };
+  if(opt.planet)fig.dataset.mitPlanet='1';
+  const male=t=>{c.clearRect(0,0,W,H);sz.bild(c,t,teile,opt)};
   if(ruhig()){male(sz.standbild);return {el:fig}}
   const start=performance.now();
   const lauf=jetzt=>{if(!fig.isConnected&&performance.now()-start>500)return;male((jetzt-start)/1000);requestAnimationFrame(lauf)};
   male(0);requestAnimationFrame(lauf);
   return {el:fig};
 }
+/* Für den Flug in die Weltwahl: Mitte und Durchmesser des Planeten im Bild, als Anteil der Bildbreite und -höhe */
+export const PLANET_D=PLANET_R*2;

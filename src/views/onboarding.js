@@ -5,7 +5,7 @@
 import {ladeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speichereWachstum} from '../data/speicher.js';
 import {wachstumFuerWelt,weltVon} from '../growth/welt.js';
 import {waehlbareWelten,merkeWelt} from '../welten.js';
-import {erstelleKacheln,oeffneWeltfenster} from '../ui/weltwahl.js';
+import {erstelleKacheln,oeffneWeltfenster,PLANET} from '../ui/weltwahl.js';
 import {erstelleStimmungswahl} from '../ui/stimmungswahl.js';
 import {speichereStimmungsSet} from '../data/speicher.js';
 import {istWerkstatt} from '../data/testhaken.js';
@@ -15,10 +15,19 @@ import {brauchtOnboarding,brauchtMerker,hatEintraege} from '../data/erststart.js
 import {symbol,KEIN_SYMBOL} from '../ui/symbole.js';
 import {waehleSymbol} from '../ui/symbolwahl.js';
 import {erstelleZieleingabe} from '../ui/zieleingabe.js';
-import {TEILE,erstelleSzene} from '../ui/geschichte.js';
+import {TEILE,erstelleSzene,PLANET_D} from '../ui/geschichte.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 const EREIGNIS='lichtung-ziele';
+const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Jedes Wort in ein eigenes span, damit sich ein Satz Wort für Wort aufbauen kann (der Text bleibt für Vorleser derselbe) */
+function inWoerter(wurzel){
+  let i=0;
+  for(const knoten of wurzel.querySelectorAll('h2,p')){
+    const woerter=knoten.textContent.split(' ');knoten.textContent='';
+    woerter.forEach((w,k)=>{const s=document.createElement('span');s.className='obwort';s.style.setProperty('--w',i++);s.textContent=w;knoten.append(s);if(k<woerter.length-1)knoten.append(' ')});
+  }
+}
 
 /* Nur für Tests: Wer den Merker im Browser setzt, sieht das Onboarding beim Start nicht (die Tests starten mit leerem Speicher). */
 const ohneOnboarding=()=>{try{return localStorage.getItem('lichtung-ohne-onboarding')==='1'}catch{return false}};
@@ -74,21 +83,60 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       vor(){if(z.teil<this.teile().length-1){z.teil++;return true}return false},
       zurueck(){if(z.teil>0){z.teil--;return true}return false},
       kannZurueck(){return z.teil>0},
+      /* Einmal aufbauen: ein fester Rahmen für die Szenen, alle Sätze liegen übereinander (die Höhe richtet sich nach dem längsten, nichts springt) */
       zeige(){
         const liste=this.teile();z.teil=Math.min(z.teil,liste.length-1);
-        const teil=liste[z.teil];
-        el.dataset.teil=teil.id;
-        const szene=erstelleSzene(teil.id).el;
-        szene.addEventListener('click',()=>knopf.weiter.click());     // aufs Bild tippen blättert weiter, wie bei einer Story
         const kasten=el_('div','obstory');
-        kasten.append(szene);
-        if(teil.titel)kasten.append(el_('h2',null,teil.titel));
-        kasten.append(el_('p','obtext obsatz',teil.text));
-        inhalt.append(kasten);
+        const buehne=el_('div','obbuehne');
+        buehne.addEventListener('click',()=>knopf.weiter.click());     // aufs Bild tippen blättert weiter, wie bei einer Story
+        const texte=el_('div','obtexte');
+        for(const teil of liste){
+          const a=el_('div','obteil');a.dataset.teil=teil.id;a.setAttribute('aria-hidden','true');
+          if(teil.titel)a.append(el_('h2',null,teil.titel));
+          a.append(el_('p','obtext obsatz',teil.text));
+          inWoerter(a);texte.append(a);
+        }
+        buehne.addEventListener('lichtung-name',()=>this.zeigeName());
+        kasten.append(buehne,texte);inhalt.append(kasten);
+        this.wechsle(true);
+      },
+      /* Am Ende des Zooms: der Satz geht, der Name der App baut sich Buchstabe für Buchstabe auf */
+      zeigeName(){
+        const texte=inhalt.querySelector('.obtexte');if(!texte||texte.querySelector('.obname'))return;
+        const still=ruhig();
+        for(const a of texte.querySelectorAll('.obteil.da')){a.classList.remove('da');a.setAttribute('aria-hidden','true');
+          if(!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
+        const name=el_('div','obteil obname');const h=el_('h2');
+        [...'Lichtung'].forEach((b,i)=>{const s=el_('span','obwort',b);s.style.setProperty('--w',i);h.append(s)});
+        h.setAttribute('aria-label','Lichtung');
+        name.append(h);name.style.setProperty('--v',still?'0s':'.8s');texte.append(name);
+        void name.offsetWidth;name.classList.add('da');
+      },
+      /* Weiterblättern: die neue Szene blendet über die alte, der alte Satz geht Wort für Wort, der neue baut sich auf */
+      wechsle(erst=false){
+        const liste=this.teile(),teil=liste[z.teil];
+        el.dataset.teil=teil.id;
+        const buehne=inhalt.querySelector('.obbuehne'),still=ruhig();
+        for(const a of inhalt.querySelectorAll('.obteil')){
+          const neu=a.dataset.teil===teil.id,war=a.classList.contains('da');
+          a.classList.remove('geht');
+          if(neu){a.classList.remove('da');void a.offsetWidth;a.style.setProperty('--v',erst?'.3s':'.75s');a.classList.add('da');a.removeAttribute('aria-hidden')}
+          else{a.classList.remove('da');a.setAttribute('aria-hidden','true');
+            if(war&&!still){a.classList.add('geht');setTimeout(()=>a.classList.remove('geht'),1600)}}
+        }
+        inhalt.querySelector('.obname')?.remove();
+        const alte=[...buehne.children];
+        const szene=erstelleSzene(teil.id,{planet:teil.id===liste.at(-1).id&&welten.length>1&&!!z.weltWaehlbar}).el;
+        if(!erst&&!still){szene.classList.add('neu');setTimeout(()=>alte.forEach(x=>x.remove()),1500)}
+        else alte.forEach(x=>x.remove());
+        buehne.append(szene);
+        if(szene.dataset.name)this.zeigeName();                       // bei reduzierter Bewegung steht der Name gleich da
       }},
     {id:'welt',weiter:'Weiter',nurWenn:()=>welten.length>1&&z.weltWaehlbar,vorWeiter:speichereWelt,zeige(){
-      inhalt.append(el_('h2',null,'Deine Welt'),
-        el_('p','obtext','Wo soll deine Landschaft wachsen? Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
+      /* Seit 2026-12-10: Die Story zoomt aus der Lichtung einen Planeten, der hier an seinen Platz fliegt. Der Text baut sich Wort für Wort auf. */
+      const kopf=el_('div','obteil da');kopf.style.setProperty('--v','.35s');
+      kopf.append(el_('h2',null,'Wähle deine Welt'),el_('p','obtext','Tipp eine Welt an, um mehr zu sehen. Umziehen kannst du später im Rückblick, alles kommt mit.'));
+      inWoerter(kopf);inhalt.append(kopf);
       const kacheln=erstelleKacheln({welten,aktuell:z.welt,beiTipp:async w=>{
         if(!await oeffneWeltfenster(w,{knopf:'Diese Welt',wurzel:el}))return;
         z.welt=w.id;merkeWelt(w.id);kacheln.zeichne(w.id);
@@ -147,15 +195,62 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   function zeige(){
     const SCHRITTE=sichtbar();
     const s=SCHRITTE[z.schritt];
-    inhalt.replaceChildren();
-    s.zeige(aktualisiereKnoepfe);
+    const bleibt=s.wechsle&&el.dataset.schritt===s.id&&inhalt.querySelector('.obstory');
+    if(bleibt)s.wechsle();
+    else{
+      const vorher=el.dataset.schritt;
+      const planet=vorher==='willkommen'&&s.id==='welt'&&!ruhig()?schnappePlanet():null;
+      inhalt.replaceChildren();
+      s.zeige(aktualisiereKnoepfe);
+      if(planet)fliegePlanet(planet);
+      else if(vorher&&!ruhig())inhalt.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:420,easing:'ease-out'});
+    }
     el.dataset.schritt=s.id;
     knopf.zurueck.hidden=z.schritt===0&&!s.kannZurueck?.();
     knopf.spaeter.hidden=z.schritt===SCHRITTE.length-1;
     knopf.weiter.textContent=s.weiter;
     aktualisiereKnoepfe();
-    inhalt.scrollTop=0;
-    const h=inhalt.querySelector('h2')||inhalt.querySelector('.obsatz');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
+    if(!bleibt)inhalt.scrollTop=0;
+    const k=inhalt.querySelector('.obteil.da')||inhalt;
+    const h=k.querySelector('h2')||k.querySelector('.obsatz');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}
+  }
+  /* Der Planet aus der letzten Szene der Story: ein Abzug davon und wo er gerade auf dem Bildschirm liegt */
+  function schnappePlanet(){
+    const fig=inhalt.querySelector('.obbild[data-mit-planet]'),cv=fig?.querySelector('canvas');
+    if(!cv)return null;
+    const r=cv.getBoundingClientRect(),rund=fig.dataset.rund==='1';
+    const q=rund?{x:(cv.width-cv.height)/2,y:0,w:cv.height,h:cv.height}:{x:0,y:0,w:cv.width,h:cv.height};
+    const bild=document.createElement('canvas');bild.width=q.w;bild.height=q.h;
+    const b=bild.getContext('2d');b.imageSmoothingEnabled=false;b.drawImage(cv,q.x,q.y,q.w,q.h,0,0,q.w,q.h);
+    const sx=r.width/cv.width,sy=r.height/cv.height;
+    return {bild,rund,x:r.left+q.x*sx,y:r.top+q.y*sy,w:q.w*sx,h:q.h*sy,anteil:rund?PLANET_D/cv.height:1};
+  }
+  /* Der Planet fliegt an den Platz der Lichtung, die anderen Welten tauchen nacheinander auf */
+  function fliegePlanet(p){
+    const kachel=inhalt.querySelector('.weltkachel[data-welt="standard"]'),ziel=kachel?.querySelector('canvas');
+    if(!ziel)return;
+    const o=el.getBoundingClientRect(),zr=ziel.getBoundingClientRect(),planet=ziel.classList.contains('planet');
+    /* Ziel: im Planeten der Kachel liegt die Kugel mit Radius PLANET.r, der Abzug zeigt seine Kugel mit dem Anteil p.anteil */
+    let z;
+    if(planet){const d=zr.width*(2*PLANET.r/PLANET.groesse)/p.anteil;z={x:zr.left+zr.width/2-d/2,y:zr.top+zr.height/2-d/2,w:d,h:d,r:'50%'}}
+    else z={x:zr.left,y:zr.top,w:zr.width,h:zr.height,r:'11px'};
+    const flug=p.bild;flug.className='obflug';
+    const lage=(q,r)=>({left:`${q.x-o.left}px`,top:`${q.y-o.top}px`,width:`${q.w}px`,height:`${q.h}px`,borderRadius:r});
+    Object.assign(flug.style,lage(p,p.rund?'50%':'20px'));
+    el.append(flug);
+    const dauer=1500;
+    flug.animate([lage(p,p.rund?'50%':'20px'),lage(z,z.r)],{duration:dauer,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
+    ziel.style.opacity='0';kachel.classList.add('landet');   // der Platz leuchtet erst, wenn der Planet da ist
+    const name=kachel.querySelector('.kachelname');
+    name?.animate([{opacity:0},{opacity:1}],{duration:700,delay:dauer-300,fill:'backwards',easing:'ease-out'});
+    [...inhalt.querySelectorAll('.weltkachel')].filter(k=>k!==kachel).forEach((k,i)=>
+      k.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:900,delay:dauer*.55+i*220,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'}));
+    setTimeout(()=>{
+      if(!flug.isConnected)return;
+      ziel.style.opacity='';kachel.classList.remove('landet');
+      ziel.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease-out'});
+      flug.animate([{opacity:1},{opacity:0}],{duration:600,easing:'ease-out',fill:'forwards'}).finished.then(()=>flug.remove(),()=>flug.remove());
+    },dauer);
   }
   function aktualisiereKnoepfe(){
     const s=sichtbar()[z.schritt];
