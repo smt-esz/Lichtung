@@ -28,7 +28,7 @@ const meta=s=>s.evaluate(async()=>(await import('./src/data/speicher.js')).ladeM
 const stand=s=>s.evaluate(async()=>JSON.parse(JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand())));
 const aktiv=async s=>(await stand(s)).aktivitaeten.filter(a=>a.aktiv);
 /* Seit Paket 22: Die Begrüßung ist eine Story mit mehreren Absätzen. Durchblättern bis zum nächsten Schritt. */
-const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]')};
+const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');for(let i=0;i<12&&await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt==='willkommen');i++)await s.click('[data-weiter]',{timeout:20000})};   // im letzten Absatz ruhen die Knöpfe gut 12 Sekunden (v103)
 
 
 /* ---------- 1. Neuer Nutzer: ganzer Ablauf ---------- */
