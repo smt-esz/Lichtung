@@ -158,6 +158,34 @@ const bisVorhaben=async(s,welt)=>{
   pruefe(!/gitarre|yoga/.test(st.ids)&&!/musik /.test(st.ids+' '),'Keine Vorschläge aus der App, abgewähltes Vorhaben ruht oder fehlt ('+st.ids+')');
   await s.close();
 }
+/* 7. v113: Ausweg ohne Dateiwahl (Sicherung als Text einfügen), und die Knöpfe bleiben nicht grau, wenn keine Datei ankommt */
+{
+  const s=await neu();
+  await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await s.goto(basis);await s.waitForTimeout(500);
+  await s.evaluate(async()=>{const {ersetzeStand,setzeMeta}=await import('./src/data/speicher.js');const {beispielStand}=await import('./src/data/beispiel.js');
+    await ersetzeStand(beispielStand({tage:5,bis:new Date()}));await setzeMeta({onboardingFertig:true})});
+  await s.goto(basis+'#rueckblick');await s.reload();await s.waitForSelector('#rueckblick .fach-sichern');
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach-sichern').open=true);
+  /* Dateiwahl öffnet sich, es kommt keine Datei, die Seite ist wieder im Vordergrund */
+  await Promise.all([s.waitForEvent('filechooser'),s.click('[data-tun=import]')]);
+  pruefe(await s.isDisabled('[data-tun=import]'),'Während der Dateiwahl sind die Knöpfe gesperrt');
+  await s.waitForTimeout(500);await s.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await s.waitForFunction(()=>!document.querySelector('[data-tun=import]').disabled,null,{timeout:12000}).catch(()=>{});
+  pruefe(!await s.isDisabled('[data-tun=import]')&&!await s.$('input[type=file]'),'Ohne Datei werden die Knöpfe wieder frei, das Feld ist wieder weg');
+  /* Text einfügen */
+  await s.click('[data-tun=importText]');
+  await s.fill('.fach-sichern .frage textarea','{"kein":"lichtung"}');await s.click('.fach-sichern .frage [data-a=ja]');
+  pruefe(/keine Sicherung von Lichtung/.test(await s.textContent('.fach-sichern .meldung')),'Anderer Text wird freundlich abgelehnt');
+  await s.click('[data-tun=importText]');
+  await s.fill('.fach-sichern .frage textarea',await readFile(DATEI,'utf8'));await s.click('.fach-sichern .frage [data-a=ja]');
+  await s.waitForSelector('.einspielen .wfblatt');
+  await s.click('.einspielen [data-weg=dazu]');await s.waitForSelector('.einspielen .wfblatt[data-schritt=dazu]');
+  await s.click('.einspielen [data-weg=uebernehmen]');
+  await s.waitForFunction(()=>/dazugeholt/.test(document.querySelector('.fach-sichern .meldung').textContent));
+  pruefe((await stand(s)).tage>=5,'Als Text eingefügt und dazugeholt ('+await s.textContent('.fach-sichern .meldung')+')');
+  await s.close();
+}
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles ok');
 process.exit(fehler?1:0);

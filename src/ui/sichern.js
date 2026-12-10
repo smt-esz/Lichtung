@@ -4,7 +4,7 @@ import {ladeStand,ersetzeStand,ladeMeta,setzeMeta,speichereAktivitaeten,speicher
 import {sicherungAlsText,leseSicherung,dateiName} from '../data/format.js';
 import {leseZiele,wendeZieleAn} from '../data/ziele.js';
 import {gibDateiHeraus,waehleDatei} from '../data/teilen.js';
-import {spieleSicherungEin} from './einspielen.js';
+import {spieleSicherungEin,istSicherung} from './einspielen.js';
 import {beispielStand} from '../data/beispiel.js';
 import {berechneWelt,weltAlsText,weltVon,wachstumFuerWelt} from '../growth/welt.js';
 import {symbol,HAT_SYMBOL,loeseSchluessel,KEIN_SYMBOL} from './symbole.js';
@@ -36,7 +36,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     <p class="hinweis" aria-live="polite"></p>
     <div class="knoepfe">
       ${sicher?`<button type="button" class="leise" data-tun="export">Sicherung erstellen</button>
-      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>`:`<button type="button" class="leise" data-tun="ziele">Vorhaben einspielen</button>`}
+      <button type="button" class="leise" data-tun="import">Sicherung einspielen</button>
+      <button type="button" class="leise" data-tun="importText">Sicherung als Text einfügen</button>`:`<button type="button" class="leise" data-tun="ziele">Vorhaben einspielen</button>`}
     </div>
     <div class="frage" hidden></div>
     <p class="meldung" aria-live="polite"></p>
@@ -112,11 +113,25 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
       const ok=await spieleSicherungEin(text);if(!ok)return melde('');
       melde(ok.art==='dazu'?(ok.tage===1?'Ein Tag dazugeholt.':`${ok.tage} Tage dazugeholt.`):'Sicherung eingespielt.');
     },
+    /* v113: Ausweg, wenn die Dateiwahl nicht klappt: den Text der Sicherung einfügen */
+    async importText(){
+      const feld=document.createElement('textarea');feld.rows=6;feld.className='sicherungstext';
+      feld.placeholder='Hier den Text der Sicherung einfügen';feld.setAttribute('aria-label','Sicherung als Text');
+      const ok=await frage('Füge den ganzen Text deiner Sicherung ein. Er beginnt mit einer geschweiften Klammer.','Weiter','Abbrechen',feld);
+      if(!ok)return melde('');
+      const text=feld.value.trim();
+      if(!istSicherung(text))return melde('Das ist keine Sicherung von Lichtung. Fehlt vielleicht ein Stück vom Text?',true);
+      const e=await spieleSicherungEin(text);if(!e)return melde('');
+      melde(e.art==='dazu'?(e.tage===1?'Ein Tag dazugeholt.':`${e.tage} Tage dazugeholt.`):'Sicherung eingespielt.');
+    },
     async ziele(){
       const extra=erstelleZielfeld().el;
       const ok=await frage('Vorhaben einfügen. Was nicht mehr drinsteht, wird nur ausgeblendet, deine Einträge bleiben.','Weiter','Abbrechen',extra);
       if(!ok)return melde('');
-      const ziele=leseZiele(ok.querySelector('textarea').value);
+      /* v113: eine ganze Sicherung als Text eingefügt (Ausweg, wenn die Dateiwahl am iPhone nicht klappt) */
+      const roh=ok.querySelector('textarea').value;
+      if(istSicherung(roh)){const e=await spieleSicherungEin(roh);if(!e)return melde('');return melde(e.art==='dazu'?(e.tage===1?'Ein Tag dazugeholt.':`${e.tage} Tage dazugeholt.`):'Sicherung eingespielt.')}
+      const ziele=leseZiele(roh);
       const stand=await ladeStand();
       const {aktivitaeten,uebersicht:u}=wendeZieleAn(stand.aktivitaeten,ziele);
 
