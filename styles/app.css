@@ -461,7 +461,24 @@ div.zelle{cursor:default}
 .ezvon{margin:0;color:var(--mute);font-size:13px;line-height:1.4}
 .ezwelten{display:flex;flex-wrap:wrap;gap:8px}
 .ezwelten[hidden]{display:none}
-.einspielen .ezwoanders{margin-top:auto;align-self:stretch}
+.ezinhalt{display:flex;flex-direction:column;gap:10px}
+.ezknoepfe{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.ezknoepfe button{align-self:stretch}
+.ezteil{margin:6px 0 0;font-size:15px}
+.ezteil+.ezvon{margin-top:-6px}
+.ezkonflikt{display:flex;flex-direction:column;gap:6px}
+.ezdatum{margin:0;font-size:13.5px;color:var(--mute)}
+.ezwahl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ezfassung{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:9px 10px;border-radius:14px;border:0;font:inherit;font-size:13.5px;line-height:1.35;color:var(--ink);background:rgba(var(--perl),.08);box-shadow:inset 0 0 0 1px rgba(var(--perl),.2);cursor:pointer}
+.ezfassung[aria-pressed=true]{background:rgba(var(--perl),.2);box-shadow:inset 0 0 0 2px var(--acc)}
+.ezwer{font-weight:600;font-size:12.5px;color:var(--mute)}
+.ezfassung[aria-pressed=true] .ezwer{color:var(--acc)}
+.ezgedanke{font-style:italic}
+.ezalle{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--mute)}
+.ezvorhaben{display:flex;flex-wrap:wrap;gap:8px}
+.ezpille{padding:7px 13px;border-radius:999px;border:0;font:inherit;font-size:14px;color:var(--ink);background:rgba(var(--perl),.08);box-shadow:inset 0 0 0 1px rgba(var(--perl),.22);cursor:pointer}
+.ezpille[aria-pressed=true]{background:rgba(var(--perl),.22);box-shadow:inset 0 0 0 2px var(--acc)}
+.ezpille[aria-pressed=true]::before{content:'✓ '}
 .sichern .vonvorn{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .sichern .vonvorn .hinweis{margin:0 0 8px}
 .textknopf{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

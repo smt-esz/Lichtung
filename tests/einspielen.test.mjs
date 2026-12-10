@@ -2,7 +2,7 @@
    Die Zusammenfassung zählt richtig, erkennt die Welt von damals und die gemerkten Welten. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {fasseZusammen,zusammenfassungsZeilen,istSicherung} from '../src/ui/einspielen.js';
+import {fasseZusammen,zusammenfassungsZeilen,istSicherung,vergleiche,holeEintraegeDazu} from '../src/ui/einspielen.js';
 import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
 import {umzug} from '../src/growth/welt.js';
 
@@ -64,4 +64,47 @@ test('Rundreise Export und Import in allen vier Welten',async()=>{
     assert.deepEqual(zurueck.stimmungsSet,s.stimmungsSet,`${welt}: Stimmungs-Set`);
     assert.equal(Object.keys(zurueck.eintraege).length,Object.keys(s.eintraege).length,`${welt}: alle Tage`);
   }
+});
+
+/* v112: Einträge dazuholen. Erfundener Stand in der App: Meer-Welt mit Haus, ein eigener Tag, ein gleicher und ein anderer Tag */
+const app={
+  aktivitaeten:[{id:'lesen',name:'Lesen',bereich:'aktivitaet',aktiv:true},{id:'schwimmen',name:'Schwimmen',bereich:'aktivitaet',aktiv:true}],
+  eintraege:{
+    '2026-12-01':{datum:'2026-12-01',stimmung:2,erledigt:['schwimmen'],gedanke:'',geaendert:'2026-12-01T20:00:00.000Z'},
+    '2026-12-08':{datum:'2026-12-08',stimmung:3,erledigt:['lesen'],gedanke:'Schön. ',geaendert:'2026-12-08T22:00:00.000Z'},
+    '2026-12-09':{datum:'2026-12-09',stimmung:1,erledigt:['schwimmen'],gedanke:'Anders.',geaendert:'2026-12-09T20:00:00.000Z'}},
+  wachstum:{welt:'meer',regelVersion:1,start:{x:10,y:20}},
+  stimmungsSet:{zeichen:'welle',woerter:'meer'}
+};
+
+test('Vergleich: neue Tage, gleiche Tage, Tage mit Unterschied, unbekannte Vorhaben',()=>{
+  const v=vergleiche(app,stand);
+  assert.deepEqual(v.neueTage,['2026-12-10']);
+  assert.deepEqual(v.konflikte,['2026-12-09']);
+  assert.equal(v.gleiche,1);                                       // Leerzeichen am Ende des Gedankens zählen nicht
+  assert.deepEqual(v.neueVorhaben.map(a=>a.id),['brot','alt']);
+  assert.deepEqual(vergleiche(app,stand,{ohneVorhaben:true}).neueVorhaben.map(a=>a.id),['lesen','brot','alt']);
+});
+
+test('Dazuholen: die App bleibt, wo nichts gewählt ist, Welt und Set bleiben, das Haus steht',()=>{
+  const {stand:neu,dazu}=holeEintraegeDazu(app,stand,{aktiv:[]});
+  assert.equal(dazu,1);
+  assert.deepEqual(Object.keys(neu.eintraege).sort(),['2026-12-01','2026-12-08','2026-12-09','2026-12-10']);
+  assert.equal(neu.eintraege['2026-12-09'].gedanke,'Anders.');
+  assert.equal(neu.wachstum.welt,'meer');assert.deepEqual(neu.wachstum.start,{x:10,y:20});assert.equal(neu.wachstum.geschenk,true);
+  assert.deepEqual(neu.stimmungsSet,app.stimmungsSet);
+  /* brot wird am 10. gebraucht und ruht, alt wird nirgends gebraucht und kommt nicht dazu */
+  assert.deepEqual(neu.aktivitaeten.map(a=>[a.id,a.aktiv]),[['lesen',true],['schwimmen',true],['brot',false]]);
+});
+
+test('Dazuholen: gewählte Tage aus der Sicherung, gewählte Vorhaben aktiv',()=>{
+  const {stand:neu,dazu}=holeEintraegeDazu(app,stand,{wahl:{'2026-12-09':'sicherung'},aktiv:['brot','alt']});
+  assert.equal(dazu,2);
+  assert.equal(neu.eintraege['2026-12-09'].gedanke,'Auch schön. ');
+  assert.deepEqual(neu.aktivitaeten.map(a=>[a.id,a.aktiv]),[['lesen',true],['schwimmen',true],['brot',true],['alt',true]]);
+});
+
+test('Dazuholen im Onboarding: die Vorschlagsliste der App fällt weg',()=>{
+  const {stand:neu}=holeEintraegeDazu({...app,eintraege:{}},stand,{aktiv:['lesen'],ohneVorhaben:true});
+  assert.deepEqual(neu.aktivitaeten.map(a=>[a.id,a.aktiv]),[['lesen',true],['brot',false]]);
 });

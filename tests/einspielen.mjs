@@ -37,6 +37,8 @@ const bisVorhaben=async(s,welt)=>{
   await s.waitForSelector('.einspielen .wfblatt');
   const zeilen=await s.$$eval('.einspielen .ezliste li',l=>l.map(x=>x.textContent));
   pruefe(zeilen[0]==='3 Tage mit Einträgen, vom 8. Dezember 2026 bis 10. Dezember 2026'&&zeilen.includes('7 Vorhaben')&&zeilen.includes('2 Gedanken'),'Die Zusammenfassung nennt Tage, Vorhaben und Gedanken ('+zeilen.join(' | ')+')');
+  pruefe(await s.isVisible('.einspielen [data-weg=dazu]')&&await s.isVisible('.einspielen [data-weg=ersetzen]'),'Zwei Wege: Einträge dazuholen und alles ersetzen');
+  await s.click('.einspielen [data-weg=ersetzen]');
   pruefe(/Zuletzt warst du in der Lichtung\./.test(await s.textContent('.einspielen'))&&(await s.textContent('.einspielen .wfja'))==='Zurück in die Lichtung','Die Frage nennt die Welt von damals');
   pruefe(await s.isHidden('.ezwelten'),'Die anderen Welten kommen erst mit "Woanders weitermachen"');
   await s.click('.ezwoanders');
@@ -54,7 +56,7 @@ const bisVorhaben=async(s,welt)=>{
   await s.fill('.zieleingabe textarea',await readFile(DATEI,'utf8'));
   await s.click('.zieleingabe .textweg button.primary');await s.waitForSelector('[data-sicherung-ein]');
   pruefe(/ganze Sicherung/.test(await s.textContent('.zieleingabe .obmeldung')),'Im Vorhaben-Feld wird die Sicherung erkannt und zum Einspielen angeboten');
-  await s.click('[data-sicherung-ein]');await s.click('.einspielen .wfja');await s.waitForSelector('.onboarding',{state:'detached'});
+  await s.click('[data-sicherung-ein]');await s.click('.einspielen [data-weg=ersetzen]');await s.click('.einspielen .wfja');await s.waitForSelector('.onboarding',{state:'detached'});
   const st=await stand(s);
   pruefe(st.welt==='standard'&&st.html==='standard'&&st.tage===3&&st.frueher==='fantasy+meer+urzeit','Zurück in der Lichtung, gemerkte Welten wie in der Datei ('+JSON.stringify(st)+')');
   await s.close();
@@ -72,7 +74,7 @@ const bisVorhaben=async(s,welt)=>{
   await s.click('.einspielen .wfzu');await s.waitForSelector('.einspielen',{state:'detached'});
   pruefe((await stand(s)).welt==='meer','Abbrechen lässt die gewachsene Welt, wie sie ist');
   [ch]=await Promise.all([s.waitForEvent('filechooser'),s.click('[data-tun=import]')]);await ch.setFiles(DATEI);
-  await s.click('.einspielen .wfja');
+  await s.click('.einspielen [data-weg=ersetzen]');await s.click('.einspielen .wfja');
   await s.waitForFunction(()=>/Sicherung eingespielt/.test(document.querySelector('.fach-sichern .meldung').textContent));
   const st=await stand(s);
   pruefe(st.welt==='standard'&&st.tage===3&&st.frueher==='fantasy+meer+urzeit','Über das Fach Sichern: die Sicherung ersetzt die Meer-Welt ('+JSON.stringify(st)+')');
@@ -96,6 +98,64 @@ const bisVorhaben=async(s,welt)=>{
   const st=await stand(s);
   pruefe(st.tage===0&&st.welt==='standard'&&!st.fertig,'Nach dem Neustart: keine Einträge, Lichtung, Begrüßung ist wieder da');
   pruefe((await s.textContent('.onboarding h2'))==='Herzlich willkommen in der Lichtung','Die Story beginnt von vorn');
+  await s.close();
+}
+/* 5. v112: Einträge dazuholen über das Fach Sichern. Gewachsene Meer-Welt mit Haus. Die Sicherung (erfunden) hat ältere Tage,
+   einen Tag, der anders in der App steht, und ein Vorhaben, das die App nicht kennt. Die Karte wächst mit, Welt und Haus bleiben. */
+{
+  const s=await neu();
+  await s.addInitScript(()=>localStorage.setItem('lichtung-ohne-onboarding','1'));
+  await s.goto(basis);await s.waitForTimeout(500);
+  const {text,neu:neueTage}=await s.evaluate(async()=>{
+    const {ersetzeStand,setzeMeta}=await import('./src/data/speicher.js');const {beispielStand}=await import('./src/data/beispiel.js');
+    const {wachstumFuerWelt}=await import('./src/growth/welt.js');const {sicherungAlsText}=await import('./src/data/format.js');
+    const app=beispielStand({tage:20,bis:new Date()});app.wachstum={...wachstumFuerWelt(app.wachstum,'meer'),geschenk:true};
+    await ersetzeStand(app);await setzeMeta({onboardingFertig:true});
+    const alt=beispielStand({tage:15,bis:new Date(Date.now()-40*864e5),saat:3});
+    alt.aktivitaeten.push({id:'toepfern',name:'Töpfern',bereich:'aktivitaet',aktiv:true});
+    for(const e of Object.values(alt.eintraege))e.erledigt=[...e.erledigt,'toepfern'];
+    const gleich=Object.keys(app.eintraege).sort()[3];
+    alt.eintraege[gleich]={...app.eintraege[gleich],gedanke:'Aus der Sicherung.',erledigt:['toepfern']};
+    return {text:sicherungAlsText(alt),neu:Object.keys(alt.eintraege).filter(d=>!app.eintraege[d]).length};
+  });
+  const welt=()=>s.evaluate(async()=>{const {ladeStand}=await import('./src/data/speicher.js');const {berechneWelt}=await import('./src/growth/welt.js');
+    const st=await ladeStand(),w=berechneWelt(st);
+    return {welt:st.wachstum.welt,haus:!!w.geschenk,schritte:w.schritteGesamt,fertig:w.fertig.length,tage:Object.keys(st.eintraege).length,
+      toepfern:st.aktivitaeten.find(a=>a.id==='toepfern')?.aktiv??null,gedanken:Object.values(st.eintraege).filter(e=>e.gedanke==='Aus der Sicherung.').length}});
+  const vorher=await welt();
+  await s.goto(basis+'#rueckblick');await s.waitForSelector('#rueckblick .fach-sichern');
+  await s.evaluate(()=>document.querySelector('#rueckblick .fach-sichern').open=true);
+  const [ch]=await Promise.all([s.waitForEvent('filechooser'),s.click('[data-tun=import]')]);
+  await ch.setFiles({name:'alt.json',mimeType:'application/json',buffer:Buffer.from(text)});
+  await s.click('.einspielen [data-weg=dazu]');await s.waitForSelector('.einspielen .wfblatt[data-schritt=dazu]');
+  pruefe((await s.$$('.einspielen .ezkonflikt')).length===1,'Ein Tag steht anders in der App und wird zur Wahl gestellt');
+  pruefe(await s.getAttribute('.ezfassung[data-quelle=app]','aria-pressed')==='true','Vorgewählt ist der Tag aus der App');
+  pruefe(/Aus der Sicherung\./.test(await s.textContent('.ezfassung[data-quelle=sicherung]'))&&/Töpfern/.test(await s.textContent('.ezfassung[data-quelle=sicherung]')),'Die Fassung aus der Sicherung zeigt Gedanke und Vorhaben');
+  pruefe(await s.getAttribute('.ezpille[data-vorhaben=toepfern]','aria-pressed')==='true','Das unbekannte Vorhaben steht zur Wahl, vorgewählt wie in der Sicherung');
+  await s.click('.ezfassung[data-quelle=sicherung]');
+  pruefe(await s.getAttribute('.ezfassung[data-quelle=app]','aria-pressed')==='false','Antippen wechselt die Wahl');
+  if(process.env.BILD)await s.screenshot({path:process.env.BILD});
+  await s.click('.einspielen [data-weg=uebernehmen]');
+  await s.waitForFunction(()=>/Tage dazugeholt/.test(document.querySelector('.fach-sichern .meldung').textContent));
+  const nachher=await welt();
+  pruefe((await s.textContent('.fach-sichern .meldung')).startsWith(`${neueTage+1} Tage dazugeholt`),'Die Meldung zählt die dazugeholten Tage');
+  pruefe(nachher.welt==='meer'&&nachher.haus&&nachher.tage===vorher.tage+neueTage,'Welt und Haus bleiben, die alten Tage sind dazu ('+JSON.stringify({vorher,nachher})+')');
+  pruefe(nachher.schritte>vorher.schritte&&nachher.fertig>vorher.fertig,'Die Karte wächst mit den alten Tagen weiter');
+  pruefe(nachher.toepfern===true&&nachher.gedanken===1,'Gewählter Tag und gewähltes Vorhaben sind übernommen');
+  await s.close();
+}
+/* 6. v112: im Onboarding (Zauberland gewählt) Einträge dazuholen: die Welt bleibt, das Haus steht, die Vorschlagsliste fällt weg */
+{
+  const s=await neu();await bisVorhaben(s,'fantasy');
+  const [ch]=await Promise.all([s.waitForEvent('filechooser'),s.click('[data-ob-sicherung]')]);await ch.setFiles(DATEI);
+  await s.click('.einspielen [data-weg=dazu]');await s.waitForSelector('.einspielen .wfblatt[data-schritt=dazu]');
+  pruefe((await s.$$('.einspielen .ezkonflikt')).length===0&&(await s.$$('.einspielen .ezpille')).length===7,'Im Onboarding: keine Tage zur Wahl, alle Vorhaben der Sicherung zum Anklicken');
+  await s.click('.ezpille[data-vorhaben=musik]');
+  await s.click('.einspielen [data-weg=uebernehmen]');await s.waitForSelector('.onboarding',{state:'detached'});
+  const st=await s.evaluate(async()=>{const sp=await import('./src/data/speicher.js');const x=await sp.ladeStand(),m=await sp.ladeMeta();
+    return {welt:x.wachstum.welt,haus:x.wachstum.geschenk===true,tage:Object.keys(x.eintraege).length,ids:x.aktivitaeten.map(a=>a.id+(a.aktiv?'':'-ruht')).join(' '),fertig:m.onboardingFertig,hinweis:m.geschenkHinweis}});
+  pruefe(st.welt==='fantasy'&&st.haus&&st.tage===3&&st.fertig,'Zauberland bleibt, Haus steht, drei Tage da, Onboarding vorbei ('+JSON.stringify(st)+')');
+  pruefe(!/gitarre|yoga/.test(st.ids)&&!/musik /.test(st.ids+' '),'Keine Vorschläge aus der App, abgewähltes Vorhaben ruht oder fehlt ('+st.ids+')');
   await s.close();
 }
 await browser.close();server.close();

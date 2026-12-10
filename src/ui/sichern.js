@@ -109,8 +109,8 @@ export function erstelleSichern({modus='sichern',werkstatt=false,beiHinweis=null
     async import(){
       const text=await waehleDatei();if(text==null)return;
       /* v110: Zusammenfassung und Frage nach der Welt im eigenen Fenster (src/ui/einspielen.js). Setzt auch den Merker fürs Onboarding. */
-      if(!await spieleSicherungEin(text))return melde('');
-      melde('Sicherung eingespielt.');
+      const ok=await spieleSicherungEin(text);if(!ok)return melde('');
+      melde(ok.art==='dazu'?(ok.tage===1?'Ein Tag dazugeholt.':`${ok.tage} Tage dazugeholt.`):'Sicherung eingespielt.');
     },
     async ziele(){
       const extra=erstelleZielfeld().el;
