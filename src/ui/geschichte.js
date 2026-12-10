@@ -81,7 +81,7 @@ const stufenCache=new Map();
 function stufenBild(art,stufe,name,x,y){
   const k=[art,stufe,name,x,y].join('|');if(stufenCache.has(k))return stufenCache.get(k);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
-  art==='bauwerk'?bau(c,stufe,name,x,y):pflanze(c,stufe,name,x,y);
+  art==='bauwerk'?bau(c,stufe,name,x,y):art==='ding'?ding(c,name,x,y):pflanze(c,stufe,name,x,y);
   stufenCache.set(k,cv);return cv;
 }
 function wachse(c,art,name,x,y,alt,neu,f,hoch){
@@ -100,6 +100,13 @@ function wachse(c,art,name,x,y,alt,neu,f,hoch){
 /* Der Trampelpfad aus der Landschaft der Lichtung, an derselben Stelle zur Hütte, damit er beim Zoom weiterläuft */
 const pfad=(c,anteil=1)=>{c.save();c.translate(HX-WX,HY-WY);lichtungsPfad(c,anteil);c.restore()};
 const wachseHuette=(c,alt,neu,f)=>wachse(c,'bauwerk',HUETTE,HX,HY,alt,neu,f,96);
+/* Tiere kommen und gehen zu Fuß, nichts taucht aus dem Nichts auf (Wunsch nach v97). Die Grafiken schauen nach links,
+   nach rechts wird gespiegelt. weg(t, von, bis, x0, x1): wo ein Tier zur Zeit t auf seinem Weg ist. */
+const weg=(t,a,b,x0,x1)=>x0+(x1-x0)*klemme((t-a)/(b-a));
+function laeufer(c,name,x,y,t,{rechts=false,geht=true}={}){
+  const schritt=geht?Math.floor(t/.16)%2:Math.floor(t/.9)%2,rx=Math.round(x),ry=Math.round(y)-(geht?schritt:0);
+  c.save();if(rechts){c.translate(rx*2,0);c.scale(-1,1)}tier(c,name,rx,ry,schritt);c.restore();
+}
 const wachsePflanze=(c,name,x,y,alt,neu,f)=>wachse(c,'pflanze',name,x,y,alt,neu,f,34);
 /* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
 const PLANET_R=59,ZOOM_ENDE=PLANET_R/SICHT;
@@ -113,7 +120,7 @@ function sterne(c,t,p){
 const SZENEN={
   nebel:{standbild:4,bild(c,t){
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);
+    pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
     tier(c,'Reh',206,140,Math.floor(t/.7)%2);
     const offen=klemme((t-.4)/2.8);                  // der Nebel lichtet sich und bleibt weg
     if(offen<1)for(let i=0;i<54;i++){const x=hash(i,1,3)*W,y=hash(i,2,3)*H,r=24+hash(i,3,3)*30;
@@ -128,6 +135,8 @@ const SZENEN={
   wachsen:{standbild:5,chips:['Spazieren'],bild(c,t,teile){
     c.drawImage(boden(W),0,0);
     pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
+    const rehX=weg(t,1.8,3.6,206,272);                // das Reh schaut sich die Baustelle an und zieht weiter
+    if(rehX<268)t<1.8?tier(c,'Reh',206,140,Math.floor(t/.7)%2):laeufer(c,'Reh',rehX,140,t,{rechts:true});
     if(t<2.6)wachseHuette(c,null,0,(t-1)/1.2);      // erst das Fundament, dann wächst das Gerüst darauf
     else wachseHuette(c,0,1,(t-2.6)/1.6);
     for(const [ab,dauer] of [[1,1.2],[2.6,1.6]])if(t>=ab+dauer&&t<ab+dauer+1)funkeln(c,t,MITTE[0],ab>2?MITTE[1]:HY-14,ab>2?40:26,1-(t-ab-dauer));
@@ -136,7 +145,8 @@ const SZENEN={
   tagnacht:{standbild:7,bild(c,t){
     const d=t<6?(1-Math.cos(t/6*6.283))/2:0;       // einmal Abend, Nacht und Morgen
     c.drawImage(boden(W),0,0);
-    pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);tier(c,'Igel',58,146,Math.floor(t/.9)%2);
+    pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
+    laeufer(c,'Igel',weg(t,.6,3,-20,58),146,t,{rechts:true,geht:t>.6&&t<3});   // am Abend kommt ein Igel aus dem Wald
     wachseHuette(c,1,2,(t-2.6)/1.8);                  // wächst in der Nacht
     if(t>=4.4&&t<5.6)funkeln(c,t,MITTE[0],MITTE[1],40,1-(t-4.4)/1.2);
     nacht(c,d);
@@ -149,21 +159,26 @@ const SZENEN={
     pfad(c,glatt(klemme(f)));                         // mit der fertigen Hütte entsteht der Pfad zur Tür
     pflanze(c,2,'Holunder',42,86);
     wachsePflanze(c,'Lavendel',196,104,1,2,f+.15);wachsePflanze(c,'Farn',30,140,1,2,f);wachsePflanze(c,'Sonnenblumen',214,138,0,2,f-.1);
+    wachse(c,'ding','Pilzring',196,70,null,1,f-.2,16);
     wachseHuette(c,2,3,f);
+    const igelX=weg(t,4.8,6.6,58,-24);                // am Morgen läuft der Igel zurück in den Wald
+    if(igelX>-20)laeufer(c,'Igel',igelX,146,t,{geht:t>4.8});
     if(fertig)huettenRauch(c,t);
     if(t>=4.6&&t<6.4)funkeln(c,t,MITTE[0],MITTE[1],44,1-(t-4.6)/1.8);
     nacht(c,d,fertig?huettenLicht():[]);
     himmelskoerper(c,d,52);
     for(let i=0;i<3;i++)teile.tippe(i,t>=.5+i*.6);
   }},
-  ueberraschung:{standbild:2.2,bild(c,t,teile){
-    const takt=t%6.5;
+  ueberraschung:{standbild:3.4,bild(c,t,teile){
+    const da=1.8,takt=t<da?-1:(t-da)%6.5;             // erst kommt das Reh aus dem Wald, dann wird es angetippt
     c.drawImage(boden(W),0,0);
     pfad(c);
     pflanze(c,2,'Holunder',42,86);pflanze(c,2,'Lavendel',196,104);pflanze(c,2,'Sonnenblumen',214,138);ding(c,'Pilzring',196,70);
     huette(c,3);huettenRauch(c,t);
     const hopp=takt>1&&takt<1.6?Math.sin((takt-1)/.6*Math.PI)*7:0;
-    tier(c,'Reh',52,128-hopp,Math.floor(t/.7)%2);
+    if(t<da)laeufer(c,'Reh',weg(t,0,da-.2,-26,52),128,t,{rechts:true,geht:t<da-.2});
+    else tier(c,'Reh',52,128-hopp,Math.floor(t/.7)%2);
+    pflanze(c,2,'Farn',30,140);
     if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(46,112,8+f*18,5+f*11,0,0,7);c.stroke()}
     teile.sage(takt>1.1&&takt<5.6,46/W,84/H,131/H);
   }},

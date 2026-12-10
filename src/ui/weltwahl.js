@@ -56,9 +56,8 @@ export function weltBild(id){
   return cv;
 }
 
-/* Seit dem Wunsch nach der Story (2026-12-10): Welten als kleine runde Planeten. Form umschaltbar zum Vergleich:
-   localStorage "lichtung-weltform" = "kachel" zeigt die eckigen Kacheln, sonst Planeten. */
-export const weltForm=()=>{try{return localStorage.getItem('lichtung-weltform')==='kachel'?'kachel':'planet'}catch{return 'planet'}};
+/* Seit dem Wunsch nach der Story (2026-12-10): Welten als kleine runde Planeten, im Onboarding und im Rückblick dieselben.
+   Die eckigen Kacheln sind seit v98 raus (Wunsch des Nutzers). weltBild bleibt für das Fenster mit der großen Karte. */
 export const PLANET=Object.freeze({groesse:140,r:60});
 /* Die Welt als Planet: ihre Landschaft von oben, rund (src/ui/planeten.js). Die Lichtung ist dasselbe Bild wie am Ende der Story. */
 export function planetBild(id){
@@ -70,14 +69,14 @@ export function planetBild(id){
 }
 
 /* Die Kacheln. aktuell: die gewählte oder bewohnte Welt (markiert). beiTipp(welt) öffnet das Fenster. */
-export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp,form=weltForm()}){
-  const raster=el_('div','weltkacheln'+(form==='planet'?' planeten':''));raster.setAttribute('role','group');raster.setAttribute('aria-label','Welten');
+export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp}){
+  const raster=el_('div','weltkacheln planeten');raster.setAttribute('role','group');raster.setAttribute('aria-label','Welten');
   const zeichne=(gewaehlt=aktuell)=>{
     raster.replaceChildren(...welten.map(w=>{
       const k=el_('button','weltkachel');k.type='button';k.dataset.welt=w.id;k.dataset.weltwahl=w.id;
       k.setAttribute('aria-pressed',String(gewaehlt===w.id));
       k.setAttribute('aria-label',`${w.name}${gewaehlt===w.id?', gewählt':''}, mehr dazu`);
-      k.append(form==='planet'?planetBild(w.id):weltBild(w.id),el_('span','kachelname',w.name));
+      k.append(planetBild(w.id),el_('span','kachelname',w.name));
       k.addEventListener('click',()=>beiTipp(w));
       return k;
     }));
