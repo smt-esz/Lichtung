@@ -70,7 +70,10 @@ export const lichtSchluessel=L=>[...L.offen,...L.deck,L.lampen,L.glut].map(q2).j
 export const mittaghell=L=>L.offen.every(v=>v>.985)&&L.deck.every(v=>v>.97)&&L.lampen<.01;
 
 /* Die Lichtkarte eines Gebiets. alt: die vorige Karte, deren Flächen wiederverwendet werden. */
-export function lichtKarte(b,lampen,L,alt=null){
+/* rand: Seiten, an denen Unerforschtes anschließt ({o,u,l,r}), aussen: Licht dort (0 bis 1 je Farbe).
+   Zu diesen Seiten läuft die Karte weich in das Licht draußen aus, sonst gibt es an der Gebietsgrenze eine Kante. */
+const AUSLAUF=14;
+export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
   bereite(b);
   const mulCv=alt?.mul??Object.assign(document.createElement('canvas'),{width:UB,height:UH});
   const mc=mulCv.getContext('2d'),img=mc.createImageData(UB,UH),m=img.data;
@@ -78,6 +81,10 @@ export function lichtKarte(b,lampen,L,alt=null){
   for(let i=0;i<N;i++){const w=D?D[i]:0;
     acc[i*3]=or+(dr-or)*w;acc[i*3+1]=og+(dg-og)*w;acc[i*3+2]=ob+(db-ob)*w;
     if(E){const g=L.glut;acc[i*3]+=E[i*3]*g;acc[i*3+1]+=E[i*3+1]*g;acc[i*3+2]+=E[i*3+2]*g}}
+  if(rand&&aussen&&(rand.o||rand.u||rand.l||rand.r))for(let v=0;v<UH;v++)for(let u=0;u<UB;u++){
+    const d=Math.min(rand.l?u:1e9,rand.r?UB-1-u:1e9,rand.o?v:1e9,rand.u?UH-1-v:1e9);if(d>=AUSLAUF)continue;
+    const t=1-(d+.5)/AUSLAUF,w=t*t*(3-2*t),i=(v*UB+u)*3;
+    for(let k=0;k<3;k++)acc[i+k]+=(aussen[k]-acc[i+k])*w}
   let ueber=false;
   if(L.lampen>.01)for(const l of lampen){
     const R=reichweite(l)/2,cx=l.x/2,cy=l.y/2,I=staerke(l)*L.lampen*(l.flackern>=.3?.9:1),f=farbeAus(l.farbe);

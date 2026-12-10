@@ -319,11 +319,12 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
 
 /* Seit Paket 21c: wie stark ein Bodenpunkt selbst leuchtet (0 bis 1). Lava glüht, Pilze im Zauberwald, Kristalle und Funken schimmern. */
 const hell=c=>(c[0]*.3+c[1]*.55+c[2]*.15);
+const KRISTALL_GLUT=new Set(['252,242,255','240,252,255','196,164,244','160,218,246','236,226,255']);
 function glut(m,col){
   if(m==='lava')return col[0]>160?.95:0;
   if(m==='vulkan')return col[0]===228?.7:0;
   if(m==='zauber')return hell(col)>150?.7:0;
-  if(m==='kristall')return hell(col)>205?.55:0;
+  if(m==='kristall')return KRISTALL_GLUT.has(col.join(','))?.45:0;   // nur die Kristalle selbst, nicht der helle Schnee darum
   if(m==='moor')return col[0]===190&&col[1]===240?.6:0;
   if(m==='klippe')return col[0]===236&&col[1]===150?.4:0;
   return 0;

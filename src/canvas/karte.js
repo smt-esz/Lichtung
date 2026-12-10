@@ -538,21 +538,34 @@ export function erstelleKarte(canvas){
   /* Jedes sichtbare Gebiet bekommt seine Lichtkarte (licht.js) mit "multiply", außerhalb der Gebiete liegt das Licht des Unerforschten
      (Wald dunkel wie unter Kronen, Meer wie freies Land). Pro Bild werden höchstens zwei Karten neu gerechnet, der Rest folgt im nächsten Bild. */
   const RAND_DECK={meer:0,urzeit:.55,fantasy:.55};
+  /* Fantasy hat viele bunte Lampen und Glut auf engem Raum, dort scheinen sie nachts weicher (Wunsch des Nutzers nach 21c) */
+  const SANFT={fantasy:{lampen:.6,glut:.5}};
+  function weltLicht(T){const L=lichtVon(T),s=SANFT[welt?.welt];return s?{...L,lampen:L.lampen*s.lampen,glut:L.glut*s.glut}:L}
+  /* Alles Licht kommt erst auf eine Fläche in der Größe des Bildschirms: draußen das Licht des Unerforschten, darüber die
+     Lichtkarten der Gebiete. Sie wird einmal mit "multiply" über das Bild gelegt. Getrennt gemischt blieb beim Herauszoomen
+     an jeder Gebietsgrenze ein dünner heller Streifen. */
+  let lichtFlaeche=null;
   function zeichneLichtkarten(c,sicht,T,sichtbar,z,still){
-    const L=lichtVon(T),lk=lichtSchluessel(L);
+    const L=weltLicht(T),lk=lichtSchluessel(L);
     if(mittaghell(L))return;
     const alle=[];for(const x of gebiete.values())for(const l of x.lichter)alle.push(l);
-    c.save();c.globalCompositeOperation='multiply';c.imageSmoothingEnabled=false;
-    const w=RAND_DECK[welt?.welt]??1,aussen=L.offen.map((v,i)=>Math.round(255*(v+(L.deck[i]-v)*w*.35)));
-    c.fillStyle=`rgb(${aussen})`;c.beginPath();c.rect(sicht.x0-4,sicht.y0-4,sicht.x1-sicht.x0+8,sicht.y1-sicht.y0+8);
-    for(const x of sichtbar)c.rect(x.g.gx*GEBIET_B,x.g.gy*GEBIET_H,GEBIET_B,GEBIET_H);
-    c.fill('evenodd');
+    const w=RAND_DECK[welt?.welt]??1,aussen=L.offen.map((v,i)=>v+(L.deck[i]-v)*w*.35),ak=aussen.map(v=>Math.round(v*255));
+    const W=c.canvas.width,H=c.canvas.height,M=c.getTransform();
+    lichtFlaeche??=document.createElement('canvas');
+    if(lichtFlaeche.width!==W||lichtFlaeche.height!==H){lichtFlaeche.width=W;lichtFlaeche.height=H}
+    const f=lichtFlaeche.getContext('2d');
+    f.setTransform(1,0,0,1,0,0);f.fillStyle=`rgb(${ak})`;f.fillRect(0,0,W,H);
+    f.setTransform(M);f.imageSmoothingEnabled=false;
     let frei=2;
-    for(const x of sichtbar){const ox=x.g.gx*GEBIET_B,oy=x.g.gy*GEBIET_H,lampen=lampenNah(alle,ox,oy),key=lk+'|'+lampenSchluessel(lampen);
-      if(x.lichtKey!==key&&(frei>0||!x.licht)){frei--;x.licht=lichtKarte(x.boden,lampen,L,x.licht);x.lichtKey=key}
-      c.drawImage(x.licht.mul,ox,oy,GEBIET_B,GEBIET_H)}
+    for(const x of sichtbar){const {gx,gy}=x.g,ox=gx*GEBIET_B,oy=gy*GEBIET_H,lampen=lampenNah(alle,ox,oy);
+      const rand={o:!zelle.has(`${gx},${gy-1}`),u:!zelle.has(`${gx},${gy+1}`),l:!zelle.has(`${gx-1},${gy}`),r:!zelle.has(`${gx+1},${gy}`)};
+      const key=lk+'|'+lampenSchluessel(lampen)+'|'+(rand.o?1:0)+(rand.u?1:0)+(rand.l?1:0)+(rand.r?1:0);
+      if(x.lichtKey!==key&&(frei>0||!x.licht)){frei--;x.licht=lichtKarte(x.boden,lampen,L,x.licht,rand,aussen);x.lichtKey=key}
+      /* ein halber Kunstpixel Überstand, damit beim Verkleinern keine Fuge zum Nachbarn bleibt */
+      f.drawImage(x.licht.mul,ox-.5,oy-.5,GEBIET_B+1,GEBIET_H+1)}
     if(frei<=0)bitteZeichnen();
-    c.globalCompositeOperation='lighter';
+    c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;c.globalCompositeOperation='multiply';c.drawImage(lichtFlaeche,0,0);
+    c.setTransform(M);c.globalCompositeOperation='lighter';
     for(const x of sichtbar)if(x.licht.add)c.drawImage(x.licht.add,x.g.gx*GEBIET_B,x.g.gy*GEBIET_H,GEBIET_B,GEBIET_H);
     c.restore();
     flackern(c,sichtbar.flatMap(x=>x.lichter),L,z,still);
@@ -562,7 +575,7 @@ export function erstelleKarte(canvas){
   function istMeer(cx,cy){const k=cx+','+cy;let v=meerPunkt.get(k);if(v===undefined){if(meerPunkt.size>4000)meerPunkt.clear();
     const a=gelaende((cx+.5)*26/KACHEL,(cy+.5)*26/KACHEL).art;v=a==='meer'||a==='wasser';meerPunkt.set(k,v)}return v}
   function leuchtendes(c,T,z,sichtbar,still){
-    const L=lichtVon(T);
+    const L=weltLicht(T);
     kerne(c,sichtbar.flatMap(x=>x.lichter),L,z,still);
     if(still)return;
     const alt=c.globalCompositeOperation;
