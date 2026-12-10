@@ -187,3 +187,17 @@ test('Fantasy-Karte: Plätze in den neuen Gebieten halten Abstand zum Weg und st
   assert.ok(dinge>300,`${dinge}`);
   for(const a of ['zauberwald','hexenmoor'])assert.ok(gesehen.has(a),`${a} unter den ersten Gebieten`);
 });
+
+/* Probe v108: die sechs Dinge auf der Weltkarte gibt es im Katalog ihrer Welt, mit der Art, als die sie gezeichnet werden */
+test('Weltkarte: jedes gezeigte Ding steht im Katalog seiner Welt',async()=>{
+  const {WELTEN}=await import('../src/welten.js');
+  const {regel,aktuelleRegelVon}=await import('../src/growth/katalog.js');
+  const ART={bauwerk:'bauwerk',pflanze:'pflanze',tier:'tier',ding:'ueberraschung'};
+  for(const w of WELTEN){
+    assert.equal(w.zeigen?.length,6,`${w.id}: sechs Dinge`);
+    const r=regel(aktuelleRegelVon(w.id),w.id),namen=new Set();
+    const sammle=(o,art)=>{if(Array.isArray(o))for(const e of o){if(e?.name)namen.add(`${art}|${e.name}`)}else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))sammle(v,Object.values(ART).includes(k)?k:art)};
+    sammle(r,null);
+    for(const [art,name] of w.zeigen)assert.ok(namen.has(`${ART[art]}|${name}`),`${w.id}: ${name} als ${art}`);
+  }
+});

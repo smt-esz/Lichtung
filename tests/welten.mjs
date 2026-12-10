@@ -171,7 +171,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.waitForSelector('.onboarding[data-schritt]');
   await zurWelt(s);
   await s.click('.onboarding .weltkachel[data-weltwahl=meer]');
-  pruefe(/Korallenriff/.test(await s.textContent('.weltfenster')),'Die Meer-Karte nennt ihre Gebiete');
+  pruefe(/Schiffswrack/.test(await s.textContent('.weltfenster')),'Die Meer-Karte nennt ihre Gebiete');
   await s.click('.weltfenster [data-weltja=meer]');
   pruefe(await s.getAttribute('html','data-welt')==='meer','Diese Welt färbt ins Meer um');
   await bisFertig(s,'Laufen');

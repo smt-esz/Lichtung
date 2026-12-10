@@ -4,7 +4,7 @@
 import {WELTEN} from '../welten.js';
 import {stimmungsZeichen} from './mond.js';
 import {vorschlagFuer} from '../stimmung.js';
-import {zeichnePlanet} from './planeten.js';
+import {zeichnePlanet,zeichneEinzeln} from './planeten.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -52,6 +52,35 @@ export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp}){
    Oben Planet und Name, dann zwei Sätze, acht Merkmale als Pillen, die Stimmungswörter, unten klein der Hinweis und der Knopf.
    knopf: Text des Knopfes, oder null (dann nur Schließen, etwa für die Welt, in der man wohnt).
    hinweis: kleine Zeile über dem Knopf. Ergebnis: true, wenn der Knopf getippt wurde, sonst false. */
+/* Probe (Wunsch des Nutzers, 2026-12-10, v108): statt acht Pillen sechs Dinge der Welt als kleines Bild mit Namensschild.
+   Zurück zu den Pillen: localStorage "lichtung-weltkarte" = "pillen". */
+const mitBildern=()=>{try{return localStorage.getItem('lichtung-weltkarte')!=='pillen'}catch{return true}};
+const DING_B=60,DING_H=42;                                            // Bildfläche in CSS-Pixeln
+const dingMerk=new Map();
+function dingBild(art,name){
+  let quelle=dingMerk.get(name);
+  if(!quelle){
+    const roh=document.createElement('canvas');roh.width=320;roh.height=260;const c=roh.getContext('2d');
+    zeichneEinzeln(c,art,name,160,220);
+    const d=c.getImageData(0,0,roh.width,roh.height).data;let x0=1e9,y0=1e9,x1=-1,y1=-1;
+    for(let i=0;i<roh.width*roh.height;i++)if(d[i*4+3]>20){const x=i%roh.width,y=i/roh.width|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    quelle={roh,x0,y0,w:x1-x0+1,h:y1-y0+1};dingMerk.set(name,quelle);
+  }
+  const k=2,cv=document.createElement('canvas');cv.width=DING_B*k;cv.height=DING_H*k;cv.className='weltdingbild';cv.setAttribute('aria-hidden','true');
+  if(quelle.w>0){
+    const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+    const f=Math.min(cv.width/quelle.w,cv.height/quelle.h),m=f>=1?Math.floor(f):f;   // ganzzahlig vergrößern, damit die Pixel scharf bleiben
+    const w=quelle.w*m,h=quelle.h*m;
+    c.drawImage(quelle.roh,quelle.x0,quelle.y0,quelle.w,quelle.h,Math.round((cv.width-w)/2),cv.height-h,w,h);
+  }
+  return cv;
+}
+function weltDinge(w){
+  const box=el_('div','weltdinge');box.setAttribute('aria-label','Das gibt es hier');
+  for(const [art,name,kurz] of w.zeigen??[]){const d=el_('div','weltding');d.append(dingBild(art,name),el_('span','weltgebiet',kurz??name));box.append(d)}   // kurz: Name fürs Schild, wenn der echte zu lang ist
+  return box;
+}
+
 export function oeffneWeltfenster(w,{knopf='Diese Welt',hinweis='',wurzel=document.body}={}){
   return new Promise(fertig=>{
     const davor=document.activeElement;
@@ -61,7 +90,8 @@ export function oeffneWeltfenster(w,{knopf='Diese Welt',hinweis='',wurzel=docume
     const zu=el_('button','leise klein wfzu','Schließen');zu.type='button';
     const kopf=el_('div','wfkopf'),planet=planetBild(w.id);planet.classList.add('wfplanet');
     kopf.append(planet,el_('h3','weltname',w.name),zu);
-    const merkmale=el_('div','weltgebiete');merkmale.setAttribute('aria-label','Das gibt es hier');for(const g of w.merkmale)merkmale.append(el_('span','weltgebiet',g));
+    let merkmale=el_('div','weltgebiete');merkmale.setAttribute('aria-label','Das gibt es hier');for(const g of w.merkmale)merkmale.append(el_('span','weltgebiet',g));
+    if(mitBildern()&&w.zeigen)merkmale=weltDinge(w);
     const monde=el_('div','weltmonde');monde.setAttribute('aria-label','Stimmungswörter');
     w.stimmung.forEach((wort,i)=>{const m=el_('span','weltmond');m.append(stimmungsZeichen(i,vorschlagFuer(w.id)),el_('span',null,wort));monde.append(m)});
     blatt.append(kopf,el_('p','welterzaehlung',w.erzaehlung),merkmale,monde,el_('p','wfhinweis',hinweis||''));

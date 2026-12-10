@@ -41,6 +41,8 @@ function tier(c,name,x,y){sicher(()=>{
   if(g?.nurFigur)stempel(c,spriteBild(`planet|${name}`,(o,u)=>g.nurFigur(o,u,info(name)),g.mass),x,y);
   else zeichneTier(c,x,y,info(name),3);
 })}
+/* Ein einzelnes Ding, so wie es auf dem Planeten steht (für die Probe der Weltkarte mit Bildern, v108). art: bauwerk, pflanze, tier, ding */
+export function zeichneEinzeln(c,art,name,x,y){({bauwerk:bau,pflanze,tier,ding})[art]?.(c,name,x,y)}
 /* Boden aus Pixeln in vier Tönen, wie auf den Kacheln */
 function flaeche(c,P,saat,schritt=2,x0=0,y0=0,w=LW,h=LH){
   for(let y=y0;y<y0+h;y+=schritt)for(let x=x0;x<x0+w;x+=schritt){const n=hash(x,y,saat);

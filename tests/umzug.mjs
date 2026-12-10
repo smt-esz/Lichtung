@@ -51,9 +51,9 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   for(const id of ['standard','fantasy','meer','urzeit']){
     await s.click(`.onboarding .weltkachel[data-weltwahl=${id}]`);await s.waitForSelector('.weltfenster');await s.waitForTimeout(250);
     const f=await s.evaluate(()=>{const b=document.querySelector('.wfblatt'),r=b.getBoundingClientRect(),k=b.querySelector('[data-weltja]').getBoundingClientRect();
-      return {ganz:b.scrollHeight<=b.clientHeight+1,oben:r.top,knopf:Math.round(k.top),pillen:b.querySelectorAll('.weltgebiet').length}});
+      return {ganz:b.scrollHeight<=b.clientHeight+1,oben:r.top,knopf:Math.round(k.top),pillen:b.querySelectorAll('.weltgebiet').length,dinge:b.querySelectorAll('.weltding canvas').length}});
     pruefe(f.ganz&&f.oben>=0,`Fenster ${id} passt ohne Scrollen`);
-    pruefe(f.pillen===8,`Fenster ${id} zeigt acht Merkmale (${f.pillen})`);
+    pruefe(f.dinge===6&&f.pillen===6,`Fenster ${id} zeigt sechs Dinge mit Bild und Schild (Probe v108: ${f.dinge}/${f.pillen})`);
     lagen.push(`${Math.round(f.oben)}/${f.knopf}`);
     if(BILD)await s.screenshot({path:BILD+`/3-fenster-${id}.png`});
     if(id!=='urzeit'){await s.click('.weltfenster',{position:{x:10,y:10}});await s.waitForSelector('.weltfenster',{state:'detached'})}

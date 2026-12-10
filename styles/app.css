@@ -415,6 +415,12 @@ div.zelle{cursor:default}
 .weltbesonders{font-size:14.5px;line-height:1.45;color:var(--mute)}
 .weltgebiete{display:flex;flex-wrap:wrap;gap:6px}
 .weltgebiet{font-size:12.5px;padding:4px 10px;border-radius:var(--rp);background:rgba(var(--perl),.14);box-shadow:inset 0 0 0 1px rgba(var(--perl),.32)}
+/* Probe v108: sechs Dinge mit Bild und Namensschild, drei nebeneinander */
+.weltdinge{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.weltding{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.weltdingbild{width:60px;height:42px;image-rendering:pixelated}
+.wfblatt:has(.weltdinge){height:min(480px,90dvh)}             /* mit Bildern etwas höher, für alle Welten gleich */
+.weltding .weltgebiet{font-size:11.5px;padding:3px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .weltmonde{display:flex;justify-content:space-between;width:100%;padding-top:4px}
 .weltmond{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mute);flex:1}
 .weltmond .mond{width:20px;height:20px}
