@@ -378,6 +378,9 @@ div.zelle{cursor:default}
 .obfuss{display:flex;align-items:center;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(var(--grund),.92) 60%,rgba(var(--grund),0))}
 .obfuss .primary{margin-left:auto}
 .obfuss [hidden]{display:none}
+/* Während Zoom und Name: keine Knöpfe, dann kommen sie weich zurück */
+.obfuss{transition:opacity .6s ease,visibility 0s}
+.onboarding.obruhe .obfuss{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility 0s .6s}
 .zielzeilen{list-style:none;margin:6px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
 .zielzeile,.zielzeilen .leer{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 6px 4px 8px;border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(var(--nebel),.16)}
 .zielzeilen .leer{padding-left:14px;color:var(--mute);font-size:15px}
@@ -612,7 +615,7 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .obwort{display:inline-block;white-space:nowrap}
 /* Schrift aus Pixeln (v99): .obstein ist ein Buchstabe mit Pixelmaske (gesetzt in onboarding.js, ordneSteine).
    Etwas Rand links und rechts, damit überhängende Buchstaben nicht abgeschnitten werden, ohne dass sich der Satz verschiebt. */
-.obstein{display:inline-block;padding:0 .12em;margin:0 -.12em;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:0 0;-webkit-mask-position:0 0}
+.obstein{display:inline-block;padding:.3em .12em;margin:-.3em -.12em;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:0 0;-webkit-mask-position:0 0}
 /* Der Name der App am Ende der Story, über dem Planeten */
 .obname{align-self:center;justify-self:center;text-align:center}
 .obname h2{display:block;margin:0;font:600 56px/1.1 var(--display);letter-spacing:.07em;color:var(--ink);text-shadow:0 0 26px rgba(var(--perl),.5)}

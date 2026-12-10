@@ -66,9 +66,15 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkachel[data-welt=standard] canvas')).opacity==='1'),'Nach dem Flug steht die Lichtung an ihrem Platz');
   await s.click('[data-zurueck]');
   pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='umschauen'&&await s.locator('.obbild[data-mit-planet]').count()===1,'Zurück führt zum letzten Absatz, der zum Planeten wird');
+  pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.obfuss')).visibility==='hidden'||document.querySelector('.onboarding').classList.contains('obruhe')),'Während Zoom und Name sind die Knöpfe weg');
   pruefe(await s.waitForFunction(()=>!document.querySelector('.obteil.da:not(.obname)'),null,{timeout:6000}).then(()=>true,()=>false)&&!(await s.locator('.obname').count()),
     'Mitten im Zoom zerfällt der Satz, bevor der Name kommt');
   pruefe(await s.waitForSelector('.obname.da',{timeout:14000}).then(()=>true,()=>false)&&(await s.textContent('.obname'))==='Lichtung'&&!(await s.locator('.obteil.da:not(.obname)').count()),'Ist der Planet fertig, kommt nach kurzer Ruhe der Name der App statt des Satzes');
+  pruefe(await s.waitForFunction(()=>!document.querySelector('.onboarding').classList.contains('obruhe'),null,{timeout:6000}).then(()=>true,()=>false),'Steht der Name, kommen die Knöpfe zurück');
+  pruefe(await s.evaluate(()=>{const g=[...document.querySelectorAll('.obname .obstein')].at(-1),r=g.getBoundingClientRect(),t=g.textContent;
+    const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(g).font;const m=c.measureText(t);
+    const unten=r.top+parseFloat(getComputedStyle(g).paddingTop)+ (r.height-2*parseFloat(getComputedStyle(g).paddingTop))/2+m.actualBoundingBoxDescent;
+    return t==='g'&&r.bottom>=unten}),'Das g von Lichtung liegt ganz in seiner Pixelmaske (Unterlänge nicht abgeschnitten)');
   pruefe(await s.evaluate(async()=>{const {planetBild}=await import('./src/ui/weltwahl.js');const {PLANET}=await import('./src/ui/weltwahl.js');
     /* Der Planet am Ende der Story und der Planet der Lichtung in der Weltwahl zeigen dasselbe: Mitte vergleichen */
     const a=document.querySelector('.obbild[data-mit-planet] canvas'),b=planetBild('standard');
