@@ -11,7 +11,7 @@ import {erzeugeWald} from '../canvas/boden.js';
 export const LW=960,LH=600,MX=LW/2,MY=LH/2,BAU_X=MX,BAU_Y=MY+44;
 /* Wie viel der Landschaft der Planet zeigt: Radius in Kartenpixeln um die Mitte */
 export const SICHT=236;
-const RUND=196;                                      // Radius der Lichtung (Wiese, Sand) in Kartenpixeln, etwas kleiner als die Sicht
+const RUND=196,LICHTUNG_R=150;                                      // Radius der Lichtung (Wiese, Sand) in Kartenpixeln, etwas kleiner als die Sicht
 
 /* Licht auf einer Kugel: heller oben links, dunkler zum Rand hin */
 export function kugel(c,cx,cy,r,staerke=1){
@@ -66,12 +66,18 @@ const LANDSCHAFT={
   /* Die Lichtung: Wiese im Wald, die Hütte aus der Story in der Mitte. Was um die Hütte steht, passt zur letzten Szene davor. */
   standard(c){
     wald(c);
-    imOval(c,RUND,RUND,21,()=>flaeche(c,['#6f9b3d','#5c8833','#88b04c','#4b7329'],11));
+    c.save();c.globalCompositeOperation='screen';c.fillStyle='rgba(40,70,30,.55)';c.fillRect(0,0,LW,LH);c.restore();   // Wald heller, damit man Bäume sieht
+    imOval(c,LICHTUNG_R,LICHTUNG_R,21,()=>{
+      flaeche(c,['#6f9b3d','#5c8833','#88b04c','#4b7329'],11);
+      const g=c.createRadialGradient(MX,MY,LICHTUNG_R*.2,MX,MY,LICHTUNG_R*1.05);          // Licht in der Mitte, Schatten der Bäume am Rand
+      g.addColorStop(0,'rgba(255,236,170,.16)');g.addColorStop(.62,'rgba(255,236,170,0)');g.addColorStop(.86,'rgba(10,30,14,.18)');g.addColorStop(1,'rgba(10,30,14,.5)');
+      c.fillStyle=g;c.fillRect(0,0,LW,LH);
+    },.14);
     setze(c,[['p','Holunder',-82,-46],['p','Lavendel',72,-28],['p','Sonnenblumen',90,6],['d','Pilzring',72,-62],
-      ['b','Brunnen',-140,-80],['p','Sonnenblumen',-100,-130],['d','Vogelhaus',140,-120],['b','Laube',150,80],
-      ['d','Bienenstock',-150,60],['p','Lavendel',-100,100],['p','Farn',80,100],['p','Lavendel',10,130]]);
+      ['b','Brunnen',-110,-70],['p','Sonnenblumen',-100,-120],['d','Vogelhaus',100,-110],
+      ['d','Bienenstock',-110,20],['p','Lavendel',-60,70],['p','Farn',60,60]]);
     bau(c,'Hütte mit Kamin',BAU_X,BAU_Y);
-    setze(c,[['t','Reh',-72,-4],['t','Hase',-150,10],['t','Fuchs',170,-40],['t','Ente',40,80]]);
+    setze(c,[['t','Reh',-72,-4],['t','Hase',-130,-30],['t','Fuchs',130,-40],['t','Ente',40,80]]);
   },
   /* Das Zauberland: Wiese im violetten Zauberwald, der Feenturm in der Mitte */
   fantasy(c){
