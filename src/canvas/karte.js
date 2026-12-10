@@ -241,6 +241,8 @@ export function erstelleKarte(canvas){
   }
 
   /* ---------- Jahreszeit und Schatten (Paket 9) ---------- */
+  /* Seit 21d: auch die Küste neben den Gebieten (Meerzellen) trägt die Jahreszeit, sonst lag im Winter ein grüner Streifen über dem Schnee */
+  function meerJz(m){const key=jahreszeitSchluessel(jz);if(m.jzKey!==key){m.jzKey=key;m.bildJz=jz?faerbeBoden(m.bild,jz,m.gx*GEBIET_B,m.gy*GEBIET_H):m.bild}return m.bildJz}
   function jahreszeitAnwenden(x){
     const key=jahreszeitSchluessel(jz);if(x.jzKey===key)return;
     x.jzKey=key;x.schattenKey=null;
@@ -412,7 +414,7 @@ export function erstelleKarte(canvas){
       for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
         const nr=zelle.get(`${gx},${gy}`),m=meerZellen.get(`${gx},${gy}`);
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
-        else if(m&&!AHNT.has(welt?.welt))c.drawImage(m.bild,gx*GEBIET_B,gy*GEBIET_H);   // seit Paket 21: wo eine Ahnung liegt, zeigt sie auch diese Zellen (sonst gerade Kanten)
+        else if(m&&!AHNT.has(welt?.welt))c.drawImage(meerJz(m),gx*GEBIET_B,gy*GEBIET_H);   // seit Paket 21: wo eine Ahnung liegt, zeigt sie auch diese Zellen (sonst gerade Kanten)
       }
     const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;

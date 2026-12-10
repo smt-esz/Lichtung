@@ -47,10 +47,23 @@ function grasStufe(X,Y,UX,UY){
   const t=1.55+vn(X*.3+310,Y*.3+310)*2.3+(vn(X*1.1+320,Y*1.1+320)-.5)*.9+(bay(UX,UY)-.5)*.4;   // Raster nur in einem schmalen Saum an jeder Stufe, sonst wirkt es wie ein Netz
   return GRAS[Math.max(0,Math.min(4,Math.floor(t)))];
 }
-const heller=(c,k)=>mix(c,k>0?[220,232,128]:[34,70,58],Math.abs(k));
+const heller=(c,k,trocken=false)=>mix(c,k>0?(trocken?[246,232,186]:[220,232,128]):(trocken?[96,70,42]:[34,70,58]),Math.abs(k));
 /* Büschel (l hell, m mittel), Fußpunkt unten. Drei Formen wie im Stiltest, eine kleine dazu. */
 const BUESCHEL=[['.l.l','lmlm','.mm.'],['l..l','.lm.','.mm.'],['..l.','l.m.','.mml'],['.l.','lml']];
 const BLUMENFARBEN=[[242,211,74],[244,241,230],[239,143,180],[154,143,240],[224,83,63],[176,123,224]];
+/* Seit 21d: jede Bodenart besetzt anders. typ im Bild ist der Index hier (0 frei lassen).
+   rampe: Farbreihe der Wiese als Grund (sonst färbt das Merkmal selbst), kiesel, bueschel, blumen: Anteil der Zellen, farben der Blumen. */
+const BESATZ=[null,
+  {rampe:true,kiesel:.3,bueschel:.5,blumen:.38,farben:BLUMENFARBEN},                                                  // 1 Wiese
+  {rampe:false,kiesel:0,bueschel:0,blumen:0},                                                                          // 2 Höhenlinie (nur Nachbar)
+  {rampe:true,kiesel:.12,bueschel:.42,blumen:.3,farben:[[236,120,196],[96,226,214],[200,170,255],[250,240,214]]},     // 3 Zauberwald
+  {rampe:false,kiesel:.34,bueschel:.36,blumen:.08,farben:[[230,196,90],[214,120,70],[240,226,190]],trocken:true},     // 4 Steppe
+  {rampe:true,kiesel:.18,bueschel:.45,blumen:.42,farben:[[240,150,200],[250,226,120],[250,246,236],[236,96,90]]},     // 5 Insel
+  {rampe:false,kiesel:.22,bueschel:.06,blumen:0,trocken:true},                                                         // 6 Wüste
+  {rampe:true,kiesel:.14,bueschel:.55,blumen:.06,farben:[[232,206,110],[240,240,220]]}];                             // 7 Farn und Urwald
+const BESATZ_NACH={zauber:3,steppe:4,insel:5,wueste:6,farn:7,urwald:7};
+/* Farben der Blüten im Boden, damit jahreszeitfarben.js sie im Winter und in der Winterruhe ausblenden kann */
+export const BLUETEN_IM_BODEN=new Set();
 /* Zweiter Gang über die fertigen Bodenpunkte: Büschel, Blumen in Gruppen und Kiesel. Nur auf Wiese (typ 1), nach Weltpunkten
    gewürfelt, damit Dinge an der Gebietsgrenze im Nachbarn genauso weiterlaufen. */
 function dichterBoden(d,dF,typ,gx,gy){
@@ -59,31 +72,33 @@ function dichterBoden(d,dF,typ,gx,gy){
   const setz=(ux,uy,col)=>{if(ux<0||uy<0||ux>=UB||uy>=UH)return;const j=uy*UB+ux;if(!typ[j])return;const i=j*4;if(d[i+3]<250)return;
     d[i]=dF[i]=col[0];d[i+1]=dF[i+1]=col[1];d[i+2]=dF[i+2]=col[2]};
   const ton=(ux,uy)=>{ux=Math.max(0,Math.min(UB-1,ux));uy=Math.max(0,Math.min(UH-1,uy));const i=(uy*UB+ux)*4;return [d[i],d[i+1],d[i+2]]};
-  const da=(ux,uy)=>ux>=0&&uy>=0&&ux<UB&&uy<UH&&typ[uy*UB+ux]===1;
+  const da=(ux,uy)=>ux>=0&&uy>=0&&ux<UB&&uy<UH&&typ[uy*UB+ux]!==2&&typ[uy*UB+ux]>0;
+  const pr=(ux,uy)=>BESATZ[typ[Math.max(0,Math.min(UH-1,uy))*UB+Math.max(0,Math.min(UB-1,ux))]]??BESATZ[2];
   /* Kiesel: kleine Steine mit Licht oben links und Schatten darunter */
   {const Z=26;for(let cy=Math.floor((oy-4)/Z);cy<=Math.floor((oy+UH+4)/Z);cy++)for(let cx=Math.floor((ox-4)/Z);cx<=Math.floor((ox+UB+4)/Z);cx++){
-    if(hash(cx,cy,201)>.3*k)continue;
-    const wx=cx*Z+Math.floor(hash(cx,cy,202)*Z),wy=cy*Z+Math.floor(hash(cx,cy,203)*Z),x=wx-ox,y=wy-oy;if(!da(x,y))continue;
+    const wx=cx*Z+Math.floor(hash(cx,cy,202)*Z),wy=cy*Z+Math.floor(hash(cx,cy,203)*Z),x=wx-ox,y=wy-oy;if(!da(x,y)||hash(cx,cy,201)>pr(x,y).kiesel*k)continue;
     const gross=hash(cx,cy,204)<.4,rx=gross?2:1,st=PAL.fels;
     for(let v=-1;v<=1;v++)for(let u=-rx;u<=rx;u++){if(Math.abs(u)===rx&&v!==0&&gross)continue;
       setz(x+u,y+v,v<0&&u<=0?st[2]:v>0?st[1]:st[0])}
-    for(let u=-rx+1;u<=rx;u++)setz(x+u,y+2,heller(ton(x+u,y+2),-.35))}}
+    for(let u=-rx+1;u<=rx;u++)setz(x+u,y+2,heller(ton(x+u,y+2),-.35,!!pr(x,y).trocken))}}
   /* Büschel */
   {const Z=6;for(let cy=Math.floor((oy-2)/Z);cy<=Math.floor((oy+UH+4)/Z);cy++)for(let cx=Math.floor((ox-5)/Z);cx<=Math.floor((ox+UB+2)/Z);cx++){
-    if(hash(cx,cy,211)>.5*k)continue;
     const wx=cx*Z+Math.floor(hash(cx,cy,212)*Z),wy=cy*Z+Math.floor(hash(cx,cy,213)*Z),x=wx-ox,y=wy-oy;if(!da(x,y))continue;
-    const S=BUESCHEL[Math.floor(hash(cx,cy,214)*BUESCHEL.length)],base=ton(x,y);
+    const P=pr(x,y);if(hash(cx,cy,211)>P.bueschel*k)continue;
+    const S=BUESCHEL[Math.floor(hash(cx,cy,214)*BUESCHEL.length)],base=ton(x,y),tr=!!P.trocken;
     for(let r=0;r<S.length;r++)for(let q=0;q<S[r].length;q++){const ch=S[r][q];if(ch==='.')continue;
-      setz(x+q,y+r-S.length+1,heller(base,ch==='l'?.42:.18))}
-    setz(x+1,y+1,heller(base,-.3));setz(x+2,y+1,heller(base,-.2))}}
+      setz(x+q,y+r-S.length+1,heller(base,ch==='l'?.42:.18,tr))}
+    setz(x+1,y+1,heller(base,-.3,tr));setz(x+2,y+1,heller(base,-.2,tr))}}
   /* Blumen in Gruppen: eine Farbe je Gruppe, Blüte mit Stiel */
   {const Z=44;for(let cy=Math.floor((oy-16)/Z);cy<=Math.floor((oy+UH+16)/Z);cy++)for(let cx=Math.floor((ox-16)/Z);cx<=Math.floor((ox+UB+16)/Z);cx++){
-    if(hash(cx,cy,221)>.38*k)continue;
-    const mx=cx*Z+hash(cx,cy,222)*Z,my=cy*Z+hash(cx,cy,223)*Z,f=BLUMENFARBEN[Math.floor(hash(cx,cy,224)*BLUMENFARBEN.length)];
+    const mx=cx*Z+hash(cx,cy,222)*Z,my=cy*Z+hash(cx,cy,223)*Z,P=pr(Math.round(mx)-ox,Math.round(my)-oy);
+    if(!P.blumen||hash(cx,cy,221)>P.blumen*k)continue;
+    const f=P.farben[Math.floor(hash(cx,cy,224)*P.farben.length)];
     const anz=5+Math.floor(hash(cx,cy,225)*7*k),dunkel=mix(f,[60,20,40],.35);
     for(let q=0;q<anz;q++){const w=hash(cx,cy,230+q)*6.283,rr=Math.sqrt(hash(cx,cy,250+q))*9,x=Math.round(mx+Math.cos(w)*rr)-ox,y=Math.round(my+Math.sin(w)*rr*.7)-oy;
       if(!da(x,y))continue;
-      setz(x,y,f);setz(x,y+1,heller(ton(x,y+1),-.25));if(q%3===0)setz(x+1,y,dunkel)}}}
+      setz(x,y,f);setz(x,y+1,heller(ton(x,y+1),-.25));if(q%3===0)setz(x+1,y,dunkel)}
+    BLUETEN_IM_BODEN.add(f.join(','));BLUETEN_IM_BODEN.add(dunkel.join(','))}}
 }
 
 /* Merkmale eigener Welten (Paket 11a, Fantasy). Vorläufige Färbung, die eigentlichen Grafiken kommen in Paket 11b.
@@ -330,8 +345,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       if(!schnee){
         /* Seit 21d: Farbreihe mit gerasterten Übergängen statt drei Flächen. Wo die Wiese besetzt wird, kommen Büschel, Blumen
            und Kiesel im zweiten Gang (dichterBoden). Ohne ihn (Dichte 0) bleiben die alten Punkte und Blüten. */
-        if(BODEN.dichte>0&&(!G.merkmal||G.merkmal==='insel')){col=grasStufe(X,Y,UX,UY);if(n<.02)col=heller(col,-.18);else if(n>.985)col=heller(col,.22);typ[uy*UB+ux]=1}
-        else{if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];
+        const bs=BODEN.dichte>0?(G.merkmal?BESATZ_NACH[G.merkmal]??0:1):0;
+        if(bs){typ[uy*UB+ux]=bs;if(BESATZ[bs].rampe){col=grasStufe(X,Y,UX,UY);if(n<.02)col=heller(col,-.18);else if(n>.985)col=heller(col,.22)}}
+        if(!bs||!BESATZ[bs].rampe){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];
           if(a!=='huegel'&&n2>.9935&&n2<.998&&vn(X*.7+3,Y*.7)>.55)col=BLUETEN[Math.floor(n*BLUETEN.length)]}
         if(n2>.9985)gras.push([ux*2,uy*2])}
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}

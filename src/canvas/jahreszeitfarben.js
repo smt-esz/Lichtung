@@ -7,6 +7,7 @@
    Laub (Pflanzen, Bäume, Büsche, Waldrand): färbt sich ab September Fleck für Fleck rot, orange und gelb,
    wird ab Ende Oktober nach und nach kahl und treibt im Frühling wieder aus. Schnee wächst über den Winter. */
 import {hash,vn} from './rauschen.js';
+import {BLUETEN_IM_BODEN} from './boden.js';
 
 const klemme=v=>v<0?0:v>255?255:v;
 const lum=(r,g,b)=>.3*r+.59*g+.11*b;
@@ -41,12 +42,14 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
   const decke=sn>.01?.14+.72*sn:0;
   return bearbeite(quelle,(d,W,H)=>{
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<8)continue;
+      /* Seit 21d: Blumengruppen im Boden ruhen im Winter (unter Schnee oder in der Winterruhe): dort steht dann, was links daneben liegt */
+      if(x>0&&(sn>.15||N.matt>.4)&&BLUETEN_IM_BODEN.has(d[i]+','+d[i+1]+','+d[i+2])){d[i]=d[i-4];d[i+1]=d[i-3];d[i+2]=d[i-2];continue}
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b),ack=acker(r,g,b);if(!gw&&!ack)continue;
       const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,41),L=lum(r,g,b);
       let R=r,G=g,B=b;
       /* Dunkles Grün im Boden sind Baumkronen am Waldrand: wie Laub färben, ohne Schnee in Flecken */
       if(gw&&L<78){[R,G,B]=laub(r,g,b,gw,ux,uy,n,N,.8);
-        if(sn>.01&&(L>56?vn(ux*.3+3,uy*.3)<.15+.8*sn:hash(ux,uy,45)<.08*sn)){const s=SCHNEE[L>56&&n<.35?1:0];R=s[0];G=s[1];B=s[2]}
+        if(sn>.01&&(L>56?vn(ux*.11+3,uy*.11)<.12+.5*sn:hash(ux,uy,45)<.015*sn))   /* seit 21d in größeren Flecken und weniger einzelne Punkte, der Wald wirkte im Winter wie Rauschen */{const s=SCHNEE[L>56&&n<.35?1:0];R=s[0];G=s[1];B=s[2]}
         d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);continue}
       if(gw){
         const z=vn(ux*.05+11,uy*.05)*.7+n*.3;
@@ -96,7 +99,7 @@ export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1,kronenS
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b);if(!gw)continue;
       const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,42);
       /* Wald (eine geschlossene Fläche): Schnee liegt auf der beleuchteten Seite der Kronen, mehr, je mehr Schnee liegt */
-      if(kronenSchnee&&sn>.01&&lum(r,g,b)>56&&vn(ux*.3+3,uy*.3)<.15+.8*sn){const s=SCHNEE[hash(x,y,44)<.35?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
+      if(kronenSchnee&&sn>.01&&lum(r,g,b)>56&&vn(ux*.11+3,uy*.11)<.12+.5*sn){const s=SCHNEE[hash(x,y,44)<.35?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       let [R,G,B]=laub(r,g,b,gw,ux,uy,n,N,anteil);
       /* Blüten an Büschen und Bäumen */
       if(gw>.5&&n<.03*N.bluete){const p=n<.015*N.bluete?[248,214,230]:[252,248,240];R=p[0];G=p[1];B=p[2]}
