@@ -137,13 +137,32 @@ function schein(R,farbe){
     img.data[j]=f[0]*255;img.data[j+1]=f[1]*255;img.data[j+2]=f[2]*255;img.data[j+3]=q*255}
   c.putImageData(img,0,0);scheine.set(key,cv);return cv;
 }
+/* Seit 21c (Wunsch des Nutzers): Lampen, die kein Feuer sind, leben. Alle 7 bis 13 Sekunden wählt jede Lampe neu,
+   wie sie gerade scheint: ruhig, leise glimmen, langsam pulsieren oder kurz flackern. Ergebnis 0 (wie in der Lichtkarte)
+   bis 1 (heller). Jede Art beginnt und endet weich bei 0, so springt beim Wechsel nichts. */
+const zufall=(a,b,c)=>{const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)};
+export function lampenTakt(l,zeit){
+  const dauer=7+6*zufall(l.x,l.y,1),t=zeit+dauer*zufall(l.x,l.y,2),abschnitt=Math.floor(t/dauer),im=t-abschnitt*dauer;
+  const w=zufall(l.x+abschnitt,l.y,3),p=zufall(l.x,l.y,4)*6.28;
+  const ein=Math.max(0,Math.min(1,im/1.5,(dauer-im)/1.5));
+  if(w<.4)return 0;                                                                        // ruhig
+  if(w<.65)return ein*(.35+.25*Math.sin(im*1.7+p)+.12*Math.sin(im*4.3+p*2));                  // glimmen
+  if(w<.85)return ein*.85*(.5-.5*Math.cos(im*2.4));                                          // pulsieren
+  if(im<.3||im>2.4)return 0;                                                                  // kurz flackern, dann wieder ruhig
+  const k=Math.floor(im*14);return zufall(k,l.x,abschnitt)<.4?0:.5+.5*zufall(l.y,k,5);
+}
 export function flackern(c,lampen,L,zeit,still){
   if(L.lampen<.05)return;
-  const alt=c.globalCompositeOperation;c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=false;
-  for(const l of lampen){if(l.flackern<.3)continue;
-    const t=zeit+l.x*.013+l.y*.007,fl=still?.5:.5+.25*Math.sin(t*11.3)+.15*Math.sin(t*6.1+2)+.1*Math.sin(t*17.7);
-    const R=reichweite(l)*.8,s=schein(Math.round(R),l.farbe);
-    c.globalAlpha=Math.max(0,fl)*.22*L.lampen;
+  const alt=c.globalCompositeOperation;c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=!!LICHTART.weich;
+  for(const l of lampen){
+    let a,R;
+    if(l.flackern>=.3){const t=zeit+l.x*.013+l.y*.007,fl=still?.5:.5+.25*Math.sin(t*11.3)+.15*Math.sin(t*6.1+2)+.1*Math.sin(t*17.7);
+      a=Math.max(0,fl)*.22;R=reichweite(l)*.8}
+    else{if(still)continue;const m=lampenTakt(l,zeit);if(m<=0)continue;
+      a=.16*m;R=reichweite(l)*.6}
+    if(a<=0)continue;
+    const s=schein(Math.round(R),l.farbe);
+    c.globalAlpha=a*L.lampen;
     c.drawImage(s,Math.round((l.x-R)/2)*2,Math.round((l.y-R/1.2)/2)*2,s.width*2/LICHTART.fein,s.height*2/LICHTART.fein)}
   c.globalAlpha=1;c.globalCompositeOperation=alt;
 }
@@ -152,7 +171,7 @@ export function flackern(c,lampen,L,zeit,still){
 export function kerne(c,lampen,L,zeit,still){
   if(L.lampen<.05)return;
   const alt=c.globalCompositeOperation;c.globalCompositeOperation='lighter';
-  for(const l of lampen){const f=farbeAus(l.farbe),fl=l.flackern>=.3&&!still?.8+.2*Math.sin(zeit*9+l.x):1;
+  for(const l of lampen){const f=farbeAus(l.farbe),fl=still?1:l.flackern>=.3?.8+.2*Math.sin(zeit*9+l.x):1+.35*lampenTakt(l,zeit);
     const col=`rgb(${f.map(v=>Math.round(110*v)).join(',')})`,x=Math.round(l.x/2)*2,y=Math.round(l.y/2)*2;
     c.fillStyle=col;c.globalAlpha=.22*L.lampen*fl;c.fillRect(x-4,y-2,8,4);c.fillRect(x-2,y-4,4,8);
     c.globalAlpha=.4*L.lampen*fl;c.fillRect(x-2,y-2,4,4)}

@@ -367,7 +367,10 @@ export function erstelleKarte(canvas){
      bis die Karte wieder zu sehen ist (ResizeObserver unten). */
   let spaeterVermessen=false;
   const zuSehen=()=>{const r=canvas.parentElement.getBoundingClientRect();return r.width>0&&r.height>0};
-  function neuVermessen(){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=begrenze({...k,z:rasten(k.z,st)},vw,vh,grenze,st)}
+  /* Spiel oben und unten für die Leisten über der Karte (Datum, Hinweise, Knopf Heute, Reiter) */
+  const FREI={o:.3,u:.25};
+  const bg=(kk,vw,vh,stufen)=>begrenze(kk,vw,vh,grenze,stufen,FREI);
+  function neuVermessen(){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=bg({...k,z:rasten(k.z,st)},vw,vh,st)}
 
   /* Start dort, wo heute gearbeitet wird, sonst beim Bauwerk im aktuellen Gebiet, sonst in der Mitte des aktuellen Gebiets */
   function fokus(){
@@ -375,7 +378,7 @@ export function erstelleKarte(canvas){
     if(ak.arbeit.length)return ak.arbeit[0];
     const g=ak.g;return {x:g.gx*GEBIET_B+GEBIET_B/2,y:g.gy*GEBIET_H+GEBIET_H/2};
   }
-  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=begrenze({x:f.x,y:f.y,z:st.nah},vw,vh,grenze,st);
+  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=bg({x:f.x,y:f.y,z:st.nah},vw,vh,st);
     if(gleitend&&!ruhig.matches)anim={von:{...k},nach:ziel,t0:performance.now(),dauer:420};else{anim=null;k=ziel}bitteZeichnen()}
 
   /* ---------- Zeichnen ---------- */
@@ -744,7 +747,7 @@ export function erstelleKarte(canvas){
     if(anim){const p=Math.min(1,(jetzt-anim.t0)/anim.dauer),e=1-(1-p)**3;
       k={x:anim.von.x+(anim.nach.x-anim.von.x)*e,y:anim.von.y+(anim.nach.y-anim.von.y)*e,z:anim.von.z+(anim.nach.z-anim.von.z)*e};
       if(p>=1){k={...anim.nach};anim=null}}
-    else if(schwung){k=begrenze({x:k.x-schwung.vx/k.z*16,y:k.y-schwung.vy/k.z*16,z:k.z},vw,vh,grenze,st);schwung.vx*=.9;schwung.vy*=.9;if(Math.hypot(schwung.vx,schwung.vy)<.05)schwung=null}
+    else if(schwung){k=bg({x:k.x-schwung.vx/k.z*16,y:k.y-schwung.vy/k.z*16,z:k.z},vw,vh,st);schwung.vx*=.9;schwung.vy*=.9;if(Math.hypot(schwung.vx,schwung.vy)<.05)schwung=null}
   }
   function bild(jetzt){
     raf=0;
@@ -758,13 +761,13 @@ export function erstelleKarte(canvas){
 
   function rastenZu(z,px,py){
     const {vw,vh}=groesse();
-    const ziel=begrenze(zoomUm(k,z,px??vw/2,py??vh/2,vw,vh),vw,vh,grenze,{...st,min:z});
+    const ziel=bg(zoomUm(k,z,px??vw/2,py??vh/2,vw,vh),vw,vh,{...st,min:z});
     if(ruhig.matches){k=ziel;bitteZeichnen();return}
     anim={von:{...k},nach:ziel,t0:performance.now(),dauer:240};bitteZeichnen();
   }
   /* Überblick: alle Gebiete, mittig */
   function ueberblick(){const {vw,vh}=groesse();
-    const ziel=begrenze({x:(ohneRand.x0+ohneRand.x1)/2,y:(ohneRand.y0+ohneRand.y1)/2,z:st.min},vw,vh,grenze,st);
+    const ziel=bg({x:(ohneRand.x0+ohneRand.x1)/2,y:(ohneRand.y0+ohneRand.y1)/2,z:st.min},vw,vh,st);
     if(ruhig.matches){k=ziel;bitteZeichnen();return}
     anim={von:{...k},nach:ziel,t0:performance.now(),dauer:300};bitteZeichnen()}
   /* ---------- Antippen (Paket 12) ---------- */
@@ -868,15 +871,15 @@ export function erstelleKarte(canvas){
   let tempo={vx:0,vy:0,t:0};
   verbindeGesten(canvas.parentElement,{
     verschiebe(dx,dy){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;beiBewegung?.();
-      k=begrenze({x:k.x-dx*dpr/k.z,y:k.y-dy*dpr/k.z,z:k.z},vw,vh,grenze,{...st,min:st.min*.85});
+      k=bg({x:k.x-dx*dpr/k.z,y:k.y-dy*dpr/k.z,z:k.z},vw,vh,{...st,min:st.min*.85});
       const t=performance.now(),d=Math.max(8,t-tempo.t);tempo={vx:dx*dpr/d,vy:dy*dpr/d,t};bitteZeichnen()},
     zoome(f,x,y){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;fokusPunkt=[x*dpr,y*dpr];beiBewegung?.();
       const nz=Math.min(st.max*1.15,Math.max(st.min*.85,k.z*f));
-      k=begrenze(zoomUm(k,nz,x*dpr,y*dpr,vw,vh),vw,vh,grenze,{...st,min:st.min*.85});tempo={vx:0,vy:0,t:0};bitteZeichnen()},
+      k=bg(zoomUm(k,nz,x*dpr,y*dpr,vw,vh),vw,vh,{...st,min:st.min*.85});tempo={vx:0,vy:0,t:0};bitteZeichnen()},
     ende(){anfassen=false;const z=rasten(k.z,st);
       if(Math.abs(z-k.z)>.001){rastenZu(z,...(fokusPunkt??[]))}
       else if(!ruhig.matches&&performance.now()-tempo.t<60&&Math.hypot(tempo.vx,tempo.vy)>.3)schwung={vx:tempo.vx,vy:tempo.vy};
-      else{const {vw,vh}=groesse();k=begrenze(k,vw,vh,grenze,st);bitteZeichnen()}
+      else{const {vw,vh}=groesse();k=bg(k,vw,vh,st);bitteZeichnen()}
       fokusPunkt=null},
     doppeltipp(x,y){const {dpr}=groesse();anfassen=false;
       /* Nah: zum Überblick. Im Überblick (oder irgendwo anders): zurück dorthin, wo gerade gebaut wird */
@@ -912,7 +915,7 @@ export function erstelleKarte(canvas){
     stop(){laeuft=false;if(raf)cancelAnimationFrame(raf);raf=0},
     /* Für Tests und die Werkstatt */
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
-      return {kamera:{...k},stufen:{...st},grenze:{...grenze},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
+      return {kamera:{...k},stufen:{...st},grenze:{...grenze},frei:{...FREI},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
         naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),ms,fps,leinwand:[canvas.width,canvas.height]}},
     /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */
     beiTipp(fn){beiTipp=fn},
@@ -924,6 +927,6 @@ export function erstelleKarte(canvas){
     tippbar(alle=false){if(!abbildung)return [];const {vw,vh,dpr}=groesse(),bw=vw/dpr,bh=vh/dpr;
       return tippbare().map(t=>{const wy=t.y+(t.r.y0+t.r.y1)/2,m=aufSchirm(t.x,wy);return {id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,x:m.x,y:m.y,wx:t.x,wy}}).filter(t=>alle||(t.x>0&&t.y>0&&t.x<bw&&t.y<bh))},
     /* Nur für Tests: Kamera direkt setzen (wird wie ein Finger begrenzt) */
-    setzeKamera(neu){const {vw,vh}=groesse();k=begrenze({...k,...neu},vw,vh,grenze,st);bitteZeichnen()}
+    setzeKamera(neu){const {vw,vh}=groesse();k=bg({...k,...neu},vw,vh,st);bitteZeichnen()}
   };
 }
