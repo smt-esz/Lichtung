@@ -21,9 +21,11 @@ const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.cl
 const EREIGNIS='lichtung-ziele';
 const ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Jedes Wort in ein eigenes span, damit sich ein Satz Wort für Wort aufbauen kann (der Text bleibt für Vorleser derselbe) */
-/* Schrift aus Bausteinen (Wunsch des Nutzers nach v97): jeder Buchstabe ist ein Stein. Er fällt auf seinen Platz und wird dort
-   zum Buchstaben, Zeile für Zeile von unten links nach oben. Beim Gehen wird er wieder zum Stein und fällt nach unten weg.
-   Die Wörter bleiben beisammen (.obwort), damit nur zwischen Wörtern umbrochen wird. */
+/* Schrift aus Pixeln (Wunsch des Nutzers nach v98): jeder Buchstabe setzt sich aus kleinen Pixelquadraten zusammen, unten links
+   zuerst, und gleitet dabei von schräg unten links an seinen Platz. Am Ende steht die normale Schrift da. Die Buchstaben kommen
+   in Leserichtung, Zeile für Zeile. Beim Gehen zerfällt jeder Buchstabe wieder in Pixel und sackt nach unten.
+   Technik: eine Maske pro Buchstabe, ein Streifen aus PIXEL_BILDER+1 Bildern (erstes leer, letztes voll), durch den die Animation
+   in Stufen schiebt (CSS obPixel). Die Wörter bleiben beisammen (.obwort), damit nur zwischen Wörtern umbrochen wird. */
 const stein=b=>{const s=document.createElement('span');s.className='obstein';s.textContent=b;return s};
 function inWoerter(wurzel){
   for(const knoten of wurzel.querySelectorAll('h2,p')){
@@ -32,15 +34,34 @@ function inWoerter(wurzel){
       knoten.append(wort);if(k<woerter.length-1)knoten.append(' ')});
   }
 }
-/* Die Reihenfolge beim Bauen: unterste Zeile zuerst, jeweils von links. dauer: so lange baut der ganze Text (ms). */
-function ordneSteine(wurzel,dauer=1200,abstand=null){
-  const lage=[...wurzel.querySelectorAll('.obstein')].map(s=>{const r=s.getBoundingClientRect();return {s,y:r.top+r.height/2,x:r.left}});
-  lage.sort((a,b)=>b.y-a.y);
-  const zeilen=[];for(const l of lage){const z=zeilen.at(-1);if(z&&Math.abs(z[0].y-l.y)<8)z.push(l);else zeilen.push([l])}
-  const reihe=zeilen.flatMap(z=>z.sort((a,b)=>a.x-b.x));
-  const schritt=abstand??Math.min(40,dauer/Math.max(1,reihe.length));
-  reihe.forEach(({s},i)=>{s.style.setProperty('--d',`${Math.round(i*schritt)}ms`);
-    s.style.setProperty('--z',`${(i*37)%11*45}ms`);s.style.setProperty('--r',`${((i*53)%9-4)*5}deg`)});
+const PIXEL_BILDER=10;
+const maskenCache=new Map();
+function pixelMaske(spalten,zeilen,zelle){
+  const k=`${spalten}x${zeilen}x${zelle}`;if(maskenCache.has(k))return maskenCache.get(k);
+  const dpr=Math.min(3,Math.ceil(devicePixelRatio||1)),N=PIXEL_BILDER,bw=spalten*zelle;
+  const cv=document.createElement('canvas');cv.width=(N+1)*bw*dpr;cv.height=zeilen*zelle*dpr;const c=cv.getContext('2d');c.fillStyle='#000';
+  for(let y=0;y<zeilen;y++)for(let x=0;x<spalten;x++){
+    /* wann dieses Pixel kommt: unten links zuerst, oben rechts zuletzt, etwas Zufall dazu */
+    const r=Math.sin((x+1)*12.9898+(y+1)*78.233+spalten)*43758.5453,zufall=r-Math.floor(r);
+    const v=((x+.5)/spalten*.45+(1-(y+.5)/zeilen)*.55)*.7+zufall*.3;
+    const ab=1+Math.min(N-1,Math.floor(v*N));
+    for(let f=ab;f<=N;f++)c.fillRect((f*bw+x*zelle)*dpr,y*zelle*dpr,zelle*dpr,zelle*dpr);
+  }
+  const url=`url(${cv.toDataURL()})`;maskenCache.set(k,url);return url;
+}
+/* Jeder Buchstabe bekommt seine Maske und seinen Einsatz in Leserichtung. schritt: Abstand zwischen zwei Buchstaben (ms). */
+function ordneSteine(wurzel,schritt=null){
+  const steine=[...wurzel.querySelectorAll('.obstein')];
+  const s=schritt??Math.min(32,1400/Math.max(1,steine.length));
+  steine.forEach((st,i)=>{
+    st.style.setProperty('--d',`${Math.round(i*s)}ms`);st.style.setProperty('--z',`${Math.round(i*Math.min(12,s))}ms`);
+    if(ruhig())return;
+    const r=st.getBoundingClientRect(),gr=parseFloat(getComputedStyle(st).fontSize)||17;
+    const zelle=Math.max(2,Math.round(gr/5.5)),spalten=Math.max(1,Math.ceil(r.width/zelle)),zeilen=Math.max(1,Math.ceil(r.height/zelle));
+    const bild=pixelMaske(spalten,zeilen,zelle),groesse=`${(PIXEL_BILDER+1)*spalten*zelle}px ${zeilen*zelle}px`;
+    st.style.setProperty('--mw',`${spalten*zelle}px`);
+    st.style.maskImage=st.style.webkitMaskImage=bild;st.style.maskSize=st.style.webkitMaskSize=groesse;
+  });
 }
 
 /* Nur für Tests: Wer den Merker im Browser setzt, sieht das Onboarding beim Start nicht (die Tests starten mit leerem Speicher). */
@@ -124,7 +145,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         const wort=el_('span','obwort');for(const b of 'Lichtung')wort.append(stein(b));h.append(wort);
         h.setAttribute('aria-label','Lichtung');
         name.append(h);name.style.setProperty('--v',still?'0s':'1s');texte.append(name);
-        ordneSteine(name,0,150);
+        ordneSteine(name,150);
         void name.offsetWidth;name.classList.add('da');
       },
       /* Weiterblättern: die neue Szene blendet über die alte, der alte Satz geht Wort für Wort, der neue baut sich auf */

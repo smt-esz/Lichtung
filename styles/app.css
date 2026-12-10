@@ -607,11 +607,9 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .obsatz{font:600 26px/1.25 var(--display);color:var(--ink);text-wrap:balance;outline:none}
 .obteil h2+.obsatz{font:inherit;font-size:19px;line-height:1.45}
 .obwort{display:inline-block;white-space:nowrap}
-/* Schrift aus Bausteinen (v98): .obstein ist ein Buchstabe, ::before der Stein, aus dem er wird */
-.obstein{display:inline-block;position:relative}
-.obstein::before{content:'';position:absolute;inset:.14em .02em .1em;border-radius:2px;background:rgba(var(--perl),.92);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4);opacity:0;pointer-events:none}
-.obstein:nth-child(3n+2)::before{background:rgba(var(--schein),.9)}
-.obstein:nth-child(4n+3)::before{background:rgba(var(--perl2),.92)}
+/* Schrift aus Pixeln (v99): .obstein ist ein Buchstabe mit Pixelmaske (gesetzt in onboarding.js, ordneSteine).
+   Etwas Rand links und rechts, damit überhängende Buchstaben nicht abgeschnitten werden, ohne dass sich der Satz verschiebt. */
+.obstein{display:inline-block;padding:0 .12em;margin:0 -.12em;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:0 0;-webkit-mask-position:0 0}
 /* Der Name der App am Ende der Story, über dem Planeten */
 .obname{align-self:center;justify-self:center;text-align:center}
 .obname h2{display:block;margin:0;font:600 56px/1.1 var(--display);letter-spacing:.07em;color:var(--ink);text-shadow:0 0 26px rgba(var(--perl),.5)}
@@ -631,15 +629,11 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .obwelt .kachelname{font-size:15px}
 @keyframes obAuf{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes obBlende{from{opacity:0}to{opacity:1}}
-.obteil.da .obstein{animation:obStein .7s cubic-bezier(.45,0,.6,1) both,obGlyph 1s linear both;animation-delay:calc(var(--v,.3s) + var(--d,0ms))}
-.obteil.da .obstein::before{animation:obHuelle 1s linear both;animation-delay:calc(var(--v,.3s) + var(--d,0ms))}
-.obteil.obname.da .obstein{animation-duration:.9s,1.4s}
-.obteil.obname.da .obstein::before{animation-duration:1.4s}
-.obteil.geht .obstein{animation:obSteinWeg .8s cubic-bezier(.55,0,.9,.55) both;animation-delay:var(--z,0ms)}
-.obteil.geht .obstein::before{animation:obHuelleWeg .8s linear both;animation-delay:var(--z,0ms)}
-@keyframes obStein{0%{opacity:0;transform:translateY(-1.3em)}12%{opacity:1}62%{transform:none}76%{transform:translateY(-.07em)}88%,100%{transform:none}}
-@keyframes obGlyph{0%,58%{color:transparent;text-shadow:none}}
-@keyframes obHuelle{0%,58%{opacity:1}100%{opacity:0}}
-@keyframes obSteinWeg{0%{transform:none;opacity:1}24%{transform:none;opacity:1;color:transparent;text-shadow:none}100%{transform:translateY(2.4em) rotate(var(--r,0deg));opacity:0;color:transparent;text-shadow:none}}
-@keyframes obHuelleWeg{0%{opacity:0}24%,100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.obbuehne,.obbuehne>.obbild.neu,.obteil .obstein,.obteil .obstein::before,.obwelt{animation:none}}
+.obteil.da .obstein{animation:obPixel .55s steps(10,jump-end) both,obRein .55s cubic-bezier(.2,.7,.3,1) both;animation-delay:calc(var(--v,.3s) + var(--d,0ms))}
+.obteil.obname.da .obstein{animation-duration:1.1s}
+.obteil.geht .obstein{animation:obPixelWeg .5s steps(10,jump-end) both,obSacken .5s ease-in both;animation-delay:var(--z,0ms)}
+@keyframes obPixel{from{mask-position:0 0;-webkit-mask-position:0 0}to{mask-position:calc(var(--mw,20px)*-10) 0;-webkit-mask-position:calc(var(--mw,20px)*-10) 0}}
+@keyframes obPixelWeg{from{mask-position:calc(var(--mw,20px)*-10) 0;-webkit-mask-position:calc(var(--mw,20px)*-10) 0}to{mask-position:0 0;-webkit-mask-position:0 0}}
+@keyframes obRein{from{transform:translate(-.14em,.22em)}to{transform:none}}
+@keyframes obSacken{from{transform:none}to{transform:translateY(.28em)}}
+@media (prefers-reduced-motion:reduce){.obbuehne,.obbuehne>.obbild.neu,.obteil .obstein,.obwelt{animation:none}.obteil .obstein{mask:none;-webkit-mask:none}}
