@@ -35,7 +35,7 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   const {k,s}=await neu();
   await s.goto(basis);await s.waitForSelector('.onboarding[data-schritt]');
   await durchStory(s);
-  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Welt');
+  await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Wähle deine Welt');
   await s.click('.onboarding .weltkachel[data-welt=fantasy]');await s.click('[data-weltja]');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');

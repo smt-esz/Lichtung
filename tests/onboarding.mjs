@@ -51,13 +51,16 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
     if(i===1){await s.click('[data-zurueck]');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='nebel','Zurück blättert in der Story einen Absatz zurück');await s.click('.obbild');pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='wachsen','Tippen aufs Bild blättert weiter');await s.click('[data-weiter]');}
     else await s.click('[data-weiter]');
   }
-  pruefe(teile.join()==='nebel,wachsen,tagnacht,antippen,ueberraschung,umschauen,welten','Sieben Absätze in der richtigen Reihenfolge: '+teile.join());
-  pruefe(/über Nacht/.test(saetze.join(' '))&&saetze.at(-1)==='Wähle zuerst deine Welt.','Die Story erklärt, wie es geht, und führt zur Welt');
+  pruefe(teile.join()==='nebel,wachsen,tagnacht,antippen,ueberraschung,umschauen','Sechs Absätze in der richtigen Reihenfolge: '+teile.join());
+  pruefe(/über Nacht/.test(saetze.join(' '))&&saetze.at(-1)==='Schau dich um und sieh, was wächst.','Die Story erklärt, wie es geht, und führt zur Welt');
   pruefe(passtAlles,'Jeder Absatz passt bei 375 mal 667 ohne Scrollen');
   pruefe(new Set(lagen).size===1,'Beim Blättern springt nichts: Bild und Textfeld bleiben an derselben Stelle ('+[...new Set(lagen)].join(', ')+')');
-  pruefe((await s.textContent('.onboarding h2'))==='Deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
+  pruefe((await s.textContent('.onboarding h2'))==='Wähle deine Welt','Nach der Story kommt die Welt (seit Paket 22)');
+  pruefe(await s.locator('.onboarding .obflug').count()===1,'Der Planet aus der Story fliegt in die Weltwahl');
+  await s.waitForFunction(()=>!document.querySelector('.onboarding .obflug'),null,{timeout:5000});
+  pruefe(await s.evaluate(()=>getComputedStyle(document.querySelector('.weltkachel[data-welt=standard] canvas')).opacity==='1'),'Nach dem Flug steht die Lichtung an ihrem Platz');
   await s.click('[data-zurueck]');
-  pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='welten'&&await s.locator('.obwelt').count()===4,'Zurück führt zum letzten Absatz mit den vier Welten');
+  pruefe(await s.evaluate(()=>document.querySelector('.onboarding').dataset.teil)==='umschauen'&&await s.locator('.obbild[data-mit-planet]').count()===1,'Zurück führt zum letzten Absatz, der zum Planeten wird');
   await s.click('[data-weiter]');
   await s.click('[data-weiter]');
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');
