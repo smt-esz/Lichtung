@@ -7,7 +7,8 @@ import {tierEintrag} from './tiere.js';
 
 const AUGE='#fff6e0',GISCHT='#e8f6fc';
 const auge=(o,x,y)=>{o.P(x,y,AUGE);o.P(x-.5,y,O)};
-const wellen=(o,x,w)=>{o.R(x-w,-1.5,w*2,.5,GISCHT);o.R(x-w+1,-1,w*2-2,.5,'rgba(216,240,251,.6)')};
+/* Seit 21e: weiche Wasserlinie ohne Umriss (halb durchsichtig, darum zieht pinsel.js keinen Rand), vorher ein harter weißer Balken */
+const wellen=(o,x,w)=>{o.E(x,-1.2,w*.85,1.3,'rgba(232,246,252,.22)');o.R(x-w*.7,-1.5,w*.45,.5,'rgba(232,246,252,.5)');o.R(x+w*.2,-.9,w*.35,.5,'rgba(232,246,252,.4)')};
 
 /* ---------- Spuren ---------- */
 /* Im Sand: kleine Kreise, wo etwas aufgetaucht ist, und Schaum */

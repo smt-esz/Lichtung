@@ -10,7 +10,7 @@ import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
 import {gelaende,KB,KH,aktuelleKarte} from '../growth/weltkarte.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
-import {wegZwischen,planeGebiet,bodenArt} from './plaetze.js';
+import {wegZwischen,planeGebiet,bodenArt,abstandZuLinie} from './plaetze.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;
 const BLUETEN=[[156,116,200],[244,241,230],[240,201,58],[200,162,224]];   // 288 x 240 Einheiten
@@ -291,6 +291,113 @@ function muster(UX,UY,z,saat,dichte){
   return {dx:UX-px,dy:UY-py,h:hash(cx,cy,saat+3)};
 }
 
+/* ---------- Ufer und Wasser (Paket 21e, nach dem Baustein "Uferkante" im Stiltest Lagerfeuer) ---------- */
+/* Seit 21e: auf Wasser und Sand stehen am Rand zum Unerforschten keine Baumkronen (vorher zog sich eine Baumreihe durchs Meer) */
+const OHNE_KRONE=new Set(['meer','wasser','strand']);
+/* Farbreihen von flach (hell) nach tief (dunkel). Blau nie schwächer als Grün, sonst hielte jahreszeitfarben.js das Wasser für Wiese. */
+const WASSER_REIHE={
+  wasser:['#8ccac8','#64b0b0','#46949a','#327a88','#256276','#1b4c62'].map(hx),
+  meer:['#92d2dc','#64b6cc','#4498b8','#327ca2','#26648a','#1c5076'].map(hx)};
+/* Abstand jeder Einheit zur nächsten Einheit, für die ziel() nicht gilt (zwei Durchgänge, gerade 1, schräg 1,4), höchstens 30 */
+function abstandFeld(nass,W,H,innen){
+  const d=new Float32Array(W*H);for(let i=0;i<d.length;i++)d[i]=innen(nass[i])?30:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!d[i])continue;let v=d[i];
+    if(x>0)v=Math.min(v,d[i-1]+1);if(y>0){v=Math.min(v,d[i-W]+1);if(x>0)v=Math.min(v,d[i-W-1]+1.4);if(x<W-1)v=Math.min(v,d[i-W+1]+1.4)}d[i]=v}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(!d[i])continue;let v=d[i];
+    if(x<W-1)v=Math.min(v,d[i+1]+1);if(y<H-1){v=Math.min(v,d[i+W]+1);if(x<W-1)v=Math.min(v,d[i+W+1]+1.4);if(x>0)v=Math.min(v,d[i+W-1]+1.4)}d[i]=v}
+  return d;
+}
+/* Baustoff der Kante: Steine (dunkel bis hell, fünf Töne), Moos (drei Töne), Höhe der Wand in Einheiten */
+const KANTE={
+  stein:{st:['#2c302d','#4a4c46','#6b6b61','#8d8b7e','#b3b09f'],moos:['#2b4a2e','#3f6a38','#5f8c45'],hoch:6},
+  zauber:{st:['#2a2634','#463f56','#655d78','#88809a','#b0a8c0'],moos:['#2a4a3a','#3a6a52','#5c9a7a'],hoch:6},
+  urzeit:{st:['#33281e','#54412f','#766046','#9a7e5c','#c0a47c'],moos:['#4a5226','#66702e','#86903c'],hoch:6},
+  meer:{st:['#2a3034','#454e52','#67706e','#8e938c','#b8bab0'],moos:['#2e5040','#3e6a4e','#5c8c5a'],hoch:6},
+  kreide:{st:['#6a6a62','#9a988c','#c2bfb2','#dcd9cc','#f2efe4'],moos:['#4e7a3a','#6a9644','#8ab456'],hoch:7},
+  basalt:{st:['#1e1a1c','#322c2e','#4a4244','#625a5a','#80787a'],moos:['#3c5a2a','#527438','#6e9446'],hoch:6},
+  sandstein:{st:['#4e2a1c','#74402a','#9a5c3c','#bc7c54','#d8a07a'],moos:['#5e6a2e','#76843a','#94a04a'],hoch:6},
+  torf:{st:['#1c1610','#2e241a','#43352a','#584634','#6e5a42'],moos:['#2c4428','#3e5c32','#5a7a3e'],hoch:4,lagen:true},
+  schlamm:{st:['#221c12','#383020','#504630','#685c40','#80744e'],moos:['#3e5426','#52702e','#6e8c3a'],hoch:3,lagen:true},
+  teer:{st:['#120e0c','#2a2018','#3e3024','#5a4632','#7a644a'],moos:['#5a4a34','#6e5c40','#8a7652'],hoch:3,lagen:true}
+};
+for(const K of Object.values(KANTE)){K.st=K.st.map(hx);K.moos=K.moos.map(hx)}
+const STANDARDKANTE={fantasy:'zauber',urzeit:'urzeit',meer:'meer'};
+/* Welche Kante zwischen Land (oben) und Wasser (unten) liegt, oder null (Sand: dort liegt nasser Sand statt einer Wand) */
+function kanteVon(land,wasser,welt){
+  if(wasser.merkmal==='teer')return 'teer';
+  if(wasser.merkmal==='lagune'||land.art==='strand')return null;
+  if(wasser.merkmal==='moor'||land.merkmal==='moor')return 'torf';
+  if(wasser.merkmal==='sumpf'||land.merkmal==='sumpf')return 'schlamm';
+  if(land.merkmal==='kreide')return 'kreide';
+  if(land.merkmal==='vulkan'||land.merkmal==='lava'||land.merkmal==='vulkaninsel')return 'basalt';
+  if(land.merkmal==='sandstein')return 'sandstein';
+  return STANDARDKANTE[welt]??'stein';
+}
+/* Saum am Südufer: helle Kiesel, im Moor und Sumpf dunkler Rand, an der Lagune weißer Sand. null: nichts (Strand hat schon nassen Sand) */
+function saumVon(land,wasser,welt){
+  if(land.art==='strand'||land.art==='meer'||land.art==='wasser')return null;
+  if(wasser.merkmal==='lagune')return [[236,230,206],[246,242,224]];
+  const k=KANTE[kanteVon(land,wasser,welt)??'stein'];
+  return k.lagen?[k.st[2],k.st[3]]:[k.st[2],k.st[3],k.st[4]];
+}
+/* Zweiter Gang über das fertige Bild: Uferwand, Saum aus Kieseln, Felsen mit Moos, Kante der Teergruben.
+   Wo Land nördlich ans Wasser grenzt, steht unter dem Land eine Wand aus Steinen, oben Moos, unten zum Wasser dunkel (wie im Stiltest).
+   Am Südufer liegt ein heller Saum aus Kieseln, an den Seiten eine Reihe Kiesel. Alles nach Weltpunkten, über Gebietsgrenzen gleich. */
+function uferKante(d,dF,typ,{GE,nass,bisLand,bisWasser,EW,R,ox,oy,welt,wege,x0,y0}){
+  const E=(ux,uy)=>(uy+R)*EW+ux+R;
+  const setz=(ux,uy,col)=>{if(ux<0||uy<0||ux>=UB||uy>=UH)return;const j=uy*UB+ux,i=j*4;d[i]=dF[i]=col[0];d[i+1]=dF[i+1]=col[1];d[i+2]=dF[i+2]=col[2];typ[j]=0};
+  const ton=(ux,uy)=>{const i=(uy*UB+ux)*4;return [d[i],d[i+1],d[i+2]]};
+  const dunkel=[5,15,20];
+  for(let uy=0;uy<UH;uy++)for(let ux=0;ux<UB;ux++){const k=E(ux,uy),w=nass[k],UX=ox+ux,UY=oy+uy;
+    if(w){
+      /* Wie weit nach oben liegt Land? (bis 9 Einheiten) */
+      let j=0;for(let q=1;q<=10;q++){const kk=k-q*EW;if(uy-q<-R)break;if(nass[kk]!==w){j=q;break}}
+      if(!j)continue;
+      const land=GE[k-j*EW],art=kanteVon(land,GE[k],welt);if(!art)continue;
+      const K=KANTE[art],fh=K.hoch,st=K.st;
+      if(j>fh){if(j<=fh+3&&w===1)setz(ux,uy,mix(ton(ux,uy),dunkel,[.5,.34,.2][j-fh-1]));continue}   // Schatten der Wand auf dem Wasser
+      const yy=(j-.5)*2,mx=UX*2+1;
+      if(K.lagen){
+        /* Torf, Schlamm, Teer: Erde in Lagen, oben Moos oder Kruste, unten dunkel */
+        const v=vn(UX/5+77,UY/2),oben=j===1&&hash(UX,UY,301)<.7;
+        setz(ux,uy,oben?K.moos[1+(v>.5?1:0)]:j===fh?st[0]:mix(st[j<=2?3:2],st[1],v*.6));continue}
+      const row=Math.floor(yy/6),xx=mx+row*5+hash(row,Math.floor(mx/97),4)*3,col=Math.floor(xx/11),u=xx-col*11,v=yy-row*6,sd=hash(col,row,11);
+      let f;
+      if(j===fh)f=mix(st[0],[0,0,0],.3);   // unterste Reihe: dunkle Unterseite zum Wasser
+      else if(u<1||u>10||v<.8||v>5.5||((u<2||u>9)&&(v<1.6||v>4.6)))f=st[1];
+      else if(v<1.8)f=row===0&&sd<.55?K.moos[1+(u>5?1:0)]:st[4-(sd<.3?1:0)];
+      else if(v>4.3)f=st[1];
+      else f=st[2+(sd>.6?1:0)-(u>8?1:0)];
+      setz(ux,uy,f);continue}
+    /* Land: Saum am Südufer (Wasser direkt darüber) und Kiesel an den Seiten */
+    const oben=nass[k-EW]===1?1:nass[k-2*EW]===1&&!nass[k-EW]?2:0;
+    if(oben){const P=saumVon(GE[k],GE[k-oben*EW],welt);if(P){const h=hash(UX,UY,12);setz(ux,uy,P[h<.45?0:h<.85?1:P.length-1]);continue}}
+    if(GE[k].art!=='strand'&&(nass[k-1]===1||nass[k+1]===1)&&hash(UX,UY,13)<.8){const P=saumVon(GE[k],GE[nass[k-1]===1?k-1:k+1],welt);if(P)setz(ux,uy,P[hash(UX,UY,14)<.5?0:1])}
+  }
+  /* Felsen mit Moos am Ufer, in einem Raster aus Zellen nach Weltpunkten */
+  const Z=18;
+  for(let cy=Math.floor((oy-8)/Z);cy<=Math.floor((oy+UH+8)/Z);cy++)for(let cx=Math.floor((ox-8)/Z);cx<=Math.floor((ox+UB+8)/Z);cx++){
+    if(hash(cx,cy,311)>.5)continue;
+    const wx=cx*Z+Math.floor(hash(cx,cy,312)*Z),wy=cy*Z+Math.floor(hash(cx,cy,313)*Z),ux=wx-ox,uy=wy-oy;
+    if(ux<-R+1||uy<-R+1||ux>=UB+R-1||uy>=UH+R-1)continue;
+    const k=E(ux,uy);if(nass[k]||bisWasser[k]>2.5)continue;
+    const G=GE[k],land=G.art;if(land==='fels'||land==='wald'||G.merkmal==='teer'||G.merkmal==='lava')continue;
+    if(land==='strand'&&hash(cx,cy,314)>.35)continue;
+    /* nicht auf Wegen */
+    const X=x0+ux/16,Y=y0+uy/16;if(wege.some(p=>abstandZuLinie(X,Y,p)<.9))continue;
+    const art=kanteVon(G,{art:'wasser'},welt)??STANDARDKANTE[welt]??'stein',K=KANTE[art==='torf'||art==='schlamm'||art==='teer'?STANDARDKANTE[welt]??'stein':art];
+    const rx=2+Math.floor(hash(cx,cy,315)*3),ry=Math.max(2,Math.round(rx*.72)),st=K.st;
+    for(let v=-ry-1;v<=ry+1;v++)for(let u=-rx-1;u<=rx+1;u++){
+      const a=u/rx,b=v/ry,q=a*a+b*b;
+      if(q>1){/* Umriss, unten etwas dunkler */
+        const a2=u/(rx+1),b2=v/(ry+1);if(a2*a2+b2*b2<=1.08)setz(ux+u,uy+v,v>0?mix(st[0],[0,0,0],.35):st[0]);continue}
+      let f=a*.5+b*.85<-.4?st[4]:a*.4+b*.9>.42?st[1]:st[2+(vn((wx+u)/3,(wy+v)/3)>.6?1:0)];
+      if(b<-.35&&vn((wx+u)/4+130,(wy+v)/4)>.42)f=K.moos[a<0?2:1];
+      setz(ux+u,uy+v,f)}
+    setz(ux+rx+1,uy+ry,mix(ton(Math.min(UB-1,Math.max(0,ux+rx+1)),Math.min(UH-1,Math.max(0,uy+ry))),[0,0,0],.3))
+  }
+}
+
 /* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
 export {wegZwischen};
 
@@ -317,21 +424,36 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   const ohneWinter=OHNE_WINTER.has(aktuelleKarte().merkmale);   // seit Paket 13: Urzeit und Meer ohne Schnee
   const saum=!['meer','urzeit','fantasy'].includes(aktuelleKarte().merkmale);   // seit Paket 14: im Meer kein Saum aus Baumkronen, seit Paket 21 auch in Urzeit und Fantasy nicht (der Rand läuft weich in die Ahnung aus)
   const urzeit=aktuelleKarte().merkmale==='urzeit';              // seit Paket 18: trockener Waldboden, Büsche statt Kronen am Saum
+  /* Seit Paket 21e: das Gelände jeder Einheit einmal vorab, mit Rand. Daraus kommen der Abstand des Wassers zum Land
+     (Farbreihe nach Tiefe) und die Uferkante (uferKante), auch über die Gebietsgrenze hinweg gleich. */
+  const EW=UB+RANDU*2,EH=UH+RANDU*2,GE=new Array(EW*EH),nass=new Uint8Array(EW*EH);
+  for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){const X=x0+ux/16,Y=y0+uy/16,innen=ux>=0&&uy>=0&&ux<UB&&uy<UH,k=(uy+RANDU)*EW+ux+RANDU;
+    const G=innen?bodenArt(X,Y,wege):gelaende(X,Y);GE[k]=G;nass[k]=G.art==='wasser'||G.art==='meer'?1:G.merkmal==='teer'?2:0}
+  const bisLand=abstandFeld(nass,EW,EH,v=>v===1),bisWasser=abstandFeld(nass,EW,EH,v=>v!==1);
+  /* Seit 21e: Sand am See (nicht am Meer) wird Ufer, so bekommt auch der See eine Kante aus Steinen. Nur Zeichnung, das Gelände bleibt. */
+  {const meer=new Uint8Array(EW*EH);for(let k=0;k<meer.length;k++)meer[k]=GE[k].art==='meer'?1:0;
+    const bisMeer=abstandFeld(meer,EW,EH,v=>v!==1);
+    for(let k=0;k<GE.length;k++){const G=GE[k];if(G.art==='strand'&&!G.merkmal&&bisMeer[k]>=30&&bisWasser[k]<30)GE[k]={...G,art:'ufer'}}}
+  const welt=aktuelleKarte().merkmale;
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
-    const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy;
+    const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy,ke=(uy+RANDU)*EW+ux+RANDU;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
     const rand=abstandZu(tx,ty),schwelle=.8+1.6*vn(X*.35,Y*.35);
     const n=hash(UX,UY,1),n2=hash(UX,UY,2);
     if(!innen){/* nur Baumkronen, die in das Gebiet hineinragen */
-      if(n<.04){const G=gelaende(X,Y),w=G.art==='wald';if(w?n<.035:saum&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,w?KRONE_EIGEN[G.merkmal]:urzeit&&'busch'])}continue}
-    const G=bodenArt(X,Y,wege),a=G.art;
+      if(n<.04){const G=GE[ke],w=G.art==='wald';if(w?n<.035:saum&&!OHNE_KRONE.has(G.art)&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,w?KRONE_EIGEN[G.merkmal]:urzeit&&'busch'])}continue}
+    const G=GE[ke],a=G.art;
     let col,frei=false;
-    if(a==='meer'||a==='wasser'){const P=PAL[a],e=G.tiefe??.5;
-      col=e<.12?P[2]:e>.55?P[1]:P[0];if(n<.012||(Math.sin(UX*.21+UY*.9+vn(X,Y)*6)>.985&&e>.3))col=P[2];
-      /* Gischt am Strand, heller Rand am Ufer */
-      if(a==='meer'&&e<.07)col=n<.5?P[3]:P[2];else if(e<.05&&n<.35)col=P[3];
+    if(a==='meer'||a==='wasser'){
+      /* Seit Paket 21e: Farbreihe nach Tiefe wie im Stiltest, ruhiger als vorher. Flach am Ufer hell, tief dunkel. Die Tiefe ist die
+         der Karte, am Ufer aber nie mehr als der Abstand zum Land erlaubt (so hat auch eine Insel mitten im tiefen Meer flaches Wasser). */
+      const R=WASSER_REIHE[a],dl=bisLand[ke],e=Math.min(G.tiefe??.5,dl/12);
+      const t=e*5.4+(bay(UX,UY)-.5)*.3;let k=Math.max(0,Math.min(5,Math.floor(t)));
+      if(e>.18&&vn(UX/14+UY/40,UY/2.6)>.8)k=Math.max(0,k-1);   // lange, ruhige Lichtstreifen statt einzelner Punkte
+      col=R[k];
+      /* Gischt: ein schmaler Saum vor dem Strand */
+      if(a==='meer'&&dl<=1.5&&(n<.6||dl<1))col=PAL.meer[3];
       if(n2<.02&&rand>schwelle)wasser.push([ux*2,uy*2])}
-    else if(a==='ufer'){col=PAL.ufer[n<.55?0:1];if(n2<.06)col=PAL.fels[2];else if(n2>.95)col=PAL.wiese[3]}
     else if(a==='strand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=true;
       const nah=['meer','wasser'].includes(gelaende(X,Y+.3).art)||['meer','wasser'].includes(gelaende(X+.3,Y).art)||['meer','wasser'].includes(gelaende(X-.3,Y-.2).art);
       if(nah)col=n<.7?PAL.sand[3]:PAL.sand[1];else if(n2<.006)col=PAL.fels[2];else if(n2>.997)col=[242,216,200]}
@@ -359,7 +481,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       const k=glut(G.merkmal,col);if(k>0){emit??=new Uint8Array(UB*UH*3);const j=(uy*UB+ux)*3;emit[j]=col[0]*k;emit[j+1]=col[1]*k;emit[j+2]=col[2]*k}}
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
-    if(saum&&a!=='wald'&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,urzeit&&'busch']);
+    if(saum&&a!=='wald'&&!OHNE_KRONE.has(a)&&rand>=schwelle&&rand<schwelle+.9&&n<(urzeit?.01:.04))kronenPunkte.push([ux,uy,G.hoehe>.68&&!ohneWinter,UX,UY,urzeit&&'busch']);
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
     const ueber=Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
@@ -371,6 +493,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
      dF[i]=f[0];dF[i+1]=f[1];dF[i+2]=f[2];dF[i+3]=d[i+3]}nebel[uy*UB+ux]=durch||a==='meer'?0:fk;
     deck[uy*UB+ux]=a==='wald'?255:Math.round((255-d[i+3])*randDeck);
   }
+  uferKante(d,dF,typ,{GE,nass,bisLand,bisWasser,EW,R:RANDU,ox:g.gx*UB,oy:g.gy*UH,welt,wege,x0,y0});
   dichterBoden(d,dF,typ,g.gx,g.gy);
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
   for(const [x,y,,,,art] of kronenPunkte){const r=art==='busch'?2:4;   // Kronen am Saum decken den Boden darunter

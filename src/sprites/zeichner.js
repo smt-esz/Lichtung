@@ -7,11 +7,10 @@ import {BAUWERKE2} from './bauwerke2.js';
 import {TIER_GRAFIK} from './tiere.js';
 import {PFLANZEN_GRAFIK} from './pflanzen.js';
 import {UEBERRASCHUNG_GRAFIK} from './ueberraschungen.js';
-import {spriteBild,stempel} from './pinsel.js';
+import {spriteBild,stempel,setzeTrocken} from './pinsel.js';
 import {fantasyGrafiken} from './fantasy.js';
 import {URZEIT} from './urzeit.js';
 import {MEER} from './meer.js';
-import {setzeTrocken} from './meerbauten.js';
 
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
@@ -24,6 +23,19 @@ export const grafikVon=(art,name)=>GRAFIK[art]?.[name]??null;
 export const hatGrafik=(art,name)=>!!grafikVon(art,name);
 
 const LEER=new Proxy({},{get:()=>()=>{}});   // Pinsel, der nichts zeichnet
+/* Seit Paket 21e (Wasser nur mit Herkunft): Steht ein Bauwerk nicht am Wasser, lässt die untere Ebene ihr Wasser weg.
+   Erkannt wird Wasser an der Farbe (deutlich blauer als rot, Blau mindestens so hoch wie Grün). Der Uferrand bleibt
+   als Kies stehen, so wird aus einem Bach ein trockenes Kiesbett und aus einem Teich eine Kiesmulde. */
+const BLAU=new Map([['#e2f4ff',true],['#e0f6fc',true]]);   // die hellen Glanzpunkte zählen mit
+function blaeulich(f){if(typeof f!=='string')return false;let b=BLAU.get(f);if(b!==undefined)return b;
+  let r,g,bl,m=f.match(/^#([0-9a-f]{6})$/i);
+  if(m){const n=parseInt(m[1],16);r=n>>16;g=n>>8&255;bl=n&255}else if((m=f.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/))){r=+m[1];g=+m[2];bl=+m[3]}
+  b=r!=null&&bl>r+35&&bl>=g-10;BLAU.set(f,b);return b}
+/* Uferränder (grau beim See, sandig beim Meer) werden zu einer leichten Erdmulde, wie nasser Sand bei den Meerbauten */
+const RAND=new Set(['#8a8878','#6b6b61','#c4ab70','#d8c48e']),ERDE='rgba(112,92,58,.3)';
+const f2=f=>RAND.has(f)?ERDE:f;
+const ohneWasser=u=>({...u,R:(x,y,w,h,f)=>blaeulich(f)||u.R(x,y,w,h,f2(f)),P:(x,y,f)=>blaeulich(f)||u.P(x,y,f2(f)),
+  E:(x,y,rx,ry,f)=>blaeulich(f)||u.E(x,y,rx,ry,f2(f)),D:(x,y,r,f)=>blaeulich(f)||u.D(x,y,r,f2(f)),L:(a,b,c,d,f,w)=>blaeulich(f)||u.L(a,b,c,d,f2(f),w)});
 function bild(art,stufe,info){
   const g=grafikVon(art,info.name);if(!g?.stufen?.[stufe])return null;
   const winter=info.gebietArt==='berge';
@@ -31,7 +43,7 @@ function bild(art,stufe,info){
      imWasser, wenn das Ding selbst im Wasser steht: dann fällt die untere Ebene (mitgebrachtes Wasser mit Ufer, Schatten) weg,
      sonst schwämme ein kleiner Teich mit sandigem Rand im Meer. */
   const trocken=!!info.trocken,nass=!!info.imWasser;
-  return spriteBild(`${art}|${info.name}|${stufe}|${winter?1:0}${trocken?'|t':''}${nass?'|w':''}`,(o,u)=>{setzeTrocken(trocken);try{g.stufen[stufe](o,nass?LEER:u,info)}finally{setzeTrocken(false)}},g.mass??MASS[art]);
+  return spriteBild(`${art}|${info.name}|${stufe}|${winter?1:0}${trocken?'|t':''}${nass?'|w':''}`,(o,u)=>{setzeTrocken(trocken);try{g.stufen[stufe](o,nass?LEER:trocken&&art==='bauwerk'?ohneWasser(u):u,info)}finally{setzeTrocken(false)}},g.mass??MASS[art]);
 }
 
 export const ZEICHNER=Object.fromEntries(Object.entries(PH.ZEICHNER).map(([art,liste])=>[art,

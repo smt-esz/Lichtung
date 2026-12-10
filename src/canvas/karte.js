@@ -18,7 +18,6 @@ import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
-import {BRINGT_WASSER} from '../sprites/meerbauten.js';
 import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
@@ -43,7 +42,8 @@ const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung','tier-b'];   // ti
 const LETZTE={bauwerk:3,pflanze:2,tier:3,ueberraschung:1};
 /* Seit Paket 21: ob in der Nähe eines Punkts (Weltpixel) Wasser liegt, etwa zwei Kacheln breit und eine hoch */
 function imWasser(x,y){const X=x/KACHEL,Y=y/KACHEL;for(const [dx,dy] of [[0,-.1],[0,-.35]]){const a=gelaende(X+dx,Y+dy).art;if(a!=='wasser'&&a!=='meer')return false}return true}
-function nassBei(x,y){const X=x/KACHEL,Y=y/KACHEL;for(let dy=-1;dy<=.5;dy+=.5)for(let dx=-2;dx<=2;dx+=.5){const a=gelaende(X+dx,Y+dy).art;if(a==='wasser'||a==='meer')return true}return false}
+/* Seit 21e enger (vorher 2 Kacheln zur Seite): das mitgebrachte Wasser reicht etwa eine Kachel weit, es muss echtes Wasser berühren */
+function nassBei(x,y){const X=x/KACHEL,Y=y/KACHEL;for(let dy=-.75;dy<=.5;dy+=.25)for(let dx=-1.25;dx<=1.25;dx+=.25){const a=gelaende(X+dx,Y+dy).art;if(a==='wasser'||a==='meer')return true}return false}
 const nummer=id=>+id.slice(id.lastIndexOf('-')+1);
 const BILDABSTAND=1000/30;
 
@@ -151,7 +151,7 @@ export function erstelleKarte(canvas){
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
       if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
       const info={name:d.name,gebietArt:g.art,farbe:farbeVon(d.name)};
-      if(d.art==='bauwerk'&&BRINGT_WASSER.has(d.name)&&!nassBei(ox+d.x,oy+d.y))info.trocken=true;   // Paket 21: kein Wasser mitten auf Land
+      if(d.art==='bauwerk'&&!nassBei(ox+d.x,oy+d.y))info.trocken=true;   // Paket 21, seit 21e für jedes Bauwerk: kein Wasser mitten auf Land, Boote auf Böcken
       else if((d.art!=='tier'||meerestier(d.name))&&imWasser(ox+d.x,oy+d.y))info.imWasser=true;   // Paket 21: kein eigener Teich mitten im Wasser
       /* Vorschau: Heute wird hier etwas begonnen. Die erste Stufe steht blass da, richtig sichtbar ist sie ab morgen früh. */
       if(d.stufe==null){if(d.inArbeit){bc.globalAlpha=.45;ZEICHNER[d.art]?.[0]?.(bc,d.x,d.y,info);bc.globalAlpha=1}continue}
@@ -347,6 +347,13 @@ export function erstelleKarte(canvas){
   function nebelBei(x,y){if(!loch)return 1;const fx=x/KACHEL-loch.tx0-.5,fy=y/KACHEL-loch.ty0-.5,ix=Math.floor(fx),iy=Math.floor(fy),wx=fx-ix,wy=fy-iy;
     const A=(tx,ty)=>tx<0||ty<0||tx>=loch.w||ty>=loch.h?0:loch.daten[(ty*loch.w+tx)*4+3]/255;
     return 1-((A(ix,iy)*(1-wx)+A(ix+1,iy)*wx)*(1-wy)+(A(ix,iy+1)*(1-wx)+A(ix+1,iy+1)*wx)*wy)}
+  /* Seit Paket 21e (Wunsch des Nutzers): Teilchen des Wetters (Glitzern, Wind, Sand) sind schon im dünnen Rand des Nebels deutlich
+     und treiben ab und zu ein Stück über die Grenze ins offene Gebiet, dort schwach und nach gut einer Kachel vorbei. */
+  function teilchenBei(x,y){const f=nebelBei(x,y);if(f>.001)return Math.min(1,f*2.4+.12);if(!loch)return 0;
+    const fx=x/KACHEL-loch.tx0-.5,fy=y/KACHEL-loch.ty0-.5,ix=Math.floor(fx),iy=Math.floor(fy),wx=fx-ix,wy=fy-iy;
+    const A=(tx,ty)=>tx<0||ty<0||tx>=loch.w||ty>=loch.h?0:loch.daten[(ty*loch.w+tx)*4]/255;
+    const r=(A(ix,iy)*(1-wx)+A(ix+1,iy)*wx)*(1-wy)+(A(ix,iy+1)*(1-wx)+A(ix+1,iy+1)*wx)*wy;
+    return r*r*.45}
   /* Seit 21c (Wunsch des Nutzers): im offenen Gebiet liegt kein Nebel, er setzt erst an der Grenze ein und wird nach außen
      über so viele Kacheln dichter */
   const AUSLAUF_NEBEL=5;
@@ -359,7 +366,8 @@ export function erstelleKarte(canvas){
     const cv=document.createElement('canvas');cv.width=w;cv.height=h;const lc=cv.getContext('2d'),img=lc.createImageData(w,h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const tx=tx0+x,ty=ty0+y,auf=offen(tx,ty);
       let d=R+1;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const e=Math.hypot(dx,dy);if(e<d&&offen(tx+dx,ty+dy)!==auf)d=e}
-      const t=auf?1:Math.max(0,Math.min(1,1-(d-.5)/AUSLAUF_NEBEL)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255)}
+      const t=auf?1:Math.max(0,Math.min(1,1-(d-.5)/AUSLAUF_NEBEL)),a=t*t*(3-2*t);img.data[(y*w+x)*4+3]=Math.round(a*255);
+      img.data[(y*w+x)*4]=auf?Math.round(Math.max(0,Math.min(1,1-(d-.5)/1.6))*255):0}   // seit 21e: wie nah eine offene Kachel am Nebel liegt (für die Teilchen)
     lc.putImageData(img,0,0);
     return {bild:cv,x:tx0*KACHEL,y:ty0*KACHEL,b:w*KACHEL,hoehe:h*KACHEL,daten:img.data,tx0,ty0,w,h};   // hoehe in Pixeln, h in Kacheln (bis 21c stand beides als h da, die Maske wurde zu einem Streifen)
   }
@@ -510,7 +518,7 @@ export function erstelleKarte(canvas){
       if(!still){const w=wolkenTon??[236,240,244],m=(a,b)=>Math.round(a*.4+b*.6);zeichneWolken(n,sicht,jetzt,`rgb(${m(nr,w[0])},${m(ng,w[1])},${m(nb,w[2])})`)}   // Wolken: halb Licht der Tageszeit, halb Farbe der Welt
       c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=true;c.globalAlpha=Math.min(.85,.5+.25*T.nebelK);c.drawImage(nebelFlaeche,0,0,nw*NF,nh*NF);c.globalAlpha=1;
       c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
-      wetterTeilchen(c,sicht,z,welt?.welt,nebelBei)}
+      wetterTeilchen(c,sicht,z,welt?.welt,teilchenBei)}
     /* Seit 21c: die Figur, die arbeitet, liegt unter dem Licht (nachts im Dunkeln), Irrlichter und Schein leuchten danach */
     for(const x of sichtbar)for(const a of x.arbeit)if(a.figur)zeichneArbeit(c,a,z,still,a.winter||(J?.schnee??0)>.5);
     /* Licht (seit Paket 21c: Lichtkarte je Gebiet) */
