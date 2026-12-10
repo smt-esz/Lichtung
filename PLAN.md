@@ -431,6 +431,14 @@ Den ganzen Tag sichtbar, immer nur eine Frage auf einmal. Freundlich formuliert,
 - **Anstoß:** Gemeint ist das Wort für die Frage zum Gedanken (bisher "Schreibanlass", Pille "Frag mich"). Wo genau "Anstoß" sichtbar stehen soll, ist noch offen.
 - **Offen aus dem Chat:** Gebietsnamen der Urzeit (Urwaldsumpf, Schachtelhalmsee, Farnwald, Teergruben) passen evtl. nicht mehr zur trockenen Welt. Welche Dinosaurier es gibt, ist offen (echte Arten, verschiedene Zeitalter sind gewollt). Wo "höchstens drei Schritte am Tag" erklärt wird, ist offen.
 
+## Stiltest Lagerfeuer (Paket 21b, begonnen 2026-12-10)
+- **Seite:** `stiltest/lagerfeuer/index.html`, eigenes Artefakt "Stiltest Lagerfeuer" (https://claude.ai/artifact/9Xz6MPswwgH5P2AsSuPW62, Slug `451c9b53-623d-4b76-a9e9-91c3d34db587`). Ein Gebiet (18 x 15 Kacheln) mit Hütte, Lagerfeuer, Bach mit Steinufer, Brücke, Laterne, Bäumen, mittags, abends und nachts. Fassung A (16 pro Kachel), B (32 pro Kachel), A und B mit Regler, Heute (echte Bilder der App, Standardwelt, Lichtung am Fluss, Beispieldaten von 200 Tagen, 15. Juli, erzeugt mit Playwright). Bausteine einzeln schaltbar: Licht, Farbtemperatur, Dichter Boden, Uferkante, Bäume.
+- **Licht im Test:** Sonne und Himmel getrennt (Sonne warm, Himmel blaugrün), Dunkel unter Bäumen, Lichtringe in Stufen mit Rasterung (Bayer 4 x 4), Feuer flackert. Aus: Modell der App (Tönung und weiche Lichtflecken wie `licht.js`).
+- **Gemessen im Browser (Desktop, ohne Drosselung):** je Bild A etwa 0,6 ms, B etwa 2,5 ms, Szene erzeugen A etwa 70 ms, B etwa 200 ms. Am iPhone noch nicht gemessen.
+- **Vorbilder:** zwei Bilder des Nutzers (Hütte mit Lagerfeuer am Bach, Trauerweide mit Blumen und Brücken), nur als Anregung, nicht im Repository.
+- **Entscheidung des Nutzers:** offen (A oder B, welche Bausteine).
+- **Wasser nur mit Herkunft (Wunsch des Nutzers, 2026-12-10, für später):** Wasser darf nicht aus dem Nichts kommen. Bauwerke, die Wasser brauchen (Stege mit Boot), stehen nur am Wasser oder bekommen eine Variante ohne Wasser. Erste Folge: Steg mit Boot auf trockenem Land zeigt ein Boot auf Böcken (nach dem Stiltest bauen). Grundsätzlich: Gewässer in der Weltlogik nur mit Herkunft (Quellen in Bergen, Flüsse, Seen), kein Wasserfleck ohne Zusammenhang.
+
 ## Arbeitspakete
 Die Modellzuordnung ist eine Einschätzung. Wenn ein Paket hakt, eine Stufe höher gehen.
 
@@ -612,7 +620,7 @@ Der Nutzer schlief, diese Punkte habe ich ohne Rückfrage entschieden. Jeder lä
 | 18 | fertig, abgenickt, in `main` (2026-12-09) | Urzeit echt: trockene Karte mit Steppe, Wüste und roten Felsen, Nebel mit Ahnung des Geländes, echte Namen mit Zeitalter auf dem Schild, 23 Tiere naturnah in echten Größen (sechs neu), Sauropoden stapfen weit, Pflanzen nach Vorbild, sachliche Sätze, Steintafel, eingefroren, doppelt so viele Tierplätze wie Pflanzenplätze. 216 Logik-Tests und alle 17 Browser-Tests grün, v79. Standardwelt unverändert (Prüfsummen). |
 | 15b | in `main` (2026-12-09), wartet auf Blick am iPhone | Rodung unter Wegen durch Wald mit Waldboden, Stümpfen und einmaliger Animation (siehe Rodung). v76, neu `tests/rodung.mjs`. |
 | 21 | in `main` (2026-12-09), zusammen mit Paket 22 als v84, wartet auf Blick am iPhone | Jede Welt mit eigenem Nebel (Feenstaub, Sandsturm, Wind mit Kringeln), Ahnung weich und ohne Kanten, Hexenmoor blendet ein, Kronen laufen aus, Dinge mit Wasser ans Ufer, kein Teich im Wasser, Bauwerke auf Land ohne Wasser, Urzeit-Pflanzen größer, Urzeit-App röter. 216 Logik-Tests und 17 Browser-Tests grün. Offen: Stege auf Land, Flackern am Rand am iPhone prüfen. |
-| 21b | als Nächstes | Stiltest Lagerfeuer |
+| 21b | begonnen (2026-12-10) | Stiltest gebaut und als Artefakt veröffentlicht, wartet auf die Wahl A oder B und die Bausteine |
 | 22 | in `main` (2026-12-09), zusammen mit Paket 21 als v84, im Arbeitsstand-Artefakt | Namen und Texte aus dem Chat eingebaut (siehe Namen und Texte): Reiter Heute, Vorhaben statt Ziele, Gemacht statt Erledigt, Neuer Startpunkt, Onboarding als Story mit sieben Szenen und einer wachsenden Hütte, Geschenk zum Anfang (Leitbau der Welt), kleine Texte auf der Karte, Urzeit-Erzählung, `ANLEITUNG.md`. 228 Logik-Tests und alle 18 Browser-Tests grün, neu `tests/gruss.test.mjs`, `tests/gruss.mjs` und `tests/geschenk.test.mjs`. |
 | Zusammenführen | in `main` (2026-12-09), v57 | Arbeitsbranch der Nacht und `main` (Erledigt-Knopf, Welt neu beginnen, Streifen) zusammengeführt. Dabei behoben: Welt neu beginnen machte Fantasy, Urzeit und Meer zur Standardwelt. 168 Logik-Tests und alle 14 Browser-Tests grün. |
 
