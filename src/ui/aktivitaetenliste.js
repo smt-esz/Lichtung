@@ -7,6 +7,7 @@ import {waehleSymbol} from './symbolwahl.js';
 import {schluesselText} from './symbolliste.js';
 import {kopiere} from './kopieren.js';
 import {oeffneZielFenster} from './zielfenster.js';
+import {oeffneOnboarding} from '../views/onboarding.js';
 
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
@@ -14,6 +15,7 @@ const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.cl
 export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
   el.innerHTML=`<div class="akttitel"><h3>Aktivitäten und Symbole</h3><button type="button" class="plus" data-neu aria-label="Vorhaben hinzufügen"><span aria-hidden="true">+</span></button></div>
+    <div class="aktleer" hidden><p>Noch keine Vorhaben. Mit dem Plus legst du eins an, oder du richtest gleich mehrere ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
     <p class="akthinweis">Auf den Namen tippen für ein anderes Symbol. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
@@ -44,7 +46,9 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     q('.aktzeilen:not(.aus)').replaceChildren(...aktiv.map(zeile));
     q('.aktzeilen.aus').replaceChildren(...aus.map(zeile));
     q('.aktzeilen.aus').hidden=q('.ausgeblendet-titel').hidden=!aus.length;
-    el.hidden=!stand.aktivitaeten.length;
+    /* v118 (Wunsch des Nutzers): auch ohne Vorhaben bleibt das Fach da, mit Plus und Einrichten (vorher war es leer) */
+    const leer=!stand.aktivitaeten.length;
+    q('.aktleer').hidden=!leer;q('.akthinweis').hidden=leer;q('.knoepfe').hidden=leer;q('.aktzeilen').hidden=leer;
     passeSpaeter();
   }
 
@@ -63,6 +67,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
 
   el.addEventListener('click',async e=>{
     const melde=t=>{q('.aktmeldung').textContent=t};
+    if(e.target.closest('[data-einrichten]')){oeffneOnboarding();return}
     if(e.target.closest('[data-neu]')){oeffneZielFenster({beiAenderung:async()=>{await auffrischen();beiAenderung?.()}});return}
     if(e.target.closest('[data-kopieren]')){
       const text=schluesselText(),feld=q('.schluesseltext');
