@@ -85,7 +85,15 @@ export function erstelleOrt(){
     if(!istErinnerung(a)&&meta?.[MERKER_HEUTE]?.tag!==tag)setzeMeta(merkerVorschlagHeute(tag,a.id)).catch(f=>console.warn('Vorschlag:',f.message));
     setzeKnoepfe(istErinnerung(a),tag);
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
-    el.querySelector('.vsatz').textContent=istErinnerung(a)?erinnerungSatz(a.name):vorschlagSatz(tag,a.name);
+    const satzEl=el.querySelector('.vsatz');
+    /* Bei einer Erinnerung halten geschützte Leerzeichen "Nicht vergessen" und den Namen je für sich zusammen,
+       umgebrochen wird höchstens nach dem Doppelpunkt */
+    const fest=t=>t.replace(/ /g,'\u00a0');
+    satzEl.textContent=istErinnerung(a)?erinnerungSatz('\u0000').split('\u0000').map(fest).join(fest(a.name)).replace(/:\u00a0/,': '):vorschlagSatz(tag,a.name);
+    /* v116 (Wunsch des Nutzers): die Erinnerung in einer Zeile, dafür darf die Schrift etwas kleiner werden.
+       Reicht das nicht, zwei Zeilen, umgebrochen erst nach "Nicht vergessen:" (geschütztes Leerzeichen in erinnerungSatz) */
+    if(istErinnerung(a)){Object.assign(satzEl.dataset,{zeilen:'1',min:'14',oder:'2',oderMin:'12'})}
+    else for(const k of ['zeilen','min','oder','oderMin'])delete satzEl.dataset[k];
     passeSpaeter();
   }
   /* Paket 22: kleine Texte (Guten Morgen, leerer Tag, Rückkehr). Einmal am Tag, ein paar Sekunden unter dem Datum, dann leise weg. */

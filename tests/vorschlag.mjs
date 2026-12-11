@@ -29,7 +29,7 @@ await seite.waitForSelector('#ort[data-bereit]');
 const ort=seite.locator('#ort .vorschlag');
 
 /* Seit 10d: Nicht vergessen kommt zuerst, auch ohne Einträge. Eine Aktivität erst, wenn es Haken gibt. */
-pruefe(await ort.isVisible()&&(await seite.textContent('#ort .vsatz')).trim()==='Nicht vergessen: Frühstück vorbereiten','Ohne Einträge steht nur die Erinnerung da');
+pruefe(await ort.isVisible()&&(await seite.textContent('#ort .vsatz')).replace(/\u00a0/g,' ').trim()==='Nicht vergessen: Frühstück vorbereiten','Ohne Einträge steht nur die Erinnerung da');
 
 /* Einträge: Gitarre am 1.12., die anderen am 5.12. */
 await seite.evaluate(async()=>{
