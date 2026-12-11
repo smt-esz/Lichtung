@@ -14,7 +14,7 @@ export function erstelleWeltfach({beiHinweis=null,beiAenderung=null}={}){
   const el=el_('section','weltfach');el.setAttribute('aria-label','Welt');
   const wohnt=el_('p','wohnt');
   const welten=waehlbareWelten(istWerkstatt());
-  const kacheln=erstelleKacheln({welten,beiTipp:w=>tippe(w)});
+  const kacheln=erstelleKacheln({welten,beiTipp:w=>tippe(w),spaet:true});   // Planeten erst zeichnen, wenn das Fach offen ist (Paket 33)
   const neu=el_('div','neubeginn');
   neu.innerHTML=`<p>Oder du bekommst in derselben Welt einen neuen Ort, von dem aus du weiterwächst. Alles, was du bisher gemacht hast, kommt mit. Die jetzige Landschaft kommt dann nur über eine Sicherung zurück.</p>
     <button type="button" class="leise" data-tun="neubeginn">Neuer Startpunkt</button>

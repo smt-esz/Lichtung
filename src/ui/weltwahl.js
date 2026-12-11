@@ -23,23 +23,30 @@ export const BILD=Object.freeze({
    Die eckigen Kacheln sind seit v98 raus (Wunsch des Nutzers), das große Bild im Fenster seit v104. */
 export const PLANET=Object.freeze({groesse:140,r:60});
 /* Die Welt als Planet: ihre Landschaft von oben, rund (src/ui/planeten.js). Die Lichtung ist dasselbe Bild wie am Ende der Story. */
-export function planetBild(id){
-  const {groesse:G,r}=PLANET,m=G/2;
+/* Seit Paket 33 (ruhiger Start): mit spaet erst zeichnen, wenn der Planet zu sehen ist. Das Fach Welt im Rückblick entsteht schon
+   beim Laden der App, die vier Landschaften kosteten dort vor dem ersten Bild der Karte spürbar Zeit. */
+let beobachter=null;
+const zeichneJetzt=cv=>{if(cv.dataset.gezeichnet)return;cv.dataset.gezeichnet='1';const {groesse:G,r}=PLANET;zeichnePlanet(cv.getContext('2d'),G/2,G/2,r,cv.dataset.welt)};
+export function planetBild(id,{spaet=false}={}){
+  const {groesse:G}=PLANET;
   const cv=document.createElement('canvas');cv.width=cv.height=G;cv.className='weltbild planet';cv.setAttribute('aria-hidden','true');
   cv.dataset.welt=id;
-  zeichnePlanet(cv.getContext('2d'),m,m,r,id);
+  if(spaet&&'IntersectionObserver' in window){
+    beobachter??=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){beobachter.unobserve(e.target);zeichneJetzt(e.target)}});
+    beobachter.observe(cv);
+  }else zeichneJetzt(cv);
   return cv;
 }
 
 /* Die Kacheln. aktuell: die gewählte oder bewohnte Welt (markiert). beiTipp(welt) öffnet das Fenster. */
-export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp}){
+export function erstelleKacheln({welten=WELTEN,aktuell=null,beiTipp,spaet=false}){
   const raster=el_('div','weltkacheln planeten');raster.setAttribute('role','group');raster.setAttribute('aria-label','Welten');
   const zeichne=(gewaehlt=aktuell)=>{
     raster.replaceChildren(...welten.map(w=>{
       const k=el_('button','weltkachel');k.type='button';k.dataset.welt=w.id;k.dataset.weltwahl=w.id;
       k.setAttribute('aria-pressed',String(gewaehlt===w.id));
       k.setAttribute('aria-label',`${w.name}${gewaehlt===w.id?', gewählt':''}, mehr dazu`);
-      k.append(planetBild(w.id),el_('span','kachelname',w.name));
+      k.append(planetBild(w.id,{spaet}),el_('span','kachelname',w.name));
       k.addEventListener('click',()=>beiTipp(w));
       return k;
     }));

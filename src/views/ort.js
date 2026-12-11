@@ -19,6 +19,7 @@ import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
 import {weltVon} from '../growth/welt.js';
 import {tagesgruss,GRUSS} from '../growth/gruss.js';
+import {schriftDa} from '../ui/schrift.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -163,7 +164,11 @@ export function erstelleOrt(){
       const w=stand.wachstum,neu=w.welt?{...w}:{...w,regelVersion:Math.max(3,w.regelVersion)};
       await speichereWachstum({...neu,start:waehleStart(zufallDesGeraets)});welt()})}
   if(werkstatt)window.lichtungKarte=karte;
-  let messUhr=null;
+  let messUhr=null,letzteWelt='';
+  /* Seit Paket 33 (ruhiger Start): Karte, Datum, Knopf und Hinweise erscheinen zusammen und weich, sobald das erste Bild der Karte
+     steht und die Schrift da ist. Vorher sah man Datum und Knopf über einer leeren Fläche, dann sprang die Karte herein. */
+  const einblenden=()=>{if(el.classList.contains('sichtbar'))return;el.classList.add('sichtbar');document.documentElement.classList.add('gestartet')};
+  setTimeout(einblenden,8000);   // falls etwas hängt, steht die Oberfläche trotzdem
   async function welt(){
     try{
       const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);
@@ -173,9 +178,13 @@ export function erstelleOrt(){
       zeigeVorschlag(stand,meta);
       if(meta.onboardingFertig)zeigeGruss(stand,meta);
       const w=berechneWelt(stand);
-      karte.setWelt(w);blaseWeg();
+      /* Seit Paket 33: Die Karte wird nur neu aufgebaut, wenn sich die Welt geändert hat. Vorher geschah das bei jeder Rückkehr
+         (Reiter, Home-Bildschirm): die Karte stockte kurz und sprang zurück zur Baustelle, auch wenn man sie verschoben hatte. */
+      const kennung=`${logischerTag()}|${weltVon(stand)}|${JSON.stringify(w)}`;
+      if(kennung!==letzteWelt){letzteWelt=kennung;karte.setWelt(w);blaseWeg()}
       {const wn=weltVon(stand);if(wn!==sprecherWelt){sprecher=erstelleSprecher(wn);sprecherWelt=wn}sprecher.setzeStand(stand,logischerTag())}
       el.dataset.bereit='1';
+      if(!el.classList.contains('sichtbar'))karte.nachBild(()=>schriftDa().then(einblenden));
       /* Regel 3: Beim ersten Öffnen nach dem Onboarding wird der Wald über dem ersten Gebiet gelichtet. Nur einmal (Merker in der Meta),
          nur in einer leeren Welt.
          Bei reduzierter Bewegung liegt die Wiese einfach da. */
@@ -186,7 +195,7 @@ export function erstelleOrt(){
         /* Nach "Welt neu beginnen" (Fach Sichern) lichtet er sich auch über einer Welt mit Einträgen, einmal */
         if((leer||meta.neuBegonnen)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){karte.ueberblick();karte.lichte(3200,{alle:!!meta.neuBegonnen})}
       }
-    }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler'}
+    }catch(f){console.warn('Karte:',f.message);el.dataset.bereit='fehler';einblenden()}
   }
   /* Licht und Jahreszeit aus der Uhr (Gerätezeit, in der Werkstatt einstellbar). Das Datum oben bleibt der logische Tag
      der Gerätezeit, denn es gehört zu den Einträgen, nicht zum Licht. */

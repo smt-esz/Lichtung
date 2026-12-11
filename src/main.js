@@ -4,6 +4,10 @@ import {erstelleRueckblick} from './views/rueckblick.js';
 import {bitteUmDauerhaft} from './data/speicher.js';
 import {passeSpaeter} from './ui/passeein.js';
 import {pruefeErststart} from './views/onboarding.js';
+import {schriftDa} from './ui/schrift.js';
+
+/* Paket 33: Die Schriften gleich anfordern (sie sind in index.html vorgeladen), die Karte wartet kurz auf sie */
+schriftDa();
 
 /* Home-Bildschirm-App: Merker am <html> (Klasse eigenstaendig), falls das CSS dort etwas anders machen muss (Nachtrag 10d) */
 if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('eigenstaendig');
@@ -19,6 +23,8 @@ function zeige(name){
   if(aktuell){ANSICHTEN[aktuell].verbergen();ANSICHTEN[aktuell].el.hidden=true}
   aktuell=name;
   ANSICHTEN[name].el.hidden=false;ANSICHTEN[name].zeigen();passeSpaeter();
+  /* Die Karte blendet sich selbst ein (ort.js), die anderen Ansichten stehen sofort */
+  if(name!=='ort')schriftDa().then(()=>document.documentElement.classList.add('gestartet'));
   document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.view===name?'page':'false'));
 }
 const ausHash=()=>zeige(location.hash.slice(1));

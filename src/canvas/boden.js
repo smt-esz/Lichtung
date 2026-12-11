@@ -496,8 +496,11 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   dichterBoden(d,dF,typ,g.gx,g.gy);
   /* Seit 21f: Wald und Waldsaum aus Bäumen in Schichten (sprites/krone.js), mit Alter nach dem Alter des Gebiets */
   const bodenAlpha=new Uint8Array(UB*UH);for(let k=0;k<UB*UH;k++)bodenAlpha[k]=d[k*4+3];
+  /* Seit Paket 33: der Plan (Bauplätze) vor den Bäumen, damit kein Baum aus Wald oder Saum vor einem Bauwerk steht, das ihn verdeckt */
+  const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte});
+  const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}).filter(b=>!vorBauplatz(b,plan.bauplaetze));
   {const setz=(ix,iy,f)=>{if(ix<0||iy<0||ix>=UB||iy>=UH)return;const c3=rgbVon(f),i=(iy*UB+ix)*4;d[i]=c3[0];d[i+1]=c3[1];d[i+2]=c3[2];d[i+3]=255;deck[iy*UB+ix]=255};
-    for(const b of waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}))baumZeichnen(setz,b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}
+    for(const b of baeume)baumZeichnen(setz,b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
   /* Seit Paket 21: wo unter dem Nebel kein Wald liegt (Urzeit, Fantasy, Meer), blenden auch die Baumkronen zum Unerforschten hin aus.
      Sonst endete ein Waldstück im Gebiet gerade abgeschnitten an der Gebietsgrenze. */
@@ -507,10 +510,18 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   vernebeln(c,nebel);
   const bild=alsBild(cv),frei=alsBild(cvF);
 
-  const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte});
   const fluege=plan.plaetze.slice(0,24).map(p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL]);
-  return {bild,frei,plan,wasser,gras,fluege,deck,emit};
+  return {bild,frei,plan,wasser,gras,fluege,deck,emit,waldbaeume:baeume};
 }
+
+/* Seit Paket 33 (Bild nach v121: ein Haus verdeckte eine Baumkrone, die vor ihm stand). Bäume aus Wald und Saum liegen im Bodenbild,
+   also unter jedem Bauwerk. Steht so ein Baum vor einem Bauplatz (sein Fuß tiefer als der Fuß des Bauwerks) und ragt seine Krone
+   in das Bild des Bauwerks, fehlt er. Gilt für alle Bauplätze, auch leere, damit später kein Baum verschwindet.
+   b: Baum in Einheiten des Gebiets (2 px), Fuß bei b.y, Krone bis etwa 3,2 Radien hoch. Bauwerk: mittig auf (tx + 0,5) Kacheln,
+   64 px breit, 56 px hoch, Fuß bei (ty + 1) Kacheln weniger 4 px, das Bild reicht 8 px darunter (MASS in sprites/zeichner.js). */
+export function vorBauplatz(b,bauplaetze){
+  return bauplaetze.some(bp=>{const [tx,ty]=bp,mx=(tx+.5+(bp[3]?.v??0))*16,fuss=(ty+1)*16-2,unten=fuss+4;
+    return b.y>fuss&&b.y-b.r*3.2<unten&&Math.abs(b.x-mx)<16+b.r+2})}
 
 /* Seit Paket 21c: wie stark ein Bodenpunkt selbst leuchtet (0 bis 1). Lava glüht, Pilze im Zauberwald, Kristalle und Funken schimmern. */
 const hell=c=>(c[0]*.3+c[1]*.55+c[2]*.15);

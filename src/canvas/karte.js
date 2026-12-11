@@ -406,7 +406,7 @@ export function erstelleKarte(canvas){
   /* Seit Paket 16: Wird die Welt neu gesetzt, während die Karte nicht zu sehen ist (Umzug oder Neubeginn im Rückblick),
      ist ihr Rahmen 0 mal 0. Dann ergäbe sich der Zoom 0 und das Zeichnen liefe endlos. Die Rechnung wartet deshalb,
      bis die Karte wieder zu sehen ist (ResizeObserver unten). */
-  let spaeterVermessen=false;
+  let spaeterVermessen=false,spaeterFokus=false;   // seit Paket 33 getrennt: nur ein verschobener Fokus führt beim Wiederzeigen zur Baustelle
   const zuSehen=()=>{const r=canvas.parentElement.getBoundingClientRect();return r.width>0&&r.height>0};
   /* Spiel oben und unten für die Leisten über der Karte (Datum, Hinweise, Knopf Heute, Reiter) */
   const FREI={o:.3,u:.25};
@@ -419,7 +419,7 @@ export function erstelleKarte(canvas){
     if(ak.arbeit.length)return ak.arbeit[0];
     const g=ak.g;return {x:g.gx*GEBIET_B+GEBIET_B/2,y:g.gy*GEBIET_H+GEBIET_H/2};
   }
-  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=bg({x:f.x,y:f.y,z:st.nah},vw,vh,st);
+  function zumFokus(gleitend=false){if(!zuSehen()){spaeterVermessen=spaeterFokus=true;return}const {vw,vh}=groesse(),f=fokus();schwung=null;const ziel=bg({x:f.x,y:f.y,z:st.nah},vw,vh,st);
     if(gleitend&&!ruhig.matches)anim={von:{...k},nach:ziel,t0:performance.now(),dauer:420};else{anim=null;k=ziel}bitteZeichnen()}
 
   /* ---------- Zeichnen ---------- */
@@ -795,10 +795,13 @@ export function erstelleKarte(canvas){
     const bewegt=anim||schwung||anfassen||bitte;
     if(laeuft&&!ruhig.matches&&!bewegt&&jetzt-letztesBild<BILDABSTAND-2){raf=requestAnimationFrame(bild);return}
     bitte=false;schritt(jetzt);letztesBild=jetzt;zeichne(jetzt/1000);
+    if(welt&&nachBildWarte.length){const w=nachBildWarte;nachBildWarte=[];for(const f of w)f()}
     if(wackel&&performance.now()-wackel.t0>wackel.dauer)wackelEnde();
     if((laeuft&&!ruhig.matches)||anim||schwung||lichten||roden_||wackel)raf=requestAnimationFrame(bild);
   }
   function bitteZeichnen(){bitte=true;if(!raf)raf=requestAnimationFrame(bild)}
+  /* Seit Paket 33 (ruhiger Start): wer warten will, bis ein Bild mit Welt auf der Fläche steht (ort.js blendet dann ein) */
+  let nachBildWarte=[];
 
   function rastenZu(z,px,py){
     const {vw,vh}=groesse();
@@ -928,7 +931,7 @@ export function erstelleKarte(canvas){
     tipp(x,y){if(lichten){lichten=null;bitteZeichnen();return}tippe(x,y)}   // ein Tipp während des Lichtens springt ans Ende
   });
   new ResizeObserver(()=>{if(!welt)return;
-    if(spaeterVermessen&&zuSehen()){spaeterVermessen=false;neuVermessen();zumFokus()}else neuVermessen();
+    if(spaeterVermessen&&zuSehen()){const f=spaeterFokus;spaeterVermessen=spaeterFokus=false;neuVermessen();if(f)zumFokus()}else neuVermessen();
     bitteZeichnen()}).observe(canvas.parentElement);
 
   return {
@@ -953,6 +956,7 @@ export function erstelleKarte(canvas){
       for(const x of gebiete.values())zusammensetzen(x);
       bitteZeichnen()},
     start(){laeuft=true;bitteZeichnen()},
+    nachBild(f){nachBildWarte.push(f);bitteZeichnen()},
     stop(){laeuft=false;if(raf)cancelAnimationFrame(raf);raf=0},
     /* Für Tests und die Werkstatt */
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;

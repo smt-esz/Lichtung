@@ -1,6 +1,6 @@
 /* Service Worker: legt die App beim ersten Besuch komplett ab, danach startet sie offline.
    Bei jeder Änderung an Dateien die Versionsnummer VERSION erhöhen, sonst bleibt der alte Stand im Cache. */
-const VERSION='v121';
+const VERSION='v122';
 const CACHE='lichtung-'+VERSION;
 const DATEIEN=[
   './','index.html','manifest.webmanifest',
@@ -8,7 +8,7 @@ const DATEIEN=[
   'fonts/cormorant-garamond-latin-600-normal.woff2','fonts/cormorant-garamond-latin-700-normal.woff2',
   'fonts/figtree-latin-400-normal.woff2','fonts/figtree-latin-600-normal.woff2',
   'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
-  'src/main.js','src/ui/datum.js',
+  'src/main.js','src/ui/datum.js','src/ui/schrift.js',
   'src/views/ort.js','src/views/eintragen.js','src/views/rueckblick.js','src/views/musterbogen.js',
   'src/canvas/karte.js','src/canvas/wetter.js','src/canvas/plaetze.js','src/canvas/bewegung.js','src/canvas/regung.js','src/canvas/rodung.js','src/canvas/lage.js','src/canvas/kamera.js','src/canvas/boden.js','src/canvas/gesten.js','src/canvas/licht.js',
   'src/canvas/rauschen.js','src/canvas/tageszeit.js','src/canvas/sonne.js','src/canvas/uhr.js','src/canvas/jahreszeitfarben.js',
