@@ -21,6 +21,7 @@ import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {ABLEITUNG} from '../sprites/fantasyliste.js';
+import {passtOrt,brueckeBei,querBei,fuss,HART} from '../growth/orte.js';
 
 export const PLATZIERUNG=1;
 /* Regel 3 (Paket 10d) hat eine eigene Platzierung: Bauplätze mit Platz für ein Feld, ein Wegenetz im Gebiet, lockere Verteilung.
@@ -261,7 +262,7 @@ export const schwelleBei=(X,Y)=>.8+1.6*vn(X*.35,Y*.35);
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen ist. wege: Linien in Kacheln der Welt.
    Ergebnis (Kacheln im Gebiet): {kacheln, bauplaetze, plaetze, wege, g}.
    kacheln[ty*KB+tx]: {frei, weg (Abstand zur Wegmitte), wasser, wald, feld, fels} */
-export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false}){
+export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,orte=null}){
   const abstandZu=randAbstand(g,sichtbar),x0=g.gx*KB,y0=g.gy*KH;
   const kacheln=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
@@ -284,7 +285,7 @@ export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk
     k.feld=nah(tx,ty,1,s=>s.has('feld'));
     k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
-  return mitBaeumen(regel3?plane3(g,kacheln,frei,wege,feldNoetig,geschenk):plane12(g,kacheln,frei,wege));
+  return mitBaeumen(regel3?plane3(g,kacheln,frei,wege,feldNoetig,geschenk,orte):plane12(g,kacheln,frei,wege));
 }
 function plane12(g,kacheln,frei,wege){
   const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
@@ -319,8 +320,87 @@ function plane12(g,kacheln,frei,wege){
    Das Feld liegt auf der Seite seite (-1 links, 1 rechts): tx+2 bis tx+4 oder tx-4 bis tx-2, dieselben Reihen.
    Der Platz für das Feld wird bei jedem Bauplatz freigehalten, auch wenn dort ein Bauwerk ohne Feld steht.
    So bleibt um jedes Haus etwas Wiese, die Gebiete werden nicht so voll. */
+/* ---------- Paket 25: Bauplatz nach dem Ort ----------
+   orte: der Ort jedes Bauplatzes (growth/orte.js), in derselben Reihenfolge wie die Bauwerke (0 bis 2, dazu 3 für das Geschenk).
+   Harte Orte suchen ihre eigenen Stellen (Brücke über dem Wasser, Steg an der Kante, Pfahlhaus im flachen Wasser).
+   Weiche Orte nehmen die normalen Hausplätze, nur in anderer Reihenfolge: Hütte zuerst oben, Haus zuerst unten im Tal,
+   Baumhaus zuerst am Waldrand, Höhle zuerst am Fels. Gibt es für einen harten Ort keinen Platz mehr (das Wachstum hat ihn
+   im Gebiet gesehen, aber Wege oder der Rand zum Unerforschten nehmen ihn weg), steht das Bauwerk an einem normalen Platz,
+   und die Karte zeichnet es ohne Wasser (Sicherung, sollte nicht vorkommen). Ergebnis: [tx, ty, seite, {ort, v?, quer?, ohneOrt?}] */
+const ORT_STELLEN=new Map();
+function hartePlaetze(g,kacheln,ort,minRand,wegF=1){
+  const x0=g.gx*KB,y0=g.gy*KH,l=[];
+  const k=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH?kacheln[ty*KB+tx]:null;
+  for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){
+    let ok=true;
+    for(let y=-1;y<=0&&ok;y++)for(let x=-1;x<=1&&ok;x++){const q=k(tx+x,ty+y);ok=!!q&&q.rand>minRand&&q.weg>=(ort==='ueber'?1.6:1.05)*wegF}
+    if(!ok)continue;
+    const X=x0+tx,Y=y0+ty;
+    if(ort==='ueber'){const v=brueckeBei(X,Y);if(v!=null){l.push([tx,ty,0,{ort,v}]);continue}
+      const q=querBei(X,Y);if(q!=null){const top=Math.floor(ty+.875-q);let frei=true;for(let y=top;y<=ty;y++){const c=k(tx,y);if(!c||c.rand<minRand||c.weg<1.4*wegF)frei=false}
+        if(frei)l.push([tx,ty,0,{ort,quer:q}])}
+      continue}
+    if(passtOrt(ort,X,Y))l.push([tx,ty,0,{ort}]);
+  }
+  return l;
+}
+function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke,r){
+  const x0=g.gx*KB,y0=g.gy*KH;
+  const hoehe=b=>gelaende(...fuss(x0+b[0],y0+b[1])).hoehe;
+  const naeheZu=(b,pruef)=>{let m=9;for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const tx=b[0]+x,ty=b[1]+y;
+    if(pruef(artenIn(x0+tx,y0+ty),tx,ty))m=Math.min(m,Math.hypot(x,y))}return m};
+  const waldNah=b=>Math.min(naeheZu(b,s=>s.has('wald')),Math.max(0,kacheln[b[1]*KB+b[0]].rand));
+  const felsNah=b=>naeheZu(b,s=>s.has('fels'))+(1-hoehe(b))*2;
+  /* Ein Rang je Ort: kleiner ist besser. Dazu etwas Zufall, damit nicht jede Hütte auf demselben Gipfel steht. */
+  const RANG={hoehe:b=>-hoehe(b)*40,tal:b=>hoehe(b)*40,wald:b=>waldNah(b),fels:b=>felsNah(b),offen:()=>0};
+  const sortiert=(liste,ort)=>{const f=RANG[ort]??RANG.offen;return liste.map(b=>[b,f(b)+b[3]*1.2]).sort((a,c)=>a[1]-c[1]).map(x=>x[0])};
+  const hart=new Map();
+  const kandFuer=(i,stufe)=>{const ort=orte[i]??'offen';
+    if(HART.has(ort)){const key=`${ort}|${stufe}`;if(!hart.has(key)){const l=hartePlaetze(g,kacheln,ort,stufe<2?1:stufe<3?.6:.2,stufe<2?1:stufe<3?.8:.5);
+        hart.set(key,l.map(b=>[b,r()]).sort((a,c)=>a[1]-c[1]).map(x=>x[0]))}
+      return hart.get(key)}
+    const basis=feldNoetig[i]?kandFeld:kandHaus;
+    return sortiert(basis,ort).map(b=>[b[0],b[1],b[2],{ort}])};
+  /* Reihenfolge: erst die harten Orte (der mit den wenigsten Stellen zuerst), dann die mit Feld, dann die übrigen.
+     Die Liste behält die Reihenfolge der Bauwerke, nur die Wahl geht in dieser Folge. */
+  const folge=orte.map((o,i)=>i).sort((a,c)=>{const ha=HART.has(orte[a]),hc=HART.has(orte[c]);
+    if(ha!==hc)return ha?-1:1;if(ha)return kandFuer(a,3).length-kandFuer(c,3).length||a-c;return (feldNoetig[c]?1:0)-(feldNoetig[a]?1:0)||a-c});
+  let bauplaetze=[],fehlt=[];
+  for(const [stufe,[abstand,frei2]] of [[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]].map((x,i)=>[i<3?1:i<5?2:3,x])){bauplaetze=[];fehlt=[];
+    const gewaehlt=()=>bauplaetze.filter(Boolean);
+    for(const i of folge){const passt=k=>gewaehlt().every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
+      let wahl=kandFuer(i,stufe).find(passt);
+      if(!wahl&&frei2<1&&!HART.has(orte[i]))wahl=kandNot.find(passt)?.slice(0,3).concat([{ort:orte[i]}]);
+      if(wahl)bauplaetze[i]=wahl;else fehlt.push(i)}
+    if(!fehlt.length&&bauplaetze.every((b,i)=>!feldNoetig[i]||b[2]))break}
+  /* Was keinen Platz nach seinem Ort fand. Ein harter Ort sucht noch einmal, dicht am Weg (ein Steg darf neben dem Pfad stehen).
+     Ist auch dort alles belegt, weicht ein Bauwerk mit weichem Ort: es sucht danach einen anderen Platz, wie vor Paket 25. */
+  const stoert=(k,b)=>Math.hypot(k[0]-b[0],k[1]-b[1])<2||luecke(k,b)<-1;
+  const passt=k=>bauplaetze.every(b=>!b||!stoert(k,b));
+  const weich=[];
+  if(fehlt.some(i=>HART.has(orte[i]))){
+    /* Alle harten Orte noch einmal zusammen, in jeder Reihenfolge, bis alle einen Platz haben (höchstens vier, also wenige Versuche) */
+    const hartI=orte.map((o,i)=>i).filter(i=>HART.has(orte[i]));
+    const stellen=new Map(hartI.map(i=>[i,[...kandFuer(i,3),...hartePlaetze(g,kacheln,orte[i],.2,.25),...hartePlaetze(g,kacheln,orte[i],.2,0)]]));
+    const reihen=l=>l.length<2?[l]:l.flatMap((x,j)=>reihen([...l.slice(0,j),...l.slice(j+1)]).map(r=>[x,...r]));
+    let beste=null;
+    for(const reihe of reihen(hartI)){const da=new Map();
+      for(const i of reihe){const k=stellen.get(i).find(k=>[...da.values()].every(b=>!stoert(k,b)));if(k)da.set(i,k)}
+      if(!beste||da.size>beste.size)beste=da;if(da.size===hartI.length)break}
+    for(const i of hartI)bauplaetze[i]=beste.get(i);
+    /* Weiche Orte, die jetzt im Weg stehen, suchen neu */
+    for(let j=0;j<orte.length;j++){if(HART.has(orte[j])||!bauplaetze[j])continue;
+      if(hartI.some(i=>bauplaetze[i]&&stoert(bauplaetze[i],bauplaetze[j]))){bauplaetze[j]=undefined;weich.push(j)}}
+    for(const i of hartI)if(!bauplaetze[i])weich.push(i);   // sehr selten: Wege nehmen alle Stellen, dann wie vor Paket 25
+  }
+  for(const i of [...fehlt.filter(i=>!HART.has(orte[i])&&!bauplaetze[i]),...weich]){
+    const wahl=(feldNoetig[i]?kandFeld.find(passt):null)??kandHaus.find(passt)??kandNot.find(passt);
+    const ex=HART.has(orte[i])?{ort:orte[i],ohneOrt:true}:{ort:orte[i]};
+    bauplaetze[i]=wahl?[wahl[0],wahl[1],wahl[2],ex]:[[5,6,0],[8,10,0],[12,5,0],[10,8,0]][i].concat([ex])}
+  return bauplaetze;
+}
 export function feldVon(bp){const [tx,ty,seite]=bp;return {x0:seite>0?tx+2:tx-4,y0:ty-1,b:3,h:2}}
-function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=false){
+function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=false,orte=null){
   const x0=g.gx*KB,y0=g.gy*KH,r=mulberry32(fnv1a(`plaetze3|${g.gx}|${g.gy}`));
   /* Ein Feld ist flach: es darf auch näher an den Waldrand als ein Haus, nur nicht ins Durchsichtige, nicht ans Wasser, nicht auf den Weg */
   const tuerGeht=(tx,ty)=>ty<KH&&!kacheln[ty*KB+tx].arten.has('wasser')&&!kacheln[ty*KB+tx].arten.has('meer')&&kacheln[ty*KB+tx].rand>.3;
@@ -347,20 +427,23 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
   const kasten=b=>{const [tx,ty,sd]=b;if(!sd)return [tx-1,ty-1,tx+2,ty+2];const f=feldVon(b);return [Math.min(tx-1,f.x0),ty-1,Math.max(tx+2,f.x0+3),ty+2]};
   const luecke=(a,b)=>{const [a0,a1,a2,a3]=kasten(a),[b0,b1,b2,b3]=kasten(b);return Math.max(0,a0-b2,b0-a2)+Math.max(0,a1-b3,b1-a3)};
   let bauplaetze=[];
-  /* Erst mit viel Abstand, dann enger. Zuletzt dürfen Häuser aneinanderstoßen (enge Gebiete in Bergen und an der Küste). */
-  for(const [abstand,frei2] of [[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){bauplaetze=[];
-    for(let i=0;i<3;i++){const passt=k=>bauplaetze.every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
-      const wahl=(feldNoetig[i]?kandFeld.find(passt):null)??kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);
-      if(wahl)bauplaetze.push(wahl.slice(0,3));else break}
-    if(bauplaetze.length===3&&bauplaetze.every((b,i)=>!feldNoetig[i]||b[2]))break}
-  while(bauplaetze.length<3)bauplaetze.push([[5,6,0],[8,10,0],[12,5,0]][bauplaetze.length]);
-  /* Seit Paket 22: Das Geschenk aus dem Onboarding bekommt einen vierten Bauplatz (Nummer 3), erst nach den drei anderen gewählt.
-     So stehen die drei Bauwerke genau dort, wo sie ohne Geschenk stünden. Es braucht kein Feld. */
-  if(geschenk){let wahl=null;
-    for(const [abstand,frei2] of [[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){
-      const passt=k=>bauplaetze.every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
-      wahl=kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);if(wahl)break}
-    bauplaetze.push(wahl?[wahl[0],wahl[1],0]:[10,8,0])}
+  if(orte)bauplaetze=platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke,r);
+  else{
+    /* Erst mit viel Abstand, dann enger. Zuletzt dürfen Häuser aneinanderstoßen (enge Gebiete in Bergen und an der Küste). */
+    for(const [abstand,frei2] of [[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){bauplaetze=[];
+      for(let i=0;i<3;i++){const passt=k=>bauplaetze.every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
+        const wahl=(feldNoetig[i]?kandFeld.find(passt):null)??kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);
+        if(wahl)bauplaetze.push(wahl.slice(0,3));else break}
+      if(bauplaetze.length===3&&bauplaetze.every((b,i)=>!feldNoetig[i]||b[2]))break}
+    while(bauplaetze.length<3)bauplaetze.push([[5,6,0],[8,10,0],[12,5,0]][bauplaetze.length]);
+    /* Seit Paket 22: Das Geschenk aus dem Onboarding bekommt einen vierten Bauplatz (Nummer 3), erst nach den drei anderen gewählt.
+       So stehen die drei Bauwerke genau dort, wo sie ohne Geschenk stünden. Es braucht kein Feld. */
+    if(geschenk&&!orte){let wahl=null;
+      for(const [abstand,frei2] of [[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){
+        const passt=k=>bauplaetze.every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
+        wahl=kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);if(wahl)break}
+      bauplaetze.push(wahl?[wahl[0],wahl[1],0]:[10,8,0])}
+  }
   const unterHaus=(tx,ty)=>bauplaetze.some(b=>{const [x,y,sd]=b;if(Math.abs(x-tx)<=1.5&&ty>=y-2&&ty<=y)return true;
     if(!sd)return false;const f=feldVon(b);return tx>=f.x0-.5&&tx<f.x0+f.b+.5&&ty>=f.y0-1&&ty<f.y0+f.h});
 
@@ -369,15 +452,24 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
   const [mx,my]=mitte(g),ziel=new Set([`${mx-x0},${my-y0}`]);
   for(const p of wege)for(let i=1;i<p.length;i++){const [ax,ay]=p[i-1],[bx,by]=p[i],n=Math.ceil(Math.hypot(bx-ax,by-ay)*3);
     for(let k=0;k<=n;k++){const tx=Math.floor(ax+(bx-ax)*k/n)-x0,ty=Math.floor(ay+(by-ay)*k/n)-y0;if(tx>=0&&ty>=0&&tx<KB&&ty<KH)ziel.add(`${tx},${ty}`)}}
-  const netz=[];
-  for(const bp of bauplaetze){
-    const linie=sucheImGebiet(g,[bp[0],Math.min(KH-1,bp[1]+1)],ziel,(tx,ty)=>unterHaus(tx,ty)?Infinity:kosten(x0+tx,y0+ty)+(kacheln[ty*KB+tx].rand<1?20:0));
-    netz.push(linie);
-    for(const [x,y] of linie)ziel.add(`${Math.floor(x)-x0},${Math.floor(y)-y0}`);
+  const netz=[],netz2=[];
+  const kostenNetz=(tx,ty)=>unterHaus(tx,ty)?Infinity:kosten(x0+tx,y0+ty)+(kacheln[ty*KB+tx].rand<1?20:0);
+  const zumNetz=(start,anfang)=>{const st=[Math.max(0,Math.min(KB-1,start[0])),Math.max(0,Math.min(KH-1,start[1]))],linie=sucheImGebiet(g,st,ziel,kostenNetz);
+    if(anfang)linie[0]=anfang;
+    for(const [x,y] of linie)ziel.add(`${Math.floor(x)-x0},${Math.floor(y)-y0}`);return linie};
+  for(const bp of bauplaetze){const ex=bp[3];
+    /* Paket 25: Eine Brücke hat zwei Enden, beide bekommen einen Weg zum Netz. Er beginnt am Widerlager, nicht an einer Tür. */
+    if(ex?.quer!=null){const [fx,fy]=fuss(x0+bp[0],y0+bp[1]);
+      netz.push(zumNetz([bp[0],Math.min(KH-1,bp[1]+1)],[fx,fy]));
+      netz2[netz.length-1]=zumNetz([bp[0],Math.floor(bp[1]+.875-ex.quer-.6)],[fx,fy-ex.quer])}
+    else if(ex?.v!=null){const cx=x0+bp[0]+.5+ex.v,y=y0+bp[1]-.28;
+      netz.push(zumNetz([Math.floor(cx-1.9)-x0,bp[1]],[cx-1.3,y]));
+      netz2[netz.length-1]=zumNetz([Math.floor(cx+1.9)-x0,bp[1]],[cx+1.3,y])}
+    else netz.push(zumNetz([bp[0],Math.min(KH-1,bp[1]+1)]));
   }
   /* Abstand zum Weg jetzt mit dem Netz (auch Teile, die noch nicht gebaut sind: so muss später nichts weichen) */
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];
-    for(const p of netz)k.weg=Math.min(k.weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p))}
+    for(const p of [...netz,...netz2.filter(Boolean)])k.weg=Math.min(k.weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p))}
   /* Kleine Plätze: locker verteilt. Erst mit großem Abstand zueinander, dann mit kleinerem, dann der Rest. */
   const einzel=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&FREI_ART.has(kacheln[ty*KB+tx].art)&&kacheln[ty*KB+tx].weg>=ABSTAND_KLEIN&&!unterHaus(tx,ty))einzel.push([tx,ty,r()]);
@@ -392,7 +484,7 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
     for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
       if(k.frei||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||k.rand<1.5||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;l.push([tx,ty,r2()])}
     l.sort((a,b)=>a[2]-b[2]);for(const [tx,ty] of l)plaetze.push({tx,ty,...kacheln[ty*KB+tx],reserve:true})}
-  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz],netz,unterHaus,frei,regel3:true};
+  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz,...netz2.filter(Boolean)],netz,netz2,unterHaus,frei,regel3:true};
 }
 
 /* Kürzester Weg in einem Gebiet von start (Kachel im Gebiet) zur nächsten Kachel aus ziele ("tx,ty").
@@ -429,7 +521,7 @@ export function stelleDinge(plan,dinge,nummer){
   const px=p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL];
   const klein=[];
   for(const d of dinge){
-    if(d.platz==='bauwerk'){const [tx,ty]=bauplatz[nummer(d.id)%4]??bauplatz[0];lage.set(d.id,{x:(tx+.5)*KACHEL,y:(ty+1)*KACHEL-4});continue}
+    if(d.platz==='bauwerk'){const bp=bauplatz[nummer(d.id)%4]??bauplatz[0],[tx,ty]=bp;lage.set(d.id,{x:(tx+.5+(bp[3]?.v??0))*KACHEL,y:(ty+1)*KACHEL-4,ort:bp[3]??null});continue}
     const tier=d.art==='tier',v=VORLIEBE[d.name],min=tier?ABSTAND_TIER:ABSTAND_KLEIN;
     const offen=plan.plaetze.filter((p,i)=>!belegt.has(i)&&p.weg>=min);
     /* Wer keine Vorliebe hat, lässt die Plätze am Wasser frei: davon gibt es wenige */

@@ -5,7 +5,7 @@
    Neue Dinge kommen deshalb in eine neue Regelversion (REGELN[2] = ...), und AKTUELLE_REGEL_VERSION wird erhöht.
    Ein Stand merkt sich in wachstum.regelVersion, nach welcher Regel seine Welt wächst. */
 
-export const AKTUELLE_REGEL_VERSION=3;
+export const AKTUELLE_REGEL_VERSION=4;
 
 const BAU_STUFEN=['Grund','Wände','Dach','fertig'];
 const PFLANZEN_STUFEN=['Keim','jung','blüht'];
@@ -112,7 +112,13 @@ const REGEL_3=Object.freeze({
   }
 });
 
-export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3});
+/* Regel 4 (Paket 25, Sinn der Orte): dieselben Dinge wie Regel 3, aber jedes Bauwerk braucht einen Grund für seinen Ort
+   (growth/orte.js). In einem Gebiet entsteht nur, wofür es dort einen Ort gibt: keine Brücke ohne Wasser, kein Steg ohne Ufer.
+   Kleine Dinge, die ans Wasser gehören (Seerosen, Fischotter), entstehen nur in Gebieten mit Wasser. Die Platzierung sucht
+   den Bauplatz nach dem Ort (Hütte oben, Haus im Tal, Steg an der Kante). Die anderen Welten bekommen dafür ihre Regel 2. */
+const mitOrten=R=>Object.freeze({...R,orte:true});
+const REGEL_4=mitOrten(REGEL_3);
+export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3,4:REGEL_4});
 
 /* Fantasy, Regel 1 (Paket 11a): wächst wie die Standardwelt nach Regel 3 (eigener Start, keine Felder im Gelände,
    erstes Gebiet aus dem Gelände), nur mit eigenen Namen und Dingen. Die Gebietsarten sind dieselben Schlüssel wie in der
@@ -291,8 +297,8 @@ const MEER_1=Object.freeze({
 /* Kataloge pro Welt (Paket 11a). Jede Welt zählt ihre Regeln selbst ab 1. Die Standardwelt behält 1, 2 und 3 unverändert.
    Ein Stand merkt sich die Welt in wachstum.welt (fehlt es, gilt 'standard') und die Regel in wachstum.regelVersion. */
 export const STANDARDWELT='standard';
-export const KATALOGE=Object.freeze({standard:REGELN,fantasy:Object.freeze({1:FANTASY_1}),urzeit:Object.freeze({1:URZEIT_1}),meer:Object.freeze({1:MEER_1})});
-export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:1,urzeit:1,meer:1});
+export const KATALOGE=Object.freeze({standard:REGELN,fantasy:Object.freeze({1:FANTASY_1,2:mitOrten(FANTASY_1)}),urzeit:Object.freeze({1:URZEIT_1,2:mitOrten(URZEIT_1)}),meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1)})});
+export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:2,urzeit:2,meer:2});
 export const aktuelleRegelVon=(welt=STANDARDWELT)=>AKTUELLE_REGEL[welt]??AKTUELLE_REGEL_VERSION;
 
 export function regel(version=AKTUELLE_REGEL_VERSION,welt=STANDARDWELT){

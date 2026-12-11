@@ -21,7 +21,8 @@ import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
 import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
-import {bauwerkeImGebiet} from '../growth/welt.js';
+import {bauwerkeImGebiet,GESCHENK} from '../growth/welt.js';
+import {ortVon,ortImGebiet,amWasser} from '../growth/orte.js';
 import {drachenFlug,zeichneDrachenschatten} from './drache.js';
 import {zeichneFeld} from '../sprites/feld.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
@@ -88,10 +89,12 @@ export function erstelleKarte(canvas){
     const geschenk=regel3&&!!welt?.geschenk&&g.nr===0;                 // Paket 22: vierter Bauplatz für das erste Haus
     /* Seit 21f: Bäume wachsen mit dem Alter der Gebiete, in Wochen gerundet (neu gezeichnet höchstens einmal pro Woche) */
     let al='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)al+=','+alterWochen(g.gx+dx,g.gy+dy);
-    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}|${g.gx},${g.gy}|${nb}|${wege.length}${geschenk?'|g':''}|a${al}`;
+    const orteAn=regel3&&!!welt?.orte;   // Paket 25: Bauplätze nach dem Ort, den jedes Bauwerk braucht
+    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}${orteAn?'o':''}|${g.gx},${g.gy}|${nb}|${wege.length}${geschenk?'|g':''}|a${al}`;
     let b=bodenMerk.get(schluessel);
-    if(!b){const feldNoetig=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr,welt.welt).map(n=>!!FELD_AN[n]):undefined;
-      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b)}
+    if(!b){const namen=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr,welt.welt):[],feldNoetig=regel3?namen.map(n=>!!FELD_AN[n]):undefined;
+      const orte=orteAn?[...namen.map(ortVon),...(geschenk?[ortImGebiet(g.gx,g.gy,GESCHENK[welt.welt??'standard'])]:[])]:null;
+      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,orte,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b)}
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
@@ -145,7 +148,7 @@ export function erstelleKarte(canvas){
        auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
     const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*5+GRUPPEN.indexOf(d.platz);
     const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
-    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y}
+    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y;if(p.ort)d.ort=p.ort}
     /* Seit 16c: der Unterschlupf rückt auf den Boden, der zum Tier passt (Biberdamm ins Wasser am Ufer, Höhle an den Waldrand,
        Felsnest auf den Fels). Spuren bleiben, wo sie sind. Gibt es den Boden in der Nähe nicht, bleibt alles am alten Platz. */
     /* Seit Paket 21: kleine Dinge mit Vorliebe Wasser (bringen ihren Wasserfleck mit) rücken ans Ufer, statt mitten auf Land zu stehen */
@@ -173,7 +176,9 @@ export function erstelleKarte(canvas){
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
       if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
       const info={name:d.name,gebietArt:g.art,farbe:farbeVon(d.name)};
-      if(d.art==='bauwerk'&&!nassBei(ox+d.x,oy+d.y))info.trocken=true;   // Paket 21, seit 21e für jedes Bauwerk: kein Wasser mitten auf Land, Boote auf Böcken
+      /* Paket 25: Eine Brücke steht über dem Wasser, ihr Bild bringt keins mit. Quer: sie führt nach oben über einen Fluss, der seitwärts läuft. */
+      if(d.art==='bauwerk'&&d.ort?.ort==='ueber'){info.imWasser=true;if(d.ort.quer!=null)info.quer=d.ort.quer}
+      else if(d.art==='bauwerk'&&!(welt.orte?amWasser((ox+d.x)/KACHEL,(oy+d.y)/KACHEL):nassBei(ox+d.x,oy+d.y)))info.trocken=true;   // Paket 21, seit 21e für jedes Bauwerk: kein Wasser mitten auf Land, Boote auf Böcken
       else if((d.art!=='tier'||meerestier(d.name))&&imWasser(ox+d.x,oy+d.y))info.imWasser=true;   // Paket 21: kein eigener Teich mitten im Wasser
       /* Vorschau: Heute wird hier etwas begonnen. Die erste Stufe steht blass da, richtig sichtbar ist sie ab morgen früh. */
       if(d.stufe==null){if(d.inArbeit){bc.globalAlpha=.45;ZEICHNER[d.art]?.[0]?.(bc,d.x,d.y,info);bc.globalAlpha=1}continue}
@@ -227,7 +232,7 @@ export function erstelleKarte(canvas){
     const out=[],bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(f=>({...f,fertig:true})),...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art==='bauwerk')];
     let ersteSpur=false,erstesFertig=false;
     for(const d of bauten){const i=nummer(d.id)%4,linie=plan.netz[i];if(!plan.bauplaetze[i]||!linie)continue;
-      if(d.fertig||d.stufe!=null||d.inArbeit){out.push(inPixel(linie));if(i===0){ersteSpur=true;if(d.fertig)erstesFertig=true}}}
+      if(d.fertig||d.stufe!=null||d.inArbeit){out.push(inPixel(linie));if(plan.netz2?.[i])out.push(inPixel(plan.netz2[i]));if(i===0){ersteSpur=true;if(d.fertig)erstesFertig=true}}}
     const etwasDa=welt.schritteGesamt>0||welt.inArbeit.length>0;
     if(g.nr===0&&etwasDa&&naechstes&&lage[naechstes.von]===g){
       const w=wegZwischen(g,naechstes),raus=w.findIndex(([x,y])=>x<g.gx*KB||y<g.gy*KH||x>=(g.gx+1)*KB||y>=(g.gy+1)*KH);
@@ -244,9 +249,13 @@ export function erstelleKarte(canvas){
       const i=nummer(d.id)%4,bp=plan.bauplaetze[i],linie=plan.netz[i];if(!bp||!linie)continue;
       const begonnen=d.stufe!=null||d.inArbeit;
       /* Der Weg beginnt direkt an der Tür: die Linie fängt eine Kachel unter dem Haus an, gezeichnet wird ab der Tür, dort ohne Auslaufen */
-      if(d.fertig){const nach=fertigeBauten.length-1-fertigeBauten.indexOf(d.id),art=nach>=2?'schotter':'trampel',l=inPixel(linie),f=frei(l);
-        wege.push({punkte:[[l[0][0],l[0][1]-18],...l],art,wasserBei,frei:[false,f[1]]});gezeichnet.wege.push(`${art}:${d.id}`)}
-      else if(begonnen){spuren.push(inPixel(linie));gezeichnet.wege.push(`spur:${d.id}`);if(i===0)ersteSpur=true}
+      /* Paket 25: Eine Brücke hat keine Tür, ihre Wege beginnen an beiden Enden (netz und netz2) */
+      const zweit=plan.netz2?.[i],bruecke=!!bp[3]&&(bp[3].quer!=null||bp[3].v!=null);
+      if(d.fertig){const nach=fertigeBauten.length-1-fertigeBauten.indexOf(d.id),art=nach>=2?'schotter':'trampel';
+        for(const lin of zweit?[linie,zweit]:[linie]){const l=inPixel(lin),f=frei(l);
+          wege.push({punkte:bruecke?l:[[l[0][0],l[0][1]-18],...l],art,wasserBei,frei:[false,f[1]]})}
+        gezeichnet.wege.push(`${art}:${d.id}`)}
+      else if(begonnen){spuren.push(inPixel(linie));if(zweit)spuren.push(inPixel(zweit));gezeichnet.wege.push(`spur:${d.id}`);if(i===0)ersteSpur=true}
       const feldArt=FELD_AN[d.name];
       if(feldArt&&bp[2]&&d.stufe!=null){const f=feldVon(bp);zeichneFeld(gc,f.x0*KACHEL,f.y0*KACHEL,f.b*KACHEL,f.h*KACHEL,d.stufe,feldArt,g.nr*7+i);gezeichnet.felder.push(d.id)}
     }

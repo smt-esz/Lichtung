@@ -253,7 +253,10 @@ export const heimZiel=name=>HEIM_TIER[name]??HEIM_ART[artVon(name)]??[WIESE];
    Gibt es keine, bleibt er am alten Platz. p und Ergebnis in Pixeln im Gebiet. */
 export function heimPlatz(plan,p,name,belegt=[],ziel=heimZiel(name)){
   const x0=plan.g.gx*KB,y0=plan.g.gy*KH;
-  const kl=(tx,ty)=>{if(tx<0||ty<0||tx>=KB||ty>=KH)return 0;const k=plan.kacheln[ty*KB+tx];return bodenKlasse(x0+tx,y0+ty,k,k.rand<0||plan.unterHaus(tx,ty))};
+  /* Seit Paket 25: Wiese neben dem Wald oder unter einem Baum der Lichtung zählt als Waldrand. So sitzt die Eule bei Bäumen. */
+  const baumNah=(tx,ty)=>(plan.baeume??[]).some(b=>Math.abs(b.tx-tx)<=1.5&&ty-b.ty<=1.5&&ty-b.ty>=-.5);
+  const kl=(tx,ty)=>{if(tx<0||ty<0||tx>=KB||ty>=KH)return 0;const k=plan.kacheln[ty*KB+tx],c=bodenKlasse(x0+tx,y0+ty,k,k.rand<0||plan.unterHaus(tx,ty));
+    return c===WIESE&&(k.waldrand||baumNah(tx,ty))?WALDRAND:c};
   /* Rang des Bodens in der Liste der Ziele (0 ist der liebste), oder -1 */
   const rang=(tx,ty)=>{const c=kl(tx,ty);let r=ziel.indexOf(c);
     const ki=ziel.indexOf('kante');if(ki>=0&&(r<0||ki<r)&&(c===FLACH||c===MEER))for(const [dx,dy] of NB.slice(0,4)){const n=kl(tx+dx,ty+dy);if(n&&n!==FLACH&&n!==MEER&&n!==BRUECKE){r=ki;break}}

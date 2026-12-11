@@ -404,7 +404,7 @@ export {wegZwischen};
 
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen (oder sichtbares Meer) ist. wege: Linien in Kacheln der Welt, die hier freizuhalten sind.
    Ergebnis: {bild, plan, wasser, gras, fluege} (Pixel im Gebiet). plan: Bauplätze und kleine Plätze aus plaetze.js */
-export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,alterBei=()=>400}){
+export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,orte=null,alterBei=()=>400}){
   const RANDU=10,W=UB+RANDU*2,H=UH+RANDU*2;   // mit Rand, damit Baumkronen über die Grenze hinweg gleich aussehen
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
   const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data;
@@ -507,7 +507,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   vernebeln(c,nebel);
   const bild=alsBild(cv),frei=alsBild(cvF);
 
-  const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk});
+  const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte});
   const fluege=plan.plaetze.slice(0,24).map(p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL]);
   return {bild,frei,plan,wasser,gras,fluege,deck,emit};
 }

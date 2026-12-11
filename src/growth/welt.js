@@ -17,6 +17,8 @@ import {regel,regelVon,stufeAus,aktuelleRegelVon,STANDARDWELT} from './katalog.j
 import {zahlAus,mische,nachGewicht} from './zufall.js';
 import {logischerTag,naechsterTag} from './tag.js';
 import {lageDerWelt,setzeKarte,waehleStart} from './weltkarte.js';
+import {gibtOrt,orteImGebiet,istHart,ortVon,HART} from './orte.js';
+import {VORLIEBE,WASSERTIER} from '../canvas/plaetze.js';
 
 /* Runde r einer festen Mischung. Fängt eine Runde mit dem an, womit die vorige aufhörte, werden die ersten zwei getauscht,
    damit nicht zweimal dasselbe direkt hintereinander kommt. */
@@ -53,14 +55,46 @@ function bauwerkThema(R,nr,rest,merk){
   let d;
   if(nr===0&&!R.startFrei)d=dingAufPlatz(R,R.plaetze[0],rest);
   else{
-    const art=gebietNr(R,nr).art,liste=R.themen[art]?.bauwerk??R.bauwerk;
+    const art=gebietNr(R,nr).art,liste=R.orte?bauwerkeMitOrt(R,nr,art):R.themen[art]?.bauwerk??R.bauwerk;
     let vorkommen=0;for(let k=1;k<nr;k++)if(gebietNr(R,k).art===art)vorkommen++;
     let folge=mische(liste,`bauwerk|${art}|${vorkommen}`);
     const vorher=nr>0?bauwerkThema(R,nr-1,R.bauwerkeProGebiet-1,merk).name:null;
     if(folge[0].name===vorher)folge=[...folge.slice(1),folge[0]];
-    d={...folge[rest%folge.length],art:'bauwerk',gebiet:nr};
+    d=R.orte?{...dreiMitOrt(R,nr,folge)[rest],art:'bauwerk',gebiet:nr}:{...folge[rest%folge.length],art:'bauwerk',gebiet:nr};
   }
   merk.set(key,d);return d;
+}
+
+/* Regel 4 (Paket 25): Nur Bauwerke, deren Ort es im Gebiet gibt (orte.js). Bleiben weniger als drei, kommen Bauwerke mit weichem Ort
+   (Höhe, Tal, Wald, Fels, offen) aus den anderen Themen der Welt dazu, in fester Reihenfolge. So steht nie eine Brücke ohne Wasser. */
+function bauwerkeMitOrt(R,nr,art){
+  const {gx,gy}=lageDerWelt(nr+1)[nr],eigen=R.themen[art]?.bauwerk??R.bauwerk;
+  const liste=eigen.filter(b=>gibtOrt(gx,gy,b.name));
+  if(liste.length>=R.bauwerkeProGebiet)return liste;
+  const schon=new Set(liste.map(b=>b.name));
+  for(const t of [R.themen.lichtung,...Object.values(R.themen)])for(const b of t?.bauwerk??[]){
+    if(liste.length>=R.bauwerkeProGebiet)break;
+    if(!schon.has(b.name)&&!istHart(b.name)){liste.push(b);schon.add(b.name)}}
+  return liste;
+}
+/* Regel 4: die drei Bauwerke eines Gebiets zusammen. Der Reihe nach aus der Mischung, aber nur so viele mit demselben harten Ort,
+   wie das Gebiet Stellen dafür hat (drei Stege brauchen drei Plätze am Ufer). Fehlt dann eins, kommt eins mit weichem Ort dazu. */
+function dreiMitOrt(R,nr,folge){
+  const {gx,gy}=lageDerWelt(nr+1)[nr],platz=orteImGebiet(gx,gy).anzahl,frei={...platz},out=[];
+  for(const b of folge){if(out.length>=R.bauwerkeProGebiet)break;const o=ortVon(b.name);
+    if(HART.has(o)){if(!(frei[o]>0)||!(frei.alle>0))continue;frei[o]--;frei.alle--}out.push(b)}
+  for(const t of [R.themen[gebietNr(R,nr).art],R.themen.lichtung,...Object.values(R.themen)])for(const b of t?.bauwerk??[]){
+    if(out.length>=R.bauwerkeProGebiet)break;
+    if(!istHart(b.name)&&!out.some(x=>x.name===b.name))out.push(b)}
+  return out;
+}
+/* Kleine Dinge, die ans Wasser gehören, entstehen in Regel 4 nur in Gebieten mit Wasser */
+const wasserDing=name=>VORLIEBE[name]==='wasser'||WASSERTIER.has(name);
+function kleineMitOrt(R,nr,liste){
+  const {gx,gy}=lageDerWelt(nr+1)[nr];
+  if(orteImGebiet(gx,gy).wasser)return liste;
+  const l=liste.filter(d=>!wasserDing(d.name));
+  return l.length?l:liste;
 }
 
 /* Die drei Bauwerke eines Gebiets in ihrer Reihenfolge (Bauplatz 0, 1, 2). Steht fest, bevor sie begonnen werden.
@@ -80,7 +114,7 @@ function naechstesDing(R,s,nr,merk,zaehlen=true){
     if(rest===R.bauwerkeProGebiet)return {...R.pfad,art:'pfad',gebiet:g};
     return bauwerkThema(R,g,rest,merk);
   }
-  const art=gebietNr(R,nr).art,liste=R.themen[art]?.[s.p.art]??R[s.p.art],n=liste.length;
+  const art=gebietNr(R,nr).art,roh=R.themen[art]?.[s.p.art]??R[s.p.art],liste=R.orte?kleineMitOrt(R,nr,roh):roh,n=liste.length;
   const text=art==='lichtung'&&!R.startFrei?s.p.platz:`${s.p.platz}|${art}`;
   let k=s.zaehler[art]??0,d=runde(liste,text,Math.floor(k/n))[k%n];
   /* Beim Wechsel in ein anderes Gebiet nicht dasselbe wie zuletzt (z. B. Seerosen am Fluss und am See) */
@@ -161,7 +195,7 @@ export function berechneWelt(stand,heute=logischerTag()){
       gebiet:s.gebiet??d.gebiet??aktuellesGebiet,schritte:s.schritte,noetig:d.schritte,
       stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz)};
   });
-  return {heute,welt,regelVersion:version,startFrei:!!R.startFrei,start:R.startFrei?karteVon(stand).start:null,
+  return {heute,welt,regelVersion:version,startFrei:!!R.startFrei,orte:!!R.orte,start:R.startFrei?karteVon(stand).start:null,
     gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt,...(geschenk?{geschenk:true}:{})};
 }
 
@@ -175,6 +209,10 @@ export function hebeRegelAn(stand,heute=logischerTag(),zufall=null){
 function hebeRegelAnOhneFruehere(stand,heute,zufall){
   const welt=weltVon(stand), AKTUELL=aktuelleRegelVon(welt), v=stand?.wachstum?.regelVersion??AKTUELL;
   /* Andere Welten (Paket 11a) beginnen schon mit eigenem Start. Es fehlt höchstens der Start. Die Welt bleibt im Ergebnis stehen. */
+  /* Paket 25 (Beta): Eine Welt mit eigenem Start wächst ab jetzt nach der neuesten Regel derselben Art (Sinn der Orte).
+     Start und Welt bleiben, die Dinge ordnen sich neu. */
+  if(v<AKTUELL&&stand?.wachstum?.start&&regel(v,welt).startFrei&&regel(AKTUELL,welt).startFrei)
+    return welt===STANDARDWELT?{regelVersion:AKTUELL,start:{...stand.wachstum.start}}:{welt,regelVersion:AKTUELL,start:{...stand.wachstum.start}};
   if(welt!==STANDARDWELT){
     if(stand?.wachstum?.start||!zufall||!regel(v,welt).startFrei)return null;
     return {welt,regelVersion:v,start:waehleStart(zufall)};
@@ -184,7 +222,7 @@ function hebeRegelAnOhneFruehere(stand,heute,zufall){
   const leer=!Object.values(stand?.eintraege??{}).some(e=>(e.erledigt??[]).length);
   if(AKTUELL>=3&&(v>=3?!stand?.wachstum?.start:leer)){
     if(!zufall)return null;
-    return {regelVersion:Math.max(3,v),start:waehleStart(zufall)};
+    return {regelVersion:Math.max(AKTUELL,v),start:waehleStart(zufall)};
   }
   if(v!==1||AKTUELL<2)return null;
   const w=berechneWelt(stand,heute);

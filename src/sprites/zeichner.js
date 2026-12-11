@@ -11,6 +11,7 @@ import {spriteBild,stempel,setzeTrocken} from './pinsel.js';
 import {fantasyGrafiken} from './fantasy.js';
 import {URZEIT} from './urzeit.js';
 import {MEER} from './meer.js';
+import {querStufe} from './bruecken.js';
 
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
@@ -37,6 +38,9 @@ const f2=f=>RAND.has(f)?ERDE:f;
 const ohneWasser=u=>({...u,R:(x,y,w,h,f)=>blaeulich(f)||u.R(x,y,w,h,f2(f)),P:(x,y,f)=>blaeulich(f)||u.P(x,y,f2(f)),
   E:(x,y,rx,ry,f)=>blaeulich(f)||u.E(x,y,rx,ry,f2(f)),D:(x,y,r,f)=>blaeulich(f)||u.D(x,y,r,f2(f)),L:(a,b,c,d,f,w)=>blaeulich(f)||u.L(a,b,c,d,f2(f),w)});
 function bild(art,stufe,info){
+  /* Seit Paket 25: Brücke über einen Fluss, der von links nach rechts läuft. Sie führt vom Fußpunkt nach oben. */
+  if(art==='bauwerk'&&info.quer!=null){const q=querStufe(info.name,stufe);
+    if(q){const L=Math.max(20,Math.round(info.quer*16));return spriteBild(`quer|${info.name}|${stufe}|${L}`,(o,u)=>q(o,u,info),{b:24,h:L+4,fuss:4})}}
   const g=grafikVon(art,info.name);if(!g?.stufen?.[stufe])return null;
   const winter=info.gebietArt==='berge';
   /* Seit Paket 21: trocken, wenn ein Bauwerk, das sein Wasser mitbringt, auf Land steht (dann nasser Sand statt Wasser).
