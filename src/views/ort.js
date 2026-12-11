@@ -5,8 +5,7 @@ import {erstelleKarte} from '../canvas/karte.js';
 import {lichtZustand} from '../canvas/tageszeit.js';
 import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiAenderung} from '../canvas/uhr.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
-import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,speichereEintrag} from '../data/speicher.js';
-import {neuerEintrag} from '../data/modell.js';
+import {ladeStand,ladeMeta,setzeMeta,speichereWachstum} from '../data/speicher.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {logischerTag} from '../growth/tag.js';
@@ -14,7 +13,7 @@ import {waehleStart} from '../growth/weltkarte.js';
 
 /* Echter Zufall für den Startpunkt der eigenen Welt (einmal pro Person, danach gespeichert) */
 const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE} from '../growth/vorschlag.js';
+import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE,merkerErinnerungSpaeter,merkerErinnerungJa,naechstesSpaeter} from '../growth/vorschlag.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
@@ -31,41 +30,60 @@ export function erstelleOrt(){
     <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick. Einmal tippen, und Dinge und Tiere sagen etwas."></canvas><div class="blase" role="status" aria-live="polite" hidden></div><div class="schild" aria-hidden="true" hidden><span class="sn"></span><span class="se">entsteht noch</span></div></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p><p class="gruss glas" role="status" hidden></p></header>
     ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
-    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><button type="button" class="ja" data-ja>Ja</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button></div><div class="leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div><a class="primary glasknopf" href="#eintragen">Heute</a></div>`;
+    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><div class="vknoepfe"></div></div><div class="leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div><a class="primary glasknopf" href="#eintragen">Heute</a></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const vorschlagEl=el.querySelector('.vorschlag');
-  /* "Heute nicht": bei einer Erinnerung ruht nur diese, dann kommt die nächste Frage. Bei der Aktivität bleibt es bis morgen still. */
-  let vorgeschlagen=null;
-  el.querySelector('[data-heute-nicht]').addEventListener('click',async()=>{
+  /* Knöpfe des Vorschlags. Bei einer Aktivität zwei Wörter (Ja, Heute nicht). Bei einer Erinnerung seit v114 (Wunsch des Nutzers)
+     drei Zeichen wie beim Schreibanlass: X heute nicht, zZz später (ruht eine Weile), Haken ja, mach ich (hakt nicht ab). */
+  const ICON={
+    nicht:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    spaeter:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14.5h5l-5 5h5M10 8h6l-6 6h6M17 3h4l-4 4h4"/></svg>',
+    ja:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+  const knopfFeld=vorschlagEl.querySelector('.vknoepfe');
+  function setzeKnoepfe(erinnerung,tag){
+    vorschlagEl.classList.toggle('merkend',erinnerung);
+    if(erinnerung){
+      knopfFeld.innerHTML=`<button type="button" class="klein-rund" data-heute-nicht aria-label="Heute nicht">${ICON.nicht}</button>`+
+        `<button type="button" class="klein-rund" data-schlummern aria-label="Später erinnern">${ICON.spaeter}</button>`+
+        `<button type="button" class="klein-rund ja" data-ja aria-label="Ja, mach ich">${ICON.ja}</button>`;
+    }else{
+      knopfFeld.innerHTML='<button type="button" class="ja" data-ja></button><button type="button" class="leise" data-heute-nicht>Heute nicht</button>';
+      knopfFeld.querySelector('[data-ja]').textContent=jaWort(tag);
+    }
+  }
+  let vorgeschlagen=null,wecker=null;
+  const neuZeigen=async()=>{const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);zeigeVorschlag(stand,meta)};
+  vorschlagEl.addEventListener('click',async e=>{
+    const t=e.target.closest('button');const a=vorgeschlagen;if(!t||!a)return;
+    const tag=logischerTag();
     vorschlagEl.hidden=true;
-    const a=vorgeschlagen,tag=logischerTag();
     try{
-      if(istErinnerung(a)){await setzeMeta(merkerErinnerungWeg(tag,a.id,await ladeMeta()));const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);zeigeVorschlag(stand,meta)}
-      else await setzeMeta(merkerFuerHeuteNicht(tag));
+      /* "Heute nicht": bei einer Erinnerung ruht nur diese, dann kommt die nächste Frage. Bei der Aktivität bleibt es bis morgen still. */
+      if('heuteNicht' in t.dataset){
+        if(istErinnerung(a)){await setzeMeta(merkerErinnerungWeg(tag,a.id,await ladeMeta()));await neuZeigen()}
+        else await setzeMeta(merkerFuerHeuteNicht(tag));
+      }
+      /* "Später": die Erinnerung ruht eine Weile, dann kommt sie wieder (auch ohne neues Öffnen, die Karte stellt sich einen Wecker) */
+      else if('schlummern' in t.dataset){await setzeMeta(merkerErinnerungSpaeter(a.id,Date.now(),await ladeMeta()));await neuZeigen()}
+      /* "Ja": bei der Aktivität bleibt die Antwort auf der Karte (seit 16b), Eintragen hebt sie für heute hervor.
+         Bei einer Erinnerung seit v114 genauso: nicht abgehakt, nur vorgemerkt (vorher hakte "Gemacht" sie gleich ab). */
+      else if('ja' in t.dataset){
+        if(istErinnerung(a)){await setzeMeta(merkerErinnerungJa(tag,a.id,await ladeMeta()));await neuZeigen()}
+        else await setzeMeta(merkerVorschlagJa(tag,a.id));
+      }
     }catch(f){console.warn('Vorschlag:',f.message)}
-  });
-  /* "Ja" bei der Aktivität bleibt auf der Karte (seit 16b): die Frage verschwindet, Eintragen hebt die Aktivität für heute hervor.
-     Bei einer Erinnerung (Nicht vergessen) heißt der Knopf "Gemacht" (seit Paket 22, vorher "Erledigt") und hakt sie gleich hier ab,
-     dann kommt die nächste Frage (Wunsch des Nutzers, 10d). */
-  el.querySelector('[data-ja]').addEventListener('click',async()=>{
-    const a=vorgeschlagen;if(!a)return;
-    vorschlagEl.hidden=true;
-    if(!istErinnerung(a)){try{await setzeMeta(merkerVorschlagJa(logischerTag(),a.id))}catch(f){console.warn('Vorschlag:',f.message)}return}
-    try{
-      const tag=logischerTag(),stand=await ladeStand();
-      const e=stand.eintraege[tag]??neuerEintrag(tag);
-      if(!e.erledigt.includes(a.id))await speichereEintrag({...e,erledigt:[...e.erledigt,a.id]});
-    }catch(f){console.warn('Vorschlag:',f.message)}
-    welt();
   });
   function zeigeVorschlag(stand,meta){
     const tag=logischerTag(),a=tagesvorschlag(stand,tag,meta);
     vorschlagEl.hidden=!a;
     vorgeschlagen=a;
+    clearTimeout(wecker);const bis=naechstesSpaeter(meta);
+    if(bis)wecker=setTimeout(()=>neuZeigen().catch(f=>console.warn('Vorschlag:',f.message)),Math.min(bis-Date.now()+500,2**31-1));
     if(!a)return;
     /* Die Aktivität des Tages festhalten, damit nach dem Abhaken keine zweite nachrückt */
     if(!istErinnerung(a)&&meta?.[MERKER_HEUTE]?.tag!==tag)setzeMeta(merkerVorschlagHeute(tag,a.id)).catch(f=>console.warn('Vorschlag:',f.message));
-    el.querySelector('[data-ja]').textContent=istErinnerung(a)?'Gemacht':jaWort(tag);
+    setzeKnoepfe(istErinnerung(a),tag);
     el.querySelector('.vsym').replaceChildren(symbol(a.id,a.name,a.symbol));
     el.querySelector('.vsatz').textContent=istErinnerung(a)?erinnerungSatz(a.name):vorschlagSatz(tag,a.name);
     passeSpaeter();

@@ -40,7 +40,9 @@ await seite.evaluate(async()=>{
 const neuLaden=async()=>{await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]')};
 await neuLaden();
 pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Mit Einträgen kommt zuerst noch die Erinnerung');
-pruefe((await seite.textContent('#ort [data-ja]')).trim()==='Gemacht','Bei einer Erinnerung heißt der Knopf Gemacht');
+pruefe((await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>b.getAttribute('aria-label')))).join('|')==='Heute nicht|Später erinnern|Ja, mach ich','Seit v114: drei Zeichen bei einer Erinnerung, X, zZz, Haken');
+{const bs=await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>{const r=b.getBoundingClientRect();return r.width>=40&&r.height>=44}));pruefe(bs.every(Boolean),'Jedes Zeichen ist groß genug zum Tippen')}
+{const v=await ort.boundingBox(),k=await seite.locator('#ort .vknoepfe').boundingBox();pruefe(k.x+k.width<=v.x+v.width+.5,'Die Zeichen bleiben in der Fläche')}
 await seite.click('[data-heute-nicht]');
 await seite.waitForFunction(()=>/Gitarre/.test(document.querySelector('#ort .vsatz').textContent));
 pruefe(await ort.isVisible(),'Nach "Heute nicht" bei der Erinnerung erscheint der Vorschlag');
@@ -120,15 +122,27 @@ await neuLaden();
 pruefe(await ort.isVisible(),'Ab 4:00 ist der Vorschlag wieder da');
 pruefe(!(await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()))).includes('vorschlagAusBis'),'Der Merker liegt nur in der Meta, nicht im Stand');
 
-/* Erledigt bei einer Erinnerung hakt sie gleich auf der Karte ab */
+/* v114: Später (zZz) bei einer Erinnerung: sie ruht anderthalb Stunden, dann ist sie wieder da */
 await seite.clock.setSystemTime(new Date(2026,11,11,10,0));
 await neuLaden();
 pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Am nächsten Tag ist die Erinnerung wieder da');
+await seite.click('#ort [data-schlummern]');
+await seite.waitForFunction(()=>!/Frühstück/.test(document.querySelector('#ort .vsatz').textContent)||document.querySelector('#ort .vorschlag').hidden);
+pruefe(true,'Nach Später ist die Erinnerung weg');
+await seite.clock.setSystemTime(new Date(2026,11,11,11,0));await neuLaden();
+pruefe(!/Frühstück/.test(await seite.textContent('#ort .vsatz'))||await ort.isHidden(),'Eine Stunde später ruht sie noch');
+await seite.clock.setSystemTime(new Date(2026,11,11,11,31));await neuLaden();
+pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz'))&&await ort.isVisible(),'Nach anderthalb Stunden ist sie wieder da');
+/* v114: Ja, mach ich hakt nicht ab, die Erinnerung leuchtet in Eintragen */
 await seite.click('#ort [data-ja]');
 await seite.waitForFunction(()=>!/Frühstück/.test(document.querySelector('#ort .vsatz').textContent)||document.querySelector('#ort .vorschlag').hidden);
 const abgehakt=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']?.erledigt??[]);
-pruefe(abgehakt.includes('fruehstueck-vorbereiten'),'Erledigt trägt die Erinnerung für heute ein: '+JSON.stringify(abgehakt));
-pruefe(await seite.evaluate(()=>location.hash)!=='#eintragen','Erledigt bleibt auf der Karte');
+pruefe(!abgehakt.includes('fruehstueck-vorbereiten'),'Ja, mach ich hakt nicht ab: '+JSON.stringify(abgehakt));
+pruefe(await seite.evaluate(()=>location.hash)!=='#eintragen','Ja bleibt auf der Karte');
+await neuLaden();
+pruefe(!/Frühstück/.test(await seite.textContent('#ort .vsatz'))||await ort.isHidden(),'Heute fragt sie nicht noch einmal');
+await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip[data-id=fruehstueck-vorbereiten]');
+pruefe(await seite.locator('.chip[data-id=fruehstueck-vorbereiten].vor').count()===1&&await seite.getAttribute('.chip[data-id=fruehstueck-vorbereiten]','aria-pressed')==='false','In Eintragen leuchtet sie und ist nicht abgehakt');
 
 /* Ohne Ziele (Später): kein Vorschlag, nur der Hinweis */
 await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.speichereAktivitaeten([])});
