@@ -74,17 +74,16 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 11. Dezember 2026, App v117';
+const STAND='Stand 11. Dezember 2026, App v121';
 const BANK=[
- {titel:'25 Sinn der Orte',worum:'Jedes Bauwerk steht dort, wo es Sinn ergibt. Der genaue Punkt bleibt frei, der Ort nicht.',punkte:['Brücke nur über Fluss oder See, nie auf trockenem Land','Steg, Bootshaus und Haus mit Anleger am Ufer oder an der Küste','Hütten eher in der Höhe, Häuser im Tal','Was in einem Gebiet entsteht, hängt vom Gelände dort ab','Tiere in ihrem Lebensraum: Eule am Waldrand, Fischotter am Wasser'],tags:['Vorschlag für zuerst','groß']}
+ {titel:'26 Drumherum wächst',worum:'Um Bauwerke entsteht mit der Zeit, was dazugehört. Baut auf den Orten aus Paket 25 auf: ein Hof im Tal, ein Steg am Ufer, eine Hütte oben.',punkte:['Felder um einen Hof, die sich ausbreiten','Zaun, Weg und Obstbäume','Ein Boot am Steg','Kleine stimmige Orte statt einzelner Dinge'],tags:['Vorschlag für zuerst','mittel']}
 ];
 const IPHONE=[
- {titel:'Bäume (21f)',punkte:['Laufen die Bäume flüssig?','Passen Größe und Dichte je Welt?','Sind die freien Wiesen und der Abstand zu Häusern gut so?']},
- {titel:'Ufer und Wasser (21e)',punkte:['Wirken Kante und Wasser in allen Welten, nah und weit?','Ist das flache Wasser im Meer zu hell?','Dürfen kleine Pflanzen mit eigenem Tümpel auf der Wiese stehen bleiben?']},
- {titel:'Strich neben dem Leuchtturm',punkte:['Bewegt er sich?','Was zeigt ein Tipp darauf?','War die Uhr verstellt?']}
+ {titel:'Sinn der Orte (25)',punkte:['Stehen Brücken, Stege und Pfahlhäuser jetzt überall sinnvoll?','Gefällt die neue Brücke quer über Flüsse, die seitwärts laufen? Die Steinbrücke ist noch schlicht.','Stört es, wenn eine Brücke neben einer Plankenbrücke des Wegs steht?','Deine Welt ordnet sich beim nächsten Start neu, Einträge bleiben.']},
+ {titel:'Bäume (21f)',punkte:['Größe und Dichte gefallen dir bisher. Laufen sie flüssig?','Sind die freien Wiesen und der Abstand zu Häusern gut so?']},
+ {titel:'Ufer und Wasser (21e)',punkte:['Wirken Kante und Wasser in allen Welten, nah und weit?','Ist das flache Wasser im Meer zu hell?','Dürfen kleine Pflanzen mit eigenem Tümpel auf der Wiese stehen bleiben?']}
 ];
 const PAKETE=[
- {nr:'26',titel:'Drumherum wächst',worum:'Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, ein Boot am Steg. Kleine stimmige Orte statt einzelner Dinge.',tags:['Feinschliff','mittel']},
  {nr:'27',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['Feinschliff','mittel']},
  {nr:'28',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['Feinschliff','groß']},
  {nr:'29',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['Welt','mittel']},
@@ -92,6 +91,7 @@ const PAKETE=[
  {nr:'23',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['groß','vorgemerkt']}
 ];
 const IDEEN=[
+ {text:'Vorhaben des Tages als Modus zum Einschalten: morgens auswählen, was man sich vornimmt, auch für morgen oder Donnerstag vorplanen, abends sehen, was geklappt hat. Dazu vielleicht ein anderes Zeichen als der Haken fürs Vormerken.',am:'11. Dezember'},
  {text:'Wetter als großes Thema. Noch offen, was es zeigt und ob es mit echtem Wetter oder der Stimmung zu tun hat.',am:'10. Dezember'},
  {text:'Urzeit passend zur Welt: Pflanzenfresser in kleinen Herden, Gebiete öffnen sich über Tiere statt über Höhlen und Nester.',am:'9. Dezember'},
  {text:'Viele Vorhaben: ab etwa zehn in drei Spalten, dann nur mit Symbol.',am:'9. Dezember'},
@@ -103,6 +103,8 @@ const DICH=[
 ];
 const EINS=[{text:'Das Onboarding wird Pflicht, nur die Vorhaben dürfen auf später.'}];
 const ERLEDIGT=[
+ ['25','Sinn der Orte: Bauwerke nach Gelände, Brücken nur über Wasser, auch quer, Hütten oben, Häuser im Tal'],
+ ['v120','Vorhaben in leerer Welt, Erinnerung neu geordnet, Weltfenster (Chat nebenan)'],
  ['v117','Rückblick-Fächer als Gruppe, Erinnerung mit drei Zeichen, Gedankenanstoß (Chat nebenan)'],
  ['21f','Bäume: Kronen in Schichten, Wachstum mit dem Alter der Gebiete, freie Wiesen'],
  ['21e','Ufer und Wasser'],
