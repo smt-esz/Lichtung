@@ -239,7 +239,9 @@ function mitBaeumen(plan){
     const k=kacheln[ty*KB+tx];if(!BAUM_BODEN.has(k.art)||k.rand<.5)continue;
     if(k.arten.has('meer')||k.arten.has('feld')||k.arten.has('fels')||(k.arten.has('wasser')&&hash(tx,ty,98)<.5))continue;
     if(plan.wege.some(p=>abstandZuLinie(x0+tx+.5,y0+ty+.5,p)<1.15))continue;
-    if(plan.unterHaus(tx,ty)||plan.unterHaus(tx,ty+1)||bauplaetze.some(([x,y])=>plan.regel3?Math.abs(x-tx)<3.4&&ty>y-2.6&&ty<y+1.8:Math.hypot(x-tx,y-ty)<2.6))continue;
+    if(plan.unterHaus(tx,ty)||plan.unterHaus(tx,ty+1)||bauplaetze.some(([x,y])=>plan.regel3?Math.abs(x-tx)<4.4&&ty>y-3.6&&ty<y+2.8:Math.hypot(x-tx,y-ty)<3.6))continue;   // Häuser behalten Luft
+    /* Freie Flächen: in großen Flecken über die Welt stehen keine Bäume, dort bleibt offene Wiese */
+    if(vn((x0+tx)*.16+31,(y0+ty)*.16)<.42)continue;
     if(baeume.some(b=>Math.hypot(b.tx-tx,b.ty-ty)<2.8))continue;
     const art=baumArt(welt,gebiet,k.art,x0+tx,y0+ty,z2);if(!art)continue;
     baeume.push({tx,ty,art,saat:Math.floor(z3*1e6),vor:Math.round(-150+z3*300)});

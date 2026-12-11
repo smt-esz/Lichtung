@@ -165,7 +165,7 @@ export function erstelleKarte(canvas){
     {const alter=alterWochen(g.gx,g.gy)*7;
       for(const t of b.plan.baeume??[]){const stufe=stufeAusTagen(alter+t.vor);if(stufe<0)continue;
         const x=Math.round((t.tx+.5)*KACHEL),y=Math.round((t.ty+.78)*KACHEL);
-        if(dinge.some(d=>Math.abs(d.x-x)<36&&d.y>y-64&&d.y<y+8))continue;
+        if(dinge.some(d=>Math.abs(d.x-x)<(d.art==='bauwerk'?60:44)&&d.y>y-72&&d.y<y+20))continue;   // Abstand zu Dingen, mehr zu Bauwerken
         dinge.push({art:'einzelbaum',baum:t.art,stufe,saat:t.saat,x,y})}}
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
