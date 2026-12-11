@@ -2,6 +2,9 @@
    Jeder Eintrag: jung(o, u, w) und blueht(o, u, w), optional keim und wasser (steht auf einem kleinen Teich).
    Fußpunkt (0,0) unten in der Mitte, Einheiten zu 2 Pixeln. */
 import {WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE} from './farben.js';
+import {spriteBild} from './pinsel.js';
+import {hash} from '../canvas/rauschen.js';
+import {baum as krBaum,groesseVon} from './krone.js';
 
 const G=[[0,0],[-4.5,-1],[4.5,-1],[-2,-3.5],[2.5,-4]];
 const GR=LAUB[0],GR2=LAUB[1],GRL=LAUB[3];
@@ -12,17 +15,26 @@ const schatten=(u,r=7)=>u.E(0,0,r,1.6,SCHATTEN);
 
 function stiel(o,x,y,h,f=GR,blatt=true){o.R(x,y-h,.5,h,f);if(blatt){o.R(x-1.5,y-h*.45,1.5,.7,GR2);o.R(x+.5,y-h*.6,1.5,.7,GR2)}}
 function gruppe(o,n,fn){G.slice(0,n).forEach(([x,y],i)=>fn(x,y,i))}
+/* Seit 21f: Kronen in Schichten wie im Stiltest (sprites/krone.js). krone: vier Töne [Mitte, dunkel, hell, Licht],
+   daraus werden sechs: zwei dunklere für Rand und Unterseite. Rückgabe: Mitte der Krone, für Früchte und Zweige darauf. */
+const dunkler=(h,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,'0')).join('');
+const sechs=k=>[dunkler(k[1],.5),dunkler(k[1],.22),k[1],k[0],k[2],k[3]??k[2]];
+const setzer=o=>(x,y,f)=>o.R(x,y,1,1,f);
 function baum(o,u,{stamm='#6e4a2e',stammL='#8e6440',h=10,r=6,krone=LAUB,dx=0}){
   u.E(1,0,r+2,2,SCHATTEN);o.R(-1,-h,2,h,stamm);o.R(-1,-h,.5,h,stammL);o.R(-2.5,-1,1.5,1,stamm);o.R(1,-1,1.5,1,stamm);
-  const cy=-h-r*.6;o.D(dx+1,cy+1,r,krone[1]);o.D(dx-r*.55,cy+1.5,r*.6,krone[1]);o.D(dx+r*.6,cy+1.5,r*.6,krone[1]);
-  o.D(dx,cy,r*.9,krone[0]);o.D(dx-r*.4,cy-r*.3,r*.5,krone[2]);
-  const z=zufall(h*7+r);for(let i=0;i<18;i++){const a=z()*6.28,d=Math.sqrt(z())*r*.9;o.R(dx+Math.cos(a)*d,cy+Math.sin(a)*d*.85,1,.5,krone[1])}
-  for(let i=0;i<8;i++){const a=z()*6.28,d=Math.sqrt(z())*r*.5;o.P(dx-r*.3+Math.cos(a)*d,cy-r*.3+Math.sin(a)*d,krone[3]??krone[2])}
+  const cy=-h-r*.6;
+  krBaum(setzer(o),dx,cy+r*1.15,r,'laub',Math.round(h*7+r*3+dx),{P:sechs(krone),stamm:false});
   return cy;
 }
-function busch(o,u,r,f=[GR,GR2,LAUB[2],GRL]){u.E(1,0,r+1.5,1.6,SCHATTEN);o.D(0,-r+.5,r,f[1]);o.D(-r*.5,-r*.6,r*.65,f[1]);o.D(r*.55,-r*.6,r*.6,f[1]);o.D(-.5,-r+.2,r*.8,f[0]);o.D(-r*.4,-r*1.2,r*.4,f[2]);o.P(-r*.5,-r*1.3,f[3])}
+function busch(o,u,r,f=[GR,GR2,LAUB[2],GRL]){u.E(1,0,r+1.5,1.6,SCHATTEN);krBaum(setzer(o),0,-.4*r+.5,r,'busch',Math.round(r*13),{P:sechs(f)})}
 function halme(o,x,y,n,h,f,f2){for(let i=0;i<n;i++){const xx=x+i*.9-n*.45;o.L(xx,y,xx+(i%2?.6:-.6)*(h/6),y-h+(i%3),i%2?f:f2,.5)}}
 function stern(o,x,y,f,m){o.P(x-.5,y,f);o.P(x+.5,y,f);o.P(x,y-.5,f);o.P(x,y+.5,f);o.P(x,y,m)}
+
+/* Seit 21f: Palme wie die Palmen am Strand, jung klein, blühend groß mit Nüssen */
+const PALME={
+  jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);krBaum(setzer(o),0,0,4.6,'palme',7,{stufe:1})},
+  blueht:(o,u)=>{u.E(3,0,6,1.6,SCHATTEN);krBaum(setzer(o),0,0,8,'palme',11,{stufe:3})}};
+export {PALME};
 
 const PFLANZEN={
   'Sonnenblumen':{
@@ -93,11 +105,7 @@ const PFLANZEN={
   'Strandflieder':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>o.E(x,y-.8,1.6,1,'#6a8a5a'))},
     blueht:(o,u)=>{gruppe(o,4,(x,y)=>{o.E(x,y-.8,1.6,1,'#6a8a5a');o.L(x,y-1,x-1,y-5,'#6a8a5a',.5);o.L(x,y-1,x+1.2,y-4.5,'#6a8a5a',.5);for(let k=0;k<6;k++)o.P(x-1.5+(k%3)*1.2,y-5.5+Math.floor(k/3),k%2?'#a08ad0':'#d0c0f0')})}},
-  'Palme':{
-    jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);o.R(-.5,-4,1,4,'#8a6a3a');for(const a of [-2.6,-2,-1.1,-.5])o.L(0,-4,Math.cos(a)*4,-4+Math.sin(a)*2.5,'#3f8a3a',.7)},
-    blueht:(o,u)=>{u.E(3,0,6,1.6,SCHATTEN);for(let k=0;k<9;k++){const t=k/9,x=t*t*4;o.R(x-1,-k*1.8-2,2,2,k%2?'#8a6a3a':'#a8844a')}
-      const tx=4,ty=-18;for(const [a,l] of [[-2.9,8],[-2.4,7],[-1.8,5],[-1.2,6],[-.6,7],[-.15,8]]){const ex=tx+Math.cos(a)*l,ey=ty+Math.sin(a)*l*.5+l*.35;o.L(tx,ty,ex,ey,'#3f8a3a',1);o.L(tx,ty-.5,ex,ey-.5,'#6ab05a',.5)}
-      o.D(tx-.5,ty+1,.8,'#6a4a2a');o.D(tx+.8,ty+1.2,.8,'#6a4a2a')}},
+  'Palme':PALME,
   'Seegras':{
     jung:(o,u)=>{nass(u);halme(o,0,-1,5,3,'#3a7a5a','#6ab08a')},
     blueht:(o,u)=>{nass(u);for(let i=0;i<7;i++){const x=-4.5+i*1.5;o.L(x,-1,x+(i%2?1.5:-1.5),-6-(i%3),i%2?'#3a7a5a':'#6ab08a',.7)}}},
@@ -128,3 +136,15 @@ export const PFLANZEN_GRAFIK=Object.fromEntries(Object.entries(PFLANZEN).map(([n
   ]}];
 }));
 export {G,zufall,teich,nass,schatten,stiel,gruppe,baum,busch,halme,keim};
+
+/* Seit 21f: ein Baum, der frei auf der Lichtung steht (nicht antippbar). Darunter etwas Laub und Moos.
+   art und stufe wie in krone.js, saat macht jeden Baum etwas anders. */
+const MOOS=['#3e6a2e','#4f7a34','#5a5230','#6a5a32'];
+export function baumBild(art,stufe,saat){
+  return spriteBild(`baum|${art}|${stufe}|${saat%64}`,(o,u)=>{
+    const r=groesseVon(art,stufe,saat);
+    if(stufe>=2&&art!=='palme'){const n=Math.round(r*(art==='busch'?1.5:2.4));for(let i=0;i<n;i++){
+      const a=hash(i,saat,61)*6.283,d=Math.sqrt(hash(i,saat,62))*r*1.15;u.R(Math.round(Math.cos(a)*d),Math.round(Math.sin(a)*d*.45),1,.5,MOOS[i%4])}}
+    krBaum(setzer(o),0,0,r,art,saat%64,{stufe});
+  },{b:60,h:56,fuss:6});
+}

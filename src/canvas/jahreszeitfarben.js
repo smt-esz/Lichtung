@@ -8,6 +8,10 @@
    wird ab Ende Oktober nach und nach kahl und treibt im Frühling wieder aus. Schnee wächst über den Winter. */
 import {hash,vn} from './rauschen.js';
 import {BLUETEN_IM_BODEN} from './boden.js';
+import {LAUB_ZAHLEN,NADEL_ZAHLEN,TON} from '../sprites/krone.js';
+/* Seit 21f: Schnee auf einer Baumkrone nach der Helligkeit ihrer Farbe (Stufe 0 bis 5): erst die hellsten Stellen, mit mehr Schnee auch die mittleren */
+const schneeAufKrone=(t,ux,uy,sn)=>t>=5?sn>.04:t===4?vn(ux*.2+7,uy*.2)<.08+.5*sn:false;
+const zahlVon=(d,i)=>d[i]<<16|d[i+1]<<8|d[i+2];
 
 const klemme=v=>v<0?0:v>255?255:v;
 const lum=(r,g,b)=>.3*r+.59*g+.11*b;
@@ -19,6 +23,7 @@ const acker=(r,g,b)=>r>140&&g>110&&b<100&&r>=g&&r-b>70;
 export const jahreszeitSchluessel=jz=>jz?['winter','fruehling','sommer','herbst'].map(k=>Math.round(jz[k]*10)).join('')+'|'+Object.values(jz.natur).map(v=>Math.round(v*20)).join('.')+'|'+Math.round(jz.schnee*20):'';
 
 const HERBST=[[178,70,42],[212,122,46],[214,176,64]];
+const KAHL=[[30,28,24],[42,38,32],[60,54,44],[82,74,60],[106,96,78],[132,120,98]];
 const SCHNEE=[[232,238,242],[218,227,234],[246,249,251]];
 
 function bearbeite(quelle,f){
@@ -44,8 +49,15 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<8)continue;
       /* Seit 21d: Blumengruppen im Boden ruhen im Winter (unter Schnee oder in der Winterruhe): dort steht dann, was links daneben liegt */
       if(x>0&&(sn>.15||N.matt>.4)&&BLUETEN_IM_BODEN.has(d[i]+','+d[i+1]+','+d[i+2])){d[i]=d[i-4];d[i+1]=d[i-3];d[i+2]=d[i-2];continue}
-      const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b),ack=acker(r,g,b);if(!gw&&!ack)continue;
-      const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,41),L=lum(r,g,b);
+      const r=d[i],g=d[i+1],b=d[i+2],ux=(ox+x)>>1,uy=(oy+y)>>1;
+      /* Seit 21f: Bäume im Boden (Wald, Waldsaum) an ihren Farben erkannt. Nadeln bleiben grün und tragen nur Schnee,
+         Laub färbt sich und wird kahl, wie hell es auch ist. */
+      const kz=zahlVon(d,i),nadel=NADEL_ZAHLEN.has(kz);
+      if(nadel||LAUB_ZAHLEN.has(kz)){const n=hash(ux,uy,41);let [R,G,B]=nadel?[r,g,b]:laub(r,g,b,1,ux,uy,n,N,.8,TON.get(kz));
+        if(sn>.01&&schneeAufKrone(TON.get(kz),ux,uy,sn)){const s=SCHNEE[TON.get(kz)>=5||n<.3?1:0];R=s[0];G=s[1];B=s[2]}
+        d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);continue}
+      const gw=gruen(r,g,b),ack=acker(r,g,b);if(!gw&&!ack)continue;
+      const n=hash(ux,uy,41),L=lum(r,g,b);
       let R=r,G=g,B=b;
       /* Dunkles Grün im Boden sind Baumkronen am Waldrand: wie Laub färben, ohne Schnee in Flecken */
       if(gw&&L<78){[R,G,B]=laub(r,g,b,gw,ux,uy,n,N,.8);
@@ -71,7 +83,7 @@ const misch=(a,b,t)=>a+(b-a)*t;
 
 /* Farbe eines Laub-Pixels (Kronen, Büsche, Pflanzen) nach dem Stand der Natur. gw: wie grün, n: fester Zufall,
    anteil: wie stark der Herbst färbt (Wald etwas weniger, dort stehen auch Nadelbäume). */
-function laub(r,g,b,gw,ux,uy,n,N,anteil){
+function laub(r,g,b,gw,ux,uy,n,N,anteil,ton=null){
   const L=lum(r,g,b),z=vn(ux*.06+5,uy*.06)*.6+hash(ux,uy,46)*.4;
   let R=r+8*N.frisch,G=g+16*N.frisch,B=b-2*N.frisch;
   R=misch(R,r*.96+6,N.trocken*.3);
@@ -79,6 +91,9 @@ function laub(r,g,b,gw,ux,uy,n,N,anteil){
   {const q=vn(ux*.09,uy*.09)*.8+n*.2,k=q<.3?0:q<.52?1:q<.74?2:-1;
     if(k>=0){const c=gleicheHelligkeit(HERBST[k],L,L<80?1.5:1.18),t=.85*anteil*stufe(N.herbst,z);R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}}
   /* Kahl: nach und nach werden Blätter zu Zweigen, der Rest wird heller und dünner */
+  /* Seit 21f: Bäume aus Schichten werden stufenweise kahl (grau-braun nach ihrer Helligkeit), ohne einzelne Zweigpunkte. So bleibt die Krone ruhig. */
+  if(ton!=null){if(N.kahl>.01){const c=KAHL[ton],t=.8*stufe(N.kahl,z);R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}
+    return [R,G,B]}
   if(N.kahl>.01){const zweig=n<.3*stufe(N.kahl,z),c=zweig?[96,76,60]:[L*.95+14,L*1.02+14,L*1.06+16],t=zweig?.85:.7*N.kahl;
     R=misch(R,c[0],t);G=misch(G,c[1],t);B=misch(B,c[2],t)}
   return [misch(r,R,gw),misch(g,G,gw),misch(b,B,gw)];
@@ -97,10 +112,12 @@ export function faerbeLaub(quelle,jz,ox=0,oy=0,{schneeOben=true,anteil=1,kronenS
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<8)continue;
       if(oben[y*W+x]){const s=SCHNEE[hash(x,y,44)<.3?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       const r=d[i],g=d[i+1],b=d[i+2],gw=gruen(r,g,b);if(!gw)continue;
-      const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,42);
+      const ux=(ox+x)>>1,uy=(oy+y)>>1,n=hash(ux,uy,42),kz=zahlVon(d,i),nadel=NADEL_ZAHLEN.has(kz),ton=TON.get(kz);   // seit 21f: Nadeln färben sich nicht
+      if(ton!=null&&sn>.01&&schneeAufKrone(ton,ux,uy,sn)){const s=SCHNEE[ton>=5||n<.3?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
       /* Wald (eine geschlossene Fläche): Schnee liegt auf der beleuchteten Seite der Kronen, mehr, je mehr Schnee liegt */
-      if(kronenSchnee&&sn>.01&&lum(r,g,b)>56&&vn(ux*.11+3,uy*.11)<.12+.5*sn){const s=SCHNEE[hash(x,y,44)<.35?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
-      let [R,G,B]=laub(r,g,b,gw,ux,uy,n,N,anteil);
+      if(kronenSchnee&&ton==null&&sn>.01&&lum(r,g,b)>56&&vn(ux*.11+3,uy*.11)<.12+.5*sn){const s=SCHNEE[hash(x,y,44)<.35?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2];continue}
+      if(nadel)continue;
+      let [R,G,B]=laub(r,g,b,ton==null?gw:1,ux,uy,n,N,anteil,ton??null);
       /* Blüten an Büschen und Bäumen */
       if(gw>.5&&n<.03*N.bluete){const p=n<.015*N.bluete?[248,214,230]:[252,248,240];R=p[0];G=p[1];B=p[2]}
       d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);

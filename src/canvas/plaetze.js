@@ -204,6 +204,56 @@ export function randAbstand(g,sichtbar){
     const ax=dx<0?tx:dx>0?KB-tx:Infinity,ay=dy<0?ty:dy>0?KH-ty:Infinity;
     m=Math.min(m,dx&&dy?Math.hypot(ax,ay):dx?ax:ay)}return m};
 }
+/* ---------- Einzelne Bäume (Paket 21f) ----------
+   Auf freier Wiese, am Ufer, auf Hügeln stehen ein paar Bäume, je nach Welt und Gebiet andere. Nur Zeichnung (im Boden),
+   aber Tiere gehen nicht hindurch (bewegung.js) und Unterschlüpfe rücken nicht darunter. Sie halten Abstand zu Wegen,
+   Bauplätzen (mit Feld) und den ersten kleinen Plätzen. vor: wie viele Tage der Baum beim Öffnen des Gebiets schon alt ist
+   (negativ: er keimt erst später). Wie alt er ist, rechnet boden.js mit dem Alter des Gebiets. */
+const DICHTE={
+  standard:{lichtung:.18,flusslauf:.15,seeufer:.15,huegel:.2,feld:.1,kueste:.1,berge:.17},
+  fantasy:{zauberwald:.24,hexenmoor:.09,feeninsel:.15,lichtung:.15,huegel:.17,berge:.13},
+  urzeit:{farnwald:.24,sumpf:.17,vulkan:0,teergruben:.05},
+  meer:{insel:.2,lagune:.15,vulkaninsel:.09,riff:.09,kelpwald:.09,berge:.06}
+};
+const BAUM_BODEN=new Set(['wiese','huegel','ufer','schnee','strand']);
+function baumArt(welt,gebiet,art,X,Y,z){
+  const G=gelaende(X+.5,Y+.5);
+  if(welt==='meer')return art==='strand'||z<.75?'palme':'busch';
+  if(art==='strand')return null;
+  if(welt==='urzeit'){if(gebiet==='farnwald')return z<.7?'farn':'urwald';if(gebiet==='sumpf')return z<.5?'urwald':'farn';
+    if(G.merkmal==='steppe'||G.merkmal==='wueste'||G.merkmal==='sandstein')return z<.6?'busch':null;return z<.45?'farn':z<.75?'urwald':'busch'}
+  if(welt==='fantasy'){if(gebiet==='zauberwald')return z<.8?'zauber':'busch';if(gebiet==='hexenmoor')return 'busch';
+    if(gebiet==='berge'||art==='schnee')return 'tanne';return z<.55?'laub':z<.7?'zauber':'busch'}
+  if(gebiet==='berge'||art==='schnee'||G.hoehe>.62)return 'tanne';
+  if(gebiet==='kueste')return z<.45?'tanne':'busch';
+  if(gebiet==='huegel')return z<.5?'laub':z<.75?'tanne':'busch';
+  if(gebiet==='feld')return z<.6?'laub':'busch';
+  return z<.65?'laub':z<.85?'busch':'tanne';
+}
+function mitBaeumen(plan){
+  const {g,kacheln,bauplaetze,plaetze}=plan,welt=aktuelleKarte().merkmale??'standard',x0=g.gx*KB,y0=g.gy*KH;
+  const gebiet=g.art,D=(DICHTE[welt]??DICHTE.standard)[gebiet]??(welt==='urzeit'?.04:.08);
+  const r=mulberry32(fnv1a(`baeume|${welt}|${g.gx}|${g.gy}`)),baeume=[];
+  for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){
+    const z=r(),z2=r(),z3=r();if(z>=D)continue;
+    const k=kacheln[ty*KB+tx];if(!BAUM_BODEN.has(k.art)||k.rand<.5)continue;
+    if(k.arten.has('meer')||k.arten.has('feld')||k.arten.has('fels')||(k.arten.has('wasser')&&hash(tx,ty,98)<.5))continue;
+    if(plan.wege.some(p=>abstandZuLinie(x0+tx+.5,y0+ty+.5,p)<1.15))continue;
+    if(plan.unterHaus(tx,ty)||plan.unterHaus(tx,ty+1)||bauplaetze.some(([x,y])=>plan.regel3?Math.abs(x-tx)<3.4&&ty>y-2.6&&ty<y+1.8:Math.hypot(x-tx,y-ty)<2.6))continue;
+    if(baeume.some(b=>Math.hypot(b.tx-tx,b.ty-ty)<2.8))continue;
+    const art=baumArt(welt,gebiet,k.art,x0+tx,y0+ty,z2);if(!art)continue;
+    baeume.push({tx,ty,art,saat:Math.floor(z3*1e6),vor:Math.round(-150+z3*300)});
+  }
+  plan.baeume=baeume;
+  plan.baumBei=(tx,ty)=>baeume.some(b=>b.tx===tx&&b.ty===ty);
+  /* Kleine Dinge stehen nicht unter einer Krone. Auch ein Baum, der noch nicht gekeimt ist, hält seinen Platz frei,
+     so rückt nichts, wenn er später wächst. Bleiben zu wenig Plätze, gilt das nicht. */
+  const unterKrone=p=>baeume.some(b=>Math.abs(b.tx-p.tx)<=1&&p.ty<=b.ty&&p.ty>=b.ty-2);
+  const ohne=plaetze.filter(p=>!unterKrone(p));
+  if(ohne.length>=24)plan.plaetze=ohne;
+  return plan;
+}
+
 export const schwelleBei=(X,Y)=>.8+1.6*vn(X*.35,Y*.35);
 
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen ist. wege: Linien in Kacheln der Welt.
@@ -232,7 +282,9 @@ export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk
     k.feld=nah(tx,ty,1,s=>s.has('feld'));
     k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
-  if(regel3)return plane3(g,kacheln,frei,wege,feldNoetig,geschenk);
+  return mitBaeumen(regel3?plane3(g,kacheln,frei,wege,feldNoetig,geschenk):plane12(g,kacheln,frei,wege));
+}
+function plane12(g,kacheln,frei,wege){
   const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
   /* Bauplätze: 3 Kacheln breit und 2 hoch frei (das Dach darf in die Reihe darüber ragen), mit Abstand zueinander */
   const kand=[];for(let ty=2;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){let ok=true;

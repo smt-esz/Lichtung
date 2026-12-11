@@ -2,7 +2,7 @@
    Drei Stufen wie in pflanzen.js: Keim, jung, blüht (hier: ausgewachsen). Was im Wasser wächst, bringt sein Wasser mit,
    im Meer etwas türkiser als ein Teich. */
 import {WASSER as Wa,SCHATTEN} from './farben.js';
-import {gruppe,baum,busch,halme,keim as keimStd,schatten} from './pflanzen.js';
+import {gruppe,baum,busch,halme,keim as keimStd,schatten,PALME} from './pflanzen.js';
 
 const MEERWASSER={ufer:'#d8c48e',m:'#3a90b0',d:'#2a7898',l:'#7ac8dc'};
 const becken=u=>{u.E(0,-2,8.5,3.5,MEERWASSER.ufer);u.E(0,-2.2,7.8,3,MEERWASSER.m);u.E(.5,-2.5,5,1.6,MEERWASSER.d);u.R(-5,-3,2,.5,MEERWASSER.l);u.R(3,-1.2,2,.5,MEERWASSER.l)};
@@ -24,7 +24,7 @@ function geaest(o,x,y,h,f,f2,tiefe=3,a=0){if(tiefe<=0||h<1)return;const ex=x+Mat
 function tang(o,x,h,f,f2,phase=0){for(let y=-1;y>-h;y-=1)o.R(x+Math.sin(y*.6+phase)*.9,y,1,1,(y%3)?f:f2);o.E(x+Math.sin(-h*.6+phase)*.9+.5,-h,.8,1.2,f2)}
 
 const P={
-  'Kokospalme':{jung:(o,u)=>{sand(u);palme(o,u,3,4,{nuesse:false,biegen:.5})},blueht:(o,u)=>palme(o,u,13,7)},
+  'Kokospalme':{jung:(o,u)=>{sand(u);PALME.jung(o,u)},blueht:(o,u)=>{sand(u,8);PALME.blueht(o,u)}},   // seit 21f wie die Palmen am Strand
   'Schraubenpalme':{jung:(o,u)=>{sand(u);halme(o,0,0,5,5,'#5a8a3a','#3a6a2a')},
     blueht:(o,u)=>{u.E(1,0,6,1.8,SCHATTEN);for(const [x,s] of [[-2.5,-1],[0,0],[2.5,1]])o.L(x,0,s*.8,-4,'#8a6a44',.5);o.R(-.75,-9,1.5,5,'#8a6a44');
       for(let i=0;i<9;i++){const a=-1.6+i*.4;o.L(0,-9,Math.sin(a)*6,-9-Math.cos(a)*4+Math.abs(Math.sin(a))*2,i%2?'#4a7a34':'#5a8a3a',.5)}

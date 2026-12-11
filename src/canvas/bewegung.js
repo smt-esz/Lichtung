@@ -53,6 +53,7 @@ export function baueRaster(teile){
       let c;
       if(t.meer){const n=nassMitte(X,Y);c=n===MEER?MEER:0}
       else if(t.plan.unterHaus(tx,ty))c=0;                       // unter einem Haus, auch einem Pfahlhaus im Wasser
+      else if(t.plan.baumBei?.(tx,ty))c=0;                       // seit 21f: Stamm eines Baums auf der Lichtung
       else{const k=t.plan.kacheln[ty*KB+tx];c=bodenKlasse(X,Y,k,k.rand<0);if(k.rand<0&&c!==MEER)c=0}
       if(c)m.set(schl(X,Y),c)}}
   const kacheln=[];for(const [s,c] of m){const X=Math.floor(s/80000)-40000,Y=s%80000-40000;kacheln.push([X,Y,c])}
@@ -265,7 +266,7 @@ export function heimPlatz(plan,p,name,belegt=[],ziel=heimZiel(name)){
   let best=r0>0?{w:r0*3,x:p.x,y:p.y}:null;
   for(let ty=Math.max(0,hy-weit);ty<=Math.min(KH-1,hy+weit);ty++)for(let tx=Math.max(0,hx-weit);tx<=Math.min(KB-1,hx+weit);tx++){
     const d=Math.hypot(tx-hx,ty-hy);if(d>weit||(best&&d>=best.w))continue;
-    const k=plan.kacheln[ty*KB+tx];if(k.rand<.1||k.weg<1.2||plan.unterHaus(tx,ty))continue;
+    const k=plan.kacheln[ty*KB+tx];if(k.rand<.1||k.weg<1.2||plan.unterHaus(tx,ty)||plan.baumBei?.(tx,ty))continue;
     const r=rang(tx,ty);if(r<0)continue;const w=d+r*3;if(best&&w>=best.w)continue;
     const x=(tx+.5)*KACHEL,y=(ty+.7)*KACHEL;if(belegt.some(([bx,by])=>Math.abs(bx-x)<26&&Math.abs(by-y)<20))continue;
     best={w,x,y};

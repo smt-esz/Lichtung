@@ -16,7 +16,7 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
+import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
 import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
@@ -27,7 +27,9 @@ import {zeichneFeld} from '../sprites/feld.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
-import {schattenform} from '../sprites/pinsel.js';
+import {schattenform,stempel} from '../sprites/pinsel.js';
+import {baumBild} from '../sprites/pflanzen.js';
+import {stufeAusTagen} from '../sprites/krone.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
 import {mondBild} from '../sprites/himmel.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
@@ -50,7 +52,7 @@ const BILDABSTAND=1000/30;
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
-  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,meerRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
+  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldMitNebel=null,meerRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
   /* Seit Paket 13: Welten ohne Winter (Urzeit, Meer). Die Jahreszeit bleibt, Schnee und fallendes Laub fallen weg. */
   /* Welten ohne Winter (seit Paket 13): kein Schnee, kein fallendes Laub, die Pflanzen bleiben das ganze Jahr grün */
   const IMMERGRUEN=Object.freeze({frisch:0,bluete:0,trocken:0,herbst:0,kahl:0,matt:0,fallend:0});
@@ -69,15 +71,27 @@ export function erstelleKarte(canvas){
 
   /* ---------- Gebiet als Bild: Boden plus Dinge ---------- */
   const sichtbarZelle=(gx,gy)=>zelle.has(`${gx},${gy}`)||meerZellen.has(`${gx},${gy}`);
+  /* Alter eines Gebiets in ganzen Wochen seit dem Öffnen (das erste seit dem ersten Eintrag). Für die Bäume (21f). Zellen ohne
+     Gebiet zählen wie das Gebiet daneben nicht: dort steht alter Wald. */
+  const tagMs=k=>k?Date.parse(k+'T12:00:00'):NaN;
+  function alterWochen(gx,gy){
+    const nr=zelle.get(`${gx},${gy}`);if(nr==null||!welt)return 99;
+    let ab=tagMs(welt.gebiete?.[nr]?.geoeffnetAm);
+    if(nr===0||isNaN(ab)){ab=Infinity;for(const d of [...(welt.fertig??[]),...(welt.baustellen??[])]){const t=tagMs(d.begonnenAm??d.fertigAm);if(t<ab)ab=t}}
+    if(!isFinite(ab))return 0;
+    return Math.max(0,Math.floor((uhrJetzt().getTime()-ab)/864e5/7));
+  }
   /* Boden einer Zelle: hängt nur an der Lage, den sichtbaren Nachbarn und den Wegen dort, deshalb gemerkt */
   function boden(g,wege){
     let nb='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)nb+=sichtbarZelle(g.gx+dx,g.gy+dy)?1:0;
     const regel3=!!welt?.startFrei&&g.nr!=null;
     const geschenk=regel3&&!!welt?.geschenk&&g.nr===0;                 // Paket 22: vierter Bauplatz für das erste Haus
-    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}|${g.gx},${g.gy}|${nb}|${wege.length}${geschenk?'|g':''}`;
+    /* Seit 21f: Bäume wachsen mit dem Alter der Gebiete, in Wochen gerundet (neu gezeichnet höchstens einmal pro Woche) */
+    let al='';for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)al+=','+alterWochen(g.gx+dx,g.gy+dy);
+    const schluessel=`${kartenKennung()}|${regel3?'r3':'r'}|${g.gx},${g.gy}|${nb}|${wege.length}${geschenk?'|g':''}|a${al}`;
     let b=bodenMerk.get(schluessel);
     if(!b){const feldNoetig=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr,welt.welt).map(n=>!!FELD_AN[n]):undefined;
-      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk});bodenMerk.set(schluessel,b)}
+      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b)}
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
@@ -146,8 +160,16 @@ export function erstelleKarte(canvas){
          Wasser der offenen Karte, auch jenseits des Gebietsrands (aussen, in Weltpixeln, gezeichnet mit den Tieren). */
       const s=tierStelle(raster,b.plan,d.name,d.stufe===2?2:1,{x:d.x,y:d.y});
       if(s.aussen)d.aussen={x:Math.round(s.x),y:Math.round(s.y)};else{d.x=s.x-ox;d.y=s.y-oy}}
+    /* Seit 21f: Bäume, die frei auf der Lichtung stehen (plaetze.js). Sie wachsen mit dem Alter des Gebiets, eine Stufe im Monat,
+       und lassen sich nicht antippen. Steht ein Ding unter der Krone (ein Unterschlupf, der zum Wasser gerückt ist), fehlt der Baum. */
+    {const alter=alterWochen(g.gx,g.gy)*7;
+      for(const t of b.plan.baeume??[]){const stufe=stufeAusTagen(alter+t.vor);if(stufe<0)continue;
+        const x=Math.round((t.tx+.5)*KACHEL),y=Math.round((t.ty+.78)*KACHEL);
+        if(dinge.some(d=>Math.abs(d.x-x)<36&&d.y>y-64&&d.y<y+8))continue;
+        dinge.push({art:'einzelbaum',baum:t.art,stufe,saat:t.saat,x,y})}}
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
+      if(d.art==='einzelbaum'){const sp=baumBild(d.baum,d.stufe,d.saat);werfer.push({s:sp,x:d.x,y:d.y});stempel(bc,sp,d.x,d.y);continue}
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
       if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
       const info={name:d.name,gebietArt:g.art,farbe:farbeVon(d.name)};
@@ -272,11 +294,11 @@ export function erstelleKarte(canvas){
     bc.drawImage(x.dinge,0,0);
   }
   function waldAnwenden(){
-    waldRoh??=erzeugeWald();
+    waldRoh??=erzeugeWald({nebel:false});   // seit 21f: Nebel erst nach den Farben der Jahreszeit
     const zauber=welt?.welt==='fantasy',urzeit=welt?.welt==='urzeit',meer=welt?.welt==='meer',key=jahreszeitSchluessel(jz)+(zauber?'|z':urzeit?'|u':meer?'|m':'');if(wald&&waldKey===key)return;
     /* Seit Paket 14: In der Meereswelt liegt jenseits der Gebiete offenes Meer */
     if(meer){waldKey=key;meerRoh??=erzeugeMeer();wald=meerRoh;return}
-    waldKey=key;wald=jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75,kronenSchnee:true}):waldRoh;
+    waldKey=key;wald=waldNebel(jz?faerbeLaub(waldRoh,jz,0,0,{anteil:.75,kronenSchnee:true}):waldRoh);
     /* Seit Paket 11b: In der Fantasy-Welt schimmert der unerforschte Wald violett */
     if(zauber){const cv=document.createElement('canvas');cv.width=wald.width;cv.height=wald.height;const x=cv.getContext('2d');
       x.drawImage(wald,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(110,70,170,.22)';x.fillRect(0,0,cv.width,cv.height);wald=cv}
@@ -306,7 +328,7 @@ export function erstelleKarte(canvas){
       if(meer!==imMeer){img.data[(y*mw+x)*4+3]=255;n++}}
     let bild=null;
     if(n){mc.putImageData(img,0,0);
-      const stoff=imMeer?(waldRoh??=erzeugeWald()):(meerRoh??=erzeugeMeer());
+      const stoff=imMeer?(waldMitNebel??=waldNebel(waldRoh??=erzeugeWald({nebel:false}))):(meerRoh??=erzeugeMeer());
       bild=document.createElement('canvas');bild.width=GEBIET_B;bild.height=GEBIET_H;const b=bild.getContext('2d');
       b.drawImage(stoff,0,0,GEBIET_B,GEBIET_H);b.globalCompositeOperation='destination-in';b.imageSmoothingEnabled=true;b.drawImage(mask,0,0,GEBIET_B,GEBIET_H)}
     if(ahnungMerk.size>400)ahnungMerk.clear();
