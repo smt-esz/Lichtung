@@ -38,7 +38,7 @@ async function neuLaden(s){await s.reload();await s.waitForSelector('#ort[data-b
 
 /* 1. Erster Start: Onboarding, Später. Danach ein eigener Start, der Wald wird einmal gelichtet. */
 const s=await neueSeite({onboarding:true});
-await s.getByRole('button',{name:'Später'}).click();
+await s.getByRole('button',{name:'Später',exact:true}).click();
 await s.waitForTimeout(400);
 pruefe(await lichtet(s),'nach dem Onboarding wird der Wald gelichtet');
 let {stand,meta}=await lade(s);
@@ -67,13 +67,13 @@ pruefe(i.gezeichnet.arbeit.length>0,'erster Eintrag: heute wird gearbeitet');
 
 /* 3. Ein anderer Mensch bekommt einen anderen Start */
 const s2=await neueSeite({onboarding:true});
-await s2.getByRole('button',{name:'Später'}).click();await s2.waitForTimeout(300);
+await s2.getByRole('button',{name:'Später',exact:true}).click();await s2.waitForTimeout(300);
 const start2=(await lade(s2)).stand.wachstum.start;
 pruefe(JSON.stringify(start2)!==JSON.stringify(start),`zweite Person, eigener Start (${JSON.stringify(start)} / ${JSON.stringify(start2)})`);
 
 /* 4. Reduzierte Bewegung: keine Animation, die Wiese ist einfach da, der Merker trotzdem gesetzt */
 const s3=await neueSeite({onboarding:true,ruhig:true});
-await s3.getByRole('button',{name:'Später'}).click();await s3.waitForTimeout(400);
+await s3.getByRole('button',{name:'Später',exact:true}).click();await s3.waitForTimeout(400);
 pruefe(!(await lichtet(s3))&&(await lade(s3)).meta.waldGelichtet===true,'reduzierte Bewegung: kein Lichten, Merker gesetzt');
 
 /* 5. Beispieldaten nach Regel 3: Wege und Felder entstehen aus Einträgen */
