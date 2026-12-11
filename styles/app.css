@@ -443,7 +443,9 @@ div.zelle{cursor:default}
 .weltdinge{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .weltding{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .weltdingbild{width:46px;height:32px;image-rendering:pixelated}
-.wfblatt:has(.weltdinge){height:min(460px,90dvh)}             /* mit Bildern etwas höher, für alle Welten gleich */
+/* v120 (Rückmeldung des Nutzers): das Blatt wächst mit seinem Inhalt, statt den Hinweis unter den Knopf zu drücken. Mindesthöhe bleibt, damit alle Welten gleich wirken */
+.wfblatt:has(.weltdinge){height:auto;min-height:min(480px,90dvh)}
+.wfblatt>*{flex-shrink:0}
 .weltding .weltgebiet{font-size:11.5px;padding:3px 8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .weltmonde{display:flex;justify-content:space-between;width:100%;padding-top:4px}
 .weltmond{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mute);flex:1}
