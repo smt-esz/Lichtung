@@ -37,7 +37,7 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 **Paket 33: Ruhiger Start.**
 
-Stand: v121 liegt in `main` und im Artefakt "Lichtung Arbeitsstand". Am 2026-12-11 wurde aufgeräumt: `PLAN.md` ist kurz, die alte Fassung mit allen Einzelheiten liegt in `docs/archiv/PLAN-bis-v121.md`, dazu neu `CHANGELOG.md` und `docs/ENTWICKLUNG.md`. Der Stand ist als Tag `v121` gesichert. Zweig für dieses Paket von `main` abzweigen.
+Stand: v121 liegt in `main` und im Artefakt "Lichtung Arbeitsstand". Am 2026-12-11 wurde aufgeräumt: `PLAN.md` ist kurz, die alte Fassung mit allen Einzelheiten liegt in `docs/archiv/PLAN-bis-v121.md`, dazu neu `CHANGELOG.md` und `docs/ENTWICKLUNG.md`. Zweig für dieses Paket von `main` abzweigen.
 
 ### Zuerst
 - Vor dem Veröffentlichen ins Artefakt "Lichtung Arbeitsstand" mit `get_artifact` und `list_files` prüfen, ob die Live-Version noch deine letzte ist. Schreibt doch ein anderer Chat hinein: geänderte fremde Dateien erst lesen und die eigenen Änderungen dort einsetzen, nie überschreiben. `VERSION` immer über der höchsten Nummer wählen, im Artefakt und auf allen Branches (zuletzt v121).
@@ -115,7 +115,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Stand
 - **v121** in `main` und im Arbeitsstand-Artefakt (2026-12-11). Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 247 Logik-Tests und 19 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
-- Sicherung des Stands: Tag `v121` auf GitHub (2026-12-11).
+- Sicherung: Der ganze Verlauf liegt auf GitHub, in `main` und in allen Arbeitsbranches (Stand 2026-12-11: 34, alle vollständig in `main` enthalten).
 
 ## Weg zur 1.0 (entschieden, Nutzer, 2026-12-11)
 - **Für wen:** erst einmal für mich und eine Person im Haushalt.

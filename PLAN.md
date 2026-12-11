@@ -37,7 +37,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Stand
 - **v121** in `main` und im Arbeitsstand-Artefakt (2026-12-11). Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 247 Logik-Tests und 19 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
-- Sicherung des Stands: Tag `v121` auf GitHub (2026-12-11).
+- Sicherung: Der ganze Verlauf liegt auf GitHub, in `main` und in allen Arbeitsbranches (Stand 2026-12-11: 34, alle vollständig in `main` enthalten).
 
 ## Weg zur 1.0 (entschieden, Nutzer, 2026-12-11)
 - **Für wen:** erst einmal für mich und eine Person im Haushalt.
