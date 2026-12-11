@@ -50,7 +50,7 @@ await seite.waitForSelector('#ort[data-bereit]');
 const lichtet=await seite.waitForFunction(()=>window.lichtungKarte?.lichtetGerade?.(),null,{timeout:4000}).then(()=>true,()=>false);
 pruefe(lichtet,'Auf der Karte lichtet sich der Wald, obwohl es Einträge gibt');
 const nachher=await seite.evaluate(async()=>{const m=await import('./src/data/speicher.js');const s=await m.ladeStand();return {w:s.wachstum,n:Object.keys(s.eintraege).length,a:s.aktivitaeten.length,meta:await m.ladeMeta()}});
-pruefe(nachher.w.regelVersion===3&&Number.isInteger(nachher.w.start?.x)&&Number.isInteger(nachher.w.start?.y),'Nachher: Regel 3 mit eigenem Start '+JSON.stringify(nachher.w.start));
+pruefe(nachher.w.regelVersion===4&&Number.isInteger(nachher.w.start?.x)&&Number.isInteger(nachher.w.start?.y),'Nachher: Regel 4 mit eigenem Start '+JSON.stringify(nachher.w.start));
 pruefe(nachher.n===vorher.n&&nachher.a===vorher.a,`Einträge (${nachher.n}) und Ziele (${nachher.a}) sind geblieben`);
 pruefe(nachher.meta.waldGelichtet===true&&nachher.meta.neuBegonnen===false,'Merker zurückgesetzt, das Lichten kommt nur einmal');
 await seite.waitForTimeout(3500);
@@ -66,7 +66,7 @@ await seite.click('[data-tun=neubeginn]');
 await seite.click('.fach-welt .frage [data-a=ja]');
 await seite.waitForFunction(()=>location.hash==='#ort',null,{timeout:5000});
 const meer=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).wachstum);
-pruefe(meer.welt==='meer'&&meer.regelVersion===1&&Number.isInteger(meer.start?.x),'Neubeginn im Meer bleibt im Meer '+JSON.stringify(meer));
+pruefe(meer.welt==='meer'&&meer.regelVersion===2&&Number.isInteger(meer.start?.x),'Neubeginn im Meer bleibt im Meer '+JSON.stringify(meer));
 
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles ok');

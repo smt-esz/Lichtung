@@ -42,7 +42,7 @@ await s.getByRole('button',{name:'Später'}).click();
 await s.waitForTimeout(400);
 pruefe(await lichtet(s),'nach dem Onboarding wird der Wald gelichtet');
 let {stand,meta}=await lade(s);
-pruefe(stand.wachstum.regelVersion===3&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 3 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
+pruefe(stand.wachstum.regelVersion===4&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 4 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
 pruefe(meta.waldGelichtet===true,'Merker waldGelichtet in der Meta');
 await s.waitForTimeout(3300);
 pruefe(!(await lichtet(s)),'nach etwa 3 Sekunden ist die Wiese frei');
