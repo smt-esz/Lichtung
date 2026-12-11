@@ -85,6 +85,21 @@ await seite.click('.tabs a[data-view=eintragen]');await seite.waitForTimeout(300
 await seite.click('.tabs a[data-view=ort]');await seite.waitForTimeout(800);
 pruefe(await seite.evaluate(()=>window.__aufbau)===1,'Nach einem neuen Eintrag wird die Welt neu gesetzt');
 
+/* v124: Reiterleiste in der Home-App. Reicht die Seite bis an den unteren Rand, stehen die Reiter über einem Streifen.
+   Fehlen unten 50 px (so war iOS bis v123), bleibt die Leiste unten bündig. */
+for(const [hoehe,voll] of [[844,true],[794,false]]){
+  const k=await browser.newContext({viewport:{width:390,height:hoehe},screen:{width:390,height:844},deviceScaleFactor:1});
+  await k.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');Object.defineProperty(navigator,'standalone',{value:true})});
+  const p=await k.newPage();await p.goto(basis+'#ort');await p.waitForSelector('#ort.sichtbar',{timeout:20000});
+  const r=await p.evaluate(()=>({voll:document.documentElement.classList.contains('volle-hoehe'),unten:document.querySelector('.tabs a').getBoundingClientRect().bottom,
+    h:innerHeight,leiste:document.querySelector('.tabs').getBoundingClientRect().bottom,knopf:document.querySelector('#ort .glasknopf').getBoundingClientRect().bottom,
+    oben:document.querySelector('.tabs').getBoundingClientRect().top}));
+  pruefe(r.voll===voll,`Seite ${hoehe} hoch: ${voll?'Reiter bekommen unten Luft':'Leiste bleibt unten bündig'}`);
+  pruefe(voll?r.unten<=r.h-16:r.unten===r.h,`Reiter enden ${Math.round(r.h-r.unten)} px über dem Rand`);
+  pruefe(r.leiste===r.h,'Die Leiste reicht bis an den Rand');
+  pruefe(r.knopf<=r.oben,'Der Knopf Heute steht über der Leiste');
+  await k.close();
+}
 pruefe(meldungen.length===0,'Keine Warnungen oder Fehler'+(meldungen.length?': '+meldungen.join(' | '):''));
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'Alles grün');

@@ -11,6 +11,13 @@ schriftDa();
 
 /* Home-Bildschirm-App: Merker am <html> (Klasse eigenstaendig), falls das CSS dort etwas anders machen muss (Nachtrag 10d) */
 if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('eigenstaendig');
+/* Seit v124: Reicht die Seite in der Home-App bis an den unteren Bildschirmrand, bekommt die Reiterleiste unten Luft (styles/app.css,
+   volle-hoehe). Früher fehlten der Seite unten 50 px, dort zeichnete iOS nichts, und die Leiste stand von selbst darüber. */
+function pruefeHoehe(){
+  const h=document.documentElement,hoch=innerHeight>innerWidth,bildschirm=Math.max(screen.height,screen.width);
+  h.classList.toggle('volle-hoehe',h.classList.contains('eigenstaendig')&&hoch&&bildschirm-innerHeight<8);
+}
+pruefeHoehe();addEventListener('resize',pruefeHoehe);
 
 const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};
 const box=document.getElementById('views');
