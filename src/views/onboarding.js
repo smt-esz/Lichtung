@@ -338,8 +338,10 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
   }
   /* v110: Sicherung einspielen aus dem Onboarding: das Fenster fragt nach der Welt, danach ist das Onboarding vorbei */
   async function mitSicherung(text){
-    const ok=await spieleSicherungEin(text,{wurzel:el});
-    if(ok)schliesse();
+    try{await speichereWelt()}catch(f){console.warn('Welt:',f.message)}   // v112: "Einträge dazuholen" bleibt in der gewählten Welt
+    try{await speichereSet()}catch(f){console.warn('Stimmung:',f.message)}
+    const ok=await spieleSicherungEin(text,{wurzel:el,ohneVorhaben:true});   // die Vorschlagsliste zählt nicht als eigene Vorhaben
+    if(ok){await setzeMeta({geschenkHinweis:true});schliesse()}       // das Haus steht nach jedem Einspielen
     return ok;
   }
   async function spaeter(){

@@ -78,11 +78,11 @@ const [wahl]=await Promise.all([seite.waitForEvent('filechooser'),seite.click('[
 await wahl.setFiles({name:'s.json',mimeType:'application/json',buffer:Buffer.from(datei)});
 await seite.waitForSelector('.einspielen .wfblatt');                 // seit v110: Fenster mit Zusammenfassung und Frage nach der Welt
 console.log('      Zusammenfassung: '+[...await seite.$$eval('.einspielen .ezliste li',l=>l.map(x=>x.textContent))].join(' | '));
-await seite.click('.einspielen .wfja');
+await seite.click('.einspielen [data-weg=ersetzen]');await seite.click('.einspielen .wfja');   // v112: erst der Weg "Alles ersetzen"
 await seite.waitForFunction(()=>/Sicherung eingespielt/.test(document.querySelector('.fach-sichern .meldung').textContent));
 const wieder=await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()));
-const ausDatei=await seite.evaluate(async t=>JSON.stringify((await import('./src/data/format.js')).leseSicherung(t).stand),datei);
-pruefe(wieder===ausDatei,'Über die Oberfläche: Export, Löschen, Import ergibt denselben Stand');
+const ausDatei=await seite.evaluate(async t=>{const st=(await import('./src/data/format.js')).leseSicherung(t).stand;st.wachstum={...st.wachstum,geschenk:true};return JSON.stringify(st)},datei);
+pruefe(wieder===ausDatei,'Über die Oberfläche: Export, Löschen, Import ergibt denselben Stand (seit v112 mit dem Haus)');
 
 /* 5. Ziele einfügen über die Oberfläche */
 await seite.click('#rueckblick .fach-ziele summary');await seite.click('[data-tun=ziele]');
