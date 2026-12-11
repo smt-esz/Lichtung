@@ -6,7 +6,7 @@
 import {datumText} from '../ui/datum.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {ladeStand,ladeMeta,speichereEintrag} from '../data/speicher.js';
-import {vorgemerkt} from '../growth/vorschlag.js';
+import {alleVorgemerkt} from '../growth/vorschlag.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {stimmungen,stimmungsZeichen} from '../ui/mond.js';
@@ -61,8 +61,11 @@ export function erstelleEintragen(){
 
   const q=s=>el.querySelector(s);
   const monde=q('.monde'), feld=q('textarea'), zeichen=q('.zeichen');
+  /* v114: Der Platzhalter läuft nicht mehr unter den Knopf Gedankenanstoß (am iPhone war der Knopf breiter als der Platz) */
+  {const innen=q('.feld .innen'),miss=()=>{if(innen.offsetWidth)q('.feld').style.setProperty('--innenB',innen.offsetWidth+'px')};
+   if('ResizeObserver' in window)new ResizeObserver(miss).observe(innen);else addEventListener('resize',miss)}
   let frage=null, schritt=-1;      // gewählter Schreibanlass und seine Stelle im Vorrat (Paket 19b)
-  let vorId=null, stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
+  let vorIds=[], stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   stimmungen().forEach((m,i)=>{
     const b=document.createElement('button');b.type='button';b.className='mondknopf';b.dataset.stimmung=i;
@@ -119,7 +122,7 @@ export function erstelleEintragen(){
         const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.id=a.id;
         const an=eintrag.erledigt.includes(a.id);
         b.setAttribute('aria-pressed',an);
-        if(a.id===vorId&&!an&&tag===heute())b.classList.add('vor')
+        if(vorIds.includes(a.id)&&!an&&tag===heute())b.classList.add('vor')
         const haken=document.createElement('span');haken.className='haken';haken.setAttribute('aria-hidden','true');
         const name=document.createElement('span');name.className='name passe';name.textContent=a.name;
         const sym=symbol(a.id,a.name,a.symbol);                 // klein neben dem Namen, ruhig
@@ -175,7 +178,7 @@ export function erstelleEintragen(){
     if(t.classList.contains('chip')){
       const id=t.dataset.id, an=eintrag.erledigt.includes(id);
       eintrag.erledigt=an?eintrag.erledigt.filter(x=>x!==id):[...eintrag.erledigt,id];
-      t.classList.toggle('vor',id===vorId&&an&&tag===heute());   // abgehakt: leuchtet nicht mehr, wieder abgewählt: wieder vorgemerkt
+      t.classList.toggle('vor',vorIds.includes(id)&&an&&tag===heute());   // abgehakt: leuchtet nicht mehr, wieder abgewählt: wieder vorgemerkt
       sichere();
       t.setAttribute('aria-pressed',String(!an));
       if(!an){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
@@ -232,7 +235,7 @@ export function erstelleEintragen(){
     const [s,meta]=await Promise.all([ladeStand(),ladeMeta().catch(()=>({}))]);
     if(nr!==ladeNr)return;
     stand=s;beschrifteMonde();
-    vorId=vorgemerkt(meta,heute());   // seit 16b: "Ja" beim Tagesvorschlag, gilt den ganzen Tag
+    vorIds=alleVorgemerkt(meta,heute());   // seit 16b: "Ja" beim Tagesvorschlag, seit v114 auch "Ja, mach ich" bei Erinnerungen, gilt den ganzen Tag
     /* Nach längerer Pause wieder auf heute stellen, sonst bleibt der gewählte Tag stehen */
     if(wunschTag&&wunschTag<=heute()){tag=wunschTag}
     else if(tag==null||tag>heute()||Date.now()-verborgenSeit>10*60*1000)tag=heute();
