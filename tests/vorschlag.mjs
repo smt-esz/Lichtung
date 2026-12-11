@@ -40,7 +40,7 @@ await seite.evaluate(async()=>{
 const neuLaden=async()=>{await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]')};
 await neuLaden();
 pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Mit Einträgen kommt zuerst noch die Erinnerung');
-pruefe((await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>b.getAttribute('aria-label')))).join('|')==='Heute nicht|Später erinnern|Ja, mach ich','Seit v114: drei Zeichen bei einer Erinnerung, X, zZz, Haken');
+pruefe((await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>b.getAttribute('aria-label')))).join('|')==='Ja, mach ich|Später erinnern|Heute nicht','Seit v119: drei Zeichen bei einer Erinnerung, Haken, zZz, X');
 {const bs=await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>{const r=b.getBoundingClientRect();return r.width>=40&&r.height>=44}));pruefe(bs.every(Boolean),'Jedes Zeichen ist groß genug zum Tippen')}
 {const v=await ort.boundingBox(),k=await seite.locator('#ort .vknoepfe').boundingBox();pruefe(k.x+k.width<=v.x+v.width+.5,'Die Zeichen bleiben in der Fläche')}
 await seite.click('[data-heute-nicht]');

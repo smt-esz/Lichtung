@@ -38,15 +38,16 @@ export function erstelleOrt(){
   const ICON={
     nicht:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
     spaeter:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14.5h5l-5 5h5M10 8h6l-6 6h6M17 3h4l-4 4h4"/></svg>',
-    ja:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+    ja:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
   const knopfFeld=vorschlagEl.querySelector('.vknoepfe');
   function setzeKnoepfe(erinnerung,tag){
     vorschlagEl.classList.toggle('merkend',erinnerung);
     if(erinnerung){
-      knopfFeld.innerHTML=`<button type="button" class="klein-rund" data-heute-nicht aria-label="Heute nicht">${ICON.nicht}</button>`+
+      /* v119 (Wunsch des Nutzers): von links nach rechts Ja, Später, Heute nicht */
+      knopfFeld.innerHTML=`<button type="button" class="klein-rund ja" data-ja aria-label="Ja, mach ich">${ICON.ja}</button>`+
         `<button type="button" class="klein-rund" data-schlummern aria-label="Später erinnern">${ICON.spaeter}</button>`+
-        `<button type="button" class="klein-rund ja" data-ja aria-label="Ja, mach ich">${ICON.ja}</button>`;
+        `<button type="button" class="klein-rund" data-heute-nicht aria-label="Heute nicht">${ICON.nicht}</button>`;
     }else{
       knopfFeld.innerHTML='<button type="button" class="ja" data-ja></button><button type="button" class="leise" data-heute-nicht>Heute nicht</button>';
       knopfFeld.querySelector('[data-ja]').textContent=jaWort(tag);
