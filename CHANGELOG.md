@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 11. Dezember 2026, v122 bis v123
+- **Ruhiger Start (33):** Karte, Datum und Knopf erscheinen zusammen und weich, sobald das erste Bild steht, Schriften vorgeladen, nichts springt oder ändert seine Größe. Planeten im Fach Welt erst beim Ansehen gezeichnet. Bei der Rückkehr zur Karte kein Neuaufbau mehr, sie bleibt, wo sie war. Keine Bäume mehr vor Häusern und Feldern, die ihre Krone verdecken.
+
 ## 11. Dezember 2026, etwa v114 bis v121
 - **Sinn der Orte (25):** Jedes Bauwerk hat einen Grund für seinen Ort. Brücken stehen über Wasser, auch quer über Flüsse, die seitwärts laufen. Stege und Bootshäuser am Ufer, Hütten oben, Höfe im Tal. Was in einem Gebiet entsteht, hängt vom Gelände ab. Regel 4 der Standardwelt, Regel 2 der anderen Welten, alte Welten ordnen sich beim Start neu. Die Eule wohnt bei Bäumen.
 - **Bäume (21f):** Kronen in Schichten wie im Stiltest, Bäume wachsen in vier Stufen mit dem Alter der Gebiete, jede Welt mit eigenem Wald, freie Wiesen um Häuser.

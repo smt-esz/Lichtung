@@ -74,15 +74,15 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 11. Dezember 2026, App v121, aufgeräumt';
+const STAND='Stand 11. Dezember 2026, App v123, Paket 33 fertig';
 const BANK=[
- {titel:'33 Ruhiger Start',worum:'Beim Öffnen springt und flackert es: erst nur Hintergrund, dann Datum über leerer Karte, dann springt die Karte herein, und die Datumspille wird schmaler, wenn die Schrift nachlädt. Dazu ein Haus, das eine Baumkrone vor sich verdeckt.',punkte:['Start messen: wann ist die Schrift da, wann das erste Bild','Schrift vorladen, Karte weich einblenden','Nichts erscheint zweimal oder ändert seine Größe','Bäume und Häuser richtig übereinander'],tags:['vor der 1.0','klein']}
+ {titel:'30 Vorhaben des Tages',worum:'Modus zum Einschalten in den Einstellungen: morgens aus den Vorhaben wählen, was du dir heute vornimmst, auch für einen bestimmten Tag vorplanen ("Donnerstag Sport"), abends sehen, was geklappt hat. Ohne Modus bleibt alles so ruhig wie jetzt.',punkte:['Zeichen fürs Vormerken klären (Fähnchen, Stecknadel oder Lesezeichen statt Haken)','Wo man plant und wie weit voraus','Wie es abends aussieht','Teile gibt es schon: "Ja, mach ich" und "Ja" beim Tagesvorschlag'],tags:['vor der 1.0','mittel']}
 ];
 const IPHONE=[
- {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v121.','Neu oben: nach dem Update prüfen, ob Einträge bleiben und Brücken und Stege sinnvoll stehen.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
+ {titel:'Ruhiger Start (33)',punkte:['Home-App frisch öffnen: dunkler Grund mit Reiterleiste, dann Karte, Datum und Knopf zusammen und weich, nichts springt.','Aus dem Hintergrund zurück: die Karte bleibt, wo du sie verlassen hast, und stockt nicht.','Vor Häusern und Feldern steht kein Baum mehr, dessen Krone abgeschnitten oder verdeckt ist.']},
+ {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v123.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
- {nr:'30',titel:'Vorhaben des Tages',worum:'Modus zum Einschalten: morgens auswählen, was man sich vornimmt, auch für einen bestimmten Tag vorplanen, abends sehen, was geklappt hat. Vorher klären: welches Zeichen fürs Vormerken, wo man plant.',tags:['vor der 1.0','mittel']},
  {nr:'26',titel:'Drumherum wächst',worum:'Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, ein Boot am Steg. Kleine stimmige Orte statt einzelner Dinge.',tags:['vor der 1.0','mittel']},
  {nr:'29',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['vor der 1.0','mittel']},
  {nr:'31',titel:'Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein']},
@@ -103,8 +103,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: 33 ruhiger Start, 30 Vorhaben des Tages, 26, 29, 31, dann 32 einfrieren. Verschönerung danach.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: 30 Vorhaben des Tages, 26, 29, 31, dann 32 einfrieren. 33 ruhiger Start ist fertig. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['33','Ruhiger Start, v123: Karte, Datum und Knopf erscheinen zusammen, Schrift vorgeladen, Karte bleibt bei Rückkehr, keine Bäume mehr vor Häusern und Feldern'],
  ['Ordnung','PLAN.md aufgeräumt, CHANGELOG.md und Entwicklungsdoku mit Bildern'],
  ['1.0','Weg zur 1.0 entschieden, Prüfliste auf Stand v121'],
  ['25','Sinn der Orte, in main: Bauwerke nach Gelände, Brücken nur über Wasser, auch quer, Hütten oben, Häuser im Tal'],
