@@ -11,25 +11,33 @@
    - "Heute nicht" bei der Aktivität merkt sich den nächsten logischen Tag (vorschlagAusBis). Davor bleibt alles still.
    - "Ja" bei der Aktivität (seit 16b) bleibt auf der Karte: der Merker vorschlagHeute bekommt ja:true, die Frage verschwindet
      für den Tag, und Eintragen hebt die Aktivität den ganzen Tag hervor, bis sie abgehakt ist (vorgemerkt).
-   - proWoche wirkt nicht auf den Vorschlag. */
+   - proWoche wirkt nicht auf den Vorschlag.
+   - Seit v114 (Wunsch des Nutzers) hat eine Erinnerung drei Knöpfe: Heute nicht (X), Später (zZz, ruht SPAETER_MINUTEN,
+     erinnerungSpaeter {id: bis in ms}) und Ja, mach ich (Haken). Ja hakt nicht ab: die Erinnerung ruht für den Tag
+     (erinnerungJa {tag, ids}), und Eintragen hebt sie hervor, bis man sie dort selbst abhakt. */
 import {zahlAus} from './zufall.js';
 import {naechsterTag} from './tag.js';
 
 export const MERKER='vorschlagAusBis';
 export const MERKER_HEUTE='vorschlagHeute';
 export const MERKER_ERINNERUNG='erinnerungAus';
+export const MERKER_SPAETER='erinnerungSpaeter';
+export const MERKER_ERINNERUNG_JA='erinnerungJa';
+export const SPAETER_MINUTEN=90;
+const idsAmTag=(m,tag)=>m?.tag===tag&&Array.isArray(m.ids)?m.ids:[];
 
 export const istErinnerung=a=>a?.bereich==='nicht-vergessen';
 
-export function tagesvorschlag(stand,tag,meta={}){
+export function tagesvorschlag(stand,tag,meta={},jetzt=Date.now()){
   const bis=meta?.[MERKER];
   if(typeof bis==='string'&&tag<bis)return null;
   const eintraege=stand?.eintraege??{};
   const heute=eintraege[tag]?.erledigt??[];
   const aktive=(stand?.aktivitaeten??[]).filter(a=>a.aktiv);
   const aus=meta?.[MERKER_ERINNERUNG];
-  const weg=aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[];
-  const erinnerung=aktive.find(a=>istErinnerung(a)&&!heute.includes(a.id)&&!weg.includes(a.id));
+  const weg=[...(aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[]),...idsAmTag(meta?.[MERKER_ERINNERUNG_JA],tag)];
+  const spaeter=meta?.[MERKER_SPAETER]??{};
+  const erinnerung=aktive.find(a=>istErinnerung(a)&&!heute.includes(a.id)&&!weg.includes(a.id)&&!(spaeter[a.id]>jetzt));
   if(erinnerung)return erinnerung;
   const kandidaten=aktive.filter(a=>a.bereich==='aktivitaet');
   if(!kandidaten.length)return null;
@@ -64,6 +72,23 @@ export function merkerErinnerungWeg(tag,id,meta={}){
   const ids=aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[];
   return {[MERKER_ERINNERUNG]:{tag,ids:ids.includes(id)?ids:[...ids,id]}};
 }
+/* Meta, wenn bei einer Erinnerung "Später" (zZz) getippt wird: sie ruht SPAETER_MINUTEN. Abgelaufene Merker fallen weg. */
+export function merkerErinnerungSpaeter(id,jetzt=Date.now(),meta={}){
+  const alt=Object.fromEntries(Object.entries(meta?.[MERKER_SPAETER]??{}).filter(([,bis])=>bis>jetzt));
+  return {[MERKER_SPAETER]:{...alt,[id]:jetzt+SPAETER_MINUTEN*60000}};
+}
+/* Wann die nächste ruhende Erinnerung wieder dran ist (ms), sonst null. Die Karte stellt sich darauf einen Wecker. */
+export function naechstesSpaeter(meta,jetzt=Date.now()){
+  const z=Object.values(meta?.[MERKER_SPAETER]??{}).filter(bis=>bis>jetzt);
+  return z.length?Math.min(...z):null;
+}
+/* Meta, wenn bei einer Erinnerung "Ja, mach ich" getippt wird: nicht abgehakt, nur für heute vorgemerkt */
+export function merkerErinnerungJa(tag,id,meta={}){
+  const ids=idsAmTag(meta?.[MERKER_ERINNERUNG_JA],tag);
+  return {[MERKER_ERINNERUNG_JA]:{tag,ids:ids.includes(id)?ids:[...ids,id]}};
+}
+/* Alles, was heute in Eintragen leuchten soll: die Aktivität mit "Ja" und die Erinnerungen mit "Ja, mach ich" */
+export const alleVorgemerkt=(meta,tag)=>[...new Set([vorgemerkt(meta,tag),...idsAmTag(meta?.[MERKER_ERINNERUNG_JA],tag)].filter(Boolean))];
 /* Satz bei einer Erinnerung: wie die Überschrift in Eintragen, der Name wird nicht gebeugt */
 export const erinnerungSatz=name=>`Nicht vergessen: ${name}`;
 

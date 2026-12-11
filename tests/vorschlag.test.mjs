@@ -168,3 +168,25 @@ test('Seit 16b: "Ja" bei der Aktivität beantwortet die Frage für den Tag, Eint
   const mitE=mit({'2026-12-01':['gitarre']},{erinnerung:true});
   assert.equal(tagesvorschlag(mitE,tag,meta).bereich,'nicht-vergessen');
 });
+
+/* v114: Erinnerung mit drei Knöpfen. Später ruht sie eine Weile, Ja, mach ich hakt nicht ab und hebt sie in Eintragen hervor */
+test('Erinnerung: Später ruht SPAETER_MINUTEN, danach kommt sie wieder',async()=>{
+  const {tagesvorschlag,merkerErinnerungSpaeter,naechstesSpaeter,SPAETER_MINUTEN}=await import('../src/growth/vorschlag.js');
+  const st={aktivitaeten:[{id:'zahnseide',name:'Zahnseide',bereich:'nicht-vergessen',aktiv:true},{id:'brief',name:'Brief',bereich:'nicht-vergessen',aktiv:true}],eintraege:{}};
+  const t0=Date.UTC(2026,11,11,9),tag='2026-12-11';
+  const meta=merkerErinnerungSpaeter('zahnseide',t0);
+  assert.equal(tagesvorschlag(st,tag,meta,t0+60000).id,'brief','die nächste kommt solange');
+  assert.equal(naechstesSpaeter(meta,t0),t0+SPAETER_MINUTEN*60000);
+  assert.equal(tagesvorschlag(st,tag,meta,t0+SPAETER_MINUTEN*60000+1).id,'zahnseide','danach wieder da');
+  const zwei=merkerErinnerungSpaeter('brief',t0+SPAETER_MINUTEN*60000+5,meta);
+  assert.deepEqual(Object.keys(zwei.erinnerungSpaeter),['brief'],'abgelaufene Merker fallen weg');
+});
+test('Erinnerung: Ja, mach ich hakt nicht ab, ruht heute und leuchtet in Eintragen',async()=>{
+  const {tagesvorschlag,merkerErinnerungJa,merkerVorschlagJa,alleVorgemerkt}=await import('../src/growth/vorschlag.js');
+  const st={aktivitaeten:[{id:'zahnseide',name:'Zahnseide',bereich:'nicht-vergessen',aktiv:true}],eintraege:{}};
+  const tag='2026-12-11',meta={...merkerVorschlagJa(tag,'gitarre'),...merkerErinnerungJa(tag,'zahnseide')};
+  assert.equal(tagesvorschlag(st,tag,meta),null);
+  assert.deepEqual(alleVorgemerkt(meta,tag).sort(),['gitarre','zahnseide']);
+  assert.deepEqual(alleVorgemerkt(meta,'2026-12-12'),[],'am nächsten Tag vorbei');
+  assert.equal(tagesvorschlag(st,'2026-12-12',meta).id,'zahnseide','am nächsten Tag erinnert sie wieder');
+});
