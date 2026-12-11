@@ -35,7 +35,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Abschluss eines Pakets:** Stand und Pakete hier aktualisieren, Entscheidungen kurz unter "Wie die App gebaut ist" eintragen, eine Zeile in `CHANGELOG.md`, `UEBERGABE.md` neu schreiben (Teil A wortgleich, Teil B nächstes Paket, Teil C diese Datei).
 
 ## Stand
-- **v124** in Arbeit (Reiterleiste in der Home-App), **v123** in `main` und im Arbeitsstand-Artefakt (2026-12-11), Paket 33 Ruhiger Start fertig. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 254 Logik-Tests und 20 Browser-Tests grün.
+- **v124** in `main` und im Arbeitsstand-Artefakt (2026-12-11): Paket 33 Ruhiger Start fertig, dazu die Reiterleiste in der Home-App. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 254 Logik-Tests und 20 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
 - Sicherung: Der ganze Verlauf liegt auf GitHub, in `main` und in allen Arbeitsbranches (Stand 2026-12-11: 34, alle vollständig in `main` enthalten).
 
