@@ -17,7 +17,7 @@ import {regel,regelVon,stufeAus,aktuelleRegelVon,STANDARDWELT} from './katalog.j
 import {zahlAus,mische,nachGewicht} from './zufall.js';
 import {logischerTag,naechsterTag} from './tag.js';
 import {lageDerWelt,setzeKarte,waehleStart} from './weltkarte.js';
-import {gibtOrt,orteImGebiet,istHart,ortVon,HART} from './orte.js';
+import {gibtOrt,orteImGebiet,ortImGebiet,istHart,ortVon,HART} from './orte.js';
 import {VORLIEBE,WASSERTIER} from '../canvas/plaetze.js';
 
 /* Runde r einer festen Mischung. Fängt eine Runde mit dem an, womit die vorige aufhörte, werden die ersten zwei getauscht,
@@ -81,6 +81,8 @@ function bauwerkeMitOrt(R,nr,art){
    wie das Gebiet Stellen dafür hat (drei Stege brauchen drei Plätze am Ufer). Fehlt dann eins, kommt eins mit weichem Ort dazu. */
 function dreiMitOrt(R,nr,folge){
   const {gx,gy}=lageDerWelt(nr+1)[nr],platz=orteImGebiet(gx,gy).anzahl,frei={...platz},out=[];
+  /* Im ersten Gebiet bleibt eine Stelle für das Geschenk frei, wenn es einen harten Ort braucht (das Pfahlhaus der Meereswelt) */
+  if(nr===0){const o=ortImGebiet(gx,gy,GESCHENK[R.merkmale??STANDARDWELT]??'');if(HART.has(o)){frei[o]--;frei.alle--}}
   for(const b of folge){if(out.length>=R.bauwerkeProGebiet)break;const o=ortVon(b.name);
     if(HART.has(o)){if(!(frei[o]>0)||!(frei.alle>0))continue;frei[o]--;frei.alle--}out.push(b)}
   for(const t of [R.themen[gebietNr(R,nr).art],R.themen.lichtung,...Object.values(R.themen)])for(const b of t?.bauwerk??[]){
@@ -215,7 +217,7 @@ function hebeRegelAnOhneFruehere(stand,heute,zufall){
     return welt===STANDARDWELT?{regelVersion:AKTUELL,start:{...stand.wachstum.start}}:{welt,regelVersion:AKTUELL,start:{...stand.wachstum.start}};
   if(welt!==STANDARDWELT){
     if(stand?.wachstum?.start||!zufall||!regel(v,welt).startFrei)return null;
-    return {welt,regelVersion:v,start:waehleStart(zufall)};
+    return {welt,regelVersion:regel(AKTUELL,welt).startFrei?Math.max(AKTUELL,v):v,start:waehleStart(zufall)};
   }
   /* Regel 3 (Paket 10d): Eine Welt ganz ohne Einträge ist noch leer und darf neu beginnen, an einer eigenen Stelle.
      Eine Welt nach Regel 3 ohne Start bekommt ihren Start. zufall fehlt: kein Start ziehen (nur prüfen). */

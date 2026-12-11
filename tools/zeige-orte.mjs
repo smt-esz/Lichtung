@@ -2,7 +2,8 @@
    Aufruf: NODE_PATH=$(npm root -g) node tools/zeige-orte.mjs <Ordner> [welten=standard,fantasy,urzeit,meer]
    Ohne STELLEN sucht es je Welt bis zu drei Bauwerke ohne Sinn an ihrem Ort (Wasser-Bauwerk fern vom Wasser,
    Brücke ohne Wasser darunter) und schreibt die Kamerastellen nach <Ordner>/stellen.json.
-   STELLEN=<datei>: genau diese Stellen zeigen (für Nachher dieselben Gebiete). WURZEL: anderer Stand der App.
+   STELLEN=<datei>: genau diese Stellen zeigen (für Nachher dieselben Gebiete). SUCHE=<Muster>: fertige Bauwerke mit passendem Namen.
+   WURZEL: anderer Stand der App.
    Die Daten sind immer dieselben (300 Tage Beispieldaten bis zum 14. Juli 2026, Mittag). */
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -34,6 +35,11 @@ for(const welt of weltenArg.split(',')){
   await s.reload();await s.waitForSelector('#ort[data-bereit="1"]');await s.clock.runFor(1500);
   const k0=await s.evaluate(()=>window.lichtungKarte.info());
   let liste=vorgabe?.[welt];
+  if(!liste&&process.env.SUCHE){
+    /* SUCHE=<Muster>: fertige Bauwerke, deren Name passt (für Nachher: Brücken, Stege an ihrem neuen Ort) */
+    liste=await s.evaluate(m=>window.lichtungKarte.tippbar(true).filter(t=>t.art==='bauwerk'&&t.fertig&&new RegExp(m,'i').test(t.name))
+      .slice(0,3).map(t=>({name:t.name,x:Math.round(t.wx),y:Math.round(t.wy)})),process.env.SUCHE);
+  }
   if(!liste){
     liste=await s.evaluate(async(NASS)=>{
       const {gelaende}=await import('./src/growth/weltkarte.js');

@@ -31,7 +31,7 @@ test('Zurückziehen: die frühere Welt sieht genau aus wie vorher, auch über dr
   s.wachstum={regelVersion:3,start:{x:219,y:3848}};
   const vorher=bild(berechneWelt(s,HEUTE));
   const a=zieht(s,'meer',1),b=zieht(a,'fantasy',2),c=zieht(b,'standard',3);
-  assert.deepEqual(c.wachstum,{regelVersion:3,start:{x:219,y:3848},frueher:{meer:{regelVersion:1,start:a.wachstum.start},fantasy:{regelVersion:1,start:b.wachstum.start}}});
+  assert.deepEqual(c.wachstum,{regelVersion:3,start:{x:219,y:3848},frueher:{meer:{regelVersion:2,start:a.wachstum.start},fantasy:{regelVersion:2,start:b.wachstum.start}}});
   assert.equal(bild(berechneWelt(c,HEUTE)),vorher);
   /* zurück ins Meer: dieselbe Insel wie beim ersten Besuch */
   const d=zieht(c,'meer',99);

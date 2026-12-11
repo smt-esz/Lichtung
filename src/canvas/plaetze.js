@@ -27,6 +27,8 @@ export const PLATZIERUNG=1;
 /* Regel 3 (Paket 10d) hat eine eigene Platzierung: Bauplätze mit Platz für ein Feld, ein Wegenetz im Gebiet, lockere Verteilung.
    Welten nach Regel 1 und 2 bleiben bei PLATZIERUNG 1. */
 export const PLATZIERUNG_3=1;
+/* Paket 25: Mit Orten (Regel 4 der Standardwelt, Regel 2 der anderen Welten) suchen Bauwerke ihren Platz nach ihrem Ort (growth/orte.js) */
+export const PLATZIERUNG_ORTE=1;
 /* Diese Bauwerke bringen ihr Feld mit (Regel 3). Das Feld liegt links oder rechts daneben, 3 x 2 Kacheln, und wächst mit den Stufen. */
 export const FELD_AN=Object.freeze({'Scheune':'korn','Kornspeicher':'korn','Bienenhaus':'blumen'});
 export const ABSTAND_KLEIN=1.25, ABSTAND_TIER=1.9;
