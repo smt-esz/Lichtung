@@ -74,9 +74,9 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 11. Dezember 2026, App v116';
+const STAND='Stand 11. Dezember 2026, App v117';
 const BANK=[
- {titel:'Feinschliff',worum:'Du willst als Nächstes Feinschliff machen. Was genau dazugehört, klären wir zu Beginn.',punkte:['Großer Feinschliff der Grafiken: alle Grafiken süß, sauber und poliert, gern mit etwas Spiegelung und Glanz je nach Sonnenstand (Wunsch vom 9. Dezember)','Dazu Kleinigkeiten aus der Benutzung, die du sammelst'],tags:['gewünscht 11. Dezember','Umfang klären']}
+ {titel:'25 Sinn der Orte',worum:'Jedes Bauwerk steht dort, wo es Sinn ergibt. Der genaue Punkt bleibt frei, der Ort nicht.',punkte:['Brücke nur über Fluss oder See, nie auf trockenem Land','Steg, Bootshaus und Haus mit Anleger am Ufer oder an der Küste','Hütten eher in der Höhe, Häuser im Tal','Was in einem Gebiet entsteht, hängt vom Gelände dort ab','Tiere in ihrem Lebensraum: Eule am Waldrand, Fischotter am Wasser'],tags:['Vorschlag für zuerst','groß']}
 ];
 const IPHONE=[
  {titel:'Bäume (21f)',punkte:['Laufen die Bäume flüssig?','Passen Größe und Dichte je Welt?','Sind die freien Wiesen und der Abstand zu Häusern gut so?']},
@@ -84,6 +84,10 @@ const IPHONE=[
  {titel:'Strich neben dem Leuchtturm',punkte:['Bewegt er sich?','Was zeigt ein Tipp darauf?','War die Uhr verstellt?']}
 ];
 const PAKETE=[
+ {nr:'26',titel:'Drumherum wächst',worum:'Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, ein Boot am Steg. Kleine stimmige Orte statt einzelner Dinge.',tags:['Feinschliff','mittel']},
+ {nr:'27',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['Feinschliff','mittel']},
+ {nr:'28',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['Feinschliff','groß']},
+ {nr:'29',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['Welt','mittel']},
  {nr:'24',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['klein','auf später verschoben']},
  {nr:'23',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['groß','vorgemerkt']}
 ];
@@ -99,6 +103,7 @@ const DICH=[
 ];
 const EINS=[{text:'Das Onboarding wird Pflicht, nur die Vorhaben dürfen auf später.'}];
 const ERLEDIGT=[
+ ['v117','Rückblick-Fächer als Gruppe, Erinnerung mit drei Zeichen, Gedankenanstoß (Chat nebenan)'],
  ['21f','Bäume: Kronen in Schichten, Wachstum mit dem Alter der Gebiete, freie Wiesen'],
  ['21e','Ufer und Wasser'],
  ['21d','Farben und Boden'],
@@ -110,7 +115,7 @@ const tags=t=>t&&t.length?'<div class="tags">'+t.map(x=>'<span class="tag'+(x===
 const liste=p=>p&&p.length?'<ul>'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
 const knopf=(satz,leise)=>'<button type="button" class="'+(leise?'leise':'')+'" data-satz="'+esc(satz)+'">'+(leise?'Das als Nächstes':'Damit anfangen')+'</button><div class="status" aria-live="polite"></div>';
 document.getElementById('stand').textContent=STAND;
-document.getElementById('bank').innerHTML=BANK.map(b=>'<div class="karte bank"><p class="kopf">Als Nächstes</p><h3>'+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+liste(b.punkte)+tags(b.tags)+knopf('Lichtung: Als Nächstes machen wir '+b.titel+'.')+'</div>').join('');
+document.getElementById('bank').innerHTML=BANK.map(b=>'<div class="karte bank"><p class="kopf">Als Nächstes</p><h3>'+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+liste(b.punkte)+tags(b.tags)+knopf('Lichtung: Als Nächstes machen wir Paket '+b.titel+'.')+'</div>').join('');
 document.getElementById('iphone').innerHTML=IPHONE.map(b=>'<div class="karte"><h3>'+esc(b.titel)+'</h3>'+liste(b.punkte)+'</div>').join('');
 document.getElementById('pakete').innerHTML=PAKETE.map(b=>'<div class="karte"><h3>'+esc(b.nr)+' '+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+tags(b.tags)+knopf('Lichtung: Als Nächstes machen wir Paket '+b.nr+' '+b.titel+'.',true)+'</div>').join('');
 document.getElementById('ideen').innerHTML=IDEEN.map(b=>'<div class="karte"><p>'+esc(b.text)+'</p><p class="mute">'+esc(b.am)+'</p>'+knopf('Lichtung: Als Nächstes möchte ich das angehen: '+b.text,true)+'</div>').join('');
