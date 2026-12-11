@@ -76,24 +76,24 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
 const STAND='Stand 11. Dezember 2026, App v121';
 const BANK=[
- {titel:'26 Drumherum wächst',worum:'Um Bauwerke entsteht mit der Zeit, was dazugehört. Baut auf den Orten aus Paket 25 auf: ein Hof im Tal, ein Steg am Ufer, eine Hütte oben.',punkte:['Felder um einen Hof, die sich ausbreiten','Zaun, Weg und Obstbäume','Ein Boot am Steg','Kleine stimmige Orte statt einzelner Dinge'],tags:['Vorschlag für zuerst','mittel']}
+ {titel:'26 Drumherum wächst',worum:'Um Bauwerke entsteht mit der Zeit, was dazugehört. Baut auf den Orten aus Paket 25 auf: ein Hof im Tal, ein Steg am Ufer, eine Hütte oben.',punkte:['Felder um einen Hof, die sich ausbreiten','Zaun, Weg und Obstbäume','Ein Boot am Steg','Kleine stimmige Orte statt einzelner Dinge'],tags:['vor der 1.0','mittel']}
 ];
 const IPHONE=[
- {titel:'Sinn der Orte (25)',punkte:['Stehen Brücken, Stege und Pfahlhäuser jetzt überall sinnvoll?','Gefällt die neue Brücke quer über Flüsse, die seitwärts laufen? Die Steinbrücke ist noch schlicht.','Stört es, wenn eine Brücke neben einer Plankenbrücke des Wegs steht?','Deine Welt ordnet sich beim nächsten Start neu, Einträge bleiben.']},
- {titel:'Bäume (21f)',punkte:['Größe und Dichte gefallen dir bisher. Laufen sie flüssig?','Sind die freien Wiesen und der Abstand zu Häusern gut so?']},
- {titel:'Ufer und Wasser (21e)',punkte:['Wirken Kante und Wasser in allen Welten, nah und weit?','Ist das flache Wasser im Meer zu hell?','Dürfen kleine Pflanzen mit eigenem Tümpel auf der Wiese stehen bleiben?']}
+ {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v121.','Neu oben: nach dem Update prüfen, ob Einträge bleiben und Brücken und Stege sinnvoll stehen.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
- {nr:'27',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['Feinschliff','mittel']},
- {nr:'28',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['Feinschliff','groß']},
- {nr:'29',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['Welt','mittel']},
- {nr:'24',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['klein','auf später verschoben']},
- {nr:'23',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['groß','vorgemerkt']}
+ {nr:'29',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['vor der 1.0','mittel']},
+ {nr:'30',titel:'Vorhaben des Tages',worum:'Modus zum Einschalten: morgens auswählen, was man sich vornimmt, auch für einen bestimmten Tag vorplanen, abends sehen, was geklappt hat. Vorher klären: welches Zeichen fürs Vormerken, wo man plant.',tags:['vor der 1.0','mittel']},
+ {nr:'31',titel:'Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein']},
+ {nr:'32',titel:'1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer. Danach ordnen sich bestehende Welten nicht mehr um (Vorschlag).',tags:['vor der 1.0','klein']},
+ {nr:'27',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['nach der 1.0','mittel']},
+ {nr:'28',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['nach der 1.0','groß']},
+ {nr:'24',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['nach der 1.0','klein']},
+ {nr:'23',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['nach der 1.0','groß']}
 ];
 const IDEEN=[
  {text:'Bauwerke wachsen weiter: über lange Zeit verändern sie sich, werden größer, bekommen Ausbaustufen. Für später, in der offiziellen Version oder über eine längere Beta.',am:'11. Dezember'},
- {text:'Vorhaben des Tages als Modus zum Einschalten: morgens auswählen, was man sich vornimmt, auch für morgen oder Donnerstag vorplanen, abends sehen, was geklappt hat. Dazu vielleicht ein anderes Zeichen als der Haken fürs Vormerken.',am:'11. Dezember'},
- {text:'Wetter als großes Thema. Noch offen, was es zeigt und ob es mit echtem Wetter oder der Stimmung zu tun hat.',am:'10. Dezember'},
+  {text:'Wetter als großes Thema. Noch offen, was es zeigt und ob es mit echtem Wetter oder der Stimmung zu tun hat.',am:'10. Dezember'},
  {text:'Urzeit passend zur Welt: Pflanzenfresser in kleinen Herden, Gebiete öffnen sich über Tiere statt über Höhlen und Nester.',am:'9. Dezember'},
  {text:'Viele Vorhaben: ab etwa zehn in drei Spalten, dann nur mit Symbol.',am:'9. Dezember'},
  {text:'Bruch im Nebel bei starkem Zoom im Zauberland. Braucht die genaue Stelle von dir.',am:'10. Dezember'}
@@ -102,8 +102,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Das Onboarding wird Pflicht, nur die Vorhaben dürfen auf später.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Vorher kommt alles, was die Karte oder das Grundprinzip ändert: 26, 29, 30, 31, dann 32 einfrieren. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['1.0','Weg zur 1.0 entschieden, Prüfliste auf Stand v121'],
  ['25','Sinn der Orte, in main: Bauwerke nach Gelände, Brücken nur über Wasser, auch quer, Hütten oben, Häuser im Tal'],
  ['v120','Vorhaben in leerer Welt, Erinnerung neu geordnet, Weltfenster (Chat nebenan)'],
  ['v117','Rückblick-Fächer als Gruppe, Erinnerung mit drei Zeichen, Gedankenanstoß (Chat nebenan)'],
