@@ -28,4 +28,15 @@ test('Verschobener Bauplatz (Brücke mit v) zählt an seiner echten Stelle',()=>
   assert.equal(vorBauplatz(baum(88,125),[[5,6,true,{v:3}]]),false);
   assert.equal(vorBauplatz(baum(88+48,125),[[5,6,true,{v:3}]]),true);
 });
+test('Baum, dessen Krone in das Feld eines Bauplatzes ragt, fehlt',()=>{
+  /* Feld rechts vom Bauplatz (5, 6): Kacheln 7 bis 10 breit, 5 bis 7 hoch, in Einheiten x 112 bis 160, y 80 bis 112 */
+  const mitFeld=[[5,6,1]];
+  assert.equal(vorBauplatz(baum(136,125),mitFeld),true);
+  assert.equal(vorBauplatz(baum(136,100),mitFeld),true);     // Fuß im Feld
+  assert.equal(vorBauplatz(baum(136,78),mitFeld),false);     // hinter dem Feld, Krone ragt nach oben weg
+  assert.equal(vorBauplatz(baum(136,145,8),mitFeld),false);  // weit davor
+  assert.equal(vorBauplatz(baum(136,125),[[5,6,0]]),false);  // ohne Feld bleibt er
+  /* Feld links: Kacheln 1 bis 4 */
+  assert.equal(vorBauplatz(baum(40,125),[[5,6,-1]]),true);
+});
 test('Ohne Bauplätze fehlt kein Baum',()=>{assert.equal(vorBauplatz(baum(88,125),[]),false)});

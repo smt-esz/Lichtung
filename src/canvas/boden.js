@@ -10,7 +10,7 @@ import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
 import {gelaende,KB,KH,aktuelleKarte} from '../growth/weltkarte.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
-import {wegZwischen,planeGebiet,bodenArt,abstandZuLinie} from './plaetze.js';
+import {wegZwischen,planeGebiet,bodenArt,abstandZuLinie,feldVon} from './plaetze.js';
 import {baum as baumZeichnen,groesseVon,stufeAusTagen,REIHE} from '../sprites/krone.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;
@@ -518,10 +518,16 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
    also unter jedem Bauwerk. Steht so ein Baum vor einem Bauplatz (sein Fuß tiefer als der Fuß des Bauwerks) und ragt seine Krone
    in das Bild des Bauwerks, fehlt er. Gilt für alle Bauplätze, auch leere, damit später kein Baum verschwindet.
    b: Baum in Einheiten des Gebiets (2 px), Fuß bei b.y, Krone bis etwa 3,2 Radien hoch. Bauwerk: mittig auf (tx + 0,5) Kacheln,
-   64 px breit, 56 px hoch, Fuß bei (ty + 1) Kacheln weniger 4 px, das Bild reicht 8 px darunter (MASS in sprites/zeichner.js). */
+   64 px breit, 56 px hoch, Fuß bei (ty + 1) Kacheln weniger 4 px, das Bild reicht 8 px darunter (MASS in sprites/zeichner.js).
+   Dazu das Feld eines Bauplatzes (feldVon in plaetze.js), auch wenn dort noch keins ist. */
 export function vorBauplatz(b,bauplaetze){
+  const oben=b.y-b.r*3.2,links=b.x-b.r-2,rechts=b.x+b.r+2;
   return bauplaetze.some(bp=>{const [tx,ty]=bp,mx=(tx+.5+(bp[3]?.v??0))*16,fuss=(ty+1)*16-2,unten=fuss+4;
-    return b.y>fuss&&b.y-b.r*3.2<unten&&Math.abs(b.x-mx)<16+b.r+2})}
+    if(b.y>fuss&&oben<unten&&rechts>mx-16&&links<mx+16)return true;
+    /* Das Feld daneben (Scheune, Kornspeicher, Bienenhaus) liegt flach auf dem Boden und wird über das Bodenbild gezeichnet:
+       jede Krone, die hineinragt, würde abgeschnitten (Bild nach v122, Tanne unter einem Feld) */
+    if(!bp[2])return false;const f=feldVon(bp);
+    return b.y>f.y0*16&&oben<(f.y0+f.h)*16&&rechts>f.x0*16&&links<(f.x0+f.b)*16})}
 
 /* Seit Paket 21c: wie stark ein Bodenpunkt selbst leuchtet (0 bis 1). Lava glüht, Pilze im Zauberwald, Kristalle und Funken schimmern. */
 const hell=c=>(c[0]*.3+c[1]*.55+c[2]*.15);
