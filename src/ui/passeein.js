@@ -15,7 +15,11 @@ export function passeEin(el,zeilen=2,min=10){
 }
 
 export function passeAlleEin(wurzel=document){
-  wurzel.querySelectorAll('.passe').forEach(e=>passeEin(e,+(e.dataset.zeilen||2),+(e.dataset.min||10)));
+  wurzel.querySelectorAll('.passe').forEach(e=>{
+    passeEin(e,+(e.dataset.zeilen||2),+(e.dataset.min||10));
+    /* v116: data-oder, zweiter Versuch mit mehr Zeilen, wenn es in data-zeilen auch an der Untergrenze nicht passt */
+    if(e.classList.contains('gekuerzt')&&e.dataset.oder)passeEin(e,+e.dataset.oder,+(e.dataset.oderMin||10));
+  });
 }
 
 /* Nach dem Zeichnen und wenn sich Größe oder Schrift ändern */

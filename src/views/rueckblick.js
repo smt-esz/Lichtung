@@ -68,10 +68,12 @@ export function erstelleRueckblick(){
       <label class="suchfeld"><span class="vh">Gedanken durchsuchen</span><input type="search" class="suche" placeholder="In deinen Gedanken suchen" autocomplete="off" enterkeyhint="search"></label>
       <div class="suchtreffer" aria-live="polite"></div>
     </section>
+    <section class="faecher" aria-label="Einstellungen"><h3>Einstellungen</h3><div class="fachgruppe">
     <details class="fach fach-ziele"><summary><span class="fachname">Vorhaben</span><span class="fachhinweis">Ändern, ausblenden, Symbole, einspielen</span></summary></details>
     <details class="fach fach-welt"><summary><span class="fachname">Welt</span><span class="fachhinweis"></span></summary></details>
     <details class="fach fach-stimmung"><summary><span class="fachname">Stimmung</span><span class="fachhinweis"></span></summary></details>
-    <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>`;
+    <details class="fach fach-sichern"><summary><span class="fachname">Sichern</span><span class="fachhinweis"></span></summary></details>
+    </div></section>`;
   const q=s=>el.querySelector(s);
 
   let stand=null, start=null, gewaehlt=null, salz=0, monat=null, suchwort='', verborgenSeit=0, ladeNr=0, kette=Promise.resolve(), timer=null, feld=null;
