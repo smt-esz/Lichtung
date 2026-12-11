@@ -1,0 +1,36 @@
+# Changelog
+
+Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
+
+## 11. Dezember 2026, etwa v114 bis v121
+- **Sinn der Orte (25):** Jedes Bauwerk hat einen Grund für seinen Ort. Brücken stehen über Wasser, auch quer über Flüsse, die seitwärts laufen. Stege und Bootshäuser am Ufer, Hütten oben, Höfe im Tal. Was in einem Gebiet entsteht, hängt vom Gelände ab. Regel 4 der Standardwelt, Regel 2 der anderen Welten, alte Welten ordnen sich beim Start neu. Die Eule wohnt bei Bäumen.
+- **Bäume (21f):** Kronen in Schichten wie im Stiltest, Bäume wachsen in vier Stufen mit dem Alter der Gebiete, jede Welt mit eigenem Wald, freie Wiesen um Häuser.
+- **Rückblick und Erinnerung:** Die Einstellungen stehen als eine Gruppe. Die Erinnerung auf der Karte hat drei Zeichen (Haken, später, heute nicht) und steht in einer Zeile, wenn sie passt. Leere Welt mit Knopf "Vorhaben einrichten". Weltfenster beim Umzug wächst mit dem Inhalt.
+
+## 10. Dezember 2026, etwa v85 bis v113
+- **Licht (21c):** eigene Lichtebene nach dem Stiltest Lagerfeuer (21b). Himmel blaugrün, Sonne warm, Lichtinseln an Fenstern, Laternen und Feuern, die glimmen und flackern. Nebel ohne wandernde Nähte.
+- **Farben und Boden (21d):** Datum in einer Zeile, Wiese als Farbreihe mit Büscheln, Kieseln und Blumengruppen, Blumen ruhen im Winter.
+- **Ufer und Wasser (21e):** Wasser als Tiefenreihe, Uferkante aus Stein mit Moos, eigene Kante je Welt. Boote fern vom Wasser auf Böcken (bis 25 abgelöst).
+- **Onboarding als Story:** sieben Szenen mit einer Hütte, die wächst, Schrift baut sich aus Pixeln auf, Zoom bis zum Planeten, dann der Name. Weltwahl als vier Planeten, Weltkarten mit kleinen Bildern der Dinge.
+- **Einspielen:** ein Ablauf für alle Stellen mit Zusammenfassung und Rückfrage zur Welt, "Ganz von vorn anfangen", Dateiwahl am iPhone robuster, Sicherung auch als Text einfügbar.
+- **Kleines:** Knopf "Fertig" schimmert, Gedankenanstoß statt "Frag mich", Platzhalter mittig.
+
+## 9. Dezember 2026, etwa v47 bis v84
+- **Vier Welten:** Zauberland (11a, 11b) mit Drachen, Feenturm und Kristallbergen, Urzeit (13, 18) mit echten Tieren in echten Größen und trockener Karte, Meer (14, 17) mit Inseln, Vulkaninsel und Tieren, die nur im Wasser leben.
+- **Weltwahl und Umzug (16):** Welt wählen im Onboarding, später umziehen, frühere Welten bleiben gemerkt.
+- **Lebendige Karte (12, 19):** Antippen lässt Dinge wackeln und Tiere hüpfen, Schild mit Namen, Sprechblase mit Geräusch, Gedanke, belegtem Zitat, Witz oder Rätsel, Fundstücke aus eigenen Einträgen.
+- **Tiere (16c):** ziehen über die ganze offene Karte, haben ein Zuhause und schlafen zu ihrer Zeit.
+- **Eintragen:** Gedanke mit 39 Schreibanlässen (19b), Stimmungs-Set aus fünf Zeichen- und fünf Wortreihen (20).
+- **Farben (15), Rodung (15b), Nebel je Welt (21):** jede Welt mit eigenem Grund und Nebel, Wege durch Wald in einer Schneise.
+- **Namen und Texte (22):** Reiter Karte, Heute, Rückblick, "Vorhaben" statt "Ziele", Geschenk zum Anfang, kleine Texte auf der Karte.
+
+## 8. Dezember 2026, bis etwa v46
+- **Stiltest (0):** 32 px, schräg von oben.
+- **Grundgerüst (1):** PWA mit Manifest, Service Worker und drei Ansichten, läuft offline vom Home-Bildschirm.
+- **Daten (2):** IndexedDB, Sicherung als Datei über das Teilen-Menü, Einspielen, Zieldatei.
+- **Wachstum (3):** fünf Baustellen, fester Zufall, Tagesgrenze 4 Uhr, Nachträge, Gebiete.
+- **Eintragen (6):** Mondphasen, Vorhaben, Gedanke, sofort gespeichert.
+- **Karte (4, 5):** eine feste Weltkarte, die Gebiet für Gebiet aufgeht, alle Dinge als Pixel-Grafik, Nebel über dem Unerforschten.
+- **Rückblick (7, 7b, 7c):** Wochenraster, Tagesfenster, Symbol-Bibliothek mit 151 Symbolen, Onboarding mit drei Wegen zu den Vorhaben.
+- **Tagesvorschlag (8), Licht und Jahreszeit (9):** eine ruhige Frage am Tag, Sonnenstand, Schatten, Mond, Schnee nach Kalender.
+- **Veröffentlicht (10):** GitHub Pages, erste Benutzung, danach Feinschliff (10b), Platzierung und laufende Tiere (10c), Regel 3 mit eigenem Start pro Person und Wegen aus Einträgen (10d).
