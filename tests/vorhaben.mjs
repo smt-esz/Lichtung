@@ -40,7 +40,6 @@ await seite.evaluate(async()=>{
 
 /* ---------- Ohne Modus: alles wie vorher ---------- */
 await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip');
-pruefe(await seite.isHidden('#eintragen .planwahl'),'Ohne Modus: kein Getan/Vornehmen');
 pruefe(await seite.isDisabled('#eintragen [data-tag="1"]'),'Ohne Modus: vorwärts gesperrt');
 pruefe(await seite.isVisible('#eintragen .stimmungsblock')&&await seite.isVisible('#eintragen .gedanke'),'Ohne Modus: Stimmung und Gedanke stehen da');
 pruefe(await seite.locator('#eintragen .chip.vor').count()===0,'Ohne Modus: nichts schimmert');
@@ -58,7 +57,7 @@ await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.
 const p0=await plan();
 pruefe(p0&&!p0.an&&p0.tage['2026-12-10'].length===1,'Ja beim Vorschlag steht im Tagesplan, Modus bleibt aus ('+vorschlagName+')');
 await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip.vor');
-pruefe(await seite.locator('#eintragen .chip.vor').count()===1&&await seite.isHidden('#eintragen .planwahl'),'Ohne Modus: das Ja schimmert wie bisher, sonst nichts Neues');
+pruefe(await seite.locator('#eintragen .chip.vor').count()===1,'Ohne Modus: das Ja schimmert wie bisher, sonst nichts Neues');
 
 /* ---------- Modus einschalten ---------- */
 await seite.goto(basis+'#rueckblick');await seite.waitForSelector('#rueckblick .fach-ziele');
@@ -81,42 +80,65 @@ await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitFor
 pruefe(await satz()==='Was nimmst du dir heute vor?','Am Morgen mit Modus: die Frage kommt zuerst');
 await bild('4-frage-am-morgen');
 await seite.click('#ort [data-planen]');
-await seite.waitForSelector('#eintragen.planend .chip');
-pruefe((await seite.textContent('#eintragen .sub'))==='Was nimmst du dir heute vor?','Vormerken führt nach Heute, gleich ins Vornehmen');
-pruefe(await seite.isHidden('#eintragen .stimmungsblock')&&await seite.isHidden('#eintragen .gedanke')&&await seite.isHidden('#eintragen [data-bereich=nicht-vergessen]'),'Beim Vornehmen nur die Vorhaben');
-await seite.click('#eintragen .chip[data-id=yoga]');
-await seite.click('#eintragen .chip[data-id=gitarre]');
-await seite.click('#eintragen .chip[data-id=gitarre]');            // wieder abgewählt
-await seite.click('#eintragen .chip[data-id=lesen]');
-await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.js')).ladeStand()).tagesplan.tage['2026-12-11']??[]).length===2);
-pruefe(JSON.stringify((await plan()).tage['2026-12-11'])==='["yoga","lesen"]','Yoga und Lesen sind für heute vorgemerkt');
-pruefe(await seite.locator('#eintragen .chip.vor').count()===2,'Beide schimmern');
-pruefe(!(await plan()).tage['2026-12-10'],'Der Plan von gestern ist beim nächsten Schreiben leise weg');
-pruefe(await seite.locator('#eintragen.planend .chip .haken').evaluateAll(l=>l.every(h=>getComputedStyle(h).display==='none')),'Beim Vornehmen kein Haken');
+await seite.waitForSelector('#eintragen .chip');
+await seite.waitForFunction(()=>document.querySelector('#eintragen .tagname').textContent==='Heute');
+pruefe(true,'Vormerken führt nach Heute');
+pruefe(await seite.isVisible('#eintragen .stimmungsblock')&&await seite.isVisible('#eintragen .gedanke'),'Heute bleibt alles da, kein Umschalter');
+pruefe(await seite.locator('#eintragen .planwahl').count()===0,'Es gibt keinen Umschalter Getan/Vornehmen');
+const chip=id=>seite.locator(`#eintragen .chip[data-id=${id}]`);
+const stufe=async id=>{const c=chip(id);return (await c.getAttribute('aria-pressed'))==='true'?'getan':await c.evaluate(e=>e.classList.contains('vor'))?'vor':'leer'};
 const eintragHeute=()=>seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']??null);
-pruefe(await eintragHeute()===null,'Vormerken legt keinen Eintrag an, die Welt bleibt, wie sie ist');
-await bild('5-vornehmen-heute');
+await chip('yoga').click();
+pruefe(await stufe('yoga')==='vor','Erster Tipp: Yoga schimmert');
+await chip('gitarre').click();await chip('gitarre').click();
+pruefe(await stufe('gitarre')==='getan','Zweiter Tipp: Gitarre hat den Haken');
+await chip('gitarre').click();
+pruefe(await stufe('gitarre')==='leer','Dritter Tipp: Gitarre ist wieder leer');
+await chip('lesen').click();
+await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.js')).ladeStand()).tagesplan.tage['2026-12-11']??[]).length===2);
+pruefe(JSON.stringify((await plan()).tage['2026-12-11'])==='["yoga","lesen"]','Yoga und Lesen sind für heute vorgemerkt, Gitarre nicht mehr');
+pruefe(!(await plan()).tage['2026-12-10'],'Der Plan von gestern ist beim nächsten Schreiben leise weg');
+{const e=await eintragHeute();pruefe(!e||!e.erledigt.length,'Vormerken hakt nichts ab, die Welt bleibt, wie sie ist')}
+await chip('fruehstueck-vorbereiten').click();
+pruefe(await stufe('fruehstueck-vorbereiten')==='getan','Nicht vergessen: ein Tipp ist der Haken wie bisher');
+await chip('fruehstueck-vorbereiten').click();
+await bild('5-heute-stufen');
 
 /* Vorplanen: Donnerstag, 17.12., ist eine Woche voraus, weiter geht es nicht */
 for(let i=0;i<6;i++)await seite.click('#eintragen [data-tag="1"]');
 pruefe(await seite.textContent('#eintragen .tagname')==='In 6 Tagen'&&/Donnerstag/.test(await seite.textContent('#eintragen .sub')),'Sechs Tage voraus ist Donnerstag: '+await seite.textContent('#eintragen .sub'));
-await seite.click('#eintragen .chip[data-id=radfahren]');
+pruefe(await seite.isHidden('#eintragen .stimmungsblock')&&await seite.isHidden('#eintragen .gedanke')&&await seite.isHidden('#eintragen [data-bereich=nicht-vergessen]'),'An künftigen Tagen nur die Vorhaben');
+await chip('radfahren').click();
+pruefe(await chip('radfahren').evaluate(e=>e.classList.contains('vor')),'Ein Tipp: Radfahren schimmert');
+pruefe(await seite.locator('#eintragen.planend .chip .haken').evaluateAll(l=>l.every(h=>getComputedStyle(h).display==='none')),'Beim Vornehmen kein Haken');
 await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.js')).ladeStand()).tagesplan.tage['2026-12-17']??[]).includes('radfahren'));
 pruefe(true,'Donnerstag Radfahren ist vorgeplant');
 await bild('6-donnerstag');
 await seite.click('#eintragen [data-tag="1"]');
 pruefe(await seite.textContent('#eintragen .tagname')==='In 7 Tagen'&&await seite.isDisabled('#eintragen [data-tag="1"]'),'Nach einer Woche ist Schluss');
-pruefe(await seite.isHidden('#eintragen .planwahl'),'An künftigen Tagen nur Vornehmen, ohne Umschalter');
 
-/* Zurück zu heute, auf Getan: Vorgemerktes schimmert, Abhaken nimmt den Schimmer */
+/* Tagname und "Zu heute" nebeneinander: die Seite springt beim Blättern nicht */
+{const lage=()=>seite.evaluate(()=>{const n=document.querySelector('#eintragen .tagname').getBoundingClientRect(),z=document.querySelector('#eintragen [data-heute]'),zr=z.getBoundingClientRect(),c=document.querySelector('#eintragen [data-bereich=aktivitaet] h3').getBoundingClientRect();return {ny:n.top+n.height/2,zy:z.hidden?null:zr.top+zr.height/2,zx:zr.left,nx:n.right,kopf:c.top,tw:document.querySelector('#eintragen .tagwahl').getBoundingClientRect().height}});
+ const fern=await lage();
+ pruefe(Math.abs(fern.ny-fern.zy)<2&&fern.zx>fern.nx,'"Zu heute" steht neben dem Tagnamen');
+ await seite.click('#eintragen [data-heute]');const h0=await lage();
+ await seite.click('#eintragen [data-tag="-1"]');const g=await lage();
+ pruefe(await seite.textContent('#eintragen .tagname')==='Gestern'&&Math.abs(g.ny-g.zy)<2,'Gestern: Name und Knopf auf einer Höhe');
+ pruefe(Math.abs(g.tw-h0.tw)<1&&Math.abs(g.kopf-h0.kopf)<1,`Zwischen heute und gestern springt nichts (${h0.tw} / ${g.tw} px)`);
+ await bild('8-gestern');
+ await seite.setViewportSize({width:320,height:700});
+ await seite.click('#eintragen [data-tag="-1"]');
+ const schmal=await seite.evaluate(()=>{const t=document.querySelector('#eintragen .tagwahl');return t.scrollWidth<=t.clientWidth+1});
+ pruefe(schmal,'Auch 320 px breit passt "Vorgestern" mit "Zu heute" in eine Zeile');
+ await seite.setViewportSize({width:390,height:844});
+}
+
+/* Abends: Yoga zweimal getippt ist getan, Lesen schimmert noch */
 await seite.click('#eintragen [data-heute]');
-pruefe(await seite.isVisible('#eintragen .planwahl'),'Heute steht der Umschalter Getan/Vornehmen');
-await seite.click('#eintragen .planwahl [data-art=getan]');
-pruefe(await seite.isVisible('#eintragen .stimmungsblock')&&await seite.textContent('#eintragen .aktkopf')==='Was du getan hast','Getan: alles wie gewohnt');
-pruefe((await seite.$$eval('#eintragen .chip.vor',l=>l.map(b=>b.dataset.id))).join()==='yoga,lesen','Getan: Yoga und Lesen schimmern');
-await seite.click('#eintragen .chip[data-id=yoga]');
+await chip('yoga').click();
 await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']?.erledigt??[]).includes('yoga'));
-pruefe((await seite.$$eval('#eintragen .chip.vor',l=>l.map(b=>b.dataset.id))).join()==='lesen','Abends: Yoga getan, Lesen schimmert noch, nichts ist rot');
+pruefe(await stufe('yoga')==='getan'&&await stufe('lesen')==='vor','Abends: Yoga getan, Lesen schimmert noch, nichts ist rot');
+pruefe(JSON.stringify((await plan()).tage['2026-12-11'])==='["yoga","lesen"]','Getan bleibt vorgemerkt');
 await seite.clock.setFixedTime(new Date(2026,11,11,20,30));
 await bild('7-abends');
 pruefe(await seite.locator('#eintragen').evaluate(e=>!/rot|nicht geschafft|verpasst/i.test(e.textContent)),'Kein vorwurfsvolles Wort');
@@ -125,7 +147,6 @@ pruefe(await seite.locator('#eintragen').evaluate(e=>!/rot|nicht geschafft|verpa
 await seite.clock.setFixedTime(new Date(2026,11,12,9,0));
 await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]');
 await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip');
-await seite.click('#eintragen .planwahl [data-art=getan]').catch(()=>{});
 pruefe(await seite.locator('#eintragen .chip.vor').count()===0,'Am nächsten Tag schimmert nichts von gestern');
 
 /* Modus wieder aus: alles ruhig, das Vorgeplante bleibt gemerkt */
@@ -135,7 +156,9 @@ await seite.locator('#rueckblick .planschalter [role=switch]').click();
 await seite.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).tagesplan?.an!==true);
 pruefe(JSON.stringify((await plan()).tage['2026-12-17'])==='["radfahren"]','Ausschalten löscht nichts');
 await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip');
-pruefe(await seite.isHidden('#eintragen .planwahl')&&await seite.isDisabled('#eintragen [data-tag="1"]'),'Wieder aus: kein Umschalter, vorwärts gesperrt');
+pruefe(await seite.isDisabled('#eintragen [data-tag="1"]'),'Wieder aus: vorwärts gesperrt');
+await chip('gitarre').click();
+pruefe(await stufe('gitarre')==='getan','Wieder aus: ein Tipp ist der Haken');
 
 /* Sicherung: Rundreise im Browser */
 const rund=await seite.evaluate(async()=>{

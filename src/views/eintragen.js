@@ -50,7 +50,6 @@ export function erstelleEintragen(){
       <div class="mitte"><span class="tagname"></span><button type="button" class="leise klein" data-heute>Zu heute</button></div>
       <button type="button" class="rund" data-tag="1" aria-label="Einen Tag vor">›</button>
     </div>
-    <div class="planwahl" role="group" aria-label="Getan oder vornehmen" hidden><button type="button" data-art="getan" aria-pressed="true">Getan</button><button type="button" data-art="vor" aria-pressed="false">Vornehmen</button></div>
     <div class="block stimmungsblock"><h3>Stimmung</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
     <div class="block leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast</h3><div class="chips"></div></div>
@@ -67,8 +66,6 @@ export function erstelleEintragen(){
   {const innen=q('.feld .innen'),miss=()=>{if(innen.offsetWidth)q('.feld').style.setProperty('--innenB',innen.offsetWidth+'px')};
    if('ResizeObserver' in window)new ResizeObserver(miss).observe(innen);else addEventListener('resize',miss)}
   let frage=null, schritt=-1;      // gewählter Schreibanlass und seine Stelle im Vorrat (Paket 19b)
-  /* Paket 30: planen ist der Schalter Getan/Vornehmen für heute. An künftigen Tagen wird immer nur vorgemerkt. */
-  let planen=false;
   let vorIds=[], stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   stimmungen().forEach((m,i)=>{
@@ -117,7 +114,9 @@ export function erstelleEintragen(){
 
   /* ---------- Anzeige ---------- */
   const modus=()=>planAn(stand?.tagesplan);
-  const amPlanen=()=>tag>heute()||(planen&&modus()&&tag===heute());
+  /* Paket 30: An künftigen Tagen wird nur vorgemerkt. Heute mit Modus hat ein Vorhaben drei Stufen (stufenHeute). */
+  const amPlanen=()=>tag>heute();
+  const stufenHeute=blk=>modus()&&tag===heute()&&blk?.dataset.bereich==='aktivitaet';
   function aktivitaetenListe(){
     const plant=amPlanen();
     vorIds=geplant(stand.tagesplan,tag);
@@ -145,15 +144,12 @@ export function erstelleEintragen(){
     q('h2').textContent=datumText(d);
     const plant=amPlanen();
     el.classList.toggle('planend',plant);
-    q('.sub').textContent=plant?(tag===h?'Was nimmst du dir heute vor?':tag===tagPlus(h,1)?'Was nimmst du dir für morgen vor?':`Was nimmst du dir für ${d.toLocaleDateString('de-DE',{weekday:'long'})} vor?`)
+    q('.sub').textContent=plant?(tag===tagPlus(h,1)?'Was nimmst du dir für morgen vor?':`Was nimmst du dir für ${d.toLocaleDateString('de-DE',{weekday:'long'})} vor?`)
       :tag===h?'Was davon passt zu heute?':tag===tagPlus(h,-1)?'Was davon passt zu gestern?':'Was davon passt zu diesem Tag?';
     q('.aktkopf').textContent=plant?'Was du dir vornimmst':'Was du getan hast';
     q('.tagname').textContent=tagLabel(tag,h);
     q('[data-heute]').hidden=tag===h;
     q('[data-tag="1"]').disabled=tag>=(modus()?tagPlus(h,PLAN_VORAUS):h);
-    /* Getan/Vornehmen nur mit Modus und nur heute. Künftige Tage sind immer Vornehmen. */
-    const wahl=q('.planwahl');wahl.hidden=!(modus()&&tag===h);
-    for(const b of wahl.children)b.setAttribute('aria-pressed',String((b.dataset.art==='vor')===plant));
     for(const s of ['.stimmungsblock','.gedanke'])q(s).hidden=plant;
     if(plant)q('.leerhinweis').hidden=true;
     monde.querySelectorAll('.mondknopf').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stimmung===eintrag.stimmung)));
@@ -180,11 +176,18 @@ export function erstelleEintragen(){
     zeichne();
   }
 
+  /* Vorgemerktes für den gewählten Tag ändern: sofort in der Anzeige, gespeichert in fester Reihenfolge */
+  function merke(id,an){
+    const h=heute(),fuer=tag;
+    stand.tagesplan=mitGeplant(stand.tagesplan,fuer,id,an,h);vorIds=geplant(stand.tagesplan,fuer);
+    kette=kette.then(()=>aendereTagesplan(p=>mitGeplant(p,fuer,id,an,h))).then(()=>{if(zeichen.classList.contains('fehler')){zeichen.textContent='';zeichen.classList.remove('fehler')}})
+      .catch(()=>{zeichen.textContent='Das Speichern hat nicht geklappt. Versuch es gleich nochmal.';zeichen.classList.add('fehler')});
+  }
+
   /* ---------- Bedienung ---------- */
   el.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t||!stand)return;
     if(t.dataset.tag){const n=tagPlus(tag,+t.dataset.tag);if(n<=heute()||modus()&&planbar(n,heute()))waehleTag(n);return}
-    if(t.dataset.art){gedankeSichern();planen=t.dataset.art==='vor';zeichne();return}
     if('heute' in t.dataset){waehleTag(heute());return}
     if(t.classList.contains('mondknopf')){
       const i=+t.dataset.stimmung;
@@ -194,14 +197,23 @@ export function erstelleEintragen(){
       return;
     }
     if(t.classList.contains('chip')&&amPlanen()){
-      /* Vormerken: nur der Schimmer, kein Haken. Die Welt merkt davon nichts. */
-      const id=t.dataset.id, an=!vorIds.includes(id), h=heute(), fuer=tag;
-      if(!planbar(fuer,h))return;
-      stand.tagesplan=mitGeplant(stand.tagesplan,fuer,id,an,h);vorIds=geplant(stand.tagesplan,fuer);
+      /* Vormerken an einem künftigen Tag: nur der Schimmer, kein Haken. Die Welt merkt davon nichts. */
+      const id=t.dataset.id, an=!vorIds.includes(id);
+      if(!planbar(tag,heute()))return;
+      merke(id,an);
       t.classList.toggle('vor',an);t.setAttribute('aria-pressed',String(an));
       if(an)funken(t,3);
-      kette=kette.then(()=>aendereTagesplan(p=>mitGeplant(p,fuer,id,an,h))).then(()=>{if(zeichen.classList.contains('fehler')){zeichen.textContent='';zeichen.classList.remove('fehler')}})
-        .catch(()=>{zeichen.textContent='Das Speichern hat nicht geklappt. Versuch es gleich nochmal.';zeichen.classList.add('fehler')});
+      return;
+    }
+    if(t.classList.contains('chip')&&stufenHeute(t.closest('[data-bereich]'))){
+      /* Heute mit Modus, drei Stufen (Wunsch des Nutzers, 2026-12-12): leer, dann Schimmer (vorgenommen), dann Haken (getan),
+         dann wieder leer. Ohne Modus und an vergangenen Tagen bleibt ein Tipp der Haken. */
+      const id=t.dataset.id, getan=eintrag.erledigt.includes(id), vor=vorIds.includes(id);
+      if(getan){eintrag.erledigt=eintrag.erledigt.filter(x=>x!==id);sichere();if(vor)merke(id,false);
+        t.classList.remove('vor');t.setAttribute('aria-pressed','false')}
+      else if(vor){eintrag.erledigt=[...eintrag.erledigt,id];sichere();
+        t.classList.remove('vor');t.setAttribute('aria-pressed','true');t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
+      else{merke(id,true);t.classList.add('vor');funken(t,3)}
       return;
     }
     if(t.classList.contains('chip')){
@@ -266,7 +278,6 @@ export function erstelleEintragen(){
     stand=s;beschrifteMonde();
     /* Was vorgemerkt ist, steht seit Paket 30 im Tagesplan: "Ja" beim Tagesvorschlag, "Ja, mach ich" bei Erinnerungen
        und mit dem Modus Vorhaben des Tages alles, was man sich vornimmt. aktivitaetenListe liest es für den gewählten Tag. */
-    if(!modus())planen=false;
     /* Nach längerer Pause wieder auf heute stellen, sonst bleibt der gewählte Tag stehen */
     const grenze=modus()?tagPlus(heute(),PLAN_VORAUS):heute();
     if(wunschTag&&wunschTag<=heute()){tag=wunschTag}
@@ -278,8 +289,8 @@ export function erstelleEintragen(){
   return {
     el,
     /* Ein Tag, den der Rückblick vorgemerkt hat (src/ui/wunsch.js) */
-    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(nimmPlanen()){planen=true;wunschTag=heute()}if(!stand)q('h2').textContent=datumText();lade()},
-    verbergen(){gedankeSichern();verborgenSeit=Date.now();planen=false},
+    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(nimmPlanen())wunschTag=heute();if(!stand)q('h2').textContent=datumText();lade()},
+    verbergen(){gedankeSichern();verborgenSeit=Date.now()},
     /* nur für Tests */
     _tag:()=>tag
   };

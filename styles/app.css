@@ -179,8 +179,9 @@ html:not(.gestartet) .aura{opacity:0}
 #eintragen .top{padding-bottom:8px}
 .glas,.tagwahl .rund,.mondknopf,.chip,#eintragen textarea{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035));-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(var(--nebel),.14),0 6px 18px rgba(0,0,0,.22)}
 .tagwahl{display:flex;align-items:center;gap:8px;margin:0 20px 4px}
-.tagwahl .mitte{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;justify-content:center}
-.tagwahl .tagname{font:600 20px/1.1 var(--display);color:var(--ink)}
+/* Seit v126 (Wunsch des Nutzers): Tagname und "Zu heute" nebeneinander, damit die Seite beim Blättern nicht springt */
+.tagwahl .mitte{flex:1;display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;justify-content:center;white-space:nowrap}
+.tagwahl .tagname{font:600 min(20px,5.2vw)/1.1 var(--display);color:var(--ink)}
 .tagwahl .rund{width:44px;height:44px;border:0;border-radius:var(--rp);color:var(--ink);font:600 26px/1 var(--body)}
 .tagwahl .rund:disabled{opacity:.35}
 .tagwahl .leise.klein{min-height:34px;padding:0 14px;font-size:14px}
@@ -729,11 +730,7 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 @keyframes obRein{from{transform:translate(-.14em,.22em)}to{transform:none}}
 @keyframes obSacken{from{transform:none}to{transform:translateY(.28em)}}
 @media (prefers-reduced-motion:reduce){.obbuehne,.obbuehne>.obbild.neu,.obteil .obstein,.obwelt{animation:none}.obteil .obstein{mask:none;-webkit-mask:none}}
-/* Paket 30: Vorhaben des Tages. Getan/Vornehmen in Eintragen, Schalter im Fach Vorhaben. Vorgemerktes trägt nur den Schimmer (.chip.vor), keinen Haken. */
-.planwahl{display:flex;gap:6px;margin:6px 20px 0}
-.planwahl[hidden]{display:none}
-.planwahl button{flex:1;min-height:44px;padding:0 8px;border:0;border-radius:var(--rp);background:transparent;color:var(--mute);font:600 15px/1.15 var(--body);box-shadow:var(--edge);-webkit-tap-highlight-color:transparent;transition:background .4s,color .4s,box-shadow .4s}
-.planwahl button[aria-pressed=true]{color:var(--ink);background:linear-gradient(145deg,rgba(var(--perl),.34),rgba(var(--vio1),.12));box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.2)}
+/* Paket 30: Vorhaben des Tages. Vornehmen an künftigen Tagen, Schalter im Fach Vorhaben. Vorgemerktes trägt nur den Schimmer (.chip.vor), keinen Haken. */
 #eintragen.planend .chip .haken{display:none}
 #eintragen.planend .chip[aria-pressed=false]{opacity:.82}
 .planschalter{display:flex;align-items:center;gap:14px;padding:4px 16px 14px}
@@ -745,4 +742,4 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .schalter span{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:transform .35s,background .35s}
 .schalter[aria-checked=true]{background:rgba(var(--perl),.32);box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.24)}
 .schalter[aria-checked=true] span{transform:translateX(20px);background:var(--acc)}
-@media (prefers-reduced-motion:reduce){.schalter,.schalter span,.planwahl button{transition:none}}
+@media (prefers-reduced-motion:reduce){.schalter,.schalter span{transition:none}}
