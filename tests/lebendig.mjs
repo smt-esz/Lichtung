@@ -75,7 +75,8 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   const vorBild=await s.evaluate(()=>window.lichtungKarte.info().gezeichnet.fertig.length);
   pruefe(vorBild>0,`${welt}: nach dem Wackeln ist alles wieder gezeichnet (${vorBild})`);
 
-  /* Ziehen: verschiebt, keine Blase, eine stehende Blase verschwindet */
+  /* Ziehen: verschiebt, keine Blase, eine stehende Blase verschwindet (seit v126 erst nach ihrer Ruhezeit von 3,5 s) */
+  await s.waitForTimeout(2400);
   const k0=await kamera(s);
   await s.mouse.move(r.x+ding.x,r.y+ding.y);await s.mouse.down();
   for(let i=1;i<=8;i++){await s.mouse.move(r.x+ding.x+i*12,r.y+ding.y+i*6)}
@@ -110,10 +111,18 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   if(neu){await s.evaluate(()=>window.lichtungKarte.tippe(2,2));await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),neu.id);
     const sch2=await schild(s);pruefe(!(await blase(s))&&sch2?.neu,`${welt}: ${neu.name} entsteht noch, nur das Schild (${sch2?.name})`)}
 
+  /* Seit v126: Schild und Blase bleiben 3,5 s stehen, auch beim Verschieben und beim Tippen ins Leere. Danach schließt es wie vorher. */
+  {const ding=alle.find(t=>t.fertig!==false&&t.art!=='heim');
+   if(ding){await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),ding.id);
+    const vorher=await blase(s);
+    await s.evaluate(()=>window.lichtungKarte.tippe(2,2));
+    await s.mouse.move(195,420);await s.mouse.down();await s.mouse.move(160,380,{steps:4});await s.mouse.up();
+    pruefe(!!vorher&&!!(await blase(s)),`${welt}: gleich nach dem Antippen bleibt die Blase beim Verschieben und Tippen ins Leere stehen`);
+    await s.waitForTimeout(3700)}}
   /* Daneben tippen: Blase weg */
   await s.evaluate(()=>{const b=document.querySelector('#ort .blase');b.hidden=false});
   await s.evaluate(()=>window.lichtungKarte.tippe(2,2));
-  pruefe(await blase(s)===null,`${welt}: Tippen ins Leere schließt die Blase`);
+  pruefe(await blase(s)===null,`${welt}: Tippen ins Leere schließt die Blase (nach der Ruhezeit)`);
 
   /* Fundstück: eine Truhe oder Flaschenpost irgendwo in der Welt (Kamera dorthin) */
   const fund=await s.evaluate(async()=>{

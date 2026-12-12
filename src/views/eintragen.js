@@ -164,6 +164,7 @@ export function erstelleEintragen(){
     const a=q('.anlass');a.hidden=!frage;a.querySelector('p').textContent=frage||'';
     q('.innen').hidden=!!frage;                 // mit Frage verschwindet die Pille, Mischen und × stehen neben der Frage
     q('.feld').classList.toggle('mitfrage',!!frage);
+    geschrieben();
     requestAnimationFrame(passeHoehe);
   }
   function waehleTag(neu){
@@ -238,7 +239,9 @@ export function erstelleEintragen(){
   });
   /* Das Feld wächst mit dem Text, statt ihn wegzuscrollen */
   const passeHoehe=()=>{feld.style.height='auto';feld.style.height=feld.scrollHeight+'px'};
-  feld.addEventListener('input',()=>{passeHoehe();clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
+  /* Seit v126 (Wunsch des Nutzers): Wer ohne Frage losschreibt, braucht den Knopf nur noch als Zeichen, das Feld wird breiter */
+  function geschrieben(){q('.feld').classList.toggle('geschrieben',!frage&&!!feld.value.trim())}
+  feld.addEventListener('input',()=>{geschrieben();passeHoehe();clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
   feld.addEventListener('blur',gedankeSichern);
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */

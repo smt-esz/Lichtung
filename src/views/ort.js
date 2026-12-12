@@ -138,13 +138,17 @@ export function erstelleOrt(){
   /* Paket 12: Antippen. Die Blase liegt über der Karte, fängt aber keine Finger ab. Verschieben oder Zoomen lässt sie verschwinden. */
   const blase=el.querySelector('.blase'),schild=el.querySelector('.schild');
   let sprecher=erstelleSprecher('standard'),sprecherWelt='standard',blasenUhr=null;
-  const blaseWeg=()=>{clearTimeout(blasenUhr);blase.hidden=true;blase.classList.remove('da');schild.hidden=true;schild.classList.remove('da')};
+  const blaseWeg=()=>{clearTimeout(blasenUhr);clearTimeout(ruheUhr);blaseRuht=false;blase.hidden=true;blase.classList.remove('da');schild.hidden=true;schild.classList.remove('da')};
   const auf=e=>{e.classList.remove('da');void e.offsetWidth;e.classList.add('da')};
-  karte.beiBewegung(blaseWeg);
+  /* Seit v126 (Wunsch des Nutzers): Schild und Blase bleiben mindestens BLASE_RUHT ms stehen, auch wenn die Karte verschoben
+     oder ins Leere getippt wird. Danach schließen sie wie vorher. Ein Tipp auf ein anderes Ding zeigt gleich dessen Blase. */
+  const BLASE_RUHT=3500;let blaseRuht=false,ruheUhr=null;
+  const blaseWegSanft=()=>{if(!blaseRuht)blaseWeg()};
+  karte.beiBewegung(blaseWegSanft);
   /* Paket 19: Unter dem Ding ploppt ein Schild mit seinem Namen auf (Holz, Schriftrolle oder Muschel, je nach Welt),
      darüber die Sprechblase. Was noch entsteht, zeigt nur das Schild. */
   karte.beiTipp(ding=>{
-    if(!ding){blaseWeg();return null}
+    if(!ding){blaseWegSanft();return null}
     const a=sprecher.tippe(ding);
     blaseWeg();
     const szene=el.querySelector('.scene'),breite=szene.clientWidth,rand=szene.getBoundingClientRect().top;
@@ -178,6 +182,7 @@ export function erstelleOrt(){
       blase.style.top=(unten?ding.schirm.unten+4+schild.offsetHeight+2:ding.schirm.y-6)+'px';auf(blase);
     }
     blasenUhr=setTimeout(blaseWeg,dauer);
+    blaseRuht=true;clearTimeout(ruheUhr);ruheUhr=setTimeout(()=>{blaseRuht=false},BLASE_RUHT);
     return a;
   });
   if(werkstatt){verbindeZeitFach(el,()=>aktualisieren());
