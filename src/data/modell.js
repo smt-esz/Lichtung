@@ -6,7 +6,8 @@
      aktivitaeten: [ {id, name, bereich: 'aktivitaet' | 'nicht-vergessen', aktiv: true|false, proWoche?: Zahl, symbol?: 'schluessel'} ],
      eintraege:    { 'JJJJ-MM-TT': {datum, stimmung: null|0..4, erledigt: [id, ...], gedanke: '', frage?: 'Schreibanlass', geaendert: ISO-Zeit} },
      wachstum:     {regelVersion: 1, start?: {x, y}, welt?: 'fantasy', frueher?: {standard: {regelVersion, start?}}, geschenk?: true},  // nach welcher Regel die Welt wächst (src/growth/katalog.js)
-     stimmungsSet?: {zeichen: 'stern', woerter: 'klassisch'}   // seit Paket 20, freiwillig (src/stimmung.js)
+     stimmungsSet?: {zeichen: 'stern', woerter: 'klassisch'},  // seit Paket 20, freiwillig (src/stimmung.js)
+     tagesplan?:    {an?: true, tage: {'JJJJ-MM-TT': [id, ...]}} // seit Paket 30, freiwillig (src/growth/tagesplan.js)
    }
 
    Die Welt selbst wird nicht gespeichert, sondern bei jedem Start aus den Einträgen berechnet (src/growth/welt.js).
@@ -16,6 +17,7 @@
 
 import {AKTUELLE_REGEL_VERSION} from '../growth/katalog.js';
 import {pruefeStimmungsSet} from '../stimmung.js';
+import {pruefeTagesplan} from '../growth/tagesplan.js';
 
 export const FORMAT_VERSION=2;
 export const BEREICHE=['aktivitaet','nicht-vergessen'];
@@ -107,6 +109,9 @@ export function pruefeStand(s){
   /* Freiwillig seit Paket 20. Ein unbekanntes Set fällt still weg, dann gilt das Set der Welt. */
   const set=pruefeStimmungsSet(s.stimmungsSet);
   if(set)stand.stimmungsSet=set;
+  /* Freiwillig seit Paket 30: Vorhaben des Tages. Die Welt liest es nie. */
+  const plan=pruefeTagesplan(s.tagesplan);
+  if(plan)stand.tagesplan=plan;
   return stand;
 }
 

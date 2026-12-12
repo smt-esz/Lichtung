@@ -5,12 +5,12 @@
    Kein Zähler, keine Serie, kein "noch nicht eingetragen". */
 import {datumText} from '../ui/datum.js';
 import {passeSpaeter} from '../ui/passeein.js';
-import {ladeStand,ladeMeta,speichereEintrag} from '../data/speicher.js';
-import {alleVorgemerkt} from '../growth/vorschlag.js';
+import {ladeStand,speichereEintrag,aendereTagesplan} from '../data/speicher.js';
+import {geplant,planAn,mitGeplant,planbar,PLAN_VORAUS} from '../growth/tagesplan.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {stimmungen,stimmungsZeichen} from '../ui/mond.js';
-import {nimmWunsch} from '../ui/wunsch.js';
+import {nimmWunsch,nimmPlanen} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {frageFuer,schrittVon} from '../growth/schreibanlaesse.js';
@@ -22,6 +22,7 @@ const MISCHEN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
 function tagLabel(tag,heute){
   const n=Math.round((alsDatum(heute)-alsDatum(tag))/864e5);
+  if(n<0)return n===-1?'Morgen':n===-2?'Übermorgen':`In ${-n} Tagen`;   // Vorplanen, Paket 30
   return n===0?'Heute':n===1?'Gestern':n===2?'Vorgestern':`Vor ${n} Tagen`;
 }
 const istLeer=e=>e.stimmung==null&&!e.erledigt.length&&!e.gedanke.trim();
@@ -49,9 +50,10 @@ export function erstelleEintragen(){
       <div class="mitte"><span class="tagname"></span><button type="button" class="leise klein" data-heute>Zu heute</button></div>
       <button type="button" class="rund" data-tag="1" aria-label="Einen Tag vor">›</button>
     </div>
-    <div class="block"><h3>Stimmung</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
+    <div class="planwahl" role="group" aria-label="Getan oder vornehmen" hidden><button type="button" data-art="getan" aria-pressed="true">Getan</button><button type="button" data-art="vor" aria-pressed="false">Vornehmen</button></div>
+    <div class="block stimmungsblock"><h3>Stimmung</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
     <div class="block leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
-    <div class="block" data-bereich="aktivitaet"><h3>Was du getan hast</h3><div class="chips"></div></div>
+    <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute</h3>
       <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="klein-rund" data-anlass aria-label="Andere Frage">${MISCHEN}</button><button type="button" class="klein-rund" data-ohne aria-label="Ohne Frage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
@@ -65,6 +67,8 @@ export function erstelleEintragen(){
   {const innen=q('.feld .innen'),miss=()=>{if(innen.offsetWidth)q('.feld').style.setProperty('--innenB',innen.offsetWidth+'px')};
    if('ResizeObserver' in window)new ResizeObserver(miss).observe(innen);else addEventListener('resize',miss)}
   let frage=null, schritt=-1;      // gewählter Schreibanlass und seine Stelle im Vorrat (Paket 19b)
+  /* Paket 30: planen ist der Schalter Getan/Vornehmen für heute. An künftigen Tagen wird immer nur vorgemerkt. */
+  let planen=false;
   let vorIds=[], stand=null, tag=null, wunschTag=null, eintrag=null, kette=Promise.resolve(), timer=null, verborgenSeit=0, ladeNr=0;
 
   stimmungen().forEach((m,i)=>{
@@ -112,17 +116,21 @@ export function erstelleEintragen(){
   }
 
   /* ---------- Anzeige ---------- */
+  const modus=()=>planAn(stand?.tagesplan);
+  const amPlanen=()=>tag>heute()||(planen&&modus()&&tag===heute());
   function aktivitaetenListe(){
+    const plant=amPlanen();
+    vorIds=geplant(stand.tagesplan,tag);
     q('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv||eintrag.erledigt.includes(a.id));
     for(const blk of el.querySelectorAll('[data-bereich]')){
       const box=blk.querySelector('.chips');box.replaceChildren();
-      const liste=stand.aktivitaeten.filter(a=>a.bereich===blk.dataset.bereich&&(a.aktiv||eintrag.erledigt.includes(a.id)));
-      blk.hidden=!liste.length;
+      const liste=stand.aktivitaeten.filter(a=>a.bereich===blk.dataset.bereich&&(a.aktiv||!plant&&eintrag.erledigt.includes(a.id)));
+      blk.hidden=!liste.length||plant&&blk.dataset.bereich!=='aktivitaet';   // vornehmen nur bei den Vorhaben
       for(const a of liste){
         const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.id=a.id;
-        const an=eintrag.erledigt.includes(a.id);
+        const an=plant?vorIds.includes(a.id):eintrag.erledigt.includes(a.id);
         b.setAttribute('aria-pressed',an);
-        if(vorIds.includes(a.id)&&!an&&tag===heute())b.classList.add('vor')
+        if(vorIds.includes(a.id)&&(plant||!an&&tag===heute()))b.classList.add('vor');
         const haken=document.createElement('span');haken.className='haken';haken.setAttribute('aria-hidden','true');
         const name=document.createElement('span');name.className='name passe';name.textContent=a.name;
         const sym=symbol(a.id,a.name,a.symbol);                 // klein neben dem Namen, ruhig
@@ -135,10 +143,19 @@ export function erstelleEintragen(){
     if(!stand)return;
     const h=heute(), d=alsDatum(tag);
     q('h2').textContent=datumText(d);
-    q('.sub').textContent=tag===h?'Was davon passt zu heute?':tag===tagPlus(h,-1)?'Was davon passt zu gestern?':'Was davon passt zu diesem Tag?';
+    const plant=amPlanen();
+    el.classList.toggle('planend',plant);
+    q('.sub').textContent=plant?(tag===h?'Was nimmst du dir heute vor?':tag===tagPlus(h,1)?'Was nimmst du dir für morgen vor?':`Was nimmst du dir für ${d.toLocaleDateString('de-DE',{weekday:'long'})} vor?`)
+      :tag===h?'Was davon passt zu heute?':tag===tagPlus(h,-1)?'Was davon passt zu gestern?':'Was davon passt zu diesem Tag?';
+    q('.aktkopf').textContent=plant?'Was du dir vornimmst':'Was du getan hast';
     q('.tagname').textContent=tagLabel(tag,h);
     q('[data-heute]').hidden=tag===h;
-    q('[data-tag="1"]').disabled=tag>=h;
+    q('[data-tag="1"]').disabled=tag>=(modus()?tagPlus(h,PLAN_VORAUS):h);
+    /* Getan/Vornehmen nur mit Modus und nur heute. Künftige Tage sind immer Vornehmen. */
+    const wahl=q('.planwahl');wahl.hidden=!(modus()&&tag===h);
+    for(const b of wahl.children)b.setAttribute('aria-pressed',String((b.dataset.art==='vor')===plant));
+    for(const s of ['.stimmungsblock','.gedanke'])q(s).hidden=plant;
+    if(plant)q('.leerhinweis').hidden=true;
     monde.querySelectorAll('.mondknopf').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stimmung===eintrag.stimmung)));
     aktivitaetenListe();
     if(document.activeElement!==feld)feld.value=eintrag.gedanke;
@@ -166,13 +183,25 @@ export function erstelleEintragen(){
   /* ---------- Bedienung ---------- */
   el.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t||!stand)return;
-    if(t.dataset.tag){const n=tagPlus(tag,+t.dataset.tag);if(n<=heute())waehleTag(n);return}
+    if(t.dataset.tag){const n=tagPlus(tag,+t.dataset.tag);if(n<=heute()||modus()&&planbar(n,heute()))waehleTag(n);return}
+    if(t.dataset.art){gedankeSichern();planen=t.dataset.art==='vor';zeichne();return}
     if('heute' in t.dataset){waehleTag(heute());return}
     if(t.classList.contains('mondknopf')){
       const i=+t.dataset.stimmung;
       eintrag.stimmung=eintrag.stimmung===i?null:i;       // nochmal antippen wählt ab
       sichere();zeichne();
       if(eintrag.stimmung!=null){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,3)}
+      return;
+    }
+    if(t.classList.contains('chip')&&amPlanen()){
+      /* Vormerken: nur der Schimmer, kein Haken. Die Welt merkt davon nichts. */
+      const id=t.dataset.id, an=!vorIds.includes(id), h=heute(), fuer=tag;
+      if(!planbar(fuer,h))return;
+      stand.tagesplan=mitGeplant(stand.tagesplan,fuer,id,an,h);vorIds=geplant(stand.tagesplan,fuer);
+      t.classList.toggle('vor',an);t.setAttribute('aria-pressed',String(an));
+      if(an)funken(t,3);
+      kette=kette.then(()=>aendereTagesplan(p=>mitGeplant(p,fuer,id,an,h))).then(()=>{if(zeichen.classList.contains('fehler')){zeichen.textContent='';zeichen.classList.remove('fehler')}})
+        .catch(()=>{zeichen.textContent='Das Speichern hat nicht geklappt. Versuch es gleich nochmal.';zeichen.classList.add('fehler')});
       return;
     }
     if(t.classList.contains('chip')){
@@ -232,13 +261,16 @@ export function erstelleEintragen(){
   async function lade(){
     const nr=++ladeNr;
     try{await kette}catch{}
-    const [s,meta]=await Promise.all([ladeStand(),ladeMeta().catch(()=>({}))]);
+    const s=await ladeStand();
     if(nr!==ladeNr)return;
     stand=s;beschrifteMonde();
-    vorIds=alleVorgemerkt(meta,heute());   // seit 16b: "Ja" beim Tagesvorschlag, seit v114 auch "Ja, mach ich" bei Erinnerungen, gilt den ganzen Tag
+    /* Was vorgemerkt ist, steht seit Paket 30 im Tagesplan: "Ja" beim Tagesvorschlag, "Ja, mach ich" bei Erinnerungen
+       und mit dem Modus Vorhaben des Tages alles, was man sich vornimmt. aktivitaetenListe liest es für den gewählten Tag. */
+    if(!modus())planen=false;
     /* Nach längerer Pause wieder auf heute stellen, sonst bleibt der gewählte Tag stehen */
+    const grenze=modus()?tagPlus(heute(),PLAN_VORAUS):heute();
     if(wunschTag&&wunschTag<=heute()){tag=wunschTag}
-    else if(tag==null||tag>heute()||Date.now()-verborgenSeit>10*60*1000)tag=heute();
+    else if(tag==null||tag>grenze||Date.now()-verborgenSeit>10*60*1000)tag=heute();
     wunschTag=null;
     waehleTag(tag);
   }
@@ -246,8 +278,8 @@ export function erstelleEintragen(){
   return {
     el,
     /* Ein Tag, den der Rückblick vorgemerkt hat (src/ui/wunsch.js) */
-    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(!stand)q('h2').textContent=datumText();lade()},
-    verbergen(){gedankeSichern();verborgenSeit=Date.now()},
+    zeigen(){const w=nimmWunsch();if(istTagesSchluessel(w))wunschTag=w;if(nimmPlanen()){planen=true;wunschTag=heute()}if(!stand)q('h2').textContent=datumText();lade()},
+    verbergen(){gedankeSichern();verborgenSeit=Date.now();planen=false},
     /* nur für Tests */
     _tag:()=>tag
   };

@@ -4,3 +4,7 @@ let tag=null;
 export const wuensche=t=>{tag=t};
 export const nimmWunsch=()=>{const t=tag;tag=null;return t};
 
+/* Seit Paket 30: Die Frage am Morgen auf der Karte sagt Eintragen, dass es gleich ans Vormerken geht. */
+let planen=false;
+export const wuenschePlanen=()=>{planen=true};
+export const nimmPlanen=()=>{const p=planen;planen=false;return p};

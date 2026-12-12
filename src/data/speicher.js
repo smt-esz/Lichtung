@@ -5,6 +5,7 @@
    Das meldet speicherArt() als 'fluechtig'. */
 import {merkeWelt} from '../welten.js';
 import {merkeStimmungsSet,pruefeStimmungsSet} from '../stimmung.js';
+import {pruefeTagesplan} from '../growth/tagesplan.js';
 import {leererStand,pruefeEintrag,pruefeStand,pruefeAktivitaet,pruefeWachstum} from './modell.js';
 
 const DB_NAME='lichtung',DB_VERSION=1;
@@ -51,16 +52,17 @@ export async function bitteUmDauerhaft(){
 export async function ladeStand(){const s=await ladeStandRoh();merkeWelt(s.wachstum.welt);merkeStimmungsSet(s.stimmungsSet);return s}
 async function ladeStandRoh(){
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();return pruefeStand({aktivitaeten:f.werte.aktivitaeten,eintraege:structuredClone(f.eintraege),wachstum:f.werte.wachstum,stimmungsSet:f.werte.stimmungsSet})}
+  if(!db){const f=speicherFluechtig();return pruefeStand({aktivitaeten:f.werte.aktivitaeten,eintraege:structuredClone(f.eintraege),wachstum:f.werte.wachstum,stimmungsSet:f.werte.stimmungsSet,tagesplan:structuredClone(f.werte.tagesplan??null)})}
   const tx=db.transaction(['eintraege','werte'],'readonly');
-  const [liste,aktivitaeten,wachstum,stimmungsSet]=await Promise.all([
+  const [liste,aktivitaeten,wachstum,stimmungsSet,tagesplan]=await Promise.all([
     ergebnis(tx.objectStore('eintraege').getAll()),
     ergebnis(tx.objectStore('werte').get('aktivitaeten')),
     ergebnis(tx.objectStore('werte').get('wachstum')),
-    ergebnis(tx.objectStore('werte').get('stimmungsSet'))
+    ergebnis(tx.objectStore('werte').get('stimmungsSet')),
+    ergebnis(tx.objectStore('werte').get('tagesplan'))
   ]);
   const eintraege={};for(const e of liste)eintraege[e.datum]=e;
-  return pruefeStand({aktivitaeten:aktivitaeten??leererStand().aktivitaeten,eintraege,wachstum:wachstum??null,stimmungsSet});
+  return pruefeStand({aktivitaeten:aktivitaeten??leererStand().aktivitaeten,eintraege,wachstum:wachstum??null,stimmungsSet,tagesplan});
 }
 
 export async function speichereEintrag(e){
@@ -96,6 +98,19 @@ export async function speichereStimmungsSet(set){
   return sauber;
 }
 
+/* Vorhaben des Tages (Paket 30): ändert den Tagesplan in einem Schritt. f bekommt den alten Plan (oder null) und gibt den neuen zurück.
+   Lesen und Schreiben in einer Transaktion, damit sich Karte und Eintragen nicht gegenseitig überschreiben. Gibt den neuen Plan zurück. */
+export async function aendereTagesplan(f){
+  const db=await oeffne();
+  if(!db){const w=speicherFluechtig().werte;w.tagesplan=pruefeTagesplan(f(structuredClone(w.tagesplan??null)));return structuredClone(w.tagesplan)}
+  const tx=db.transaction('werte','readwrite'),st=tx.objectStore('werte');
+  let neu=null;
+  const r=st.get('tagesplan');
+  r.onsuccess=()=>{neu=pruefeTagesplan(f(pruefeTagesplan(r.result)));if(neu)st.put(neu,'tagesplan');else st.delete('tagesplan')};
+  await fertig(tx);
+  return neu;
+}
+
 /* Nur die Angabe zum Wachstum (seit Paket 4: Wechsel von Regel 1 auf Regel 2, solange die Welt im ersten Gebiet ist).
    vorher (freiwillig, seit Paket 10d): nur schreiben, wenn im Speicher noch dieser Wert steht (oder gar keiner).
    Prüfen und Schreiben in einem Schritt. So überschreibt der beim ersten Öffnen gezogene Start keine Sicherung,
@@ -117,7 +132,7 @@ export async function speichereWachstum(w,vorher=null){
 export async function ersetzeStand(stand){
   const s=pruefeStand(stand);
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);f.werte.stimmungsSet=s.stimmungsSet??null;return}
+  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);f.werte.stimmungsSet=s.stimmungsSet??null;f.werte.tagesplan=structuredClone(s.tagesplan??null);return}
   const tx=db.transaction(['eintraege','werte'],'readwrite');
   const ein=tx.objectStore('eintraege'),werte=tx.objectStore('werte');
   ein.clear();
@@ -125,18 +140,20 @@ export async function ersetzeStand(stand){
   werte.put(s.aktivitaeten,'aktivitaeten');
   werte.put(s.wachstum,'wachstum');
   if(s.stimmungsSet)werte.put(s.stimmungsSet,'stimmungsSet');else werte.delete('stimmungsSet');
+  if(s.tagesplan)werte.put(s.tagesplan,'tagesplan');else werte.delete('tagesplan');
   await fertig(tx);
 }
 
-/* Löscht Einträge, Aktivitäten, Wachstum und das Stimmungs-Set. Meta (z. B. letzte Sicherung) bleibt. Danach gilt wieder die Standardliste. */
+/* Löscht Einträge, Aktivitäten, Wachstum, das Stimmungs-Set und den Tagesplan. Meta (z. B. letzte Sicherung) bleibt. Danach gilt wieder die Standardliste. */
 export async function loescheAlles(){
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();f.eintraege={};f.werte.aktivitaeten=leererStand().aktivitaeten;f.werte.wachstum=null;f.werte.stimmungsSet=null;return}
+  if(!db){const f=speicherFluechtig();f.eintraege={};f.werte.aktivitaeten=leererStand().aktivitaeten;f.werte.wachstum=null;f.werte.stimmungsSet=null;f.werte.tagesplan=null;return}
   const tx=db.transaction(['eintraege','werte'],'readwrite');
   tx.objectStore('eintraege').clear();
   tx.objectStore('werte').delete('aktivitaeten');
   tx.objectStore('werte').delete('wachstum');
   tx.objectStore('werte').delete('stimmungsSet');
+  tx.objectStore('werte').delete('tagesplan');
   await fertig(tx);
 }
 

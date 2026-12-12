@@ -5,7 +5,9 @@ import {erstelleKarte} from '../canvas/karte.js';
 import {lichtZustand} from '../canvas/tageszeit.js';
 import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiAenderung} from '../canvas/uhr.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
-import {ladeStand,ladeMeta,setzeMeta,speichereWachstum} from '../data/speicher.js';
+import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,aendereTagesplan} from '../data/speicher.js';
+import {planFrage,merkerPlanFrage,mitGeplant,PLANFRAGE_SATZ} from '../growth/tagesplan.js';
+import {wuenschePlanen} from '../ui/wunsch.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {logischerTag} from '../growth/tag.js';
@@ -61,6 +63,13 @@ export function erstelleOrt(){
     const tag=logischerTag();
     vorschlagEl.hidden=true;
     try{
+      /* Paket 30: die Frage am Morgen. Beide Antworten beantworten sie für heute, "Vormerken" führt gleich in Eintragen. */
+      if(a.plan){
+        await setzeMeta(merkerPlanFrage(tag));
+        if('planen' in t.dataset){wuenschePlanen();location.hash='#eintragen'}
+        else await neuZeigen();
+        return;
+      }
       /* "Heute nicht": bei einer Erinnerung ruht nur diese, dann kommt die nächste Frage. Bei der Aktivität bleibt es bis morgen still. */
       if('heuteNicht' in t.dataset){
         if(istErinnerung(a)){await setzeMeta(merkerErinnerungWeg(tag,a.id,await ladeMeta()));await neuZeigen()}
@@ -71,13 +80,27 @@ export function erstelleOrt(){
       /* "Ja": bei der Aktivität bleibt die Antwort auf der Karte (seit 16b), Eintragen hebt sie für heute hervor.
          Bei einer Erinnerung seit v114 genauso: nicht abgehakt, nur vorgemerkt (vorher hakte "Gemacht" sie gleich ab). */
       else if('ja' in t.dataset){
+        /* Seit Paket 30 steht das Vorgemerkte im Tagesplan (in der Sicherung), die Merker bleiben für die Fragen */
+        await aendereTagesplan(p=>mitGeplant(p,tag,a.id,true,tag));
         if(istErinnerung(a)){await setzeMeta(merkerErinnerungJa(tag,a.id,await ladeMeta()));await neuZeigen()}
         else await setzeMeta(merkerVorschlagJa(tag,a.id));
       }
     }catch(f){console.warn('Vorschlag:',f.message)}
   });
   function zeigeVorschlag(stand,meta){
-    const tag=logischerTag(),a=tagesvorschlag(stand,tag,meta);
+    const tag=logischerTag();
+    /* Paket 30: Mit dem Modus Vorhaben des Tages kommt zuerst einmal am Tag die Frage, was man sich vornimmt */
+    if(planFrage(stand,tag,meta)){
+      vorschlagEl.hidden=false;vorgeschlagen={plan:true};clearTimeout(wecker);
+      vorschlagEl.classList.remove('merkend');
+      knopfFeld.innerHTML='<button type="button" class="ja" data-planen>Vormerken</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button>';
+      el.querySelector('.vsym').replaceChildren(symbol('vornehmen','Vornehmen','morgen'));
+      const satzEl=el.querySelector('.vsatz');satzEl.textContent=PLANFRAGE_SATZ;
+      for(const k of ['zeilen','min','oder','oderMin'])delete satzEl.dataset[k];
+      passeSpaeter();
+      return;
+    }
+    const a=tagesvorschlag(stand,tag,meta);
     vorschlagEl.hidden=!a;
     vorgeschlagen=a;
     clearTimeout(wecker);const bis=naechstesSpaeter(meta);

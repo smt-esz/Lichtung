@@ -12,7 +12,8 @@ import {erstelleStimmungswahl,setName} from '../ui/stimmungswahl.js';
 import {aktivesSet} from '../stimmung.js';
 import {weltVon} from '../growth/welt.js';
 import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
-import {ladeStand,speichereEintrag,speichereStimmungsSet} from '../data/speicher.js';
+import {ladeStand,speichereEintrag,speichereStimmungsSet,aendereTagesplan} from '../data/speicher.js';
+import {planAn,mitModus} from '../growth/tagesplan.js';
 import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
 import {wochenStart,woche,fruehesterWochenStart} from '../growth/rueckblick.js';
@@ -86,7 +87,19 @@ export function erstelleRueckblick(){
   const nachAenderung=()=>{gewaehlt=null;lade();aktListe.auffrischen();sichern.auffrischen();weltfach.auffrischen();stimmungAuffrischen().catch(()=>{})};
   const sichern=erstelleSichern({werkstatt,beiHinweis:t=>{q('.fach-sichern .fachhinweis').textContent=t},beiAenderung:nachAenderung});
   const zieleEin=erstelleSichern({modus:'ziele',beiAenderung:nachAenderung});
-  q('.fach-ziele').append(aktListe.el,zieleEin.el);
+  /* Paket 30: Vorhaben des Tages, ein Schalter. Aus ist alles so ruhig wie vorher, das Vorgemerkte bleibt dabei erhalten. */
+  const schalter=document.createElement('div');schalter.className='planschalter';
+  schalter.innerHTML=`<div class="plantext"><span class="planname" id="planname">Vorhaben des Tages</span><p>Morgens wählst du, was du dir vornimmst, auch bis zu einer Woche im Voraus. Es schimmert in Heute, bis es getan ist.</p></div>
+    <button type="button" class="schalter" role="switch" aria-checked="false" aria-labelledby="planname"><span aria-hidden="true"></span></button>`;
+  const schalterKnopf=schalter.querySelector('.schalter');
+  const zeigeSchalter=s=>schalterKnopf.setAttribute('aria-checked',String(planAn(s?.tagesplan)));
+  schalterKnopf.addEventListener('click',async()=>{
+    const an=schalterKnopf.getAttribute('aria-checked')!=='true';
+    schalterKnopf.setAttribute('aria-checked',String(an));
+    try{await aendereTagesplan(p=>mitModus(p,an))}
+    catch(f){console.warn('Vorhaben des Tages:',f.message);schalterKnopf.setAttribute('aria-checked',String(!an))}
+  });
+  q('.fach-ziele').append(schalter,aktListe.el,zieleEin.el);
   q('.fach-sichern').append(sichern.el);
   const weltfach=erstelleWeltfach({beiHinweis:t=>{q('.fach-welt .fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();sichern.auffrischen();stimmungAuffrischen().catch(()=>{})}});
   q('.fach-welt').append(weltfach.el);
@@ -282,7 +295,7 @@ export function erstelleRueckblick(){
     try{await kette}catch{}
     const s=await ladeStand();
     if(nr!==ladeNr)return;
-    stand=s;
+    stand=s;zeigeSchalter(s);
     const h=heute();
     /* Nach längerer Pause wieder die laufende Woche zeigen */
     if(start==null||start>h||Date.now()-verborgenSeit>10*60*1000){start=wochenStart(h);monat=null;gewaehlt=null}
