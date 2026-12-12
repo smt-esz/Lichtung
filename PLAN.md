@@ -35,7 +35,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Abschluss eines Pakets:** Stand und Pakete hier aktualisieren, Entscheidungen kurz unter "Wie die App gebaut ist" eintragen, eine Zeile in `CHANGELOG.md`, `UEBERGABE.md` neu schreiben (Teil A wortgleich, Teil B nächstes Paket, Teil C diese Datei).
 
 ## Stand
-- **v127** im Arbeitsstand-Artefakt und auf Branch `claude/optimistic-edison-haq7tg` (2026-12-12): Schild und Blase hängen am Ding und wandern beim Verschieben mit. Wartet auf Freigabe für `main`.
+- **v127** in `main` und im Arbeitsstand-Artefakt (2026-12-12): Schild und Blase hängen am Ding und wandern beim Verschieben mit.
 - **v126** in `main` (2026-12-12): Vorhaben des Tages in drei Stufen statt Umschalter, Tagname und "Zu heute" nebeneinander, Schild und Blase ruhen 3,5 s, Gedankenanstoß schrumpft beim Schreiben (alles aus der Prüfliste vom 2026-12-12).
 - **v125** (2026-12-12): Paket 30 Vorhaben des Tages, freigegeben vor dem Test am iPhone. Der Nutzer plant einen Tag damit und meldet sich. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 262 Logik-Tests und 21 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
@@ -44,7 +44,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Weg zur 1.0 (entschieden, Nutzer, 2026-12-11)
 - **Für wen:** erst einmal für mich und eine Person im Haushalt.
 - **Vor die 1.0:** alles, was die Karte noch einmal verändert oder das Grundprinzip ändert, dazu ein ruhiger Start.
-- **Reihenfolge (Nutzer, 2026-12-11):** 33 Ruhiger Start (fertig, v123), 30 Vorhaben des Tages (in `main`, v126, Test am iPhone steht aus), dann 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Start und Vorhaben-Modus sind mir gerade am wichtigsten.
+- **Reihenfolge (Nutzer, 2026-12-11):** 33 Ruhiger Start (fertig, v123), 30 Vorhaben des Tages (in `main`, v127, Test am iPhone steht aus), dann 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Start und Vorhaben-Modus sind mir gerade am wichtigsten.
 - **Nach der 1.0:** Verschönerung. 27 Berge und Hügel, 28 Tiere und Dinge im neuen Stil, 23 Bewegung, 24 Umzug als Vorgang, Wetter, Bauwerke wachsen weiter.
 - **Vorschlag, noch nicht entschieden:** Ab der 1.0 ordnen sich bestehende Welten nicht mehr neu. Eine neue Regel gilt dann nur so, dass Bauwerke, Wege und Tiere an ihrem Platz bleiben.
 - **Was ein Update mit einem Bauwerk macht:** Ein Bauwerk ist ein nummerierter Platz (`bauwerk-N`), der Fortschritt gehört zum Platz. Mit einer neuen Regel wird die Welt beim nächsten Start neu berechnet (`hebeRegelAn`). Ein Steg ohne Wasser im Gebiet wird ein Bauwerk, das auf Land passt, gleich weit gebaut. Am iPhone bestätigt: Das Steghaus wurde ein Kornspeicher.
