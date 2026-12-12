@@ -75,8 +75,9 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   const vorBild=await s.evaluate(()=>window.lichtungKarte.info().gezeichnet.fertig.length);
   pruefe(vorBild>0,`${welt}: nach dem Wackeln ist alles wieder gezeichnet (${vorBild})`);
 
-  /* Ziehen: verschiebt, keine Blase, eine stehende Blase verschwindet (seit v126 erst nach ihrer Ruhezeit von 3,5 s) */
-  await s.waitForTimeout(2400);
+  /* Ziehen: verschiebt und öffnet keine Blase. Seit v126 schließt Verschieben eine stehende Blase nicht mehr, sie wandert mit,
+     darum vorher nach der Ruhezeit ins Leere tippen. */
+  await s.waitForTimeout(2400);await s.evaluate(()=>window.lichtungKarte.tippe(2,2));
   const k0=await kamera(s);
   await s.mouse.move(r.x+ding.x,r.y+ding.y);await s.mouse.down();
   for(let i=1;i<=8;i++){await s.mouse.move(r.x+ding.x+i*12,r.y+ding.y+i*6)}
@@ -115,9 +116,13 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   {const ding=alle.find(t=>t.fertig!==false&&t.art!=='heim');
    if(ding){await s.evaluate(id=>window.lichtungKarte.tippeAuf(id),ding.id);
     const vorher=await blase(s);
+    const lage=()=>s.evaluate(()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top}};return {schild:r('#ort .schild'),blase:r('#ort .blase')}});
+    await s.waitForTimeout(700);const l0=await lage();
     await s.evaluate(()=>window.lichtungKarte.tippe(2,2));
-    await s.mouse.move(195,420);await s.mouse.down();await s.mouse.move(160,380,{steps:4});await s.mouse.up();
+    await s.mouse.move(195,420);await s.mouse.down();await s.mouse.move(165,390,{steps:4});await s.mouse.up();await s.waitForTimeout(250);
     pruefe(!!vorher&&!!(await blase(s)),`${welt}: gleich nach dem Antippen bleibt die Blase beim Verschieben und Tippen ins Leere stehen`);
+    const l1=await lage(),dy=l1.schild.y-l0.schild.y;
+    pruefe(dy<-10&&Math.abs((l1.blase.y-l0.blase.y)-dy)<2,`${welt}: Schild und Blase wandern mit dem Ding (Schild ${Math.round(dy)} px, Blase ${Math.round(l1.blase.y-l0.blase.y)} px)`);
     await s.waitForTimeout(3700)}}
   /* Daneben tippen: Blase weg */
   await s.evaluate(()=>{const b=document.querySelector('#ort .blase');b.hidden=false});

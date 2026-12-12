@@ -796,12 +796,13 @@ export function erstelleKarte(canvas){
     if(laeuft&&!ruhig.matches&&!bewegt&&jetzt-letztesBild<BILDABSTAND-2){raf=requestAnimationFrame(bild);return}
     bitte=false;schritt(jetzt);letztesBild=jetzt;zeichne(jetzt/1000);
     if(welt&&nachBildWarte.length){const w=nachBildWarte;nachBildWarte=[];for(const f of w)f()}
+    beiJedemBild?.();
     if(wackel&&performance.now()-wackel.t0>wackel.dauer)wackelEnde();
     if((laeuft&&!ruhig.matches)||anim||schwung||lichten||roden_||wackel)raf=requestAnimationFrame(bild);
   }
   function bitteZeichnen(){bitte=true;if(!raf)raf=requestAnimationFrame(bild)}
   /* Seit Paket 33 (ruhiger Start): wer warten will, bis ein Bild mit Welt auf der Fläche steht (ort.js blendet dann ein) */
-  let nachBildWarte=[];
+  let nachBildWarte=[],beiJedemBild=null;
 
   function rastenZu(z,px,py){
     const {vw,vh}=groesse();
@@ -879,7 +880,7 @@ export function erstelleKarte(canvas){
   function tippeDing(t){
     const oben=t?aufSchirm(t.x,t.y+t.r.y0):null,unten=t?aufSchirm(t.x,t.y+t.r.y1):null;
     const antwort=beiTipp?.(t?{id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,schlaeft:t.art==='heim'?schlaeftTier(t.tierId):undefined,
-      schirm:{x:oben.x,y:oben.y,unten:unten.y}}:null);
+      schirm:{x:oben.x,y:oben.y,unten:unten.y},anker:{x:t.x,oben:t.y+t.r.y0,unten:t.y+t.r.y1}}:null);
     if(!t)return null;
     const art=antwort?.bewegung??regungVon(t);
     if(art!=='keine')starteWackel(t,art);
@@ -965,6 +966,9 @@ export function erstelleKarte(canvas){
     /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */
     beiTipp(fn){beiTipp=fn},
     beiBewegung(fn){beiBewegung=fn},
+    /* Seit v126: nach jedem Bild (Schild und Blase folgen ihrem Ding), und wo ein Punkt der Welt auf dem Schirm liegt (CSS-Pixel) */
+    beiJedemBild(fn){beiJedemBild=fn},
+    aufSchirm(x,y){return abbildung?aufSchirm(x,y):null},
     /* Für Tests: an einer Stelle (CSS-Pixel in der Fläche) tippen, und was gerade sichtbar antippbar ist, in CSS-Pixeln */
     tippe(x,y){const t=tippe(x,y);return t&&{id:t.id,art:t.art,name:t.name}},
     tippeAuf(id){const t=tippeDing(tippbare().find(t=>t.id===id)??null);return t&&{id:t.id,art:t.art,name:t.name}},

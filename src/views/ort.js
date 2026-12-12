@@ -135,23 +135,41 @@ export function erstelleOrt(){
     grussUhr=setTimeout(()=>{grussEl.classList.add('weg');grussUhr=setTimeout(()=>{grussEl.hidden=true;grussEl.classList.remove('da','weg')},900)},7000);
   }
   const karte=erstelleKarte(el.querySelector('canvas'));
-  /* Paket 12: Antippen. Die Blase liegt über der Karte, fängt aber keine Finger ab. Verschieben oder Zoomen lässt sie verschwinden. */
+  /* Paket 12: Antippen. Die Blase liegt über der Karte, fängt aber keine Finger ab.
+     Seit v126 (Wunsch des Nutzers): Schild und Blase hängen an ihrem Ding und wandern beim Verschieben und Zoomen mit.
+     Sie schließen nach ihrer Zeit, beim Tipp auf ein anderes Ding, oder beim Tipp ins Leere, aber nicht in den ersten BLASE_RUHT ms. */
   const blase=el.querySelector('.blase'),schild=el.querySelector('.schild');
   let sprecher=erstelleSprecher('standard'),sprecherWelt='standard',blasenUhr=null;
-  const blaseWeg=()=>{clearTimeout(blasenUhr);clearTimeout(ruheUhr);blaseRuht=false;blase.hidden=true;blase.classList.remove('da');schild.hidden=true;schild.classList.remove('da')};
-  const auf=e=>{e.classList.remove('da');void e.offsetWidth;e.classList.add('da')};
-  /* Seit v126 (Wunsch des Nutzers): Schild und Blase bleiben mindestens BLASE_RUHT ms stehen, auch wenn die Karte verschoben
-     oder ins Leere getippt wird. Danach schließen sie wie vorher. Ein Tipp auf ein anderes Ding zeigt gleich dessen Blase. */
-  const BLASE_RUHT=3500;let blaseRuht=false,ruheUhr=null;
+  const BLASE_RUHT=3500;let blaseRuht=false,ruheUhr=null,anker=null;
+  const blaseWeg=()=>{clearTimeout(blasenUhr);clearTimeout(ruheUhr);blaseRuht=false;anker=null;blase.hidden=true;blase.classList.remove('da');schild.hidden=true;schild.classList.remove('da')};
   const blaseWegSanft=()=>{if(!blaseRuht)blaseWeg()};
-  karte.beiBewegung(blaseWegSanft);
+  const auf=e=>{e.classList.remove('da');void e.offsetWidth;e.classList.add('da')};
+  /* Schild unter das Ding, Blase darüber (oder unter das Schild, wenn oben kein Platz war). schirm: {x, y (oben), unten} in CSS-Pixeln */
+  function platziere(schirm){
+    const szene=el.querySelector('.scene'),breite=szene.clientWidth,hoehe=szene.clientHeight;
+    const weg=schirm.x<-20||schirm.x>breite+20||schirm.unten<0||schirm.y>hoehe;
+    schild.style.visibility=blase.style.visibility=weg?'hidden':'';
+    const sx=Math.max(schild.offsetWidth/2+8,Math.min(breite-schild.offsetWidth/2-8,schirm.x));
+    schild.style.left=sx+'px';schild.style.top=(schirm.unten+4)+'px';
+    if(blase.hidden)return;
+    const x=Math.max(130,Math.min(breite-130,schirm.x));
+    blase.style.left=x+'px';blase.style.setProperty('--zipfel',(schirm.x-x)+'px');
+    blase.style.top=(anker.unten_?schirm.unten+4+schild.offsetHeight+2:schirm.y-6)+'px';
+  }
+  karte.beiJedemBild(()=>{
+    if(!anker)return;
+    const o=karte.aufSchirm(anker.x,anker.oben),u=karte.aufSchirm(anker.x,anker.unten);
+    if(!o)return;
+    const k=`${Math.round(o.x)},${Math.round(o.y)},${Math.round(u.y)}`;
+    if(k!==anker.zuletzt){anker.zuletzt=k;platziere({x:o.x,y:o.y,unten:u.y})}
+  });
   /* Paket 19: Unter dem Ding ploppt ein Schild mit seinem Namen auf (Holz, Schriftrolle oder Muschel, je nach Welt),
      darüber die Sprechblase. Was noch entsteht, zeigt nur das Schild. */
   karte.beiTipp(ding=>{
     if(!ding){blaseWegSanft();return null}
     const a=sprecher.tippe(ding);
     blaseWeg();
-    const szene=el.querySelector('.scene'),breite=szene.clientWidth,rand=szene.getBoundingClientRect().top;
+    const szene=el.querySelector('.scene'),rand=szene.getBoundingClientRect().top;
     const oberkante=Math.max(...[...el.querySelectorAll('.top,.messung,.zeitfach')].map(e=>e.getBoundingClientRect().bottom-rand))+8;
     /* Schild unter dem Ding */
     schild.querySelector('.sn').textContent=ding.name;
@@ -160,8 +178,7 @@ export function erstelleOrt(){
     schild.querySelector('.se').textContent=a.art==='entsteht'?'entsteht noch':zeit??'';
     schild.classList.toggle('neu',a.art==='entsteht');schild.classList.toggle('zeit',!!zeit);
     schild.hidden=false;
-    const sx=Math.max(schild.offsetWidth/2+8,Math.min(breite-schild.offsetWidth/2-8,ding.schirm.x));
-    schild.style.left=sx+'px';schild.style.top=(ding.schirm.unten+4)+'px';auf(schild);
+    anker={...(ding.anker??{}),unten_:false,zuletzt:''};
     const dauer=a.art==='entsteht'?2600:a.gedanke?9000:a.offen?8000:a.quelle?7000:4500;
     if(a.art!=='entsteht'){
       const zeilen=[`<p class="bt"></p>`];
@@ -173,14 +190,13 @@ export function erstelleOrt(){
       if(a.gedanke)blase.querySelector('.bg').textContent=a.gedanke;
       if(a.quelle)blase.querySelector('.bq').textContent=a.quelle;
       blase.dataset.art=a.art;
-      const x=Math.max(130,Math.min(breite-130,ding.schirm.x));
-      blase.style.left=x+'px';blase.style.setProperty('--zipfel',(ding.schirm.x-x)+'px');
       blase.hidden=false;
-      /* Über dem Ding, außer dort ist kein Platz (Datum und Knöpfe oben): dann unter dem Schild */
-      const unten=ding.schirm.y-6-blase.offsetHeight-12<oberkante;
-      blase.classList.toggle('unten',unten);
-      blase.style.top=(unten?ding.schirm.unten+4+schild.offsetHeight+2:ding.schirm.y-6)+'px';auf(blase);
+      /* Über dem Ding, außer dort ist kein Platz (Datum und Knöpfe oben): dann unter dem Schild. Entschieden beim Tipp, damit sie beim Verschieben nicht springt. */
+      anker.unten_=ding.schirm.y-6-blase.offsetHeight-12<oberkante;
+      blase.classList.toggle('unten',anker.unten_);
     }
+    platziere(ding.schirm);auf(schild);if(!blase.hidden)auf(blase);
+    if(!ding.anker)anker=null;
     blasenUhr=setTimeout(blaseWeg,dauer);
     blaseRuht=true;clearTimeout(ruheUhr);ruheUhr=setTimeout(()=>{blaseRuht=false},BLASE_RUHT);
     return a;
