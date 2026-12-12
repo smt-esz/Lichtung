@@ -35,21 +35,23 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 ## Teil B: Dieses Paket
 
-**Paket 30: Vorhaben des Tages.**
+**Paket 26: Drumherum wächst.**
 
-Stand: v124 liegt in `main` und im Artefakt "Lichtung Arbeitsstand". Paket 33 Ruhiger Start ist fertig (gemeinsames Einblenden, Schrift vorgeladen, Karte bleibt bei Rückkehr, keine Bäume mehr vor Häusern und Feldern). Zweig für dieses Paket von `main` abzweigen.
+Stand: v125 liegt in `main` und im Artefakt "Lichtung Arbeitsstand". Paket 30 Vorhaben des Tages ist gebaut und freigegeben, mein Test am iPhone steht noch aus. Zweig für dieses Paket von `main` abzweigen.
 
 ### Zuerst
-- Vor dem Veröffentlichen ins Artefakt "Lichtung Arbeitsstand" mit `get_artifact` und `list_files` prüfen, ob die Live-Version noch deine letzte ist. Schreibt doch ein anderer Chat hinein: geänderte fremde Dateien erst lesen und die eigenen Änderungen dort einsetzen, nie überschreiben. `VERSION` immer über der höchsten Nummer wählen, im Artefakt und auf allen Branches (zuletzt v124).
-- Ich prüfe nebenbei die iPhone-Prüfliste, dort steht jetzt auch der ruhige Start. Frag kurz, ob es dort Neues gibt.
+- Frag mich, wie der Tag mit "Vorhaben des Tages" am iPhone war (Schalter, Frage am Morgen, Getan und Vornehmen, abends). Kleinkram daraus zuerst beheben, Größeres als Notiz in `PLAN.md`.
+- Vor dem Veröffentlichen ins Artefakt "Lichtung Arbeitsstand" mit `get_artifact` und `list_files` prüfen, ob die Live-Version noch deine letzte ist. Schreibt doch ein anderer Chat hinein: geänderte fremde Dateien erst lesen und die eigenen Änderungen dort einsetzen, nie überschreiben. `VERSION` immer über der höchsten Nummer wählen, im Artefakt und auf allen Branches (zuletzt v125).
+- Ich prüfe nebenbei die iPhone-Prüfliste, dort stehen jetzt auch die Vorhaben des Tages. Frag kurz, ob es dort Neues gibt.
 - Die Paketübersicht "Lichtung Pakete" am Paketende mitpflegen. Ich trage dort manchmal selbst Ideen ein: vor dem Veröffentlichen das Artefakt lesen und neue Einträge in `pakete/index.html` und `PLAN.md` übernehmen.
-- Dann Paket 30 kurz mit Aufgabenliste vorstellen und auf mein Okay warten.
+- Dann Paket 26 kurz mit Aufgabenliste vorstellen und auf mein Okay warten.
 
 ### Regeln
 - Arbeite auf einem eigenen Branch. Nach `main` erst, wenn ich das Paket abgenickt habe. Zuerst ins Artefakt, dann `main`.
-- Nach jedem Paket: alle Tests grün (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` alle 20 Browser-Tests in `tests/*.mjs` außer `testdaten-*`), `VERSION` in `sw.js` erhöhen, neue Dateien in `DATEIEN`, `node tools/pruefe-cache.mjs`, Commit und Push, Status in `PLAN.md`, neuer Stand der App ins Artefakt "Lichtung Arbeitsstand". Vorher und Nachher zeigst du mir im Chat. Keine Paketberichte und keine Links darauf in der App im Artefakt, sie verdecken die Reiter. Während die Browser-Tests laufen (gut 20 Minuten), nicht jedes Ergebnis einzeln melden, nur das Ende.
+- Nach jedem Paket: alle Tests grün (`node --test tests/*.test.mjs`, dazu mit `NODE_PATH=$(npm root -g)` alle 21 Browser-Tests in `tests/*.mjs` außer `testdaten-*`), `VERSION` in `sw.js` erhöhen, neue Dateien in `DATEIEN`, `node tools/pruefe-cache.mjs`, Commit und Push, Status in `PLAN.md`, neuer Stand der App ins Artefakt "Lichtung Arbeitsstand". Vorher und Nachher zeigst du mir im Chat. Keine Paketberichte und keine Links darauf in der App im Artefakt, sie verdecken die Reiter. Während die Browser-Tests laufen (gut 20 Minuten), nicht jedes Ergebnis einzeln melden, nur das Ende.
 - Beta: Jede Änderung ist erlaubt, auch an der Standardwelt und an eingefrorenen Welten. Prüfsummen werden dann bewusst neu gesetzt, die Änderung steht im Chat und in `PLAN.md`. Nicht vorher um Erlaubnis fragen.
-- Zieldatei abwärtskompatibel (`art: ziele`, `formatVersion` 1), Sicherungsformat unverändert (`formatVersion` 2). Eine neue Regelversion ändert nur, was aus den Einträgen wächst, nie die Einträge selbst. Eine alte Sicherung muss weiter laufen. Was der Modus speichert (Vorgemerktes für einen Tag), muss in die Sicherung, ohne das Format zu brechen: vorher prüfen, ob es in die Meta oder in die Einträge gehört, und eine Rundreise testen.
+- Zieldatei abwärtskompatibel (`art: ziele`, `formatVersion` 1), Sicherungsformat unverändert (`formatVersion` 2). Eine neue Regelversion ändert nur, was aus den Einträgen wächst, nie die Einträge selbst. Eine alte Sicherung muss weiter laufen. Die Welt liest den Tagesplan (`tagesplan`, Paket 30) nie, sie wächst nur aus Erledigtem.
+- Was neu auf der Karte steht, verändert Welten: neue Regelversion der Standardwelt (Regel 5) oder bewusst neue Prüfsummen, im Chat und in `PLAN.md` gesagt. `hebeRegelAn` hebt alte Welten beim Start an.
 - Repository öffentlich: keine persönlichen Daten, auch nicht in Testdateien. Eine Sicherung des Nutzers nie ins Repository legen, Testdaten erfinden. Texte ruhig, ohne Ausrufezeichen, ohne Gedankenstriche. Keine Namen aus Büchern, Filmen oder Spielen.
 - Tests lesen Konsolenwarnungen mit. Eine Fläche nicht mehrfach mit `getImageData` auslesen, sonst warnt Chrome und mehrere Browser-Tests schlagen fehl (auch über `planeten.js`, das `erzeugeWald` aufruft).
 - `tests/jahreszeiten.mjs` misst die Bildrate vierfach gedrosselt und braucht mindestens 24, sie liegt bei 24 bis 27 und schwankt auf der Maschine der Sitzung, auch auf `main`. Unter Last einzeln wiederholen und ehrlich berichten. Was neu gezeichnet wird, gehört in die fertigen Bilder der Gebiete (`erzeugeBoden`), nicht in jedes Bild.
@@ -60,20 +62,20 @@ Stand: v124 liegt in `main` und im Artefakt "Lichtung Arbeitsstand". Paket 33 Ru
 - Bäume auf der Lichtung (`mitBaeumen` in `plaetze.js`) halten Abstand zu Bauplätzen und Dingen und lassen freie Wiesen. Bäume aus Wald und Saum vor Bauplätzen und ihren Feldern fallen weg (`vorBauplatz` in `boden.js`).
 - Seit Paket 25: Jedes Bauwerk hat einen Ort (`ORT` in `src/growth/orte.js`). Ein neues Bauwerk braucht dort einen Eintrag, sonst schlägt `tests/orte.test.mjs` fehl.
 
-### Paket 30: Vorhaben des Tages
-Ein Modus zum Einschalten in den Einstellungen (Rückblick, Fach Vorhaben). Morgens aus den Vorhaben wählen, was ich mir heute vornehme. Auch für einen bestimmten Tag vorplanen, etwa "Donnerstag Sport". Abends sehen, was geklappt hat.
-- **Was es schon gibt:** "Ja, mach ich" bei der Erinnerung und "Ja" beim Tagesvorschlag merken etwas für heute vor (`erinnerungJa`, `merkerVorschlagJa` in `src/growth/vorschlag.js`). In Eintragen ist es hervorgehoben. Darauf aufbauen statt daneben etwas Zweites zu bauen.
+### Paket 26: Drumherum wächst
+Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, ein Boot am Steg. Kleine Gruppen statt einzelner Dinge. Baut auf den Orten aus Paket 25 auf (`ORT` in `src/growth/orte.js`, `PLATZIERUNG_ORTE` in `src/canvas/plaetze.js`).
+- **Was es schon gibt:** Felder nur an Scheune, Kornspeicher und Bienenhaus. Wege zwischen Bauplätzen, Brücken über Flüsse, Stege am Ufer. Bäume halten Abstand zu Bauplätzen (`mitBaeumen`, `vorBauplatz`).
 - **Vor dem Bau klären (höchstens 3 Rückfragen, jeweils mit Vorschlag):**
-  - Zeichen fürs Vormerken. Der Haken sieht nach "erledigt" aus. Eher Fähnchen, Stecknadel oder Lesezeichen, aus den Phosphor-Symbolen (`symbolliste.js`).
-  - Wo man plant und wie weit voraus (nur heute und die nächsten 7 Tage?).
-  - Wie es abends aussieht: ruhig, nie rot, nichts Vorwurfsvolles. Was nicht geklappt hat, bleibt einfach stehen oder verschwindet leise.
-- **Ohne Modus** bleibt alles genau so ruhig wie jetzt. Das prüft ein Test.
-- **Grundsätze:** keine Punkte, Balken oder Streaks. Ein Eintrag bleibt unter einer Minute. Die Landschaft wächst weiter nur aus dem, was getan wurde, nicht aus dem, was geplant war.
+  - Welche Orte zuerst: Hof (Felder, Zaun, Obstbäume), Ufer (Boot, Netze, Steg), Hang (Hütte mit Holzstapel)?
+  - Wie es wächst: mit dem Fortschritt des Bauwerks, mit dem Alter des Gebiets oder mit beidem? Nichts verschwindet wieder.
+  - Wie viel mehr auf der Karte die Bildrate verträgt. Was fest steht, gehört ins Bild der Gebiete, nicht in jedes Bild.
+- **Andere Welten:** Zauberland, Urzeit und Meer brauchen eigene Gruppen oder bleiben zunächst, wie sie sind. Vorschlag machen.
+- **Grundsätze:** Die Welt wird weiter aus den Einträgen berechnet, dieselbe Sicherung ergibt dieselbe Welt. Neue Grafiken im Stil von 21c bis 21f, 32 px, mit Kontur.
 
-Fertig, wenn ich einen Tag damit geplant habe und es ohne Modus ruhig bleibt.
+Fertig, wenn Höfe, Ufer und Hänge wie kleine stimmige Orte wirken.
 
 ### Danach
-- Reihenfolge (Nutzer, 2026-12-11): 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Verschönerung nach der 1.0. Alles in `PLAN.md` unter "Weg zur 1.0".
+- Reihenfolge (Nutzer, 2026-12-11): nach 26 kommen 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Verschönerung nach der 1.0. Alles in `PLAN.md` unter "Weg zur 1.0".
 
 ---
 
@@ -106,7 +108,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Keine erfundenen Funktionen oder APIs. Bei Unsicherheit in der Doku prüfen und es sagen. Zweitmeinung einer anderen KI vorschlagen, wenn sie hilft, mit fertiger Frage zum Kopieren.
 - Repository ist öffentlich: keine persönlichen Daten, keine Sicherungen oder Exportdateien, auch nicht in Tests. Testdaten erfinden.
 - Fremde Grafiken nur mit geprüfter Lizenz, Quelle in `CREDITS.md`.
-- **Tests:** Logik `node --test tests/*.test.mjs`. 20 Browser-Tests. Browser: jede `tests/*.mjs` außer `testdaten-*` mit `NODE_PATH=$(npm root -g) node tests/<name>.mjs` (Playwright global, Chromium vorinstalliert). Browser-Tests setzen `localStorage['lichtung-ohne-onboarding']='1'`, nur `onboarding.mjs` nicht. Im Chat nur das Endergebnis der Tests nennen. Neue Pakete bringen eigene Tests mit.
+- **Tests:** Logik `node --test tests/*.test.mjs`. 21 Browser-Tests (seit Paket 30 mit `vorhaben.mjs`). Browser: jede `tests/*.mjs` außer `testdaten-*` mit `NODE_PATH=$(npm root -g) node tests/<name>.mjs` (Playwright global, Chromium vorinstalliert). Browser-Tests setzen `localStorage['lichtung-ohne-onboarding']='1'`, nur `onboarding.mjs` nicht. Im Chat nur das Endergebnis der Tests nennen. Neue Pakete bringen eigene Tests mit.
 - **Service Worker:** Bei jeder Dateiänderung `VERSION` in `sw.js` erhöhen, höher als alles auf Artefakt und allen Branches. Neue Dateien in `DATEIEN`, dann `node tools/pruefe-cache.mjs`.
 - **Branches:** Jedes Paket auf eigenem Branch. `main` enthält nur Freigegebenes, Pages veröffentlicht von dort. Erst Artefakt, dann `main`, nach meiner Freigabe. Vor dem Push nach `main` den Stand von `main` hereinholen, es arbeiten manchmal zwei Chats gleichzeitig.
 - **Artefakte** (immer dieselben überschreiben):
@@ -117,14 +119,14 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Abschluss eines Pakets:** Stand und Pakete hier aktualisieren, Entscheidungen kurz unter "Wie die App gebaut ist" eintragen, eine Zeile in `CHANGELOG.md`, `UEBERGABE.md` neu schreiben (Teil A wortgleich, Teil B nächstes Paket, Teil C diese Datei).
 
 ## Stand
-- **v124** in `main` und im Arbeitsstand-Artefakt (2026-12-11): Paket 33 Ruhiger Start fertig, dazu die Reiterleiste in der Home-App. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 254 Logik-Tests und 20 Browser-Tests grün.
+- **v125** in `main` und im Arbeitsstand-Artefakt (2026-12-12): Paket 30 Vorhaben des Tages, freigegeben vor dem Test am iPhone. Der Nutzer plant einen Tag damit und meldet sich. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 262 Logik-Tests und 21 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
 - Sicherung: Der ganze Verlauf liegt auf GitHub, in `main` und in allen Arbeitsbranches (Stand 2026-12-11: 34, alle vollständig in `main` enthalten).
 
 ## Weg zur 1.0 (entschieden, Nutzer, 2026-12-11)
 - **Für wen:** erst einmal für mich und eine Person im Haushalt.
 - **Vor die 1.0:** alles, was die Karte noch einmal verändert oder das Grundprinzip ändert, dazu ein ruhiger Start.
-- **Reihenfolge (Nutzer, 2026-12-11):** 33 Ruhiger Start (fertig, v123), 30 Vorhaben des Tages, dann 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Start und Vorhaben-Modus sind mir gerade am wichtigsten.
+- **Reihenfolge (Nutzer, 2026-12-11):** 33 Ruhiger Start (fertig, v123), 30 Vorhaben des Tages (in `main`, v125, Test am iPhone steht aus), dann 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Start und Vorhaben-Modus sind mir gerade am wichtigsten.
 - **Nach der 1.0:** Verschönerung. 27 Berge und Hügel, 28 Tiere und Dinge im neuen Stil, 23 Bewegung, 24 Umzug als Vorgang, Wetter, Bauwerke wachsen weiter.
 - **Vorschlag, noch nicht entschieden:** Ab der 1.0 ordnen sich bestehende Welten nicht mehr neu. Eine neue Regel gilt dann nur so, dass Bauwerke, Wege und Tiere an ihrem Platz bleiben.
 - **Was ein Update mit einem Bauwerk macht:** Ein Bauwerk ist ein nummerierter Platz (`bauwerk-N`), der Fortschritt gehört zum Platz. Mit einer neuen Regel wird die Welt beim nächsten Start neu berechnet (`hebeRegelAn`). Ein Steg ohne Wasser im Gebiet wird ein Bauwerk, das auf Land passt, gleich weit gebaut. Am iPhone bestätigt: Das Steghaus wurde ein Kornspeicher.
@@ -132,7 +134,6 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Pakete, die noch kommen
 | Nr. | Paket | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|---|
-| 30 | Vorhaben des Tages | Modus zum Einschalten in den Einstellungen: morgens aus den Vorhaben wählen, was ich mir heute vornehme, auch für einen bestimmten Tag vorplanen ("Donnerstag Sport"), abends sehen, was geklappt hat. Teile gibt es schon: "Ja, mach ich" bei der Erinnerung und "Ja" beim Tagesvorschlag merken etwas für heute vor (`erinnerungJa`, Hervorhebung in Eintragen). Vor dem Bau klären: Zeichen fürs Vormerken (der Haken sieht nach "erledigt" aus, eher Fähnchen, Stecknadel oder Lesezeichen), wo man plant, wie weit voraus, wie es abends aussieht, und dass ohne Modus alles so ruhig bleibt wie jetzt | Opus 5.5 | ich einen Tag damit geplant habe und es ohne Modus ruhig bleibt |
 | 26 | Drumherum wächst | Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, Boot am Steg. Kleine Gruppen statt einzelner Dinge. Baut auf den Orten aus 25 auf | Opus 5.5 | Höfe, Ufer und Hänge wie kleine stimmige Orte wirken |
 | 29 | Meer wie Urzeit | Viel mehr Meerestiere, viel weniger Insel und Land, kleinere Startinsel. Vor dem Bau klären: wie viel Land, welche Tiere neu, was aus den Bauwerken an Land wird | Opus 5.5 | das Meer sich wie Meer anfühlt |
 | 31 | Onboarding als Pflicht | Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später, mit Hinweis, dass die Welt Vorhaben braucht. Bis dahin bleibt "Später" in allen Schritten | Sonnet 5.5 | eine zweite Person die App ohne Hilfe einrichtet |
@@ -145,6 +146,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Offen
 - **Weg schneidet Bäume** (Nutzer, 2026-12-11, nach v123): Ein Weg durch die Lichtung geht durch Bäume und schlägt sie in der Mitte durch. Bild kommt bei Tageslicht. Vermutlich die Schneise aus `rodung.js`, die aus dem fertigen Bodenbild ausgeschnitten wird, während Kronen am Rand halb stehen bleiben. Vor dem Bau die Stelle mit dem Bild bestimmen.
 - **Start noch weicher** (Nutzer, 2026-12-11): "klappt schon ganz gut", später gern noch etwas glatter. Größter Rest ist der Aufbau der Böden je Gebiet (siehe "Start" unten).
+- **Vorhaben des Tages am iPhone** (Paket 30): einen Tag damit planen, Schalter und Getan/Vornehmen auf Größe prüfen. Fertig, wenn das geklappt hat und es ohne Modus ruhig bleibt.
 - **Am iPhone prüfen:** alles in der Prüfliste (Artefakt oben). Dort stehen auch die offenen Blicke auf 15, 15b, 21, 21d, 21e, 21f und 25.
 - **Aus 25:** Steinbrücke quer ist schlicht. Eine Brücke steht manchmal neben der Plankenbrücke eines Wegs. Stege bringen ihren kleinen Teich mit, am Ufer wirkt das wie ein zweiter Teich. Sehr selten (etwa 6 von 7.300 Bauwerken) findet eine Brücke keinen Platz und steht trocken.
 - **Aus 21e:** Kleine Pflanzen mit eigenem Tümpel stehen auf der Wiese, wenn kein Wasser nah ist. Entscheidung nach dem Blick am iPhone.
@@ -181,6 +183,7 @@ Kurz und zum Nachschlagen. Die Gründe und alle Einzelheiten stehen im Archiv un
 - **Tiere** (`src/canvas/bewegung.js`): Arten mit erlaubtem Boden, Zuhause sichtbar, Schlaf nach Tag- oder Nachtaktivität, Wassertiere nur im Wasser. Archiv: Tiere ziehen über die Karte.
 - **Antippen** (`src/growth/sprechen.js`): Schild mit Namen, Sprechblase mit Geräusch, stoischem Gedanken, belegtem Zitat, Witz oder Rätsel, Fundstücke aus eigenen Einträgen. Archiv: Lebendige Karte, Schild und Stimmen.
 - **Eintragen** (`src/views/eintragen.js`, Reiter "Heute"): Stimmung, Vorhaben, Nicht vergessen, Gedanke mit Gedankenanstoß (39 Schreibanlässe). Sofort gespeichert, kein Speichern-Knopf, "Fertig" führt zur Karte. Archiv: Eintragen, Schreibanlässe.
+- **Vorhaben des Tages (Paket 30)** (`src/growth/tagesplan.js`): Schalter im Fach Vorhaben (Rückblick). Gespeichert als freiwilliges Feld `tagesplan: {an?, tage: {Tag: [ids]}}` neben den Einträgen, in IndexedDB unter `werte/tagesplan`, mit in der Sicherung, Format 2 bleibt, alte Sicherungen laufen ohne Feld. Die Welt liest es nie. "Ja" beim Tagesvorschlag und "Ja, mach ich" bei einer Erinnerung schreiben auch ohne Modus in den Tagesplan (die Merker in der Meta bleiben für die Fragen), Eintragen liest nur den Tagesplan. Mit Modus: einmal am Tag auf der Karte "Was nimmst du dir heute vor?" (Merker `planFrage`), solange heute nichts vorgemerkt ist. In Heute ein Umschalter Getan/Vornehmen, beim Vornehmen nur die Vorhaben (nicht Nicht vergessen, keine Stimmung, kein Gedanke), vorwärts bis 7 Tage. Zeichen ist nur der Schimmer (`.chip.vor`), kein Haken, keine Stecknadel (Nutzer, 2026-12-11). Abends schimmert, was noch offen ist. Vergangene Tage fallen beim nächsten Schreiben weg, nichts wird übertragen. Ausschalten löscht nichts.
 - **Tagesvorschlag und Erinnerung** (`src/growth/vorschlag.js`): erst "Nicht vergessen" mit Haken (ja, mach ich), zZz (90 Minuten später) und X (heute nicht), dann genau eine Aktivität am Tag. Archiv: Tagesvorschlag, Namen und Texte (Erinnerung).
 - **Rückblick** (`src/views/rueckblick.js`): Wochenraster mit Punkten, Tagesfenster, Rückschau ("Vor einem Monat"), Einstellungen als Gruppe (Vorhaben, Welt, Stimmung, Sichern). Archiv: Rückblick, Feinschliff nach der ersten Benutzung.
 - **Stimmung** (`src/ui/stimmungswahl.js`): fünf Zeichenreihen und fünf Wortreihen, getrennt wählbar. Archiv: Stimmungs-Set.
