@@ -35,15 +35,14 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Abschluss eines Pakets:** Stand und Pakete hier aktualisieren, Entscheidungen kurz unter "Wie die App gebaut ist" eintragen, eine Zeile in `CHANGELOG.md`, `UEBERGABE.md` neu schreiben (Teil A wortgleich, Teil B nächstes Paket, Teil C diese Datei).
 
 ## Stand
-- **v125** im Arbeitsstand-Artefakt und auf Branch `claude/optimistic-edison-haq7tg` (2026-12-12): Paket 30 Vorhaben des Tages gebaut, wartet auf Freigabe für `main`. 262 Logik-Tests und 21 Browser-Tests.
-- **v124** in `main` (2026-12-11): Paket 33 Ruhiger Start fertig, dazu die Reiterleiste in der Home-App. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer.
+- **v125** in `main` und im Arbeitsstand-Artefakt (2026-12-12): Paket 30 Vorhaben des Tages, freigegeben vor dem Test am iPhone. Der Nutzer plant einen Tag damit und meldet sich. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 262 Logik-Tests und 21 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
 - Sicherung: Der ganze Verlauf liegt auf GitHub, in `main` und in allen Arbeitsbranches (Stand 2026-12-11: 34, alle vollständig in `main` enthalten).
 
 ## Weg zur 1.0 (entschieden, Nutzer, 2026-12-11)
 - **Für wen:** erst einmal für mich und eine Person im Haushalt.
 - **Vor die 1.0:** alles, was die Karte noch einmal verändert oder das Grundprinzip ändert, dazu ein ruhiger Start.
-- **Reihenfolge (Nutzer, 2026-12-11):** 33 Ruhiger Start (fertig, v123), 30 Vorhaben des Tages (gebaut, v125), dann 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Start und Vorhaben-Modus sind mir gerade am wichtigsten.
+- **Reihenfolge (Nutzer, 2026-12-11):** 33 Ruhiger Start (fertig, v123), 30 Vorhaben des Tages (in `main`, v125, Test am iPhone steht aus), dann 26 Drumherum wächst, 29 Meer wie Urzeit, 31 Onboarding als Pflicht, zum Schluss 32 die 1.0 einfrieren. Start und Vorhaben-Modus sind mir gerade am wichtigsten.
 - **Nach der 1.0:** Verschönerung. 27 Berge und Hügel, 28 Tiere und Dinge im neuen Stil, 23 Bewegung, 24 Umzug als Vorgang, Wetter, Bauwerke wachsen weiter.
 - **Vorschlag, noch nicht entschieden:** Ab der 1.0 ordnen sich bestehende Welten nicht mehr neu. Eine neue Regel gilt dann nur so, dass Bauwerke, Wege und Tiere an ihrem Platz bleiben.
 - **Was ein Update mit einem Bauwerk macht:** Ein Bauwerk ist ein nummerierter Platz (`bauwerk-N`), der Fortschritt gehört zum Platz. Mit einer neuen Regel wird die Welt beim nächsten Start neu berechnet (`hebeRegelAn`). Ein Steg ohne Wasser im Gebiet wird ein Bauwerk, das auf Land passt, gleich weit gebaut. Am iPhone bestätigt: Das Steghaus wurde ein Kornspeicher.
@@ -63,6 +62,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Offen
 - **Weg schneidet Bäume** (Nutzer, 2026-12-11, nach v123): Ein Weg durch die Lichtung geht durch Bäume und schlägt sie in der Mitte durch. Bild kommt bei Tageslicht. Vermutlich die Schneise aus `rodung.js`, die aus dem fertigen Bodenbild ausgeschnitten wird, während Kronen am Rand halb stehen bleiben. Vor dem Bau die Stelle mit dem Bild bestimmen.
 - **Start noch weicher** (Nutzer, 2026-12-11): "klappt schon ganz gut", später gern noch etwas glatter. Größter Rest ist der Aufbau der Böden je Gebiet (siehe "Start" unten).
+- **Vorhaben des Tages am iPhone** (Paket 30): einen Tag damit planen, Schalter und Getan/Vornehmen auf Größe prüfen. Fertig, wenn das geklappt hat und es ohne Modus ruhig bleibt.
 - **Am iPhone prüfen:** alles in der Prüfliste (Artefakt oben). Dort stehen auch die offenen Blicke auf 15, 15b, 21, 21d, 21e, 21f und 25.
 - **Aus 25:** Steinbrücke quer ist schlicht. Eine Brücke steht manchmal neben der Plankenbrücke eines Wegs. Stege bringen ihren kleinen Teich mit, am Ufer wirkt das wie ein zweiter Teich. Sehr selten (etwa 6 von 7.300 Bauwerken) findet eine Brücke keinen Platz und steht trocken.
 - **Aus 21e:** Kleine Pflanzen mit eigenem Tümpel stehen auf der Wiese, wenn kein Wasser nah ist. Entscheidung nach dem Blick am iPhone.
