@@ -69,6 +69,7 @@ Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sic
   - Welche Orte zuerst: Hof (Felder, Zaun, Obstbäume), Ufer (Boot, Netze, Steg), Hang (Hütte mit Holzstapel)?
   - Wie es wächst: mit dem Fortschritt des Bauwerks, mit dem Alter des Gebiets oder mit beidem? Nichts verschwindet wieder.
   - Wie viel mehr auf der Karte die Bildrate verträgt. Was fest steht, gehört ins Bild der Gebiete, nicht in jedes Bild.
+- **Weg schneidet Bäume** (Nutzer, Bild vom 2026-12-12): Ein Weg durch Wald zerteilt Baumkronen waagerecht, oben und unten bleiben Reste. Ursache: `roden` in `src/canvas/rodung.js` schneidet die Schneise aus dem fertigen Bodenbild, in dem die Bäume schon stecken. Vorschlag: Bäume, deren Krone die Schneise berührt, fallen ganz weg (wie `vorBauplatz` in `boden.js`), Stümpfe am Rand bleiben. Die Animation, mit der Bäume beim ersten Öffnen weichen (`neueKronen`), muss weiter laufen. Mit eigenem Test.
 - **Andere Welten:** Zauberland, Urzeit und Meer brauchen eigene Gruppen oder bleiben zunächst, wie sie sind. Vorschlag machen.
 - **Grundsätze:** Die Welt wird weiter aus den Einträgen berechnet, dieselbe Sicherung ergibt dieselbe Welt. Neue Grafiken im Stil von 21c bis 21f, 32 px, mit Kontur.
 
@@ -134,7 +135,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Pakete, die noch kommen
 | Nr. | Paket | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|---|
-| 26 | Drumherum wächst | Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, Boot am Steg. Kleine Gruppen statt einzelner Dinge. Baut auf den Orten aus 25 auf | Opus 5.5 | Höfe, Ufer und Hänge wie kleine stimmige Orte wirken |
+| 26 | Drumherum wächst | Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, Boot am Steg. Kleine Gruppen statt einzelner Dinge. Baut auf den Orten aus 25 auf. Dazu: Wege schneiden keine Bäume mehr durch (siehe Offen) | Opus 5.5 | Höfe, Ufer und Hänge wie kleine stimmige Orte wirken |
 | 29 | Meer wie Urzeit | Viel mehr Meerestiere, viel weniger Insel und Land, kleinere Startinsel. Vor dem Bau klären: wie viel Land, welche Tiere neu, was aus den Bauwerken an Land wird | Opus 5.5 | das Meer sich wie Meer anfühlt |
 | 31 | Onboarding als Pflicht | Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später, mit Hinweis, dass die Welt Vorhaben braucht. Bis dahin bleibt "Später" in allen Schritten | Sonnet 5.5 | eine zweite Person die App ohne Hilfe einrichtet |
 | 32 | 1.0 einfrieren | Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer, Regel für bestehende Welten festhalten | Opus 5.5 | die zweite Person die App eine Woche benutzt hat |
@@ -144,7 +145,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 | 24 | Umzug als Vorgang | Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug (2 Bilder pro Sekunde, vermutlich weil alle Böden und Lichtkarten auf einmal gebaut werden) | Opus 5.5 | der Umzug sich wie ein Vorgang anfühlt und nicht ruckelt |
 
 ## Offen
-- **Weg schneidet Bäume** (Nutzer, 2026-12-11, nach v123): Ein Weg durch die Lichtung geht durch Bäume und schlägt sie in der Mitte durch. Bild kommt bei Tageslicht. Vermutlich die Schneise aus `rodung.js`, die aus dem fertigen Bodenbild ausgeschnitten wird, während Kronen am Rand halb stehen bleiben. Vor dem Bau die Stelle mit dem Bild bestimmen.
+- **Weg schneidet Bäume** (Nutzer, 2026-12-11, Bild am 2026-12-12): gehört zu Paket 26. Stelle bestimmt: `roden` in `src/canvas/rodung.js` schneidet die Schneise aus dem fertigen Bodenbild, in dem die Bäume aus Wald und Saum schon stecken. Kronen werden waagerecht zerteilt, oben und unten bleiben Reste. Vorschlag: Bäume, deren Krone die Schneise berührt, fallen ganz weg (wie `vorBauplatz` in `boden.js`), Stümpfe am Rand bleiben. Nur Zeichnung, Welt und Prüfsummen unverändert.
 - **Start noch weicher** (Nutzer, 2026-12-11): "klappt schon ganz gut", später gern noch etwas glatter. Größter Rest ist der Aufbau der Böden je Gebiet (siehe "Start" unten).
 - **Vorhaben des Tages am iPhone** (Paket 30): einen Tag damit planen, Schalter und Getan/Vornehmen auf Größe prüfen. Fertig, wenn das geklappt hat und es ohne Modus ruhig bleibt.
 - **Am iPhone prüfen:** alles in der Prüfliste (Artefakt oben). Dort stehen auch die offenen Blicke auf 15, 15b, 21, 21d, 21e, 21f und 25.
