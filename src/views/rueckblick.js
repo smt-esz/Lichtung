@@ -89,7 +89,7 @@ export function erstelleRueckblick(){
   const zieleEin=erstelleSichern({modus:'ziele',beiAenderung:nachAenderung});
   /* Paket 30: Vorhaben des Tages, ein Schalter. Aus ist alles so ruhig wie vorher, das Vorgemerkte bleibt dabei erhalten. */
   const schalter=document.createElement('div');schalter.className='planschalter';
-  schalter.innerHTML=`<div class="plantext"><span class="planname" id="planname">Vorhaben des Tages</span><p>In Heute merkt ein Tipp ein Vorhaben vor, es schimmert. Der zweite Tipp hakt es ab. Mit dem Pfeil planst du bis zu einer Woche voraus.</p></div>
+  schalter.innerHTML=`<div class="plantext"><span class="planname" id="planname">Vorhaben des Tages</span><p>In Heute merkt ein Tipp auf den Namen ein Vorhaben vor, es schimmert. Der Kreis davor hakt es ab. Mit dem Pfeil planst du bis zu einer Woche voraus.</p></div>
     <button type="button" class="schalter" role="switch" aria-checked="false" aria-labelledby="planname"><span aria-hidden="true"></span></button>`;
   const schalterKnopf=schalter.querySelector('.schalter');
   const zeigeSchalter=s=>schalterKnopf.setAttribute('aria-checked',String(planAn(s?.tagesplan)));

@@ -90,10 +90,17 @@ const stufe=async id=>{const c=chip(id);return (await c.getAttribute('aria-press
 const eintragHeute=()=>seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']??null);
 await chip('yoga').click();
 pruefe(await stufe('yoga')==='vor','Erster Tipp: Yoga schimmert');
-await chip('gitarre').click();await chip('gitarre').click();
-pruefe(await stufe('gitarre')==='getan','Zweiter Tipp: Gitarre hat den Haken');
+const kreis=id=>chip(id).locator('.haken').click();
+await chip('gitarre').click();await kreis('gitarre');
+pruefe(await stufe('gitarre')==='getan','Text, dann Kreis: Gitarre hat den Haken');
 await chip('gitarre').click();
-pruefe(await stufe('gitarre')==='leer','Dritter Tipp: Gitarre ist wieder leer');
+pruefe(await stufe('gitarre')==='vor','Tipp auf Abgehaktes: der Haken geht, Gitarre schimmert wieder');
+await chip('gitarre').click();
+pruefe(await stufe('gitarre')==='leer','Tipp auf den Namen: Gitarre ist wieder leer');
+await kreis('bad-putzen');
+pruefe(await stufe('bad-putzen')==='getan','Gleich auf den Kreis: abgehakt, ohne vorzumerken');
+await kreis('bad-putzen');
+pruefe(await stufe('bad-putzen')==='leer','Nochmal auf den Kreis: wieder leer');
 await chip('lesen').click();
 await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.js')).ladeStand()).tagesplan.tage['2026-12-11']??[]).length===2);
 pruefe(JSON.stringify((await plan()).tage['2026-12-11'])==='["yoga","lesen"]','Yoga und Lesen sind für heute vorgemerkt, Gitarre nicht mehr');
@@ -135,9 +142,9 @@ pruefe(await seite.textContent('#eintragen .tagname')==='In 7 Tagen'&&await seit
 
 /* Abends: Yoga zweimal getippt ist getan, Lesen schimmert noch */
 await seite.click('#eintragen [data-heute]');
-await chip('yoga').click();
+await kreis('yoga');
 await seite.waitForFunction(async()=>((await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']?.erledigt??[]).includes('yoga'));
-pruefe(await stufe('yoga')==='getan'&&await stufe('lesen')==='vor','Abends: Yoga getan, Lesen schimmert noch, nichts ist rot');
+pruefe(await stufe('yoga')==='getan'&&await stufe('lesen')==='vor','Abends: Yoga über den Kreis getan, Lesen schimmert noch, nichts ist rot');
 pruefe(JSON.stringify((await plan()).tage['2026-12-11'])==='["yoga","lesen"]','Getan bleibt vorgemerkt');
 await seite.clock.setFixedTime(new Date(2026,11,11,20,30));
 await bild('7-abends');
@@ -167,6 +174,19 @@ const rund=await seite.evaluate(async()=>{
   await s.ersetzeStand(stand);return JSON.stringify((await s.ladeStand()).tagesplan)===JSON.stringify(st.tagesplan);
 });
 pruefe(rund,'Sichern und Einspielen behalten den Tagesplan');
+
+/* v128: Beim Schreiben springt die Seite nicht, das Ende des Felds bleibt sichtbar (am iPhone mit Tastatur nicht nachstellbar) */
+await seite.setViewportSize({width:390,height:600});
+await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip');
+await seite.click('#eintragen textarea');
+const sprung=[];
+for(let i=0;i<8;i++){
+  await seite.keyboard.type('Eine Zeile, die etwas länger ist, damit sie umbricht. ');
+  sprung.push(await seite.evaluate(()=>{const v=document.querySelector('#eintragen'),f=document.querySelector('#eintragen textarea').getBoundingClientRect();return {top:v.scrollTop,unten:f.bottom,h:innerHeight}}));
+}
+pruefe(sprung.every((x,i)=>!i||x.top>=sprung[i-1].top-1),'Beim Schreiben springt die Seite nicht zurück');
+pruefe(sprung.every(x=>x.unten<=x.h),'Das Ende des Schreibfelds bleibt sichtbar');
+await seite.setViewportSize({width:390,height:844});
 
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles ok');

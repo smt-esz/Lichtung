@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 17. Dezember 2026, v128
+- **v128:** In Heute ist jedes Vorhaben zweigeteilt. Ein Tipp auf den Kreis hakt direkt ab, ein Tipp auf den Namen merkt vor. Das Schreibfeld rutscht beim Tippen nicht mehr unter die Tastatur.
+
 ## 12. Dezember 2026, v125 bis v127
 - **v127:** Schild und Sprechblase hängen an ihrem Ding und wandern beim Verschieben und Zoomen mit, statt am Bildschirm stehen zu bleiben.
 - **v126:** Statt Umschalter heute drei Stufen je Vorhaben: Schimmer, Haken, leer. Tagname und "Zu heute" stehen nebeneinander, die Seite springt beim Blättern nicht mehr. Schild und Sprechblase bleiben 3,5 Sekunden stehen, auch beim Verschieben und beim Tippen ins Leere. Wer ohne Frage schreibt, sieht den Gedankenanstoß nur noch als Zeichen, das Feld wird breiter.

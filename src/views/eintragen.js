@@ -114,7 +114,7 @@ export function erstelleEintragen(){
 
   /* ---------- Anzeige ---------- */
   const modus=()=>planAn(stand?.tagesplan);
-  /* Paket 30: An künftigen Tagen wird nur vorgemerkt. Heute mit Modus hat ein Vorhaben drei Stufen (stufenHeute). */
+  /* Paket 30: An künftigen Tagen wird nur vorgemerkt. Heute mit Modus ist ein Vorhaben zweigeteilt, Kreis und Text (stufenHeute). */
   const amPlanen=()=>tag>heute();
   const stufenHeute=blk=>modus()&&tag===heute()&&blk?.dataset.bereich==='aktivitaet';
   function aktivitaetenListe(){
@@ -207,14 +207,16 @@ export function erstelleEintragen(){
       return;
     }
     if(t.classList.contains('chip')&&stufenHeute(t.closest('[data-bereich]'))){
-      /* Heute mit Modus, drei Stufen (Wunsch des Nutzers, 2026-12-12): leer, dann Schimmer (vorgenommen), dann Haken (getan),
-         dann wieder leer. Ohne Modus und an vergangenen Tagen bleibt ein Tipp der Haken. */
+      /* Heute mit Modus. Seit v128 (Wunsch des Nutzers, 2026-12-17) ist die Pille zweigeteilt: der Kreis links setzt den Haken
+         gleich (vornehmen lässt sich überspringen), der Text merkt vor oder nimmt den Schimmer wieder weg.
+         Ist etwas abgehakt, nimmt jeder Tipp den Haken weg, Vorgemerktes schimmert dann wieder. */
       const id=t.dataset.id, getan=eintrag.erledigt.includes(id), vor=vorIds.includes(id);
-      if(getan){eintrag.erledigt=eintrag.erledigt.filter(x=>x!==id);sichere();if(vor)merke(id,false);
-        t.classList.remove('vor');t.setAttribute('aria-pressed','false')}
-      else if(vor){eintrag.erledigt=[...eintrag.erledigt,id];sichere();
+      const kreis=t.querySelector('.haken').getBoundingClientRect(), aufKreis=e.clientX<=kreis.right+8;
+      if(getan){eintrag.erledigt=eintrag.erledigt.filter(x=>x!==id);sichere();
+        t.classList.toggle('vor',vor);t.setAttribute('aria-pressed','false')}
+      else if(aufKreis){eintrag.erledigt=[...eintrag.erledigt,id];sichere();
         t.classList.remove('vor');t.setAttribute('aria-pressed','true');t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,4)}
-      else{merke(id,true);t.classList.add('vor');funken(t,3)}
+      else{merke(id,!vor);t.classList.toggle('vor',!vor);if(!vor)funken(t,3)}
       return;
     }
     if(t.classList.contains('chip')){
@@ -238,11 +240,24 @@ export function erstelleEintragen(){
     if('fertig' in t.dataset)fertig();
   });
   /* Das Feld wächst mit dem Text, statt ihn wegzuscrollen */
-  const passeHoehe=()=>{feld.style.height='auto';feld.style.height=feld.scrollHeight+'px'};
+  /* Seit v128 (Nutzer am iPhone: beim Schreiben sprang das Feld weg und die Schrift lag unter der Tastatur):
+     Beim Nachmessen bleibt die Seite stehen, und das Feld wird über die Tastatur geschoben. Die Tastatur verkleinert auf dem
+     iPhone nur den sichtbaren Ausschnitt (visualViewport), nicht die Seite, darum bekommt die Ansicht unten so viel Luft dazu. */
+  const tastatur=()=>{const vv=window.visualViewport;return vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0};
+  function sichtbarHalten(){
+    const vv=window.visualViewport;if(!vv||document.activeElement!==feld)return;
+    el.style.setProperty('--tastatur',tastatur()+'px');
+    const oben=vv.offsetTop+8,unten=vv.offsetTop+vv.height-16,r=feld.getBoundingClientRect();
+    if(r.bottom>unten)el.scrollTop+=r.bottom-unten;   // das Ende des Felds, dort steht beim Schreiben meist der Cursor
+    else if(r.top<oben)el.scrollTop-=oben-r.top;
+  }
+  const passeHoehe=()=>{const st=el.scrollTop;feld.style.height='auto';feld.style.height=feld.scrollHeight+'px';el.scrollTop=st;sichtbarHalten()};
+  window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(sichtbarHalten));
+  feld.addEventListener('focus',()=>setTimeout(sichtbarHalten,350));
   /* Seit v126 (Wunsch des Nutzers): Wer ohne Frage losschreibt, braucht den Knopf nur noch als Zeichen, das Feld wird breiter */
   function geschrieben(){q('.feld').classList.toggle('geschrieben',!frage&&!!feld.value.trim())}
   feld.addEventListener('input',()=>{geschrieben();passeHoehe();clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
-  feld.addEventListener('blur',gedankeSichern);
+  feld.addEventListener('blur',()=>{gedankeSichern();el.style.removeProperty('--tastatur')});
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */
   async function fertig(){

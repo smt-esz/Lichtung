@@ -745,3 +745,4 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .schalter[aria-checked=true]{background:rgba(var(--perl),.32);box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.24)}
 .schalter[aria-checked=true] span{transform:translateX(20px);background:var(--acc)}
 @media (prefers-reduced-motion:reduce){.schalter,.schalter span{transition:none}}
+#eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px))}   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */

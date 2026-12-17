@@ -37,6 +37,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Stand
 - **v127** in `main` und im Arbeitsstand-Artefakt (2026-12-12): Schild und Blase hängen am Ding und wandern beim Verschieben mit.
 - **v126** in `main` (2026-12-12): Vorhaben des Tages in drei Stufen statt Umschalter, Tagname und "Zu heute" nebeneinander, Schild und Blase ruhen 3,5 s, Gedankenanstoß schrumpft beim Schreiben (alles aus der Prüfliste vom 2026-12-12).
+- **v128** (2026-12-17, auf dem Branch): Die Pille in Heute ist zweigeteilt. Der Kreis hakt direkt ab, der Name merkt vor. Das Schreibfeld bleibt beim Tippen über der Tastatur (nur in Chromium getestet, am iPhone offen).
 - **v125** (2026-12-12): Paket 30 Vorhaben des Tages, freigegeben vor dem Test am iPhone. Der Nutzer plant einen Tag damit und meldet sich. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 262 Logik-Tests und 21 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
 - Sicherung: Der ganze Verlauf liegt auf GitHub, in `main` und in allen Arbeitsbranches (Stand 2026-12-11: 34, alle vollständig in `main` enthalten).
@@ -52,6 +53,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Pakete, die noch kommen
 | Nr. | Paket | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|---|
+| 34 | Alles zählt | Stimmung, Vorhaben und Schreiben bringen die Welt voran, je eins am Tag, höchstens 3. Stimmung bringt kleine Dinge, Vorhaben das Ausbauen, Schreiben Pflanzen. Ändert die feste Entscheidung "Stimmung verändert die Landschaft nicht" und braucht eine neue Regelversion. Vor dem Bau klären, siehe Offen | Opus 5.5 | jeder Check-in sichtbar etwas bringt, ohne Druck |
 | 26 | Drumherum wächst | Um Bauwerke entsteht mit der Zeit, was dazugehört: Felder um einen Hof, die sich ausbreiten, Zaun, Weg, Obstbäume, Boot am Steg. Kleine Gruppen statt einzelner Dinge. Baut auf den Orten aus 25 auf. Dazu: Wege schneiden keine Bäume mehr durch (siehe Offen) | Opus 5.5 | Höfe, Ufer und Hänge wie kleine stimmige Orte wirken |
 | 29 | Meer wie Urzeit | Viel mehr Meerestiere, viel weniger Insel und Land, kleinere Startinsel. Vor dem Bau klären: wie viel Land, welche Tiere neu, was aus den Bauwerken an Land wird | Opus 5.5 | das Meer sich wie Meer anfühlt |
 | 31 | Onboarding als Pflicht | Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später, mit Hinweis, dass die Welt Vorhaben braucht. Bis dahin bleibt "Später" in allen Schritten | Sonnet 5.5 | eine zweite Person die App ohne Hilfe einrichtet |
@@ -62,6 +64,8 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 | 24 | Umzug als Vorgang | Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug (2 Bilder pro Sekunde, vermutlich weil alle Böden und Lichtkarten auf einmal gebaut werden) | Opus 5.5 | der Umzug sich wie ein Vorgang anfühlt und nicht ruckelt |
 
 ## Offen
+- **Alles zählt** (Nutzer, 2026-12-17, Paket 34): alle Check-ins lassen die Welt wachsen, mit eigener Wertigkeit. Offen: was "kleine Dinge" sind, ob alte Welten nachträglich neu wachsen, wo es in der Reihenfolge steht. Gehört vor die 1.0, weil es das Grundprinzip ändert.
+- **Erinnerungen ruhiger** (Nutzer, 2026-12-17): kommen zu oft, die tägliche Frage wirkt penetrant. Vor dem Bau klären, wann eine Erinnerung überhaupt kommt.
 - **Weg schneidet Bäume** (Nutzer, 2026-12-11, Bild am 2026-12-12): gehört zu Paket 26. Stelle bestimmt: `roden` in `src/canvas/rodung.js` schneidet die Schneise aus dem fertigen Bodenbild, in dem die Bäume aus Wald und Saum schon stecken. Kronen werden waagerecht zerteilt, oben und unten bleiben Reste. Vorschlag: Bäume, deren Krone die Schneise berührt, fallen ganz weg (wie `vorBauplatz` in `boden.js`), Stümpfe am Rand bleiben. Nur Zeichnung, Welt und Prüfsummen unverändert.
 - **Start noch weicher** (Nutzer, 2026-12-11): "klappt schon ganz gut", später gern noch etwas glatter. Größter Rest ist der Aufbau der Böden je Gebiet (siehe "Start" unten).
 - **Vorhaben des Tages am iPhone** (Paket 30): einen Tag damit planen, Schalter und die drei Stufen prüfen. Fertig, wenn das geklappt hat und es ohne Modus ruhig bleibt.
