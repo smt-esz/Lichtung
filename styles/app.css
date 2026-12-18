@@ -754,4 +754,4 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 #eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px));overflow-anchor:none}   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */
 #eintragen.schreibt .fuss{position:static}   /* v129: beim Schreiben steht Fertig unter dem Feld und deckt nichts zu */
 #eintragen.schreibt{padding-bottom:calc(var(--tastatur,0px) + 40vh)}   /* Luft, damit die Zeile nach oben rücken kann */
-body.schreibt .tabs{visibility:hidden}   /* v129: am iPhone wanderte die Reiterleiste über die Tastatur und deckte die Zeile zu */
+body.schreibt .tabs{visibility:hidden}   /* v130: am iPhone wanderte die Reiterleiste über die Tastatur und deckte die Zeile zu */
