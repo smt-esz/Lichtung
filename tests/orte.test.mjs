@@ -28,10 +28,10 @@ test('Jedes Bauwerk jeder Welt hat einen Ort, nur bekannte Orte',()=>{
   assert.equal(ORT['Hütte mit Kamin'],'hoehe');assert.equal(ORT['Scheune'],'tal');assert.equal(ORT['Pfahlhaus'],'imwasser');
 });
 
-test('Neue Regeln: Standard 4, die anderen Welten 2, beide mit Orten; die alten bleiben wie sie waren',()=>{
-  assert.equal(AKTUELLE_REGEL.standard,4);
-  for(const w of ['fantasy','urzeit','meer'])assert.equal(AKTUELLE_REGEL[w],2);
-  for(const w of WELTEN){assert.ok(regel(AKTUELLE_REGEL[w],w).orte);assert.ok(!regel(w==='standard'?3:1,w).orte)}
+test('Regeln mit Orten: Standard 4, die anderen Welten 2 (seit Paket 34 auch die aktuellen 5 und 3); die alten bleiben wie sie waren',()=>{
+  assert.equal(AKTUELLE_REGEL.standard,5);
+  for(const w of ['fantasy','urzeit','meer'])assert.equal(AKTUELLE_REGEL[w],3);
+  for(const w of WELTEN){const o=w==='standard'?4:2;assert.ok(regel(o,w).orte);assert.ok(regel(AKTUELLE_REGEL[w],w).orte);assert.ok(!regel(o-1,w).orte)}
 });
 
 /* Viele Welten: je Welt sechs Starts mit je 14 Gebieten, so wie die Karte sie plant (Wege zu den Nachbarn, Rand zum Unerforschten) */
@@ -99,24 +99,24 @@ test('Kleine Dinge, die ans Wasser gehören, nur in Gebieten mit Wasser',()=>{
   }
 });
 
-test('Alte Welten wachsen weiter: Regel 3 wird 4, Regel 1 der Meereswelt wird 2, Start und Einträge bleiben, Format 2',()=>{
+test('Alte Welten wachsen weiter: Regel 3 wird die aktuelle, Regel 1 der Meereswelt auch, Start und Einträge bleiben, Format 2',()=>{
   const s=beispielStand({tage:120,saat:5});s.wachstum={...s.wachstum,regelVersion:3};
-  assert.deepEqual(hebeRegelAn(s,'2026-12-09',mulberry32(1)),{regelVersion:4,start:s.wachstum.start});
+  assert.deepEqual(hebeRegelAn(s,'2026-12-09',mulberry32(1)),{regelVersion:AKTUELLE_REGEL.standard,start:s.wachstum.start});
   const alt=berechneWelt(s,'2026-12-09'),neu=berechneWelt({...s,wachstum:{...s.wachstum,regelVersion:4}},'2026-12-09');
   assert.equal(neu.schritteGesamt,alt.schritteGesamt);assert.equal(neu.gebiete.length>0,true);
   const m={...s,wachstum:{welt:'meer',regelVersion:1,start:s.wachstum.start}};
-  assert.deepEqual(hebeRegelAn(m,'2026-12-09',mulberry32(1)),{welt:'meer',regelVersion:2,start:s.wachstum.start});
+  assert.deepEqual(hebeRegelAn(m,'2026-12-09',mulberry32(1)),{welt:'meer',regelVersion:AKTUELLE_REGEL.meer,start:s.wachstum.start});
   /* Eine Sicherung mit Regel 3 liest sich wie vorher */
   const {stand}=leseSicherung(sicherungAlsText(s));assert.equal(stand.wachstum.regelVersion,3);assert.equal(FORMAT_VERSION,2);
   assert.deepEqual(berechneWelt(stand,'2026-12-09'),alt);
 });
 
-/* Feste Prüfsummen für die neuen Regeln (Paket 25). Ändert sich eine, wächst eine Welt anders: bewusst entscheiden und hier eintragen. */
+/* Feste Prüfsummen für Regel 4 und 2 (Paket 25), Regel 5 und 3 in alleszaehlt.test.mjs. Ändert sich eine, wächst eine Welt anders: bewusst entscheiden und hier eintragen. */
 const SUMMEN={standard:['64fa8b19fd673663','a92a26edad5162c3'],fantasy:['b694d6de98318a21','260b6d2e83861575'],urzeit:['2f4129f0bcee20b9','87c3058fd89870b9'],meer:['3b3260ca003e9a3e','93d711a3f220de46']};
 const pruefsumme=w=>createHash('sha256').update(JSON.stringify({g:w.gebiete,f:w.fertig,b:w.baustellen})).digest('hex').slice(0,16);
-test('Die neuen Regeln wachsen fest (je Welt zwei Beispielwelten über 240 Tage)',()=>{
+test('Die Regeln mit Orten wachsen fest (je Welt zwei Beispielwelten über 240 Tage)',()=>{
   const jetzt={};
   for(const welt of WELTEN)jetzt[welt]=[3,11].map(saat=>{const s=beispielStand({tage:240,saat});
-    s.wachstum=welt==='standard'?{...s.wachstum,regelVersion:4}:wachstumFuerWelt(s.wachstum,welt);return pruefsumme(berechneWelt(s,'2026-12-09'))});
+    s.wachstum=welt==='standard'?{...s.wachstum,regelVersion:4}:{...wachstumFuerWelt(s.wachstum,welt),regelVersion:2};return pruefsumme(berechneWelt(s,'2026-12-09'))});
   assert.deepEqual(jetzt,SUMMEN);
 });

@@ -175,17 +175,18 @@ const rund=await seite.evaluate(async()=>{
 });
 pruefe(rund,'Sichern und Einspielen behalten den Tagesplan');
 
-/* v128: Beim Schreiben springt die Seite nicht, das Ende des Felds bleibt sichtbar (am iPhone mit Tastatur nicht nachstellbar) */
+/* v128/v129: Beim Schreiben springt die Seite nicht, die Zeile mit dem Cursor bleibt mit Abstand über dem unteren Rand (am iPhone mit Tastatur nicht nachstellbar) */
 await seite.setViewportSize({width:390,height:600});
 await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip');
 await seite.click('#eintragen textarea');
 const sprung=[];
 for(let i=0;i<8;i++){
-  await seite.keyboard.type('Eine Zeile, die etwas länger ist, damit sie umbricht. ');
+  await seite.keyboard.type('Eine Zeile, die etwas länger ist, damit sie umbricht. ');await seite.clock.runFor(50);
   sprung.push(await seite.evaluate(()=>{const v=document.querySelector('#eintragen'),f=document.querySelector('#eintragen textarea').getBoundingClientRect();return {top:v.scrollTop,unten:f.bottom,h:innerHeight}}));
 }
-pruefe(sprung.every((x,i)=>!i||x.top>=sprung[i-1].top-1),'Beim Schreiben springt die Seite nicht zurück');
-pruefe(sprung.every(x=>x.unten<=x.h),'Das Ende des Schreibfelds bleibt sichtbar');
+pruefe(sprung.every((x,i)=>!i||x.top>=sprung[i-1].top-1),'Beim Schreiben rückt die Seite nur nach oben, nie zurück');
+pruefe(sprung.every(x=>x.unten<=x.h-40),'Die Zeile mit dem Cursor bleibt mit Abstand über dem unteren Rand');
+pruefe(sprung.filter((x,i)=>i&&x.top!==sprung[i-1].top).length<=3,'Die Seite rückt nicht bei jeder Zeile nach, sondern selten und mit Luft');
 await seite.setViewportSize({width:390,height:844});
 
 await browser.close();server.close();

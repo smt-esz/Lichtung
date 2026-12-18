@@ -189,6 +189,12 @@ html:not(.gestartet) .aura{opacity:0}
 #eintragen .block{margin:10px 20px 0}
 #eintragen .block[hidden]{display:none}
 #eintragen h3{margin:0 0 6px;font:600 19px/1.2 var(--display);color:var(--mute)}
+/* Paket 34: leiser Keim neben der Überschrift, wenn der Bereich heute zur Welt beiträgt */
+#eintragen .zaehlt{display:inline-flex;vertical-align:-2px;margin-left:7px;color:var(--acc);opacity:.85}
+#eintragen .zaehlt[hidden]{display:none}
+#eintragen .zaehlt.keimt svg{animation:keimt .7s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 90%}
+@keyframes keimt{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#eintragen .zaehlt.keimt svg{animation:none}}
 .monde{display:flex;justify-content:space-between;gap:6px}
 .mondknopf{position:relative;flex:1;min-height:70px;border:0;border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 0 5px;color:var(--mute);-webkit-tap-highlight-color:transparent;transition:box-shadow .5s,background .5s,color .5s}
 .mond{width:30px;height:30px;display:block;overflow:visible}
@@ -745,4 +751,5 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .schalter[aria-checked=true]{background:rgba(var(--perl),.32);box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.24)}
 .schalter[aria-checked=true] span{transform:translateX(20px);background:var(--acc)}
 @media (prefers-reduced-motion:reduce){.schalter,.schalter span{transition:none}}
-#eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px))}   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */
+#eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px));overflow-anchor:none}
+#eintragen.schreibt .fuss{position:static}   /* v129: beim Schreiben steht Fertig unter dem Feld und deckt nichts zu */   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */

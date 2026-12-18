@@ -4,6 +4,7 @@
    Regeln (Regel 1, Werte in katalog.js):
    - Immer 5 Baustellen: Bauwerk, zwei Pflanzen, Tier, Überraschung.
    - Jede erledigte Aktivität eines Tages ist ein Schritt, höchstens 3 pro Tag. Auch "Nicht vergessen" zählt.
+     Seit Regel 5 (Paket 34): je ein Schritt für Vorhaben, Gedanke und Stimmung, siehe QUELLEN in katalog.js.
    - Welche Baustelle ein Schritt trifft, hängt nur an Datum und Nummer des Schritts an diesem Tag
      (fester Zufall aus "JJJJ-MM-TT|0", "|1", "|2"), nicht an der Reihenfolge der Aktivitäten.
      Ein Nachtrag fügt deshalb nur Schritte hinzu: Was vorher fertig war, bleibt fertig, höchstens früher.
@@ -125,14 +126,31 @@ function naechstesDing(R,s,nr,merk,zaehlen=true){
   return {...d,art:s.p.art,gebiet:null};
 }
 
-/* Welche Plätze die Schritte eines Tages treffen */
-export function schritteAmTag(R,tag,anzahl){
+/* Welche Arten von Check-in ein Eintrag zählt (Regel mit Quellen, Paket 34). Reihenfolge fest: Vorhaben, Gedanke, Stimmung. */
+export const quellenVon=e=>[
+  (e?.erledigt?.length??0)>0&&'vorhaben',
+  typeof e?.gedanke==='string'&&e.gedanke.trim()&&'gedanke',
+  e?.stimmung!=null&&'stimmung'].filter(Boolean);
+
+/* Die Plätze mit den Gewichten einer Quelle: Anteil der Art, geteilt nach dem Gewicht der Plätze dieser Art */
+const gewichteCache=new WeakMap();
+function plaetzeFuer(R,quelle){
+  let m=gewichteCache.get(R);if(!m){m={};gewichteCache.set(R,m)}
+  if(m[quelle])return m[quelle];
+  const summe={};for(const p of R.plaetze)summe[p.art]=(summe[p.art]??0)+p.gewicht;
+  return m[quelle]=R.plaetze.map(p=>({p,gewicht:(R.quellen[quelle][p.art]??0)*p.gewicht/summe[p.art]}));
+}
+
+/* Welche Plätze die Schritte eines Tages treffen. eintrag: der Eintrag des Tages (oder bei alten Regeln eine Anzahl).
+   Alte Regeln: jede erledigte Aktivität ein Schritt, höchstens maxSchritteProTag. Regel mit Quellen: je Art ein Schritt,
+   der Zufall hängt an Datum und Art ("JJJJ-MM-TT|gedanke"), ein Nachtrag fügt also nur seinen Schritt hinzu. */
+export function schritteAmTag(R,tag,eintrag){
+  if(R.quellen)return quellenVon(eintrag).slice(0,R.maxSchritteProTag).map(q=>nachGewicht(plaetzeFuer(R,q),zahlAus(`${tag}|${q}`)).p);
+  const anzahl=typeof eintrag==='number'?eintrag:new Set(eintrag?.erledigt??[]).size;
   const n=Math.min(R.maxSchritteProTag,anzahl), r=[];
   for(let k=0;k<n;k++)r.push(nachGewicht(R.plaetze,zahlAus(`${tag}|${k}`)));
   return r;
 }
-
-const anzahlSchritte=e=>new Set(e?.erledigt??[]).size;
 
 /* stand: wie in data/modell.js. heute: Tagesschlüssel des logischen Tages (Tagesgrenze 4 Uhr). */
 /* Welche Karte zu einem Stand gehört. Regel 3 ohne gespeicherten Start (sollte nur kurz nach dem ersten Start sein,
@@ -170,7 +188,7 @@ export function berechneWelt(stand,heute=logischerTag()){
   let schritteGesamt=0;
 
   for(const tag of tage){
-    const treffer=schritteAmTag(R,tag,anzahlSchritte(eintraege[tag]));
+    const treffer=schritteAmTag(R,tag,eintraege[tag]);
     for(const p of treffer){
       const s=plaetze.find(x=>x.p===p);
       if(!s.ding){
@@ -190,7 +208,7 @@ export function berechneWelt(stand,heute=logischerTag()){
   }
   const aktuellesGebiet=gebiete.at(-1).nr;
 
-  const heuteTreffer=new Set(schritteAmTag(R,heute,anzahlSchritte(eintraege[heute])).map(p=>p.platz));
+  const heuteTreffer=new Set(schritteAmTag(R,heute,eintraege[heute]).map(p=>p.platz));
   const baustellen=plaetze.map(s=>{
     const d=s.ding??naechstesDing(R,s,aktuellesGebiet,merk,false), st=stufeAus(s.schritte,d.schritte,d.stufen);
     return {id:`${s.p.platz}-${s.j}`,platz:s.p.platz,art:d.art,name:d.name,

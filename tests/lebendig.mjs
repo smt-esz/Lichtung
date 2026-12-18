@@ -27,6 +27,7 @@ async function seite(welt){
   s.on('console',m=>{if(m.type()==='error')s.meldungen.push(m.text())});
   await s.clock.setFixedTime(new Date(2026,11,8,11,0));
   await s.goto(basis+'?werkstatt#ort');
+  await s.waitForSelector('#ort[data-bereit]');   // Paket 34: erst wenn der erste Aufbau seinen Merker geschrieben hat
   await s.evaluate(async welt=>{
     const sp=await import('./src/data/speicher.js');const {beispielStand}=await import('./src/data/beispiel.js');const {wachstumFuerWelt}=await import('./src/growth/welt.js');
     const st=beispielStand({tage:240,bis:new Date(2026,11,7)});
