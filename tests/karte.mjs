@@ -29,6 +29,7 @@ async function neueSeite(optionen={}){
   /* Fester Abend am 8. Dezember 2026, 21 Uhr: logischer Tag ist der 8. Die Uhren laufen weiter (Animation). */
   await s.clock.setFixedTime(new Date(2026,11,8,21,0));
   await s.goto(basis+'?werkstatt#ort');
+  await s.waitForSelector('#ort[data-bereit]');   // Paket 34: erst wenn der erste Aufbau seinen Merker geschrieben hat
   return s;
 }
 async function mitDaten(s,tage,{heute=false,regel=null}={}){

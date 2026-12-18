@@ -22,6 +22,7 @@ import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet,GESCHENK} from '../growth/welt.js';
+import {aufbauStufe} from '../growth/aufbau.js';
 import {ortVon,ortImGebiet,amWasser} from '../growth/orte.js';
 import {drachenFlug,zeichneDrachenschatten} from './drache.js';
 import {zeichneFeld} from '../sprites/feld.js';
@@ -43,6 +44,8 @@ const OHNE_WINTER=new Set(['urzeit','meer']);
 
 const GRUPPEN=['pflanze-a','pflanze-b','tier','ueberraschung','tier-b'];   // tier-b: zweiter Tierplatz der Urzeit (Paket 18)
 const LETZTE={bauwerk:3,pflanze:2,tier:3,ueberraschung:1};
+/* Paket 34: Ein fertiges Ding, das gerade nacheinander entsteht (aufbau, growth/aufbau.js), zeigt sich wie eine Baustelle in Arbeit */
+const alsFertig=f=>f.aufbau==null?{...f,stufe:LETZTE[f.art],fertig:true}:{...f,stufe:aufbauStufe(f.aufbau,LETZTE[f.art]),fertig:false,inArbeit:true};
 /* Seit Paket 21: ob in der Nähe eines Punkts (Weltpixel) Wasser liegt, etwa zwei Kacheln breit und eine hoch */
 function imWasser(x,y){const X=x/KACHEL,Y=y/KACHEL;for(const [dx,dy] of [[0,-.1],[0,-.35]]){const a=gelaende(X+dx,Y+dy).art;if(a!=='wasser'&&a!=='meer')return false}return true}
 /* Seit 21e enger (vorher 2 Kacheln zur Seite): das mitgebrachte Wasser reicht etwa eine Kachel weit, es muss echtes Wasser berühren */
@@ -142,7 +145,7 @@ export function erstelleKarte(canvas){
     for(const p of spuren)zeichneSpur(gc,p,wasserBei);
 
     /* Alles andere: Bauwerke auf Bauplätzen, kleine Dinge auf ihren Plätzen */
-    const dinge=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art!=='pfad').map(f=>({...f,stufe:LETZTE[f.art],fertig:true})),
+    const dinge=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art!=='pfad').map(alsFertig),
       ...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art!=='pfad')];
     /* Reihenfolge der kleinen Dinge: nach ihrer festen Nummer, die Plätze im Wechsel. So behält jedes Ding seinen Platz,
        auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
@@ -229,7 +232,7 @@ export function erstelleKarte(canvas){
      Im ersten Gebiet führt ab dem ersten Eintrag eine Fußspur vom Waldrand (dort geht es später ins nächste Gebiet) zur Mitte. */
   /* Die Linien, die zeichneNetz zeichnet (Trampelpfade, Fußspuren, die erste Spur vom Waldrand), in Pixeln des Gebiets */
   function netzLinien(g,plan,inPixel){
-    const out=[],bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(f=>({...f,fertig:true})),...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art==='bauwerk')];
+    const out=[],bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(alsFertig),...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art==='bauwerk')];
     let ersteSpur=false,erstesFertig=false;
     for(const d of bauten){const i=nummer(d.id)%4,linie=plan.netz[i];if(!plan.bauplaetze[i]||!linie)continue;
       if(d.fertig||d.stufe!=null||d.inArbeit){out.push(inPixel(linie));if(plan.netz2?.[i])out.push(inPixel(plan.netz2[i]));if(i===0){ersteSpur=true;if(d.fertig)erstesFertig=true}}}
@@ -241,8 +244,8 @@ export function erstelleKarte(canvas){
     return out;
   }
   function zeichneNetz(g,gc,plan,inPixel,wasserBei,frei,wege,spuren){
-    const fertigeBauten=welt.fertig.filter(f=>f.art==='bauwerk').map(f=>f.id);
-    const bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(f=>({...f,stufe:3,fertig:true})),
+    const fertigeBauten=welt.fertig.filter(f=>f.art==='bauwerk'&&f.aufbau==null).map(f=>f.id);
+    const bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(alsFertig),
       ...welt.baustellen.filter(x=>x.gebiet===g.nr&&x.art==='bauwerk')];
     let ersteSpur=false;
     for(const d of bauten){

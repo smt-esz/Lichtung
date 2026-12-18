@@ -29,6 +29,7 @@ async function neueSeite({onboarding=false,ruhig=false}={}){
   s.on('console',m=>{if(m.type()==='error'||m.type()==='warning')s.meldungen.push(m.type()+': '+m.text())});
   await s.clock.setFixedTime(new Date(2026,11,8,13,0));
   await s.goto(basis+'?werkstatt#ort');
+  if(!onboarding)await s.waitForSelector('#ort[data-bereit]');   // Paket 34: erst wenn der erste Aufbau seinen Merker geschrieben hat
   return s;
 }
 const lade=s=>s.evaluate(async()=>{const sp=await import('./src/data/speicher.js');return {stand:await sp.ladeStand(),meta:await sp.ladeMeta()}});
@@ -42,7 +43,7 @@ await s.getByRole('button',{name:'Später',exact:true}).click();
 await s.waitForTimeout(400);
 pruefe(await lichtet(s),'nach dem Onboarding wird der Wald gelichtet');
 let {stand,meta}=await lade(s);
-pruefe(stand.wachstum.regelVersion===4&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 4 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
+pruefe(stand.wachstum.regelVersion===5&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 5 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
 pruefe(meta.waldGelichtet===true,'Merker waldGelichtet in der Meta');
 await s.waitForTimeout(3300);
 pruefe(!(await lichtet(s)),'nach etwa 3 Sekunden ist die Wiese frei');

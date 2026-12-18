@@ -91,7 +91,7 @@ const waehle=async(s,id)=>{await s.click(`.onboarding .weltkachel[data-weltwahl=
   await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
   pruefe(await s.evaluate(()=>document.documentElement.dataset.welt)==='fantasy','Auch die Vorhaben stehen in den Farben der gewählten Welt');
   const w=(await stand(s)).wachstum;
-  pruefe(w.welt==='fantasy'&&w.regelVersion===2,'Nach Weiter: Welt fantasy, Regel 2 gespeichert');
+  pruefe(w.welt==='fantasy'&&w.regelVersion===3,'Nach Weiter: Welt fantasy, Regel 3 gespeichert');
   await s.click('[data-zurueck]');await s.click('[data-zurueck]');
   pruefe((await s.textContent('.onboarding h2'))==='Wähle deine Welt'&&await s.getAttribute('.onboarding .weltkachel[data-weltwahl=fantasy]','aria-pressed')==='true','Zurück zeigt die Wahl wieder');
   await bisFertig(s);

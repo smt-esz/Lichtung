@@ -10,13 +10,15 @@ import {leererStand,pruefeStand} from '../src/data/modell.js';
 import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
 
 const IDS=leererStand().aktivitaeten.map(a=>a.id);
+/* Diese Tests beschreiben die Zählung bis Regel 4 (jede Aktivität ein Schritt). Regel 5 (Paket 34) steht in alleszaehlt.test.mjs. */
+const leer4=()=>{const s=leererStand();s.wachstum={...s.wachstum,regelVersion:4};return s};
 const START='2027-03-01';
 const eintrag=(datum,n,stimmung=2)=>({datum,stimmung,erledigt:IDS.slice(0,n),gedanke:'',geaendert:'2027-01-01T00:00:00.000Z'});
 const ohneHeute=w=>({...w,heute:null,inArbeit:null,baustellen:w.baustellen.map(b=>({...b,inArbeit:null}))});
 
 /* 60 Tage: volle Tage, normale Tage, Tage mit nur einer Stimmung, eine Lücke von 8 Tagen, Tage mit sehr vielen Aktivitäten */
 function sechzigTage(){
-  const s=leererStand();
+  const s=leer4();
   for(let i=0;i<60;i++){
     const k=tagPlus(START,i);
     if(i>=20&&i<28)continue;            // Lücke: gar nichts eingetragen
@@ -40,7 +42,7 @@ test('Fester Zufall: gleicher Text, gleiche Zahl, bekannte Prüfwerte',()=>{
 });
 
 test('Schritte verteilen sich wie gewollt: Bauwerk etwa 40 %, die anderen etwa 15 %',()=>{
-  const R=regel(),zaehl={};
+  const R=regel(4),zaehl={};
   let n=0;
   for(let i=0;i<20000;i++)for(const p of schritteAmTag(R,tagPlus('2020-01-01',i),3)){zaehl[p.platz]=(zaehl[p.platz]||0)+1;n++}
   assert.equal(n,60000);
@@ -156,7 +158,7 @@ test('Gleiche Eingabe, gleiche Welt: zweimal rechnen, Reihenfolge egal, nach Sic
   const a=berechneWelt(s,heute);
   assert.deepEqual(berechneWelt(structuredClone(s),heute),a);
   /* Einträge in anderer Reihenfolge, Aktivitäten im Eintrag anders sortiert */
-  const r=leererStand();
+  const r=leer4();
   for(const k of Object.keys(s.eintraege).reverse())r.eintraege[k]={...s.eintraege[k],erledigt:[...s.eintraege[k].erledigt].reverse()};
   assert.deepEqual(berechneWelt(r,heute),a);
   /* Sicherung, einspielen, gleiche Welt */
@@ -171,7 +173,7 @@ test('Gleiche Eingabe, gleiche Welt: zweimal rechnen, Reihenfolge egal, nach Sic
 });
 
 test('Auf einem Platz kommt nie zweimal dasselbe direkt hintereinander, auch nicht nach 2 Jahren',()=>{
-  const s=leererStand();
+  const s=leer4();
   for(let i=0;i<730;i++){const k=tagPlus('2027-01-01',i);s.eintraege[k]=eintrag(k,3)}
   const w=berechneWelt(s,'2029-01-01');
   for(const p of ['bauwerk','pflanze-a','pflanze-b','tier','ueberraschung']){
@@ -207,7 +209,7 @@ test('Nachträge zählen für ihren Tag, und was fertig war, bleibt fertig',()=>
 });
 
 test('Jede erledigte Aktivität zählt, auch ausgeblendete, "Nicht vergessen" und doppelte nur einmal',()=>{
-  const s=leererStand();
+  const s=leer4();
   s.eintraege['2027-03-01']={datum:'2027-03-01',stimmung:null,erledigt:['fruehstueck-vorbereiten'],gedanke:'',geaendert:''};
   s.eintraege['2027-03-02']={datum:'2027-03-02',stimmung:null,erledigt:['toepfern','yoga','yoga'],gedanke:'',geaendert:''};
   assert.equal(berechneWelt(s,'2027-03-03').schritteGesamt,3);

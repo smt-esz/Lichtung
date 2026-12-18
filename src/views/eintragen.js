@@ -14,9 +14,13 @@ import {nimmWunsch,nimmPlanen} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {frageFuer,schrittVon} from '../growth/schreibanlaesse.js';
+import {quellenVon} from '../growth/welt.js';
 
 /* Kleine Linienzeichen für das Schreibfeld (Paket 19b) */
 const STIFT='<svg class="stift" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/><path d="M13 20h7"/></svg>';
+/* Paket 34: Ein leiser Keim neben der Überschrift, sobald dieser Bereich für den Tag etwas zur Welt beiträgt */
+const KEIM='<span class="zaehlt" data-quelle="QUELLE" role="img" aria-label="zählt für deine Welt" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.5-2.5-6-6.5-6 0 3.5 2.5 6 6.5 6z"/><path d="M12 11c0-3.5 2.5-6 6.5-6 0 3.5-2.5 6-6.5 6z"/></svg></span>';
+const keim=q=>KEIM.replace('QUELLE',q);
 const FUNKELN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
 const MISCHEN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c4.5 0 6.5 10 11 10H21"/><path d="M3 17h3.5c4.5 0 6.5-10 11-10H21"/><path d="M18 4l3 3-3 3"/><path d="M18 14l3 3-3 3"/></svg>';
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
@@ -50,11 +54,11 @@ export function erstelleEintragen(){
       <div class="mitte"><span class="tagname"></span><button type="button" class="leise klein" data-heute>Zu heute</button></div>
       <button type="button" class="rund" data-tag="1" aria-label="Einen Tag vor">›</button>
     </div>
-    <div class="block stimmungsblock"><h3>Stimmung</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
+    <div class="block stimmungsblock"><h3>Stimmung${keim('stimmung')}</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
     <div class="block leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
-    <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast</h3><div class="chips"></div></div>
+    <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast${keim('vorhaben')}</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
-    <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute</h3>
+    <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute${keim('gedanke')}</h3>
       <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="klein-rund" data-anlass aria-label="Andere Frage">${MISCHEN}</button><button type="button" class="klein-rund" data-ohne aria-label="Ohne Frage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
       <div class="feld">${STIFT}<textarea rows="1" maxlength="2000" placeholder="Schreib hier los" aria-label="Gedanke"></textarea>
         <button type="button" class="innen" data-anlass aria-label="Gedankenanstoß: eine Frage zum Schreiben">${FUNKELN}<span>Gedankenanstoß</span></button></div></div>
@@ -87,7 +91,15 @@ export function erstelleEintragen(){
   const heute=()=>logischerTag();
 
   /* ---------- Speichern: sofort, in fester Reihenfolge ---------- */
+  /* Paket 34: welche Bereiche heute zur Welt beitragen (wie growth/welt.js zählt). Nur an Tagen bis heute. */
+  function zeigeZaehlt(still=false){
+    const an=eintrag&&tag<=heute()?quellenVon(eintrag):[];
+    el.querySelectorAll('.zaehlt').forEach(z=>{const neu=an.includes(z.dataset.quelle);
+      if(neu&&z.hidden){z.hidden=false;z.classList.remove('keimt');if(!still){void z.offsetWidth;z.classList.add('keimt')}}
+      else if(!neu)z.hidden=true});
+  }
   function sichere(){
+    zeigeZaehlt();
     if(!eintrag||!stand)return;
     if(istLeer(eintrag)&&!stand.eintraege[eintrag.datum])return;   // nichts anlegen, solange nichts drinsteht
     const kopie={...eintrag,erledigt:[...eintrag.erledigt]};
@@ -146,7 +158,7 @@ export function erstelleEintragen(){
     el.classList.toggle('planend',plant);
     q('.sub').textContent=plant?(tag===tagPlus(h,1)?'Was nimmst du dir für morgen vor?':`Was nimmst du dir für ${d.toLocaleDateString('de-DE',{weekday:'long'})} vor?`)
       :tag===h?'Was davon passt zu heute?':tag===tagPlus(h,-1)?'Was davon passt zu gestern?':'Was davon passt zu diesem Tag?';
-    q('.aktkopf').textContent=plant?'Was du dir vornimmst':'Was du getan hast';
+    q('.aktkopf').firstChild.nodeValue=plant?'Was du dir vornimmst':'Was du getan hast';
     q('.tagname').textContent=tagLabel(tag,h);
     q('[data-heute]').hidden=tag===h;
     q('[data-tag="1"]').disabled=tag>=(modus()?tagPlus(h,PLAN_VORAUS):h);
@@ -155,12 +167,12 @@ export function erstelleEintragen(){
     monde.querySelectorAll('.mondknopf').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.stimmung===eintrag.stimmung)));
     aktivitaetenListe();
     if(document.activeElement!==feld)feld.value=eintrag.gedanke;
-    zeigeGedanke();
+    zeigeGedanke();zeigeZaehlt(true);
   }
   /* Gedanke: das Feld steht immer offen, die Frage auf Wunsch darüber */
   function zeigeGedanke(){
     const h=heute();
-    q('.gedankekopf').textContent=`Ein Gedanke für ${tag===h?'heute':tag===tagPlus(h,-1)?'gestern':'diesen Tag'}`;
+    q('.gedankekopf').firstChild.nodeValue=`Ein Gedanke für ${tag===h?'heute':tag===tagPlus(h,-1)?'gestern':'diesen Tag'}`;
     const a=q('.anlass');a.hidden=!frage;a.querySelector('p').textContent=frage||'';
     q('.innen').hidden=!!frage;                 // mit Frage verschwindet die Pille, Mischen und × stehen neben der Frage
     q('.feld').classList.toggle('mitfrage',!!frage);
@@ -243,21 +255,51 @@ export function erstelleEintragen(){
   /* Seit v128 (Nutzer am iPhone: beim Schreiben sprang das Feld weg und die Schrift lag unter der Tastatur):
      Beim Nachmessen bleibt die Seite stehen, und das Feld wird über die Tastatur geschoben. Die Tastatur verkleinert auf dem
      iPhone nur den sichtbaren Ausschnitt (visualViewport), nicht die Seite, darum bekommt die Ansicht unten so viel Luft dazu. */
+  /* Seit v129 (Nutzer am iPhone: das Feld sprang genau unter die Leiste mit den Wortvorschlägen): Gemessen wird die Zeile mit dem
+     Cursor, nicht das Ende des Felds. Unten bleibt Platz für die Vorschlagsleiste (RESERVE), die visualViewport am iPhone
+     vermutlich nicht abzieht (nicht nachgestellt). Nachgerückt wird nur, wenn die Zeile verdeckt wäre, und dann so,
+     dass sie im oberen Teil des freien Bereichs steht. */
+  const RESERVE=64;
   const tastatur=()=>{const vv=window.visualViewport;return vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0};
+  let spiegel=null;
+  function cursorZeile(){
+    /* Spiegel mit derselben Schrift und Breite: Text bis zum Cursor, dahinter ein Marker */
+    const cs=getComputedStyle(feld);
+    if(!spiegel){spiegel=document.createElement('div');spiegel.setAttribute('aria-hidden','true');document.body.append(spiegel)}
+    for(const k of ['font','letterSpacing','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','textIndent','wordSpacing','tabSize'])spiegel.style[k]=cs[k];
+    Object.assign(spiegel.style,{position:'absolute',visibility:'hidden',top:'0',left:'-9999px',whiteSpace:'pre-wrap',overflowWrap:'break-word',width:feld.clientWidth+'px',borderStyle:'solid'});
+    spiegel.textContent=feld.value.slice(0,feld.selectionEnd??feld.value.length);
+    const m=document.createElement('span');m.textContent='\u200b';spiegel.append(m);
+    const r=feld.getBoundingClientRect(), lh=parseFloat(cs.lineHeight)||22;
+    return {oben:r.top+m.offsetTop-feld.scrollTop,unten:r.top+m.offsetTop-feld.scrollTop+lh};
+  }
   function sichtbarHalten(){
     const vv=window.visualViewport;if(!vv||document.activeElement!==feld)return;
-    el.style.setProperty('--tastatur',tastatur()+'px');
-    const oben=vv.offsetTop+8,unten=vv.offsetTop+vv.height-16,r=feld.getBoundingClientRect();
-    if(r.bottom>unten)el.scrollTop+=r.bottom-unten;   // das Ende des Felds, dort steht beim Schreiben meist der Cursor
-    else if(r.top<oben)el.scrollTop-=oben-r.top;
+    el.style.setProperty('--tastatur',tastatur()+Math.round(vv.height*.5)+'px');  // Luft, damit die Zeile wirklich nach oben rücken kann
+    el.classList.add('schreibt');   // "Fertig" klebt beim Schreiben nicht am Rand, sonst deckt es die Zeile über der Tastatur zu
+    const oben=vv.offsetTop+12,unten=vv.offsetTop+vv.height-RESERVE,z=cursorZeile();
+    const ziel=oben+(unten-oben)*.35;
+    if(z.unten>unten||z.oben<oben)el.scrollTop+=z.oben-ziel;
   }
-  const passeHoehe=()=>{const st=el.scrollTop;feld.style.height='auto';feld.style.height=feld.scrollHeight+'px';el.scrollTop=st;sichtbarHalten()};
+  /* Der Browser schiebt die Seite nach dem Tippen selbst, um den Cursor zu zeigen (in Chromium gemessen, am iPhone vermutlich
+     an die Vorschlagsleiste). Darum gilt die Lage von vor dem Tastendruck, und die eigene Regel kommt ein Bild später. */
+  let vorher=null;
+  feld.addEventListener('beforeinput',()=>{if(vorher===null)vorher=el.scrollTop});
+  const passeHoehe=()=>{
+    const st=vorher??el.scrollTop;
+    feld.style.height='auto';feld.style.height=feld.scrollHeight+'px';el.scrollTop=st;sichtbarHalten();
+    requestAnimationFrame(()=>{el.scrollTop=st;sichtbarHalten();vorher=null});
+  };
   window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(sichtbarHalten));
   feld.addEventListener('focus',()=>setTimeout(sichtbarHalten,350));
   /* Seit v126 (Wunsch des Nutzers): Wer ohne Frage losschreibt, braucht den Knopf nur noch als Zeichen, das Feld wird breiter */
   function geschrieben(){q('.feld').classList.toggle('geschrieben',!frage&&!!feld.value.trim())}
   feld.addEventListener('input',()=>{geschrieben();passeHoehe();clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
-  feld.addEventListener('blur',()=>{gedankeSichern();el.style.removeProperty('--tastatur')});
+  /* Die Luft unten erst kurz nach dem Verlassen wegnehmen: sonst rutscht die Seite unter dem Finger, und ein Tipp auf ein Vorhaben
+     landet daneben (v129). Bleibt man darunter, rückt die Seite danach nur so weit, wie sie muss. */
+  let luftUhr=null;
+  feld.addEventListener('focus',()=>clearTimeout(luftUhr));
+  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');el.classList.remove('schreibt')}},600)});
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */
   async function fertig(){

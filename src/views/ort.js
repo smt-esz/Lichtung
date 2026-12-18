@@ -9,6 +9,7 @@ import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,aendereTagesplan} from '.
 import {planFrage,merkerPlanFrage,mitGeplant,PLANFRAGE_SATZ} from '../growth/tagesplan.js';
 import {wuenschePlanen} from '../ui/wunsch.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
+import {aufbau,schluessel} from '../growth/aufbau.js';
 import {oeffneOnboarding} from './onboarding.js';
 import {logischerTag} from '../growth/tag.js';
 import {waehleStart} from '../growth/weltkarte.js';
@@ -217,15 +218,23 @@ export function erstelleOrt(){
     try{
       const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);
       const neu=hebeRegelAn(stand,logischerTag(),zufallDesGeraets);
+      /* Paket 34: Hebt eine neue Regel die Welt an, gilt als gesehen, was vorher stand. Was neu dazukommt, entsteht nacheinander. */
+      let basis=null;
+      if(neu&&neu.regelVersion!==stand.wachstum?.regelVersion){try{basis=berechneWelt(stand).fertig.map(schluessel)}catch{}}
       if(neu&&await speichereWachstum(neu,stand.wachstum))stand.wachstum=neu;
       el.querySelector('.leerhinweis').hidden=stand.aktivitaeten.some(a=>a.aktiv);
       zeigeVorschlag(stand,meta);
       if(meta.onboardingFertig)zeigeGruss(stand,meta);
       const w=berechneWelt(stand);
+      /* Paket 34: Kommt viel auf einmal dazu, zeigt die Karte es nacheinander (growth/aufbau.js). Weiter geht es bei jedem Öffnen. */
+      const wName=weltVon(stand),altAufbau=meta.aufbau?.[wName]??null;
+      const ab=aufbau(altAufbau,w,+jetzt(),altAufbau?null:basis);
+      if(JSON.stringify(ab.merker)!==JSON.stringify(altAufbau))await setzeMeta({aufbau:{...(meta.aufbau??{}),[wName]:ab.merker}});
+      const gezeigt=ab.welt;
       /* Seit Paket 33: Die Karte wird nur neu aufgebaut, wenn sich die Welt geändert hat. Vorher geschah das bei jeder Rückkehr
          (Reiter, Home-Bildschirm): die Karte stockte kurz und sprang zurück zur Baustelle, auch wenn man sie verschoben hatte. */
-      const kennung=`${logischerTag()}|${weltVon(stand)}|${JSON.stringify(w)}`;
-      if(kennung!==letzteWelt){letzteWelt=kennung;karte.setWelt(w);blaseWeg()}
+      const kennung=`${logischerTag()}|${weltVon(stand)}|${JSON.stringify(gezeigt)}`;
+      if(kennung!==letzteWelt){letzteWelt=kennung;karte.setWelt(gezeigt);blaseWeg()}
       {const wn=weltVon(stand);if(wn!==sprecherWelt){sprecher=erstelleSprecher(wn);sprecherWelt=wn}sprecher.setzeStand(stand,logischerTag())}
       el.dataset.bereit='1';
       if(!el.classList.contains('sichtbar'))karte.nachBild(()=>schriftDa().then(einblenden));

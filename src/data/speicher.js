@@ -132,7 +132,7 @@ export async function speichereWachstum(w,vorher=null){
 export async function ersetzeStand(stand){
   const s=pruefeStand(stand);
   const db=await oeffne();
-  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);f.werte.stimmungsSet=s.stimmungsSet??null;f.werte.tagesplan=structuredClone(s.tagesplan??null);return}
+  if(!db){const f=speicherFluechtig();f.eintraege=structuredClone(s.eintraege);f.werte.aktivitaeten=structuredClone(s.aktivitaeten);f.werte.wachstum=structuredClone(s.wachstum);f.werte.stimmungsSet=s.stimmungsSet??null;f.werte.tagesplan=structuredClone(s.tagesplan??null);delete f.werte.meta?.aufbau;return}
   const tx=db.transaction(['eintraege','werte'],'readwrite');
   const ein=tx.objectStore('eintraege'),werte=tx.objectStore('werte');
   ein.clear();
@@ -141,6 +141,8 @@ export async function ersetzeStand(stand){
   werte.put(s.wachstum,'wachstum');
   if(s.stimmungsSet)werte.put(s.stimmungsSet,'stimmungsSet');else werte.delete('stimmungsSet');
   if(s.tagesplan)werte.put(s.tagesplan,'tagesplan');else werte.delete('tagesplan');
+  /* Paket 34: Ein ganz neuer Stand (Einspielen, Beispieldaten) steht gleich da. Nacheinander entsteht nur, was nach und nach dazukommt. */
+  const m=werte.get('meta');m.onsuccess=()=>{if(m.result?.aufbau){const {aufbau:_,...rest}=m.result;werte.put(rest,'meta')}};
   await fertig(tx);
 }
 

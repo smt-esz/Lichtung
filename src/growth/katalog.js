@@ -5,7 +5,7 @@
    Neue Dinge kommen deshalb in eine neue Regelversion (REGELN[2] = ...), und AKTUELLE_REGEL_VERSION wird erhöht.
    Ein Stand merkt sich in wachstum.regelVersion, nach welcher Regel seine Welt wächst. */
 
-export const AKTUELLE_REGEL_VERSION=4;
+export const AKTUELLE_REGEL_VERSION=5;
 
 const BAU_STUFEN=['Grund','Wände','Dach','fertig'];
 const PFLANZEN_STUFEN=['Keim','jung','blüht'];
@@ -118,7 +118,21 @@ const REGEL_3=Object.freeze({
    den Bauplatz nach dem Ort (Hütte oben, Haus im Tal, Steg an der Kante). Die anderen Welten bekommen dafür ihre Regel 2. */
 const mitOrten=R=>Object.freeze({...R,orte:true});
 const REGEL_4=mitOrten(REGEL_3);
-export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3,4:REGEL_4});
+
+/* Regel 5 (Paket 34, Alles zählt, Nutzer 2026-12-18): Nicht mehr jedes Vorhaben ist ein Schritt. Am Tag zählt je ein Schritt für
+   Vorhaben (eins oder mehr abgehakt, auch "Nicht vergessen"), für einen geschriebenen Gedanken und für die Stimmung, höchstens 3.
+   Jede Art hat eine Lieblingsrichtung (QUELLEN, Anteile in Prozent je Art von Ding): Vorhaben bauen aus, Schreiben bringt
+   Pflanzen, Stimmung Kleines und Lebendiges. Alles bleibt aus jeder Art möglich. Gibt es von einer Art mehrere Plätze
+   (zwei Pflanzen, in der Urzeit zwei Tiere), teilen sie sich den Anteil nach ihrem Gewicht. Gleiche Dinge wie Regel 4.
+   Die anderen Welten bekommen dafür ihre Regel 3. */
+export const QUELLEN=Object.freeze({
+  vorhaben:Object.freeze({bauwerk:60,pflanze:10,tier:20,ueberraschung:10}),
+  gedanke:Object.freeze({bauwerk:10,pflanze:60,tier:15,ueberraschung:15}),
+  stimmung:Object.freeze({bauwerk:10,pflanze:25,tier:25,ueberraschung:40})
+});
+const allesZaehlt=R=>Object.freeze({...R,quellen:QUELLEN});
+const REGEL_5=allesZaehlt(REGEL_4);
+export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3,4:REGEL_4,5:REGEL_5});
 
 /* Fantasy, Regel 1 (Paket 11a): wächst wie die Standardwelt nach Regel 3 (eigener Start, keine Felder im Gelände,
    erstes Gebiet aus dem Gelände), nur mit eigenen Namen und Dingen. Die Gebietsarten sind dieselben Schlüssel wie in der
@@ -297,8 +311,11 @@ const MEER_1=Object.freeze({
 /* Kataloge pro Welt (Paket 11a). Jede Welt zählt ihre Regeln selbst ab 1. Die Standardwelt behält 1, 2 und 3 unverändert.
    Ein Stand merkt sich die Welt in wachstum.welt (fehlt es, gilt 'standard') und die Regel in wachstum.regelVersion. */
 export const STANDARDWELT='standard';
-export const KATALOGE=Object.freeze({standard:REGELN,fantasy:Object.freeze({1:FANTASY_1,2:mitOrten(FANTASY_1)}),urzeit:Object.freeze({1:URZEIT_1,2:mitOrten(URZEIT_1)}),meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1)})});
-export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:2,urzeit:2,meer:2});
+export const KATALOGE=Object.freeze({standard:REGELN,
+  fantasy:Object.freeze({1:FANTASY_1,2:mitOrten(FANTASY_1),3:allesZaehlt(mitOrten(FANTASY_1))}),
+  urzeit:Object.freeze({1:URZEIT_1,2:mitOrten(URZEIT_1),3:allesZaehlt(mitOrten(URZEIT_1))}),
+  meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1),3:allesZaehlt(mitOrten(MEER_1))})});
+export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:3,urzeit:3,meer:3});
 export const aktuelleRegelVon=(welt=STANDARDWELT)=>AKTUELLE_REGEL[welt]??AKTUELLE_REGEL_VERSION;
 
 export function regel(version=AKTUELLE_REGEL_VERSION,welt=STANDARDWELT){
