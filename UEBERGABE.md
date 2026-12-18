@@ -37,7 +37,7 @@ Schreibstil: Deutsch, direkt, ruhig. Keine Gedankenstriche, keine Ausrufezeichen
 
 **Paket 26: Drumherum wächst.**
 
-Stand: v129 liegt auf dem Branch `claude/optimistic-edison-haq7tg` und im Artefakt "Lichtung Arbeitsstand", noch nicht in `main` (wartet auf Freigabe). Paket 34 Alles zählt ist gebaut: Vorhaben, Gedanke und Stimmung je ein Schritt am Tag mit eigener Lieblingsrichtung (Regel 5 Standard, Regel 3 andere Welten), Nachgetragenes entsteht nacheinander (`src/growth/aufbau.js`), ein Keim in Heute zeigt, was zählt. Das Schreibfeld misst seit v129 die Zeile mit dem Cursor und lässt Platz für die Vorschlagsleiste, "Fertig" klebt beim Schreiben nicht am Rand. Mein Test am iPhone steht für 30, 34 und das Schreibfeld noch aus. Danach vermutlich zuerst "Erinnerungen ruhiger" (Vorschlag, nicht entschieden), dann 26. Zweig für das nächste Paket von `main` abzweigen.
+Stand: v129 liegt in `main` und im Artefakt "Lichtung Arbeitsstand". Paket 34 Alles zählt ist gebaut: Vorhaben, Gedanke und Stimmung je ein Schritt am Tag mit eigener Lieblingsrichtung (Regel 5 Standard, Regel 3 andere Welten), Nachgetragenes entsteht nacheinander (`src/growth/aufbau.js`), ein Keim in Heute zeigt, was zählt. Das Schreibfeld misst seit v129 die Zeile mit dem Cursor und lässt Platz für die Vorschlagsleiste, "Fertig" klebt beim Schreiben nicht am Rand. Mein Test am iPhone steht für 30, 34 und das Schreibfeld noch aus. Danach vermutlich zuerst "Erinnerungen ruhiger" (Vorschlag, nicht entschieden), dann 26. Zweig für das nächste Paket von `main` abzweigen.
 
 ### Zuerst
 - Frag mich, wie der Tag mit "Vorhaben des Tages" am iPhone war (Schalter, Frage am Morgen, drei Stufen, vorplanen, abends). Kleinkram daraus zuerst beheben, Größeres als Notiz in `PLAN.md`.
@@ -123,7 +123,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 ## Stand
 - **v127** in `main` und im Arbeitsstand-Artefakt (2026-12-12): Schild und Blase hängen am Ding und wandern beim Verschieben mit.
 - **v126** in `main` (2026-12-12): Vorhaben des Tages in drei Stufen statt Umschalter, Tagname und "Zu heute" nebeneinander, Schild und Blase ruhen 3,5 s, Gedankenanstoß schrumpft beim Schreiben (alles aus der Prüfliste vom 2026-12-12).
-- **v129** (2026-12-18, auf dem Branch): Paket 34 Alles zählt. Regel 5 der Standardwelt, Regel 3 der anderen Welten. Viel Neues entsteht nacheinander, ein Keim in Heute zeigt, was heute zählt. Schreibfeld: gemessen wird die Zeile mit dem Cursor, mit Platz für die Vorschlagsleiste (am iPhone offen).
+- **v129** (2026-12-18, in `main`): Paket 34 Alles zählt. Regel 5 der Standardwelt, Regel 3 der anderen Welten. Viel Neues entsteht nacheinander, ein Keim in Heute zeigt, was heute zählt. Schreibfeld: gemessen wird die Zeile mit dem Cursor, mit Platz für die Vorschlagsleiste (am iPhone offen).
 - **v128** (2026-12-17, in `main` am 2026-12-18): Die Pille in Heute ist zweigeteilt. Der Kreis hakt direkt ab, der Name merkt vor. Das Schreibfeld bleibt beim Tippen über der Tastatur (nur in Chromium getestet, am iPhone offen).
 - **v125** (2026-12-12): Paket 30 Vorhaben des Tages, freigegeben vor dem Test am iPhone. Der Nutzer plant einen Tag damit und meldet sich. Regel 4 der Standardwelt, Regel 2 für Zauberland, Urzeit und Meer. 262 Logik-Tests und 21 Browser-Tests grün.
 - Ich benutze die App seit einigen Tagen im Alltag. Ein Eintrag dauert unter einer Minute, die Arbeitsweise passt. Ziel jetzt: ein Stand, der im Alltag nicht stört.
