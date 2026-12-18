@@ -255,31 +255,37 @@ export function erstelleEintragen(){
   /* Seit v128 (Nutzer am iPhone: beim Schreiben sprang das Feld weg und die Schrift lag unter der Tastatur):
      Beim Nachmessen bleibt die Seite stehen, und das Feld wird über die Tastatur geschoben. Die Tastatur verkleinert auf dem
      iPhone nur den sichtbaren Ausschnitt (visualViewport), nicht die Seite, darum bekommt die Ansicht unten so viel Luft dazu. */
-  /* Seit v129 (Nutzer am iPhone: das Feld sprang genau unter die Leiste mit den Wortvorschlägen): Gemessen wird die Zeile mit dem
-     Cursor, nicht das Ende des Felds. Unten bleibt Platz für die Vorschlagsleiste (RESERVE), die visualViewport am iPhone
-     vermutlich nicht abzieht (nicht nachgestellt). Nachgerückt wird nur, wenn die Zeile verdeckt wäre, und dann so,
-     dass sie im oberen Teil des freien Bereichs steht. */
-  const RESERVE=64;
+  /* Seit v129 (Nutzer am iPhone, Video vom 2026-12-18): Die App schrumpft am iPhone auf den Bereich über der Tastatur, die Reiterleiste
+     (mit Abstand zum Rand etwa 90 px) wanderte mit und deckte die Zeile zu. Darum beim Schreiben: Reiter weg, "Fertig" klebt nicht am
+     Rand, gemessen wird die Zeile mit dem Cursor. Sichtbar ist, was in der Ansicht und über der Tastatur liegt (visualViewport).
+     Nachgerückt wird nur, wenn die Zeile verdeckt wäre, dann so, dass sie im oberen Teil steht, aber nie so weit,
+     dass das Feld oben herausrutscht (sonst stand am iPhone nur noch "Fertig" da). */
   const tastatur=()=>{const vv=window.visualViewport;return vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0};
   let spiegel=null;
   function cursorZeile(){
     /* Spiegel mit derselben Schrift und Breite: Text bis zum Cursor, dahinter ein Marker */
     const cs=getComputedStyle(feld);
     if(!spiegel){spiegel=document.createElement('div');spiegel.setAttribute('aria-hidden','true');document.body.append(spiegel)}
-    for(const k of ['font','letterSpacing','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','textIndent','wordSpacing','tabSize'])spiegel.style[k]=cs[k];
-    Object.assign(spiegel.style,{position:'absolute',visibility:'hidden',top:'0',left:'-9999px',whiteSpace:'pre-wrap',overflowWrap:'break-word',width:feld.clientWidth+'px',borderStyle:'solid'});
+    for(const k of ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','textIndent','wordSpacing','tabSize'])spiegel.style[k]=cs[k];
+    Object.assign(spiegel.style,{position:'absolute',visibility:'hidden',top:'0',left:'-9999px',whiteSpace:'pre-wrap',overflowWrap:'break-word',width:feld.getBoundingClientRect().width+'px',borderStyle:'solid'});
     spiegel.textContent=feld.value.slice(0,feld.selectionEnd??feld.value.length);
     const m=document.createElement('span');m.textContent='\u200b';spiegel.append(m);
     const r=feld.getBoundingClientRect(), lh=parseFloat(cs.lineHeight)||22;
-    return {oben:r.top+m.offsetTop-feld.scrollTop,unten:r.top+m.offsetTop-feld.scrollTop+lh};
+    const o=Math.min(r.top+m.offsetTop-feld.scrollTop,r.bottom-lh);   // nie unter dem Feld
+    return {oben:o,unten:o+lh,feldOben:r.top};
   }
+  function schreibmodus(an){el.classList.toggle('schreibt',an);document.body.classList.toggle('schreibt',an)}
   function sichtbarHalten(){
-    const vv=window.visualViewport;if(!vv||document.activeElement!==feld)return;
-    el.style.setProperty('--tastatur',tastatur()+Math.round(vv.height*.5)+'px');  // Luft, damit die Zeile wirklich nach oben rücken kann
-    el.classList.add('schreibt');   // "Fertig" klebt beim Schreiben nicht am Rand, sonst deckt es die Zeile über der Tastatur zu
-    const oben=vv.offsetTop+12,unten=vv.offsetTop+vv.height-RESERVE,z=cursorZeile();
-    const ziel=oben+(unten-oben)*.35;
-    if(z.unten>unten||z.oben<oben)el.scrollTop+=z.oben-ziel;
+    const vv=window.visualViewport;if(document.activeElement!==feld)return;
+    el.style.setProperty('--tastatur',tastatur()+'px');
+    schreibmodus(true);
+    const v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
+    const oben=Math.max(v.top,vt)+12,unten=Math.min(v.bottom,vt+vh)-20,z=cursorZeile();
+    if(unten-oben<60)return;   // kein sinnvoller Platz, dann lieber nichts tun
+    if(z.unten>unten){
+      const ziel=oben+(unten-oben)*.35;
+      el.scrollTop+=Math.max(z.unten-unten,Math.min(z.oben-ziel,z.feldOben-oben));
+    }else if(z.oben<oben)el.scrollTop-=oben-z.oben;
   }
   /* Der Browser schiebt die Seite nach dem Tippen selbst, um den Cursor zu zeigen (in Chromium gemessen, am iPhone vermutlich
      an die Vorschlagsleiste). Darum gilt die Lage von vor dem Tastendruck, und die eigene Regel kommt ein Bild später. */
@@ -299,7 +305,7 @@ export function erstelleEintragen(){
      landet daneben (v129). Bleibt man darunter, rückt die Seite danach nur so weit, wie sie muss. */
   let luftUhr=null;
   feld.addEventListener('focus',()=>clearTimeout(luftUhr));
-  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');el.classList.remove('schreibt')}},600)});
+  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');schreibmodus(false)}},600)});
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */
   async function fertig(){
