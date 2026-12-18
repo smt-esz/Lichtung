@@ -197,8 +197,9 @@ await seite.fill('#eintragen textarea','');await seite.click('#eintragen textare
 const lagen=[];
 for(let i=0;i<6;i++){await seite.keyboard.type('Noch eine Zeile, die umbricht und weiterläuft. ');await seite.clock.runFor(50);
   if(process.env.BILDER)await seite.screenshot({path:process.env.BILDER+'/frage'+i+'.png'});
-  lagen.push(await seite.evaluate(()=>{const f=document.querySelector('#eintragen textarea').getBoundingClientRect();const e=document.querySelector("#eintragen");return {oben:f.top,unten:f.bottom,h:innerHeight,st:e.scrollTop}}))}
-pruefe(lagen.every(x=>x.unten<=x.h-20&&x.unten>40),'Mit Frage: das Ende des Felds mit dem Cursor bleibt über dem unteren Rand');
+  lagen.push(await seite.evaluate(()=>{const f=document.querySelector('#eintragen textarea').getBoundingClientRect();const e=document.querySelector("#eintragen");return {oben:f.top,unten:f.bottom,h:innerHeight,st:e.scrollTop,frage:document.querySelector('#eintragen .anlass').getBoundingClientRect().top}}))}
+pruefe(lagen.every(x=>x.unten-20<=x.h-20&&x.unten>40),'Mit Frage: die letzte Zeile mit dem Cursor bleibt über dem unteren Rand');
+pruefe(lagen.every(x=>x.frage>=-1||x.unten-x.frage>x.h*.8),'Mit Frage: die Frage bleibt beim Nachrücken im Bild');
 pruefe(lagen.every(x=>x.oben>=-1||x.unten-x.oben>x.h*.6),'Das Feld rutscht oben nicht heraus, solange es nicht höher als der Platz ist');
 await seite.locator('#eintragen .chip:visible').first().click();await seite.clock.runFor(700);
 pruefe(await seite.evaluate(()=>getComputedStyle(document.querySelector('.tabs')).visibility==='visible'),'Nach dem Schreiben ist die Reiterleiste wieder da');

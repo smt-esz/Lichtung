@@ -58,7 +58,7 @@ export function erstelleEintragen(){
     <div class="block leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast${keim('vorhaben')}</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
-    <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute${keim('gedanke')}</h3>
+    <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute<span class="stiftoben" aria-hidden="true">${STIFT.replace(' class="stift"','')}</span>${keim('gedanke')}</h3>
       <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="klein-rund" data-anlass aria-label="Andere Frage">${MISCHEN}</button><button type="button" class="klein-rund" data-ohne aria-label="Ohne Frage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
       <div class="feld">${STIFT}<textarea rows="1" maxlength="2000" placeholder="Schreib hier los" aria-label="Gedanke"></textarea>
         <button type="button" class="innen" data-anlass aria-label="Gedankenanstoß: eine Frage zum Schreiben">${FUNKELN}<span>Gedankenanstoß</span></button></div></div>
@@ -175,8 +175,8 @@ export function erstelleEintragen(){
     q('.gedankekopf').firstChild.nodeValue=`Ein Gedanke für ${tag===h?'heute':tag===tagPlus(h,-1)?'gestern':'diesen Tag'}`;
     const a=q('.anlass');a.hidden=!frage;a.querySelector('p').textContent=frage||'';
     q('.innen').hidden=!!frage;                 // mit Frage verschwindet die Pille, Mischen und × stehen neben der Frage
-    q('.feld').classList.toggle('mitfrage',!!frage);
-    geschrieben();
+    q('.feld').classList.toggle('mitfrage',!!frage);q('.gedanke').classList.toggle('mitfrage',!!frage);
+    geschrieben();oeffne(document.activeElement===feld||!!feld.value.trim(),false);
     requestAnimationFrame(passeHoehe);
   }
   function waehleTag(neu){
@@ -272,7 +272,8 @@ export function erstelleEintragen(){
     const m=document.createElement('span');m.textContent='\u200b';spiegel.append(m);
     const r=feld.getBoundingClientRect(), lh=parseFloat(cs.lineHeight)||22;
     const o=Math.min(r.top+m.offsetTop-feld.scrollTop,r.bottom-lh);   // nie unter dem Feld
-    return {oben:o,unten:o+lh,feldOben:r.top};
+    const fr=q('.anlass');   // v131: eine Frage über dem Feld zählt mit, sie soll beim Nachrücken stehen bleiben
+    return {oben:o,unten:o+lh,feldOben:fr&&!fr.hidden?fr.getBoundingClientRect().top:r.top};
   }
   function schreibmodus(an){el.classList.toggle('schreibt',an);document.body.classList.toggle('schreibt',an)}
   function sichtbarHalten(){
@@ -300,12 +301,36 @@ export function erstelleEintragen(){
   feld.addEventListener('focus',()=>setTimeout(sichtbarHalten,350));
   /* Seit v126 (Wunsch des Nutzers): Wer ohne Frage losschreibt, braucht den Knopf nur noch als Zeichen, das Feld wird breiter */
   function geschrieben(){q('.feld').classList.toggle('geschrieben',!frage&&!!feld.value.trim())}
+  /* v131 (Wunsch des Nutzers): Beim Schreiben wandert der Stift aus dem Feld neben die Überschrift, der Knopf Gedankenanstoß
+     rechts in die Überschriftzeile, der Text bekommt die ganze Breite und etwas mehr Zeilenabstand. Mit Frage blendet der Stift
+     nur aus. Offen ist das Feld, solange man darin schreibt oder Text drinsteht. Die Bewegung läuft von der alten Stelle zur
+     neuen (FLIP): erst kippt der Stift wie beim Ansetzen, dann gleitet er hoch. */
+  let istOffen=false,bewegtUhr=null;
+  function oeffne(an,sanft){
+    const block=q('.gedanke');if(an===istOffen)return;istOffen=an;
+    const ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches;sanft=sanft&&!ruhig&&!!block.offsetParent;
+    const unten=q('.feld>.stift'),oben=q('.stiftoben'),von=an?unten:oben,r0=von.getBoundingClientRect(),sichtbar=r0.width>0;
+    if(sanft)block.classList.add('bewegt');
+    block.classList.toggle('offen',an);
+    if(sanft&&sichtbar){
+      const ziel=an?oben:unten,r1=ziel.getBoundingClientRect();
+      if(r1.width>0&&ziel.animate){
+        const dx=r0.left-r1.left,dy=r0.top-r1.top,da=`translate(${dx}px,${dy}px)`;
+        ziel.animate(an?[{transform:da},{transform:da+' rotate(-24deg)',offset:.22},{transform:'translate(0,-5px) rotate(8deg)',offset:.82},{transform:'none'}]
+                       :[{transform:da,opacity:.4},{transform:'none',opacity:1}],{duration:an?680:420,easing:'cubic-bezier(.35,.6,.3,1)'});
+      }else if(an&&unten.animate)unten.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translate(-4px,-6px) rotate(-24deg)'}],{duration:340,easing:'ease-out'});
+    }
+    clearTimeout(bewegtUhr);
+    bewegtUhr=setTimeout(()=>{block.classList.remove('bewegt');passeHoehe()},sanft?480:0);
+  }
+  feld.addEventListener('focus',()=>oeffne(true,true));
+  feld.addEventListener('transitionend',e=>{if(e.propertyName.startsWith('padding'))passeHoehe()});   // Höhe erst messen, wenn der Text fertig gerückt ist
   feld.addEventListener('input',()=>{geschrieben();passeHoehe();clearTimeout(timer);timer=setTimeout(gedankeSichern,900)});
   /* Die Luft unten erst kurz nach dem Verlassen wegnehmen: sonst rutscht die Seite unter dem Finger, und ein Tipp auf ein Vorhaben
      landet daneben (v129). Bleibt man darunter, rückt die Seite danach nur so weit, wie sie muss. */
   let luftUhr=null;
   feld.addEventListener('focus',()=>clearTimeout(luftUhr));
-  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');schreibmodus(false)}},600)});
+  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');schreibmodus(false);oeffne(!!feld.value.trim(),true)}},600)});
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */
   async function fertig(){

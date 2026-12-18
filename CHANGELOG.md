@@ -2,7 +2,8 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
-## 18. Dezember 2026, v130
+## 18. Dezember 2026, v130 und v131
+- **v131, Stift wandert:** Beim Antippen des Gedankenfelds kippt der Stift kurz wie beim Ansetzen und gleitet neben die Überschrift, der Knopf Gedankenanstoß geht rechts in die Überschriftzeile. Der Text hat damit die volle Breite und etwas mehr Zeilenabstand. Mit Frage blendet der Stift nur aus, und die Frage bleibt beim Nachrücken im Bild.
 - **Schreibfeld am iPhone:** Beim Schreiben verschwindet die Reiterleiste, sie wanderte sonst über die Tastatur und deckte die Zeile zu. Eine Frage über dem Feld bleibt sichtbar, das Feld rutscht nicht mehr unter den Rand, und die Seite schießt beim Nachrücken nicht mehr übers Ziel hinaus.
 
 ## 18. Dezember 2026, v129
