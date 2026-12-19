@@ -201,6 +201,16 @@ for(let i=0;i<6;i++){await seite.keyboard.type('Noch eine Zeile, die umbricht un
 pruefe(lagen.every(x=>x.unten-20<=x.h-20&&x.unten>40),'Mit Frage: die letzte Zeile mit dem Cursor bleibt über dem unteren Rand');
 pruefe(lagen.every(x=>x.frage>=-1||x.unten-x.frage>x.h*.8),'Mit Frage: die Frage bleibt beim Nachrücken im Bild');
 pruefe(lagen.every(x=>x.oben>=-1||x.unten-x.oben>x.h*.6),'Das Feld rutscht oben nicht heraus, solange es nicht höher als der Platz ist');
+/* v132 (Video vom iPhone): ab der fünften kurzen Zeile lief die Seite davon. Schiebt jemand anderes die Seite weiter
+   (am iPhone vermutlich iOS selbst), kommen Frage und Feld zurück */
+await seite.fill('#eintragen textarea','');await seite.click('#eintragen textarea');
+for(const w of ['Eins','Zwei','Drei','Vier','Fünf']){await seite.keyboard.type(w);if(w!=='Fünf')await seite.keyboard.press('Enter');await seite.clock.runFor(50)}
+await seite.evaluate(()=>{const e=document.querySelector('#eintragen');e.scrollTop=e.scrollHeight});
+for(let i=0;i<4;i++){await seite.waitForTimeout(30);await seite.clock.runFor(20)}   // das Scroll-Ereignis kommt mit dem echten nächsten Bild
+const zurueck=await seite.evaluate(()=>{const f=document.querySelector('#eintragen textarea').getBoundingClientRect(),a=document.querySelector('#eintragen .anlass').getBoundingClientRect();return {oben:f.top,unten:f.bottom,frage:a.top,h:innerHeight}});
+if(process.env.ZEIG)console.log(zurueck);
+pruefe(zurueck.oben>0&&zurueck.unten<=zurueck.h,'Fremdes Weiterschieben: das Feld kommt ganz zurück ins Bild');
+pruefe(zurueck.frage>=0,'Fremdes Weiterschieben: die Frage rutscht oben nicht heraus');
 await seite.locator('#eintragen .chip:visible').first().click();await seite.clock.runFor(700);
 pruefe(await seite.evaluate(()=>getComputedStyle(document.querySelector('.tabs')).visibility==='visible'),'Nach dem Schreiben ist die Reiterleiste wieder da');
 await seite.setViewportSize({width:390,height:844});

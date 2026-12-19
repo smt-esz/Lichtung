@@ -298,6 +298,21 @@ export function erstelleEintragen(){
     requestAnimationFrame(()=>{el.scrollTop=st;sichtbarHalten();vorher=null});
   };
   window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(sichtbarHalten));
+  /* v132 (Video vom iPhone, 2026-12-19): Ab der fünften Zeile lief die Seite in die Luft unter dem Feld davon, bis nur noch
+     ein halbes "Fertig" oben stand. Vermutlich schob iOS selbst zum Cursor, zusätzlich zur eigenen Regel. Darum eine Sperre,
+     egal wer schiebt: Beim Schreiben rutschen Frage und Feld oben nicht heraus, solange die Zeile mit dem Cursor dabei sichtbar bleibt. */
+  function halteFeld(){
+    if(document.activeElement!==feld)return;
+    const vv=window.visualViewport,v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
+    const oben=Math.max(v.top,vt)+12,unten=Math.min(v.bottom,vt+vh)-20;
+    if(unten-oben<60)return;
+    const z=cursorZeile(),d=Math.min(oben-z.feldOben,unten-z.unten);
+    if(d>2)el.scrollTop-=d;
+  }
+  let halteBild=0;
+  const halteBald=()=>{if(!halteBild)halteBild=requestAnimationFrame(()=>{halteBild=0;halteFeld()})};
+  el.addEventListener('scroll',halteBald,{passive:true});
+  window.visualViewport?.addEventListener('scroll',halteBald);
   feld.addEventListener('focus',()=>setTimeout(sichtbarHalten,350));
   /* Seit v126 (Wunsch des Nutzers): Wer ohne Frage losschreibt, braucht den Knopf nur noch als Zeichen, das Feld wird breiter */
   function geschrieben(){q('.feld').classList.toggle('geschrieben',!frage&&!!feld.value.trim())}
