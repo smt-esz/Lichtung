@@ -599,29 +599,48 @@ const passt=(p,vorliebe)=>!vorliebe||vorliebe==='offen'||!!p[vorliebe];
 export function stelleDinge(plan,dinge,nummer){
   const lage=new Map(),belegt=new Set(),bauplatz=plan.bauplaetze;
   const px=p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL];
-  const klein=[];
+  const klein=[];let stellen=null,notfall=0;
   for(const d of dinge){
     if(d.platz==='bauwerk'){const bp=bauplatz[nummer(d.id)%4]??bauplatz[0],[tx,ty]=bp;lage.set(d.id,{x:(tx+.5+(bp[3]?.v??0))*KACHEL,y:(ty+1)*KACHEL-4,ort:bp[3]??null});continue}
     const tier=d.art==='tier',v=VORLIEBE[d.name],min=tier?ABSTAND_TIER:ABSTAND_KLEIN;
     const offen=plan.plaetze.filter((p,i)=>!belegt.has(i)&&p.weg>=min);
     /* Wer keine Vorliebe hat, lässt die Plätze am Wasser frei: davon gibt es wenige */
     let wahl=v?offen.find(p=>passt(p,v)&&!p.reserve)??offen.find(p=>!p.reserve)??offen[0]:offen.find(p=>!p.wasser&&!p.reserve)??offen.find(p=>!p.reserve)??offen[0];
-    if(wahl){belegt.add(plan.plaetze.indexOf(wahl));const [x,y]=px(wahl);lage.set(d.id,{x,y,platz:wahl});klein.push(d.id);continue}
-    /* Alle Plätze belegt: als kleine Gruppe neben ein früheres Ding, nie näher an den Weg als erlaubt */
-    const i=klein.length,r=Math.floor(i/Math.max(1,plan.plaetze.length));
+    if(wahl){belegt.add(plan.plaetze.indexOf(wahl));const [x,y]=px(wahl);lage.set(d.id,{x,y,platz:wahl});klein.push(d.id);stellen?.dazu({x,y});continue}
+    /* Alle Plätze belegt (seit Paket 34 wachsen in einem Gebiet viel mehr kleine Dinge): das Ding kommt an die Stelle im Gebiet,
+       die am weitesten von allem entfernt ist, was schon steht. Stellen gibt es auf halben Kacheln, auch auf Kacheln, die für
+       einen eigenen Platz zu knapp waren. Was früher stand, bleibt, wo es war, darum rückt nichts, wenn später etwas dazukommt.
+       Vorher landeten die übrigen Dinge als Haufen auf zwei, drei Stellen (Foto vom iPhone, 2026-12-19). */
     let gesetzt=null;
-    for(let b=0;b<klein.length&&!gesetzt;b++){const basis=lage.get(klein[(i+b)%klein.length]);
-      if(wegAbstandPx(plan,basis.x,basis.y)<min)continue;
-      for(let k=0;k<8&&!gesetzt;k++){const sx=(hash(i,r+k,1)<.5?-1:1)*(8+r*4+k*2),sy=Math.round((hash(i,r+k,2)-.5)*6)*2;
-        const x=basis.x+sx,y=basis.y+sy,X=plan.g.gx*KB+x/KACHEL,Y=plan.g.gy*KH+y/KACHEL;
-        if(wegAbstandPx(plan,x,y)>=min&&FREI_ART.has(gelaende(X,Y).art))gesetzt={x,y}}}
+    stellen??=freieStellen(plan,lage);
+    const s=stellen.liste.filter(q=>q.weg>=min).reduce((a,q)=>!a||q.luft>a.luft?q:a,null);
+    if(s&&s.luft>=12){gesetzt={x:s.x,y:s.y}}
     /* Notfalls ein Platz mit kleinerem Abstand (nur in sehr vollen, engen Gebieten) */
     if(!gesetzt){const p=plan.plaetze.filter((p,j)=>!belegt.has(j)).sort((a,b)=>b.weg-a.weg)[0];
       if(p){belegt.add(plan.plaetze.indexOf(p));const [x,y]=px(p);gesetzt={x,y,platz:p}}}
-    if(!gesetzt){const p=plan.plaetze.slice().sort((a,b)=>b.weg-a.weg)[0],basis=klein.length?lage.get(klein[i%klein.length]):p?{x:(p.tx+.5)*KACHEL,y:(p.ty+.5)*KACHEL}:{x:KB*KACHEL/2,y:KH*KACHEL/2};gesetzt={x:basis.x,y:basis.y}}
+    if(!gesetzt&&s)gesetzt={x:s.x,y:s.y};
+    if(!gesetzt){const p=plan.plaetze.slice().sort((a,b)=>b.weg-a.weg)[0],basis=p?{x:(p.tx+.5)*KACHEL,y:(p.ty+.5)*KACHEL}:{x:KB*KACHEL/2,y:KH*KACHEL/2};
+      /* Allerletzter Ausweg: in einer Spirale um den Platz, nie genau aufeinander */
+      const n=++notfall,w=n*2.4,r=8+5*Math.sqrt(n);gesetzt={x:Math.round(basis.x+Math.cos(w)*r),y:Math.round(basis.y+Math.sin(w)*r*.6)}}
+    stellen.dazu(gesetzt);
     lage.set(d.id,gesetzt);klein.push(d.id);
   }
   return lage;
+}
+/* Stellen für kleine Dinge, wenn alle Plätze belegt sind: halbe Kacheln auf freiem Boden, nicht unter Häusern, nicht im Hof,
+   nicht auf Feld, Wasser oder Wald, mit Abstand zum Weg (weg, in Kacheln) und zum Rand des Gebiets.
+   luft: Abstand in Pixeln zum nächsten Ding, das schon steht (Bauwerke zählen mit). dazu(p) rechnet luft nach, wenn etwas dazukommt. */
+function freieStellen(plan,lage){
+  const {kacheln,unterHaus,hof}=plan,imHof=(tx,ty)=>(hof??[]).some(h=>h&&(h.spalten.some(([x,y])=>x===tx&&(ty===y||ty===y-1))||(h.aussen&&h.aussen.some(([x,y])=>x===tx&&y===ty))));
+  const liste=[];
+  for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
+    if(!FREI_ART.has(k.art)||k.rand<.8||unterHaus(tx,ty)||unterHaus(tx,ty+1)||imHof(tx,ty))continue;
+    if(k.arten.has('feld')||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;
+    for(const [a,b] of [[.25,.3],[.75,.3],[.25,.8],[.75,.8]]){const x=(tx+a)*KACHEL,y=(ty+b)*KACHEL;
+      const w=wegAbstandPx(plan,x,y);if(w>=ABSTAND_KLEIN)liste.push({x,y,weg:w,luft:Infinity})}}
+  const dazu=p=>{for(const q of liste){const d=Math.hypot(q.x-p.x,(q.y-p.y)*1.4);if(d<q.luft)q.luft=d}};
+  for(const p of lage.values())dazu(p);
+  return {liste,dazu};
 }
 /* Abstand eines Pixels im Gebiet zur nächsten Wegmitte, in Kacheln */
 export function wegAbstandPx(plan,x,y){

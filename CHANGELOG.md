@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 19. Dezember 2026, v147
+- **Kein Haufen mehr:** Sind in einem Gebiet alle Plätze für kleine Dinge belegt (seit Paket 34 wachsen viel mehr), kommt jedes weitere an die freie Stelle mit der meisten Luft, statt auf zwei, drei Stellen übereinander. Was schon stand, bleibt, nur bisher gestapelte Dinge rücken auseinander.
+
 ## 19. Dezember 2026, v144 bis v146
 - **Bewegung (23):** Tiere aller Welten gehen mit vier Bildern, hoppeln, fliegen mit Flügelschlag, schwimmen mit kleiner Bugwelle, senken den Kopf zum Fressen und Trinken, legen sich hin und schlafen sichtbar neben ihrem Zuhause. Alles aus dem eigenen Bild jedes Tiers (`haltung.js`). Bildrate gleich.
 - **Wege natürlicher:** Wege gehen um Felsstufen herum, wo sie doch über eine Felswand müssen, liegt eine Treppe. Wege schlängeln sich leicht und haben einen unregelmäßigen Rand. Wegverläufe ändern sich.
