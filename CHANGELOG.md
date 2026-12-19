@@ -2,6 +2,11 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 19. Dezember 2026, v132 bis v135
+- **Drumherum wächst (26):** Um fertige Höfe, Hütten und Stege der Standardwelt kommt mit den Wochen dazu, was dazugehört. Am Hof Zaun ums Feld, Obstbäume und später ein breiteres Feld, am Bienenhaus Körbe, an Hütten Holzstapel und Beet, an der Schäferhütte ein Gatter mit Schaf, am Ufer Netze, Fässer und ein Boot. Kleine Dinge und freie Bäume ordnen sich dafür einmal neu, Bauwerke bleiben.
+- **Schneise:** Bäume am Weg fallen ganz, keine halben Kronen mehr.
+- **Schreibfeld:** läuft ab der fünften Zeile nicht mehr nach oben weg. Frage wechseln, mischen oder schließen lässt die Tastatur offen. Der Keim in Heute sagt kurz, was er bedeutet.
+
 ## 18. Dezember 2026, v130 und v131
 - **v131, Stift wandert:** Beim Antippen des Gedankenfelds kippt der Stift kurz wie beim Ansetzen und gleitet neben die Überschrift, der Knopf Gedankenanstoß geht rechts in die Überschriftzeile. Der Text hat damit die volle Breite und etwas mehr Zeilenabstand. Mit Frage blendet der Stift nur aus, und die Frage bleibt beim Nachrücken im Bild.
 - **Schreibfeld am iPhone:** Beim Schreiben verschwindet die Reiterleiste, sie wanderte sonst über die Tastatur und deckte die Zeile zu. Eine Frage über dem Feld bleibt sichtbar, das Feld rutscht nicht mehr unter den Rand, und die Seite schießt beim Nachrücken nicht mehr übers Ziel hinaus.
