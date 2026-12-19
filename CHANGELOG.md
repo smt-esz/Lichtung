@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 18. Dezember 2026, v130 und v131
+- **v131, Stift wandert:** Beim Antippen des Gedankenfelds kippt der Stift kurz wie beim Ansetzen und gleitet neben die Überschrift, der Knopf Gedankenanstoß geht rechts in die Überschriftzeile. Der Text hat damit die volle Breite und etwas mehr Zeilenabstand. Mit Frage blendet der Stift nur aus, und die Frage bleibt beim Nachrücken im Bild.
+- **Schreibfeld am iPhone:** Beim Schreiben verschwindet die Reiterleiste, sie wanderte sonst über die Tastatur und deckte die Zeile zu. Eine Frage über dem Feld bleibt sichtbar, das Feld rutscht nicht mehr unter den Rand, und die Seite schießt beim Nachrücken nicht mehr übers Ziel hinaus.
+
 ## 18. Dezember 2026, v129
 - **Alles zählt (34):** Vorhaben, Gedanke und Stimmung bringen je einen Schritt am Tag, egal wie viele Vorhaben abgehakt sind. Vorhaben bauen vor allem aus, Schreiben bringt vor allem Pflanzen, Stimmung Kleines und Lebendiges, alles bleibt aus jeder Art möglich. Alte Tage zählen mit, die Welt ordnet sich einmal neu. Was dabei neu dazukommt, entsteht nacheinander über ein paar Stunden. In Heute zeigt ein kleiner Keim neben der Überschrift, was heute zählt.
 - **Schreibfeld:** Die Seite rückt nur nach, wenn die Zeile mit dem Cursor verdeckt wäre, dann mit Luft für die Vorschlagsleiste. Ein Tipp auf ein Vorhaben direkt nach dem Schreiben landet nicht mehr daneben.

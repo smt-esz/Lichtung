@@ -68,6 +68,18 @@ pruefe(!/wenn du magst|ein satz reicht/i.test(await seite.textContent('#eintrage
 }
 await seite.fill('#eintragen textarea','Der Himmel war klar.');
 await seite.clock.runFor(1200);     // Pause nach dem Tippen, dann wird gespeichert
+/* v131: beim Schreiben wandert der Stift neben die Überschrift, der Knopf in die Überschriftzeile, der Text hat die volle Breite */
+{
+  await seite.waitForTimeout(900);   // CSS-Übergänge und die Bewegung laufen in echter Zeit
+  if(process.env.BILDER)await seite.locator('#eintragen .gedanke').screenshot({path:process.env.BILDER+'/gedanke-offen.png'});
+  const kopf=await seite.locator('.gedankekopf').boundingBox(),f=await seite.locator('#eintragen .feld textarea').boundingBox();
+  const so=await seite.locator('.stiftoben').boundingBox(),k=await seite.locator('.innen').boundingBox();
+  pruefe(so&&so.y>=kopf.y-4&&so.y+so.height<=kopf.y+kopf.height+4,'Offen: der Stift steht neben der Überschrift');
+  pruefe(await seite.isHidden('#eintragen .feld>.stift'),'Offen: im Feld ist kein Stift mehr');
+  pruefe(k.y+k.height<=f.y+4&&k.x+k.width>=f.x+f.width-2&&k.width>=44,'Offen: der Knopf Gedankenanstoß steht rechts in der Überschriftzeile');
+  const pad=await seite.evaluate(()=>{const c=getComputedStyle(document.querySelector('#eintragen .feld textarea'));return [parseFloat(c.paddingLeft),parseFloat(c.paddingRight),parseFloat(c.lineHeight)]});
+  pruefe(pad[0]<=20&&pad[1]<=20&&pad[2]===27,`Offen: Text mit voller Breite und 27 px Zeilenabstand (${pad.join(', ')})`);
+}
 await seite.waitForFunction(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return s.eintraege['2026-12-08']?.gedanke==='Der Himmel war klar.'});
 let stand=JSON.parse(await ladeStand());
 let e=stand.eintraege['2026-12-08'];

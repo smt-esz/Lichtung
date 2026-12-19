@@ -220,7 +220,7 @@ html:not(.gestartet) .aura{opacity:0}
 #eintragen textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* Gedanke (Paket 19b): Feld sofort offen mit Stift, rechts die Pille für einen Schreibanlass, die Frage darüber */
 #eintragen .feld{position:relative}
-#eintragen .feld .stift{position:absolute;z-index:2;left:16px;top:50%;transform:translateY(-50%);color:var(--acc);pointer-events:none}
+#eintragen .feld .stift{position:absolute;z-index:2;left:16px;top:calc(50% - 10px);color:var(--acc);pointer-events:none}
 #eintragen .feld textarea{display:block;min-height:64px;overflow:hidden;padding:20px calc(var(--innenB,128px) + 18px) 20px 46px}   /* v114: Platz rechts so breit wie der Knopf Gedankenanstoß */
 #eintragen .feld.mitfrage textarea{padding-right:16px}
 #eintragen .feld textarea::placeholder{color:var(--mute);opacity:.75;font-style:italic}
@@ -751,5 +751,22 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .schalter[aria-checked=true]{background:rgba(var(--perl),.32);box-shadow:inset 0 0 0 1px rgba(var(--perl),.7),0 0 14px rgba(var(--schein),.24)}
 .schalter[aria-checked=true] span{transform:translateX(20px);background:var(--acc)}
 @media (prefers-reduced-motion:reduce){.schalter,.schalter span{transition:none}}
-#eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px));overflow-anchor:none}
-#eintragen.schreibt .fuss{position:static}   /* v129: beim Schreiben steht Fertig unter dem Feld und deckt nichts zu */   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */
+#eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px));overflow-anchor:none}   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */
+#eintragen.schreibt .fuss{position:static}   /* v129: beim Schreiben steht Fertig unter dem Feld und deckt nichts zu */
+#eintragen.schreibt{padding-bottom:calc(var(--tastatur,0px) + 40vh)}   /* Luft, damit die Zeile nach oben rücken kann */
+body.schreibt .tabs{visibility:hidden}   /* v130: am iPhone wanderte die Reiterleiste über die Tastatur und deckte die Zeile zu */
+
+/* v131 (Wunsch des Nutzers): offen, also beim Schreiben oder mit Text, steht der Stift neben der Überschrift und der Knopf
+   Gedankenanstoß rechts in der Überschriftzeile. Der Text hat die volle Breite und mehr Zeilenabstand. */
+#eintragen .gedankekopf{position:relative}
+#eintragen .stiftoben{display:none;vertical-align:-2px;margin-left:8px;color:var(--acc)}
+#eintragen .stiftoben svg{width:18px;height:18px}
+#eintragen .gedanke.offen:not(.mitfrage) .stiftoben{display:inline-flex}
+#eintragen .gedanke.offen .feld>.stift{opacity:0;visibility:hidden}
+#eintragen .gedanke.offen .feld textarea{padding-left:18px;padding-right:18px;line-height:27px}
+#eintragen .gedanke.offen .feld textarea:placeholder-shown{line-height:24px}
+#eintragen .gedanke.offen .feld .innen{top:-40px;right:0;transform:none;width:44px;padding:0;background:transparent;box-shadow:none}
+#eintragen .gedanke.offen .feld .innen span{display:none}
+#eintragen .gedanke.bewegt .feld textarea{transition:padding .45s ease}
+#eintragen .gedanke.bewegt .feld>.stift{transition:opacity .3s,visibility .3s}
+#eintragen .gedanke.bewegt .feld .innen{transition:top .45s ease,right .45s ease,transform .45s ease,background .45s,box-shadow .45s}
