@@ -75,9 +75,9 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 19. Dezember 2026, App v136 in main, Erinnerungen ruhiger gebaut, Test am iPhone steht aus';
+const STAND='Stand 19. Dezember 2026, App v137, Berge und Hügel gebaut, jetzt Paket 28';
 const BANK=[
- {titel:'29 Meer wie Urzeit',modell:'Opus 5.5',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',punkte:['Wie viel Land bleibt, wie groß die Startinsel','Welche Tiere neu oder öfter','Was aus Bauwerken an Land wird'],tags:['vor der 1.0','mittel']},
+ {titel:'28 Tiere und Dinge im neuen Stil',modell:'Opus 5.5',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',punkte:['In Teilen je Welt, zuerst die Standardwelt','Was zuerst: Tiere, Bauwerke oder Pflanzen'],tags:['jetzt vorgezogen','groß']},
 ];
 const IPHONE=[
  {titel:'Vorhaben des Tages (30)',punkte:['Rückblick, Fach Vorhaben: den Schalter "Vorhaben des Tages" einschalten.','Morgens auf der Karte "Was nimmst du dir heute vor?". In Heute: erster Tipp schimmert, zweiter hakt ab, dritter macht leer. Mit dem Pfeil einen Tag nächste Woche planen.','Abends unter Getan: Offenes schimmert ruhig weiter, am nächsten Tag ist es weg. Ohne Modus bleibt alles wie vorher.']},
@@ -85,10 +85,9 @@ const IPHONE=[
  {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v135.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
+ {nr:'29',modell:'Opus 5.5',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['vor der 1.0','mittel']},
  {nr:'31',modell:'Sonnet 5.5',titel:'Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein']},
  {nr:'32',modell:'Opus 5.5',titel:'1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer. Danach ordnen sich bestehende Welten nicht mehr um (Vorschlag).',tags:['vor der 1.0','klein']},
- {nr:'27',modell:'Opus 5.5',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['nach der 1.0','mittel']},
- {nr:'28',modell:'Opus 5.5',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['nach der 1.0','groß']},
  {nr:'24',modell:'Opus 5.5',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['nach der 1.0','klein']},
  {nr:'23',modell:'Opus 5.5',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['nach der 1.0','groß']}
 ];
@@ -103,8 +102,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: 29 Meer wie Urzeit, 31, dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 28 Tiere und Dinge (27 Berge ist fertig), dann 29 Meer wie Urzeit, 31, dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['27','Berge und Hügel, v137: Licht aus der Höhe, Fels in Schichten und Stufen, weicher Schnee, eigener Fels je Welt'],
  ['v136','Erinnerungen ruhiger: eine Frage am Tag, Heute nicht ruht drei Tage, Wochenwert zählt, Schalter Fragen auf der Karte'],
  ['26','Drumherum wächst, v135: um Höfe, Hütten und Stege wächst mit den Wochen Zaun, Feld, Obstbäume, Holzstapel, Beet, Netze, Fässer, Boot. Einmalige Neuordnung kleiner Dinge und Bäume'],
  ['v134','Weg durch den Wald: Bäume fallen ganz, keine halben Kronen mehr'],

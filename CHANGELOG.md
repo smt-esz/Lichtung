@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 19. Dezember 2026, v137
+- **Berge und Hügel (27):** Die Höhe der Karte ist im Boden zu sehen. Hänge zum Licht (oben links) sind heller, die anderen dunkler. Hügel ohne Höhenlinien, Fels erhaben mit Geröll und Moos, Felsstufen mit kurzen Wänden nach Süden, weicher Schnee mit Schattenseite. Jede Welt hat ihren Fels: Granit, Fliedergestein, Basalt, roter Sandstein, Kreide. Im Winter fällt Schnee auch auf hellen Fels. Nur Zeichnung, die Welt bleibt gleich.
+- **Keim:** Passt "zählt heute für deine Welt" nicht neben den Keim, steht der Satz drei Sekunden an der Stelle der Überschrift.
+
 ## 19. Dezember 2026, v136
 - **Erinnerungen ruhiger:** Die Karte fragt höchstens einmal am Tag, die Frage am Morgen zählt mit. "Heute nicht" bei einer Erinnerung lässt sie drei Tage ruhen. Ist der Wochenwert einer Aktivität erreicht, wird sie nicht mehr vorgeschlagen. Ein Schalter "Fragen auf der Karte" im Fach Vorhaben stellt alle Fragen ab.
 
