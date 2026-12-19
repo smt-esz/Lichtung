@@ -2,6 +2,7 @@
    Schuppenbaum, Urweltmammutbaum, frühe Landpflanzen und frühe Blütenpflanzen. Drei Stufen wie in pflanzen.js: Keim, jung, blüht (hier: ausgewachsen). */
 import {WASSER as Wa,SCHATTEN,O} from './farben.js';
 import {gruppe,baum,busch,halme,keim as keimStd,teich,schatten} from './pflanzen.js';
+import {schattiere} from './neustil.js';
 
 const F=['#4a8a34','#3a7028','#6aaa44','#8cc85a'];
 /* Farnwedel von (x,y) in Richtung Winkel a, Länge l */
@@ -92,6 +93,6 @@ const BAEUME=new Set(['Baumfarn','Tempskya','Ginkgo','Lepidodendron','Metasequoi
 const massVon=n=>BAEUME.has(n)?{b:72,h:68,fuss:8,k:2.2}:{b:46,h:44,fuss:6,k:1.4};
 export const URZEIT_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p])=>[name,{mass:massVon(name),lichter:p.licht?[p.licht]:undefined,stufen:[
   (o,u)=>p.wasser?(teich(u),keimStd(o,u)):keimStd(o,u),
-  (o,u)=>p.jung(o,u),
-  (o,u)=>p.blueht(o,u)
+  (o,u)=>schattiere(o,v=>p.jung(v,u)),   // 28f: Licht von oben links
+  (o,u)=>schattiere(o,v=>p.blueht(v,u))
 ]}]));

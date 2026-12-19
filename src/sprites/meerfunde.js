@@ -2,6 +2,7 @@
    (Kompass, Fernrohr, Glocke, Anker, Kiste, Buddelschiff, Glaskugel vom Netz) und eine Möwenfeder.
    Zwei Stufen wie in ueberraschungen.js: ein Hinweis (etwas glänzt im Sand), dann das Ding selbst. */
 import {SCHATTEN,O} from './farben.js';
+import {schattiere} from './neustil.js';
 
 const schatten=(u,r=5)=>u.E(0,0,r,1.4,SCHATTEN);
 const glanz=(o,x,y,f='#fff6c8')=>{o.P(x,y,f);o.P(x-.5,y,f);o.P(x+.5,y,f);o.P(x,y-.5,f);o.P(x,y+.5,f)};
@@ -42,4 +43,4 @@ const U={
 };
 
 export const MEER_FUNDE=Object.fromEntries(Object.entries(U).map(([name,e])=>[name,{mass:{b:32,h:30,fuss:4},licht:e.licht,
-  stufen:[hinweis(e.farbe),(o,u)=>e.da(o,u)]}]));
+  stufen:[hinweis(e.farbe),(o,u)=>schattiere(o,v=>e.da(v,u))]}]));

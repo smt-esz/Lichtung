@@ -6,6 +6,7 @@ import {SCHATTEN,O,STEIN as S} from './farben.js';
 import {bau,kegel,fenster,rundfenster,kuppel,RIED,SCHIEFER,GOLD} from './fantasybauten.js';
 import {steinhaufen,stapel,boecke} from './bauwerke.js';
 import {istTrocken} from './pinsel.js';
+import {kuppel as lichtkuppel} from './neustil.js';   // 28g: Felsen mit Licht
 
 const MW={rand:'#d8c48e',m:'#3a90b0',d:'#2a7898',l:'#7ac8dc',ll:'#e0f6fc'};
 const TREIB={m:'#a89a88',d:'#7a6e60',l:'#c8bca8'};
@@ -193,22 +194,22 @@ const SCHIFFSWRACK=meerbau({breite:18,hoehe:16,
   zier:o=>{o.L(9,-20,12,-17,'#e8e0d0',.3);o.R(9.5,-19,3,3,'rgba(240,232,216,.9)');for(let i=0;i<5;i++)o.L(-12+i*5,-1,-12.5+i*5,-3.5,'#5a7a3a',.4);moewe(o,-6,-14);o.D(-3,-6,.6,'#e8603a')}});
 const VOGELFELSEN=meerbau({breite:14,hoehe:20,
   grund:o=>{for(let i=0;i<4;i++)o.E(-8+i*5,-1.5,2.4,1.6,FELSG.m)},
-  koerper(o,u,stufe){kuppel(o,0,0,14,20,FELSG.m);kuppel(o,-3,-4,9,13,FELSG.l);for(let i=0;i<8;i++)o.R(-10+((i*29)%20),-3-((i*13)%14),3,.5,FELSG.d);
+  koerper(o,u,stufe){lichtkuppel(o,0,0,14,20,FELSG.m,{rand:false});for(let i=0;i<8;i++)o.R(-10+((i*29)%20),-3-((i*13)%14),3,.5,FELSG.d);
     for(let i=0;i<14;i++)o.P(-9+((i*37)%18),-5-((i*11)%14),'#f4f2ec')},
   zier:o=>{for(const [x,y] of [[-6,-12],[3,-15],[7,-8],[-2,-18]]){o.E(x,y,1.2,1.4,'#f4f4f0');o.P(x-.8,y-.6,'#2a2a2a');o.P(x-1.3,y-.4,'#f0a030')}moewe(o,-10,-24);moewe(o,8,-26)}});
 const KREIDEHOEHLE=meerbau({breite:16,hoehe:20,lichter:[[0,-4,5,'255,170,90']],
   grund:o=>{for(let i=0;i<5;i++)o.E(-10+i*5,-1.5,2.4,1.4,KREIDE.m)},
-  koerper(o,u,stufe){kuppel(o,0,0,18,stufe===1?12:21,KREIDE.m);kuppel(o,-4,-5,10,13,KREIDE.l);for(let i=0;i<7;i++)o.R(-14+((i*31)%28),-4-((i*13)%14),4,.5,KREIDE.d);
+  koerper(o,u,stufe){lichtkuppel(o,0,0,18,stufe===1?12:21,KREIDE.m,{rand:false});for(let i=0;i<7;i++)o.R(-14+((i*31)%28),-4-((i*13)%14),4,.5,KREIDE.d);
     o.R(-5,-11,10,11,'#2a2622');kuppel(o,0,-11,5,3,'#2a2622');for(let x=-14;x<15;x+=4)o.R(x,-1.5,3,.5,'#d8d2c4')},
   zier:o=>{o.R(-2,-1.5,4,.5,'#4a3020');o.R(-1,-3,2,1.5,'#f08030');o.R(-.5,-4,1,1,'#ffd070');for(const [x,y] of [[-12,-14],[10,-16]])o.L(x,y,x+1,y-3,'#6a9a4a',.4);moewe(o,4,-25)}});
 const KLIPPENHAUS=meerbau({breite:16,hoehe:30,lichter:[[-3,-20,4],[4,-20,4]],
-  grund:o=>{kuppel(o,0,0,16,10,KREIDE.m);kuppel(o,-3,-2,10,7,KREIDE.l)},
-  koerper(o,u,stufe){kuppel(o,0,0,16,10,KREIDE.m);kuppel(o,-3,-2,10,7,KREIDE.l);for(let i=0;i<5;i++)o.R(-12+i*5,-3-(i%2)*2,3,.5,KREIDE.d);
+  grund:o=>{kuppel(o,0,0,16,10,KREIDE.m);lichtkuppel(o,-3,-2,10,7,KREIDE.l)},
+  koerper(o,u,stufe){kuppel(o,0,0,16,10,KREIDE.m,{rand:false});for(let i=0;i<5;i++)o.R(-12+i*5,-3-(i%2)*2,3,.5,KREIDE.d);
     holzwand(o,-9,-22,18,12,WEISS);o.R(-9,-22,18,12,'rgba(0,0,0,0)');fenster(o,-5,-19,4,4,stufe===3);fenster(o,2,-19,4,4,stufe===3);o.R(-1,-16,2,6,'#3e6a90');kegel(o,0,-22,11,7,ROTDACH)},
   zier:o=>{o.R(5,-31,2.4,4,'#8a8a8a');o.R(-14,-11,5,.5,'#b8b2a4');o.L(-12,-10,-14,-4,'#6a9a4a',.4);moewe(o,-10,-30)}});
 const LEUCHTTURM_KLIPPE=meerbau({breite:14,hoehe:44,mass:{b:64,h:72,fuss:8},licht:[0,-44,9,'255,230,150'],
-  grund:o=>{kuppel(o,0,0,14,9,FELSG.m);kuppel(o,-3,-2,9,6,FELSG.l);steinhaufen(o,6,-9)},
-  koerper(o,u,stufe){kuppel(o,0,0,14,9,FELSG.m);kuppel(o,-3,-2,9,6,FELSG.l);for(let i=0;i<5;i++)o.R(-11+i*5,-2-(i%2)*2,3,.5,FELSG.d);
+  grund:o=>{lichtkuppel(o,0,0,14,9,FELSG.m,{rand:false});steinhaufen(o,6,-9)},
+  koerper(o,u,stufe){lichtkuppel(o,0,0,14,9,FELSG.m,{rand:false});for(let i=0;i<5;i++)o.R(-11+i*5,-2-(i%2)*2,3,.5,FELSG.d);
     for(let y=-40;y<-8;y+=.5){const w=4.2-(y+40)*-.0+((y+40)/32)*1.6;const streifen=Math.floor((y+40)/5)%2===0;o.R(-w,y,w*2,.5,streifen?ROTHOLZ.m:WEISS.m);o.R(-w,y,.6,.5,streifen?ROTHOLZ.l:WEISS.l);o.R(w-.6,y,.6,.5,streifen?ROTHOLZ.d:WEISS.d)}
     o.R(-1,-13,2,4,'#3e6a90');fenster(o,-.8,-26,1.6,2.4,stufe===3);fenster(o,-.8,-34,1.6,2.4,stufe===3);o.R(-6,-41,12,1.2,'#2a2a2a')},
   zier:o=>{o.R(-3.4,-45,6.8,4,'#2a2a2a');o.R(-2.8,-44.5,5.6,3,'#ffe08a');o.P(-2,-44,'#ffffff');kuppel(o,0,-45,4,2.6,ROTHOLZ.d);o.R(-.25,-49,.5,1.6,'#2a2a2a');

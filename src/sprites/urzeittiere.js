@@ -7,6 +7,7 @@
    Tiere schauen nach links, Fußpunkt (0,0) unten in der Mitte, Einheiten zu 2 Pixeln. */
 import {SCHATTEN,O,WASSER as Wa,STEIN as S} from './farben.js';
 import {tierEintrag} from './tiere.js';
+import {schattiere} from './neustil.js';
 
 const AUGE='#fff6e0';
 /* Seit 21e: weiche Wasserlinie ohne Umriss (halb durchsichtig, darum zieht pinsel.js keinen Rand), vorher ein harter weißer Balken */
@@ -374,5 +375,6 @@ const GROSS={'Brachiosaurus':{b:76,h:62,fuss:4},'Argentinosaurus':{b:104,h:50,fu
   'Thililua':{b:38,h:20,fuss:4},'Plesiosaurus':{b:32,h:16,fuss:4},'Archelon':{b:32,h:10,fuss:4},'Dimetrodon':{b:36,h:16,fuss:4},
   'Dunkleosteus':{b:28,h:12,fuss:4},'Hybodus':{b:24,h:12,fuss:4},'Meganeura':{b:24,h:20,fuss:4},'Arthropleura':{b:30,h:8,fuss:4},
   'Rhamphorhynchus':{b:24,h:12,fuss:4},'Compsognathus':{b:24,h:12,fuss:4},'Beelzebufo':{b:16,h:10,fuss:4},'Trilobit':{b:16,h:8,fuss:4}};
-export const URZEIT_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,t,GROSS[n])]));
+/* 28f: Licht von oben links */
+export const URZEIT_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,{...t,fig:(o,b,w)=>schattiere(o,u=>t.fig(u,b,w))},GROSS[n])]));
 export {nest,dreizeh,wellen};

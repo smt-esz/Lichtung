@@ -4,6 +4,7 @@
    in der Mitte, Einheiten zu 2 Pixeln. Tiere im Wasser schwimmen in ihrer eigenen kleinen Wasserstelle. */
 import {SCHATTEN,O,WASSER as Wa} from './farben.js';
 import {tierEintrag} from './tiere.js';
+import {schattiere} from './neustil.js';
 
 const AUGE='#fff6e0',GISCHT='#e8f6fc';
 const auge=(o,x,y)=>{o.P(x,y,AUGE);o.P(x-.5,y,O)};
@@ -170,5 +171,6 @@ const T={
   'Kormoran':{spur:schwimmfuss,heim:klippennest,fig:kormoran}
 };
 const GROSS={'Wal':{b:48,h:40,fuss:4}};
-export const MEER_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,t,GROSS[n])]));
+/* 28f: Licht von oben links */
+export const MEER_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,{...t,fig:(o,b,w)=>schattiere(o,u=>t.fig(u,b,w))},GROSS[n])]));
 export {wellen,riffstein,muschelschale,klippennest,krabbelspur,schwimmfuss,ringe,auge};

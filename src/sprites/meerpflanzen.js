@@ -3,6 +3,7 @@
    im Meer etwas türkiser als ein Teich. */
 import {WASSER as Wa,SCHATTEN} from './farben.js';
 import {gruppe,baum,busch,halme,keim as keimStd,schatten,PALME} from './pflanzen.js';
+import {schattiere} from './neustil.js';
 
 const MEERWASSER={ufer:'#d8c48e',m:'#3a90b0',d:'#2a7898',l:'#7ac8dc'};
 const becken=u=>{u.E(0,-2,8.5,3.5,MEERWASSER.ufer);u.E(0,-2.2,7.8,3,MEERWASSER.m);u.E(.5,-2.5,5,1.6,MEERWASSER.d);u.R(-5,-3,2,.5,MEERWASSER.l);u.R(3,-1.2,2,.5,MEERWASSER.l)};
@@ -66,7 +67,7 @@ const P={
 
 export const MEER_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p])=>[name,{mass:{b:32,h:32,fuss:4},stufen:[
   (o,u)=>p.wasser?(becken(u),keimStd(o,u)):keimStd(o,u),
-  (o,u)=>p.jung(o,u),
-  (o,u)=>p.blueht(o,u)
+  (o,u)=>schattiere(o,v=>p.jung(v,u)),   // 28f: Licht von oben links
+  (o,u)=>schattiere(o,v=>p.blueht(v,u))
 ]}]));
 export {becken,palme,MEERWASSER};

@@ -10,6 +10,7 @@ import {meerbau,holzwand,laterne,moewe} from './meerbauten.js';
 import {keim as keimStd,busch} from './pflanzen.js';
 import {tierEintrag} from './tiere.js';
 import {klippennest,krabbelspur,schwimmfuss,auge} from './meertiere.js';
+import {schattiere} from './neustil.js';
 
 const LAVA={m:'#4a4448',d:'#2e2a2e',l:'#6a6268',ll:'#8a8288'};
 const GLUT='#f08a30',GLUTL='#ffd070';
@@ -48,7 +49,7 @@ const P={
     blueht:(o,u)=>{dunkelsand(u);for(const [x,h] of [[-3,6],[0,9],[2.8,7],[-1.6,4]]){o.R(x-.9,-h,1.8,h,'#7a8a3e');o.R(x-.9,-h,.5,h,'#9aaa5a');for(let y=-h+1;y<0;y+=1.5)o.P(x+.9,y,'#e8e0b0');o.R(x-.6,-h-.6,1.2,.6,'#c8b85a')}
       o.D(0,-9.6,.9,'#f0f0e0')}}
 };
-const VULKAN_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p])=>[name,{mass:{b:32,h:32,fuss:4},stufen:[(o,u)=>keimStd(o,u),(o,u)=>p.jung(o,u),(o,u)=>p.blueht(o,u)]}]));
+const VULKAN_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p])=>[name,{mass:{b:32,h:32,fuss:4},stufen:[(o,u)=>keimStd(o,u),(o,u)=>schattiere(o,v=>p.jung(v,u)),(o,u)=>schattiere(o,v=>p.blueht(v,u))]}]));
 
 /* ---------- Tiere ---------- */
 const felsspalt=(o,u)=>{u.E(0,0,6,1.6,SCHATTEN);o.E(0,-2,6,2.6,LAVA.m);o.E(-1,-2.6,4.4,1.8,LAVA.l);o.E(.5,-1.6,2.4,.9,LAVA.d)};
@@ -79,7 +80,7 @@ const T={
   'Sanderling':{spur:'vogel',heim:'nest',fig:sanderling,schatten:3},
   'Basstölpel':{spur:schwimmfuss,heim:klippennest,fig:basstoelpel}
 };
-const VULKAN_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,t)]));
+const VULKAN_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,{...t,fig:(o,b,w)=>schattiere(o,u=>t.fig(u,b,w))})]));
 
 /* ---------- Funde ---------- */
 const schatten=(u,r=5)=>u.E(0,0,r,1.4,SCHATTEN);
@@ -90,7 +91,7 @@ const U={
   'Vulkanglas':{farbe:'#3a3448',da:(o,u)=>{schatten(u,4);o.L(-3,-1,0,-5,'#1e1a26',1.2);o.L(0,-5,3,-1.2,'#2a2434',1.2);o.R(-3,-1.6,6,1,'#14121a');o.L(-1.4,-2,0,-4.2,'#8a84a8',.3);glanz(o,.4,-4.4,'#d8d0f8')}},
   'Schwefelkristall':{farbe:'#f0d830',da:(o,u)=>{schatten(u,4);o.E(0,-1,3.6,1.2,'#5a5448');for(const [x,h,f] of [[-1.6,4,'#e8c820'],[.4,5.5,'#f4e050'],[2,3.4,'#d8b818']]){o.R(x-.7,-1-h,1.4,h,f);o.R(x-.7,-1-h,.5,h,'#fff4a0');o.P(x,-1.6-h,'#fff8c8')}}}
 };
-const VULKAN_FUNDE=Object.fromEntries(Object.entries(U).map(([name,e])=>[name,{mass:{b:32,h:30,fuss:4},stufen:[hinweis(e.farbe),(o,u)=>e.da(o,u)]}]));
+const VULKAN_FUNDE=Object.fromEntries(Object.entries(U).map(([name,e])=>[name,{mass:{b:32,h:30,fuss:4},stufen:[hinweis(e.farbe),(o,u)=>schattiere(o,v=>e.da(v,u))]}]));
 
 export const VULKAN={bauwerk:{'Hütte aus Lavastein':HUETTE_LAVA,'Dampfbad an der Quelle':DAMPFBAD,'Wetterwarte am Krater':WETTERWARTE},
   pflanze:VULKAN_PFLANZEN,tier:VULKAN_TIERE,ueberraschung:VULKAN_FUNDE};

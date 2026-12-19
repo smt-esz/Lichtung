@@ -3,6 +3,7 @@
    fertig kommen Zeichen, Feuer und Licht dazu. Bauwerke am Wasser bringen ihr Wasser selbst mit. */
 import {SCHATTEN,O,WASSER as Wa,STEIN as S} from './farben.js';
 import {kuppel} from './fantasybauten.js';
+import {kuppel as lichtkuppel,schattiere} from './neustil.js';
 import {BAUWERKE} from './bauwerke.js';
 import {BAUWERKE2} from './bauwerke2.js';
 
@@ -22,12 +23,12 @@ function urbau({breite,hoehe,mass={b:64,h:56,fuss:8},lichter,rauch,grund,koerper
   return {breite,lichter,rauch,mass,stufen:[
     (o,u)=>{schatten(u,breite*.6);if(grund)grund(o,u);else{steine(o,breite);spuren(o,breite)}},
     (o,u)=>{schatten(u,breite);koerper(o,u,1);schneide(o,-Math.round(hoehe*.5));steine(o,breite*.7)},
-    (o,u)=>{schatten(u,breite);koerper(o,u,2)},
-    (o,u)=>{schatten(u,breite);koerper(o,u,3);zier?.(o,true)}
+    (o,u)=>{schatten(u,breite);schattiere(o,v=>koerper(v,u,2))},   // 28f: Licht von oben links
+    (o,u)=>{schatten(u,breite);schattiere(o,v=>{koerper(v,u,3);zier?.(v,true)})}
   ]};
 }
 /* Fels als Hügel mit Kanten */
-function fels(o,cx,y0,rx,ry,P){kuppel(o,cx,y0,rx,ry,P.m);kuppel(o,cx-rx*.25,y0-ry*.35,rx*.55,ry*.55,P.l);
+function fels(o,cx,y0,rx,ry,P){lichtkuppel(o,cx,y0,rx,ry,P.m,{rand:false});
   for(let i=0;i<9;i++){const x=cx-rx+2+((i*29)%Math.max(2,rx*2-4)),y=y0-2-((i*17)%Math.max(2,ry*.7));o.R(x,y,1.5,.5,P.d)}
   o.R(cx-rx*.3,y0-ry+.5,rx*.4,.5,P.ll)}
 function feuer(o,x,y){o.R(x-2,y-.5,4,.5,'#4a3020');o.L(x-2,y,x+2,y-1,'#6a4a2a',.5);o.R(x-1,y-2,2,1.5,'#f08030');o.R(x-.5,y-3,1,1,'#ffd070');o.P(x,y-3.5,'#fff0c0')}
