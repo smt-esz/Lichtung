@@ -1,6 +1,7 @@
 /* Die übrigen Bauwerke der Fantasy-Welt (Paket 11b, vierter Schub). Gleicher Bauplan wie fantasybauten.js (bau):
    Grund, Wände mit Gerüst, Dach mit Gerüst, fertig mit Licht. Bauwerke am Wasser nehmen das Wasser ihrer Vorlage
    (unterer Pinsel), damit Steg, Brücke und Mühle dort stehen, wo die Karte Wasser erwartet. */
+import {mauer as steinmauer,kuppel as lichtkuppel,quer,heller,dunkler,flaeche} from './neustil.js';
 import {HOLZ as H,STEIN as S,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from './farben.js';
 import {sockel,stapel,steinhaufen,schilf} from './bauwerke.js';
 import {BAUWERKE} from './bauwerke.js';
@@ -20,8 +21,8 @@ const BRETT=['#5a4a3a','#4a3a2c','#7a6a54'];
 const efeu=(o,x,y,h,n=6)=>{for(let i=0;i<n;i++){const xx=x+((i*37)%7)-3,yy=y+((i*53)%h);o.D(xx,yy,1.2,i%2?LAUB[1]:LAUB[0]);o.P(xx-.5,yy-.5,LAUB[3])}};
 const blueten=(o,pts,f=['#e87ca0','#f6b8cc'])=>pts.forEach(([x,y],i)=>{o.D(x,y,.8,f[i%2]);o.P(x,y,'#fff0f6')});
 /* runder Turmschaft mit Schattierung */
-function schaft(o,x,y,w,h,P){o.R(x,y,w,h,P.m);o.R(x,y,w*.25,h,P.l);o.R(x+w*.75,y,w*.25,h,P.d);for(let yy=y+3;yy<y+h;yy+=3)o.R(x,yy,w,.5,P.d)}
-function felsHuegel(o,cx,y0,rx,ry,P,schnee){kuppel(o,cx,y0,rx,ry,P.m);kuppel(o,cx-rx*.25,y0-ry*.3,rx*.55,ry*.6,P.l);
+function schaft(o,x,y,w,h,P){steinmauer(o,x,y,w,h,P,{rund:true,seed:Math.round(x*5+h)})}
+function felsHuegel(o,cx,y0,rx,ry,P,schnee){lichtkuppel(o,cx,y0,rx,ry,P.m);
   for(let i=0;i<8;i++){const x=cx-rx+2+((i*29)%(rx*2-4)),y=y0-2-((i*17)%Math.max(2,ry*.7));o.R(x,y,1.5,.5,P.d)}
   if(schnee)kuppel(o,cx,y0-ry+2,rx*.55,2.5,SCHNEE)}
 /* Unterer Pinsel der Vorlage ohne den oberen: nur Wasser und Ufer */
@@ -43,10 +44,10 @@ function turm({P,dach,glas,breite=10,hoehe=34,w=10,zier,fuss}){
 const FEENTURM=turm({P:MARMOR,dach:ROSA,glas:['#f8c8e0','255,200,230'],zier:(o,h)=>{blueten(o,[[-5,-10],[-4.5,-16],[5,-20],[4.5,-8],[-5,-24]]);stern(o,0,-h-17,FUNKE);fahne(o,0,-h-15,'#e87ca0',2.5)}});
 const EFEUTURM=turm({P:BURGSTEIN,dach:SCHIEFER,glas:[GLUT,'255,205,130'],zier:(o,h)=>{efeu(o,-4,-h+2,h-4,10);efeu(o,4,-h*.5,h*.4,5);blueten(o,[[-3,-14],[3,-9]],['#f2f2f2','#f6e27a'])}});
 const HEXENTURM=bau({breite:10,hoehe:32,mass:{b:64,h:64,fuss:8},lichter:[[0,-27,6,'150,240,110']],
-  koerper(o,u,licht){for(let y=-32,i=0;y<-1;y+=2,i++){const dx=Math.sin(i*.35)*1.2;o.R(-4.5+dx,y,9,2,DUNKELSTEIN.m);o.R(-4.5+dx,y,2,2,DUNKELSTEIN.l);o.R(2.5+dx,y,2,2,DUNKELSTEIN.d);if(i%2)o.R(-4.5+dx,y,9,.5,DUNKELSTEIN.d)}
+  koerper(o,u,licht){for(let y=-32,i=0;y<-1;y+=2,i++){const dx=Math.sin(i*.35)*1.2;for(let k=0;k<9;k+=.5)o.R(-4.5+dx+k,y,.5,2,quer(DUNKELSTEIN.m,(k+.25)/9,true));o.R(-4.5+dx,y,9,.5,heller(DUNKELSTEIN.m,.1));if(i%2)o.R(-4.5+dx,y+1.5,9,.5,DUNKELSTEIN.d);o.R(-1+dx+(i%2)*3,y,.5,2,DUNKELSTEIN.d)}
     sockel(o,-6,-2,12,2);bogentuer(o,-2,-8,4,6.5,'#3a2a20');fenster(o,-1.5,-29,3,5,licht,{glas:'#9ae86a'});fenster(o,0,-18,2.5,4,licht,{glas:'#9ae86a'});
     o.L(5,-14,8,-15,'#5a4a3a',.5);o.R(7,-16,2,2,'#2e2a34')},
-  dach(o){for(let i=0;i<28;i++){const t=i/28,yy=-33-i*.5,w=6.5*(1-t)+.3,dx=t*t*4;o.R(-w+dx,yy,w*2,.5,'#2c2a48');o.R(-w+dx,yy,Math.min(1,w),.5,'#4a4874')}
+  dach(o){for(let i=0;i<28;i++){const t=i/28,yy=-33-i*.5,w=6.5*(1-t)+.3,dx=t*t*4;for(let k=0;k<w*2;k+=.5)o.R(-w+dx+k,yy,.5,.5,i%3===2?'#1c1a30':quer('#2c2a48',(k+.25)/(w*2),true))}
     o.R(-7,-33.5,14,1,'#1c1a30');sichel(o,6,-46,2,'#e8f0a0');o.L(-6,-6,-9,-3,'#6a4a30',.5);for(let i=0;i<4;i++)o.L(-9,-3,-10.5+i*.6,-.5,'#a88a48',.3)}});
 const INSELTURM=turm({P:SAND,dach:ROSA,glas:[GLUT,'255,205,130'],fuss:o=>{o.E(0,-1,10,2.5,'#7a8590');o.E(-1,-2,7,1.5,'#9aa4ae')},zier:(o,h)=>{fahne(o,0,-h-15,'#3a9ad0',3);o.R(-5.5,-14,11,1,'#e87ca0');o.R(-5.5,-22,11,1,'#e87ca0')}});
 
@@ -54,10 +55,10 @@ const INSELTURM=turm({P:SAND,dach:ROSA,glas:[GLUT,'255,205,130'],fuss:o=>{o.E(0,
 function leuchtturm({P,streifen,dach,glas,zier}){
   return bau({breite:10,hoehe:42,mass:{b:64,h:72,fuss:8},lichter:[[0,-46,22,glas]],geruestX:[-7,6],
     koerper(o,u,licht){o.E(0,-1,11,2.5,'#7a8590');o.E(-2,-2,7,1.5,'#9aa4ae');
-      for(let y=-40;y<-1;y+=.5){const t=(y+40)/39,w=3.5+t*2.5,band=Math.floor((y+40)/6)%2;o.R(-w,y,w*2,.5,band?streifen:P.m);o.R(-w,y,w*.4,.5,P.l);o.R(w*.55,y,w*.45,.5,band?'rgba(0,0,0,.2)':P.d)}
+      for(let y=-40;y<-1;y+=.5){const t=(y+40)/39,w=3.5+t*2.5,band=Math.floor((y+40)/6)%2,f=band?streifen:P.m;for(let k=0;k<w*2;k+=.5)o.R(-w+k,y,.5,.5,quer(f,(k+.25)/(w*2),true))}
       bogentuer(o,-2,-8,4,6.5);fenster(o,-1,-28,2,3,licht);
       o.R(-6,-41,12,1.5,'#3a3440');o.R(-4.5,-46,9,5,licht?'#fff0c0':'#4a5060');for(const x of [-4.5,-1.5,1.5,4])o.R(x,-46,.5,5,'#3a3440');if(licht){o.R(-3.5,-45,3,3,'#ffffff');o.D(0,-43.5,1.5,glas==='255,226,150'?GLUTL:'#f0d8ff')}},
-    dach(o){kuppel(o,0,-46,5.5,4,dach.roof);kuppel(o,-1.5,-47,2.5,2.5,dach.roofL);o.R(-.25,-53,.5,3,'#3a3440');zier?.(o)}});
+    dach(o){lichtkuppel(o,0,-46,5.5,4.5,dach.roof);o.R(-.25,-53,.5,3,'#3a3440');zier?.(o)}});
 }
 const FEENLEUCHTTURM=leuchtturm({P:MARMOR,streifen:'#e87ca0',dach:ROSA,glas:'255,190,230',zier:o=>{stern(o,0,-54,FUNKE);blueten(o,[[-6,-6],[5,-8],[-4,-20]])}});
 const MAGIERLEUCHTTURM=leuchtturm({P:NACHTSTEIN,streifen:'#5e3e90',dach:VIOLETT,glas:'200,170,255',zier:o=>{for(const [x,y] of [[-3,-12],[2,-20],[-1,-30],[3,-35]])stern(o,x,y,FUNKE);sichel(o,0,-55,1.8,GOLDL)}});
@@ -68,7 +69,7 @@ function sternwarte({P,kuppelF,wasser,hoch}){
   return bau({breite:13,hoehe:h+8,mass:{b:64,h:64,fuss:8},lichter:[[3,-h+4,8,'180,190,255']],
     koerper(o,u,licht){if(wasser){for(const x of [-10,-4,4,10]){o.R(x-.5,-3,1.5,4,H.postD)}o.R(-12,-4,24,1.5,H.plank);o.R(-12,-4,24,.5,H.plankL)}else sockel(o,-12,-2,24,2);
       const y0=wasser?-4:-2;mauer(o,-9,-h+y0+2,18,h-2,P);bogentuer(o,-2,y0-7,4,7);fenster(o,-7,-h+y0+5,3,4,licht,{glas:'#c8d0ff'});fenster(o,4,-h+y0+5,3,4,licht,{glas:'#c8d0ff'})},
-    dach(o){const y=(wasser?-4:-2)-h+2;kuppel(o,0,y,10,8,kuppelF[0]);kuppel(o,-3,y-1,4,5,kuppelF[1]);o.R(-1,y-8,2,8,'#2a2a3a');
+    dach(o){const y=(wasser?-4:-2)-h+2;lichtkuppel(o,0,y,10,8,kuppelF[0]);for(let i=-8;i<9;i+=4)o.R(i,y-.5,.5,.5,dunkler(kuppelF[0],.3));o.R(-1,y-8,2,8,'#2a2a3a');
       o.L(1,y-6,7,y-12,'#8a8a9a',1.2);o.R(6.5,y-13,2,2,'#b8b8c8');for(const [x,yy] of [[-8,y-12],[10,y-4],[-4,y-14]])stern(o,x,yy,FUNKE)}});
 }
 const STERNWARTE_WASSER=amSee(sternwarte({P:MARMOR,kuppelF:['#5d74ac','#8aa0d0'],wasser:true}));
@@ -76,15 +77,15 @@ const STERNWARTE_MAGIER=sternwarte({P:NACHTSTEIN,kuppelF:['#5e3e90','#8062b6'],h
 
 /* ---------- Häuser ---------- */
 const PILZHAUS=bau({breite:13,hoehe:20,mass:{b:64,h:56,fuss:8},lichter:[[5,-10,7]],
-  koerper(o,u,licht){o.R(-8,-16,16,15,'#efe4cc');o.R(-8,-16,4,15,'#fff8e8');o.R(5,-16,3,15,'#d8c8a8');o.R(-9,-2,18,2,'#d8c8a8');
+  koerper(o,u,licht){flaeche(o,-8,-16,16,15,'#efe4cc',true);o.R(-9,-2,18,2,'#d8c8a8');
     o.D(-2,-6,3,'#5a3a20');o.R(-5,-6,6,5,'#5a3a20');o.D(-2,-6,2.3,'#8a5a30');o.R(-4.3,-6,4.6,4.5,'#8a5a30');o.P(0,-4,GOLD);rundfenster(o,4,-10,1.8,licht)},
-  dach(o){o.E(0,-18,14,8,'#c8382c');o.E(-3,-21,8,4,'#e05a4a');o.R(-13,-15,26,1.5,'#8a2a22');
-    for(const [x,y,r] of [[-8,-19,1.6],[-2,-23,2],[5,-21,1.8],[10,-17,1.2],[1,-17,1.2]])o.E(x,y,r,r*.7,'#fff8f0');
+  dach(o){lichtkuppel(o,0,-14,14,12,'#c8382c');o.R(-13,-15,26,1.5,'#8a2a22');o.R(-13,-15,26,.5,'#e8c8b0');
+    for(const [x,y,r] of [[-8,-19,1.6],[-2,-23,2],[5,-21,1.8],[10,-17,1.2],[1,-17,1.2]]){o.E(x,y,r,r*.7,x>3?'#e8ddd4':'#fff8f0');o.P(x-r*.4,y-r*.3,'#ffffff')}
     o.R(6,-27,2,4,'#efe4cc');o.R(5.5,-28,3,1,'#c8382c')}});
 const MUSCHELPALAST=bau({breite:20,hoehe:26,mass:{b:64,h:60,fuss:8},lichter:[[0,-12,6,'255,200,220'],[-11,-18,5,'255,200,220'],[11,-18,5,'255,200,220']],
   koerper(o,u,licht){sockel(o,-20,-2,40,2);mauer(o,-9,-22,18,20,ROSASTEIN);for(const x of [-17,11])mauer(o,x,-24,6,22,ROSASTEIN);
     bogentuer(o,-2.5,-10,5,8,'#c8889a');rundfenster(o,0,-16,2,licht,{glas:'#ffd8e8',rahmen:'#b07888'});for(const x of [-14,14])fenster(o,x-1,-20,2,4,licht,{glas:'#ffd8e8'})},
-  dach(o){for(const [x,r,h] of [[0,9,9],[-14,4,7],[14,4,7]]){kuppel(o,x,-22-(x?2:0),r+1,h,'#f0a0bc');for(let i=-2;i<=2;i++)o.L(x,-22-(x?2:0),x+i*r*.45,-22-(x?2:0)-h*.85,'#d8789a',.4);o.D(x,-22-(x?2:0)-h,.8,'#ffffff')}
+  dach(o){for(const [x,r,h] of [[0,9,9],[-14,4,7],[14,4,7]]){lichtkuppel(o,x,-22-(x?2:0),r+1,h,'#f0a0bc',{rand:false});for(let i=-2;i<=2;i++)o.L(x,-22-(x?2:0),x+i*r*.45,-22-(x?2:0)-h*.85,'#d8789a',.4);o.D(x,-22-(x?2:0)-h,.8,'#ffffff')}
     fahne(o,0,-32,'#3a9ad0',3);for(const [x,y] of [[-6,-4],[6,-5],[-18,-3]])o.E(x,y,1.2,.8,'#fff0e8')}});
 const ZAUBERWERKSTATT=bau({breite:16,hoehe:22,mass:{b:64,h:56,fuss:8},lichter:[[-6,-9,6,'200,160,255'],[6,-9,6,'200,160,255']],rauch:[8,-34],
   koerper(o,u,licht){sockel(o,-15,-2,30,2);o.R(-13,-16,26,14,'#d9c9a8');for(const x of [-13,-1,12])o.R(x,-16,1,14,'#5a3a4a');o.R(-13,-10,26,1,'#5a3a4a');
@@ -130,7 +131,7 @@ const DRACHENHORT=hoehle({P:{m:'#6a5a58',d:'#4a3e3c',l:'#8a7a76',ll:'#a8988e'},b
     for(const [x,y] of [[-14,-3],[-10,-1.5],[14,-6]]){o.E(x,y,1.3,.6,GOLD)}o.L(-4,-21,-6,-26,'#8a8a8a',.4);o.L(2,-20,3,-25,'#8a8a8a',.4)}});
 const KRISTALLHOEHLE=bau({breite:13,hoehe:16,mass:{b:64,h:56,fuss:8},lichter:[[0,-5,8,'200,180,255'],[-8,-14,5,'170,230,255']],
   grund(o){kuppel(o,0,0,14,6,SCHNEE);steinhaufen(o,-8,-1)},
-  koerper(o,u,licht,stufe){kuppel(o,0,0,14,stufe===1?8:13,EIS.m);kuppel(o,-4,-2,7,9,EIS.l);kuppel(o,0,0,4.5,7,'#2a3a5a');
+  koerper(o,u,licht,stufe){lichtkuppel(o,0,0,14,stufe===1?8:13,EIS.l);kuppel(o,0,0,4.5,7,'#2a3a5a');
     if(licht){kuppel(o,0,0,3.5,5.5,'#8a6ad0');o.D(0,-3,1.5,'#e8d8ff')}for(const x of [-12,-6,6,12])o.R(x,-3,.5,1.5,EIS.ll)},
   dach(o){const K=[['#c8b0ff','#8a6ad0','#ffffff'],['#a8d8f0','#5a8eb8','#f2fbff']];
     for(const [x,h,k] of [[-8,8,0],[-5,12,1],[4,10,0],[8,7,1],[0,6,1]]){const c=K[k];o.R(x-1,-10-h,2,h,c[0]);o.R(x-1,-10-h,.5,h,c[2]);o.R(x+.5,-10-h+1,.5,h-1,c[1]);o.P(x-.5,-10.5-h,c[2])}
@@ -163,7 +164,7 @@ const ELFENPAVILLON=mitWasser('Pavillon am Wasser',bau({breite:14,hoehe:20,mass:
     for(const [x,y] of [[-12,-22],[8,-24]])stern(o,x,y,FUNKE)}}));
 const MONDBRUNNEN=bau({breite:11,hoehe:16,mass:{b:64,h:56,fuss:8},lichter:[[0,-8,7,'220,230,255']],
   koerper(o,u,licht){o.E(0,-3,10,3.5,MARMOR.d);o.E(0,-4,9,3,MARMOR.m);o.E(0,-4.3,7.5,2.2,'#3e7ca5');o.E(1,-4.6,5,1.2,licht?'#a8d8f0':'#5a8eb8');
-    o.R(-1,-14,2,10,MARMOR.m);o.R(-1,-14,.5,10,MARMOR.ll);o.E(0,-14,3,1,MARMOR.d)},
+    flaeche(o,-1,-14,2,10,MARMOR.m,true);o.E(0,-14,3,1,MARMOR.d);o.E(-.3,-14.2,2.5,.6,MARMOR.ll)},
   dach(o){sichel(o,0,-19,4,'#f4f0d0');sichel(o,-.3,-19.2,3.4,'#fffbe8');for(let i=0;i<3;i++)o.R(-.25+i*.3,-14+i,.5,9-i,'rgba(200,236,255,.7)');stern(o,6,-20,FUNKE);stern(o,-6,-16,FUNKE)}});
 
 /* ---------- Stege und Brücke ---------- */

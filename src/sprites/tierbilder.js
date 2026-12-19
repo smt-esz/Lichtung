@@ -108,9 +108,9 @@ const REH_KOPF=[[
 'NLLLLLBBb',
 'NCCLLBBb',
 '.CCCCBb']];
-export function rehNeu(o,b){
-  pixel(o,-13,-10.5,REH_KOERPER,REH_PAL);
-  if(b)pixel(o,-12,-10,REH_KOPF[1],REH_PAL);else pixel(o,-13,-20,REH_KOPF[0],REH_PAL);
+export function rehNeu(o,b,pal=REH_PAL){
+  pixel(o,-13,-10.5,REH_KOERPER,pal);
+  if(b)pixel(o,-12,-10,REH_KOPF[1],pal);else pixel(o,-13,-20,REH_KOPF[0],pal);
 }
 
 /* ---------- Paket 28c: die übrigen Tiere der Standardwelt ---------- */

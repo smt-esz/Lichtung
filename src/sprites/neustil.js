@@ -77,3 +77,38 @@ export function verschiebe(zeilen,a,b,n){
   for(let r=0;r<alt.length;r++)for(let i=a;i<=b;i++){const q=r+n;if(alt[r][i]!=='.'&&q>=0&&q<neu.length)neu[q][i]=alt[r][i]}
   return neu.map(z=>z.join(''));
 }
+/* Rasterpinsel (28e): fängt eine Zeichnung aus R, P, E, D, L als Halbeinheiten-Raster ab und malt sie schattiert wie figur.
+   So bekommen ältere Figuren Licht von oben links, ohne neu gezeichnet zu werden. Kleine Farbflecken (Augen, Glanzpunkte) bleiben flach,
+   halbdurchsichtige Farben werden unschattiert darübergelegt. */
+const HEX=/^#[0-9a-f]{6}$/i;
+export function schattiere(o,zeichne,{klein=5}={}){
+  const zell=new Map(),r2=v=>Math.round(v*2);
+  const setze=(x,y,f)=>{const k=x+','+y;if(HEX.test(f))zell.set(k,{x,y,f,ue:[]});else{let z=zell.get(k);if(!z){z={x,y,f:null,ue:[]};zell.set(k,z)}z.ue.push(f)}};
+  const R=(x,y,w,h,f)=>{const a=r2(x),b=r2(y),w2=Math.max(1,r2(x+w)-a),h2=Math.max(1,r2(y+h)-b);for(let j=0;j<h2;j++)for(let i=0;i<w2;i++)setze(a+i,b+j,f)};
+  const P=(x,y,f)=>setze(r2(x),r2(y),f);
+  const E=(cx,cy,rx,ry,f)=>{const a=Math.floor((cy-ry)*2),b=Math.ceil((cy+ry)*2);
+    for(let py=a;py<b;py++){const dy=((py+.5)/2-cy)/ry;if(dy*dy>1)continue;const hw=rx*Math.sqrt(1-dy*dy),l=Math.round((cx-hw)*2),r=Math.round((cx+hw)*2);for(let i=l;i<r;i++)setze(i,py,f)}};
+  const D=(cx,cy,r,f)=>E(cx,cy,r,r,f);
+  const L=(xa,ya,xb,yb,f,w=1)=>{let a=r2(xa),b=r2(ya);const e=r2(xb),g=r2(yb),s=Math.max(1,r2(w)),dx=Math.abs(e-a),dy=-Math.abs(g-b),sx=a<e?1:-1,sy=b<g?1:-1;let err=dx+dy;
+    for(let n=0;n<600;n++){for(let j=0;j<s;j++)for(let i=0;i<s;i++)setze(a+i,b+j,f);if(a===e&&b===g)break;const e2=2*err;if(e2>=dy){err+=dy;a+=sx}if(e2<=dx){err+=dx;b+=sy}}};
+  zeichne(Object.assign(Object.create(o),{R,P,E,D,L}));
+  const farbe=(x,y)=>{const z=zell.get(x+','+y);return z&&z.f};
+  /* Größe der gleichfarbigen Flecken */
+  const groesse=new Map();
+  for(const z of zell.values()){if(!z.f||groesse.has(z.x+','+z.y))continue;
+    const fleck=[z],seen=new Set([z.x+','+z.y]);
+    for(let n=0;n<fleck.length&&n<=klein;n++){const p=fleck[n];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(p.x+dx)+','+(p.y+dy);if(seen.has(k))continue;const q=zell.get(k);if(q&&q.f===z.f){seen.add(k);fleck.push(q)}}}
+    if(fleck.length<=klein)for(const k of seen)groesse.set(k,1)}
+  let oben=Infinity,unten=-Infinity;for(const z of zell.values())if(z.f){oben=Math.min(oben,z.y);unten=Math.max(unten,z.y)}
+  const grenze=oben+(unten-oben)*.7;
+  for(const z of zell.values()){
+    let f=z.f;
+    if(f&&!groesse.has(z.x+','+z.y)){
+      /* wie figur, nur bekommen dünne Striche (oben und unten frei, links und rechts frei) kein doppeltes Licht */
+      const ob=!farbe(z.x,z.y-1),un=!farbe(z.x,z.y+1),li=!farbe(z.x-1,z.y),re=!farbe(z.x+1,z.y);
+      if(ob&&!un)f=heller(f,.2);else if(li&&!re)f=heller(f,.1);
+      if(un&&!ob)f=dunkler(f,.22);else if(re&&!li)f=dunkler(f,.15);
+      else if(z.y>grenze&&!(un||re))f=dunkler(f,.08)}
+    if(f)o.R(z.x/2,z.y/2,.5,.5,f);
+    for(const u of z.ue)o.R(z.x/2,z.y/2,.5,.5,u)}
+}

@@ -7,6 +7,8 @@
    Dach: der ganze Körper, Fenster dunkel, Gerüst oben. Fertig: alles, Fenster leuchten. */
 import {HOLZ as H,STEIN as S,SCHATTEN,LAUB,SCHNEE,SCHNEED,WASSER as Wa} from './farben.js';
 import {sockel,stapel,steinhaufen,dach as satteldach} from './bauwerke.js';
+import {mauer as steinmauer,kuppel as lichtkuppel,quer,heller,dunkler,misch,flaeche} from './neustil.js';
+import {baum as krBaum} from './krone.js';
 
 /* ---------- Farben ---------- */
 export const BURGSTEIN={m:'#9c98a4',d:'#6f6b7a',l:'#bcb8c2',ll:'#d8d4dc'};
@@ -26,39 +28,41 @@ export const GLUT='#f2d488',GLUTL='#fff6d8',DUNKEL='#2e2622';
 export const GRAS=['#5c8a38','#4a7a2e','#78a848','#9ac860'];
 
 /* ---------- Bausteine ---------- */
+/* Seit Paket 28e im neuen Stil: Steine einzeln mit Lichtkante, Licht von oben links */
 export function mauer(o,x,y,w,h,P){
-  o.R(x,y,w,h,P.m);
-  for(let r=0,yy=y+2;yy<y+h;yy+=2,r++){o.R(x,yy,w,.5,P.d);for(let i=(r%2)*2+1;i<w-.5;i+=4)o.R(x+i,yy-1.5,.5,1.5,P.d)}
-  o.R(x,y,w,.5,P.l);o.R(x,y,.5,h,P.l);o.R(x+w-.5,y,.5,h,P.d);
+  steinmauer(o,x,y,w,h,P,{seed:Math.round(x*3+y)});
+  o.R(x,y,w,.5,heller(P.l,.2));o.R(x+w-.5,y,.5,h,dunkler(P.d,.15));
 }
 export function zinnen(o,x,y,w,P){
-  for(let i=x;i<x+w-1;i+=3.5){o.R(i,y-2,2,2,P.m);o.R(i,y-2,2,.5,P.ll??P.l);o.R(i+1.5,y-2,.5,2,P.d)}
+  for(let i=x;i<x+w-1;i+=3.5){for(let k=0;k<2;k+=.5)o.R(i+k,y-2,.5,2,quer(P.m,(k+.25)/2));o.R(i,y-2,2,.5,P.ll??P.l);o.R(i+1.5,y-2,.5,2,P.d)}
   o.R(x,y-.5,w,.5,P.d);
 }
-/* Kegeldach: Spitze oben, Traufe bei yb, halbe Breite hw */
+/* Kegeldach: Spitze oben, Traufe bei yb, halbe Breite hw. Ziegelreihen, links im Licht, rechts im Schatten */
 export function kegel(o,cx,yb,hw,h,F,{sterne=null}={}){
   const n=Math.round(h*2);
-  for(let i=0;i<n;i++){const yy=yb-h+i/2,t=(i+1)/n,w=Math.max(.5,hw*t);
-    o.R(cx-w,yy,w*2,.5,F.roof);o.R(cx+w*.25,yy,w*.75,.5,F.roofD);o.R(cx-w,yy,Math.min(w*.4,1),.5,F.roofL);
-    if(i%4===3&&i<n-2){o.R(cx-w,yy,w*2,.5,F.roofD)}}
-  o.R(cx-hw-.5,yb-.5,hw*2+1,1,F.roofD);
+  for(let i=0;i<n;i++){const yy=yb-h+i/2,t=(i+1)/n,w=Math.max(.5,hw*t),reihe=i%3===2;
+    for(let k=0;k<w*2;k+=.5){let c=quer(F.roof,(k+.25)/(w*2),true);if(reihe)c=dunkler(c,.25);else if(i%3===0&&((k+i*.75)%2.5)<.5)c=dunkler(c,.12);o.R(cx-w+k,yy,.5,.5,c)}}
+  o.R(cx-hw-.5,yb-.5,hw*2+1,1,dunkler(F.roofD,.2));o.R(cx-hw-.5,yb-.5,hw*.8,.5,F.roofL);
   if(sterne)for(let k=0;k<Math.floor(h/3);k++){const t=.3+((k*37)%60)/100,w=hw*t;o.P(cx-w*.8+((k*53)%100)/100*w*1.6,yb-h+t*h,sterne)}
 }
 export function fenster(o,x,y,w,h,licht,{glas=GLUT,rahmen='#3a2c26'}={}){
-  o.R(x,y+.5,w,h-.5,rahmen);o.R(x+.5,y,w-1,.5,rahmen);
-  o.R(x+.5,y+1,w-1,h-1.5,licht?glas:DUNKEL);
+  o.R(x,y+.5,w,h-.5,rahmen);o.R(x+.5,y,w-1,.5,rahmen);o.R(x,y+.5,.5,h-.5,heller(rahmen,.25));
+  const gx=x+.5,gy=y+1,gw=w-1,gh=h-1.5;
+  if(licht){o.R(gx,gy,gw,gh,glas);o.R(gx,gy,gw,.5,GLUTL);o.R(gx,gy,.5,gh,heller(glas,.4));o.R(gx+gw-.5,gy+.5,.5,gh-.5,misch(glas,'#a06a30',.3))}
+  else{o.R(gx,gy,gw,gh,DUNKEL);o.R(gx,gy,gw,.5,'#4a4250');if(gw>1&&gh>1.5)o.P(gx+gw-1,gy+.5,'#6a6478')}
   if(w>2)o.R(x+w/2-.25,y+1,.5,h-1.5,rahmen);
-  if(licht)o.P(x+.5,y+1.5,GLUTL);
+  o.R(x-.25,y+h-.5,w+.5,.5,dunkler(rahmen,.2));
 }
 export function rundfenster(o,cx,cy,r,licht,{glas=GLUT,rahmen='#5a3a20'}={}){
-  o.D(cx,cy,r,rahmen);o.D(cx,cy,r-.5,licht?glas:DUNKEL);o.R(cx-r+.5,cy-.25,2*r-1,.5,rahmen);o.R(cx-.25,cy-r+.5,.5,2*r-1,rahmen);
-  if(licht)o.P(cx-r*.4,cy-r*.4,GLUTL);
+  o.D(cx,cy,r,rahmen);o.D(cx,cy,r-.5,licht?glas:DUNKEL);if(licht)o.D(cx-r*.2,cy-r*.2,Math.max(.5,r-1.2),heller(glas,.3));
+  o.R(cx-r+.5,cy-.25,2*r-1,.5,rahmen);o.R(cx-.25,cy-r+.5,.5,2*r-1,rahmen);
+  if(licht)o.P(cx-r*.45,cy-r*.45,GLUTL);
 }
 export function bogentuer(o,x,y,w,h,f='#5c3b22',rahmen='#3a2618'){
   o.R(x,y+1,w,h-1,rahmen);o.R(x+.5,y+.5,w-1,.5,rahmen);o.R(x+1,y,w-2,.5,rahmen);
-  o.R(x+.5,y+1.5,w-1,h-1.5,f);o.R(x+1,y+1,w-2,.5,f);
+  for(let k=.5;k<w-.5;k+=.5)o.R(x+k,y+1.5,.5,h-1.5,quer(f,(k-.25)/(w-1)));o.R(x+1,y+1,w-2,.5,heller(f,.15));
   for(let i=x+2;i<x+w-1;i+=2)o.R(i,y+1.5,.5,h-1.5,rahmen);
-  o.P(x+w-1.5,y+h*.55,GOLD);
+  o.R(x+.5,y+1.5,w-1,.5,dunkler(f,.35));o.P(x+w-1.5,y+h*.55,GOLD);o.P(x+w-1.5,y+h*.55-.5,GOLDL);
 }
 export function fahne(o,x,y,f=ROT,lang=3){o.R(x-.25,y-5,.5,5,'#4a3a2a');o.R(x+.25,y-5,lang,1.5,f);o.R(x+.25,y-3.5,lang*.66,.5,f);o.P(x+.25,y-5,'#f08088')}
 export function stern(o,x,y,f=GLUTL){o.P(x,y,f);o.P(x-.5,y,f);o.P(x+.5,y,f);o.P(x,y-.5,f);o.P(x,y+.5,f)}
@@ -227,7 +231,7 @@ const BAUMSCHLOSS=bau({breite:22,hoehe:30,mass:{b:64,h:68,fuss:8},geruestX:[-9,8
   koerper(o,u,licht){
     /* Wurzeln und Stamm */
     for(const [a,b] of [[-11,-1],[-8,-2],[8,-2],[11,-1]])o.L(a,b,0,-8,RINDE.m,1.5);
-    o.R(-6,-40,12,39,RINDE.m);for(let i=0;i<9;i++)o.R(-5+((i*5)%10),-38+i*4,.5,3,RINDE.d);o.R(-6,-40,1.5,39,RINDE.l);o.R(4,-40,2,39,RINDE.d);
+    flaeche(o,-6,-40,12,39,j=>Math.floor(j)%7===3?RINDE.d:RINDE.m,true);for(let i=0;i<12;i++){const x=-5+((i*7)%10);o.R(x,-38+i*3,.5,2.5,RINDE.d);o.R(x+.5,-38+i*3,.5,2.5,heller(RINDE.m,.12))}
     /* Äste zu den Türmchen */
     o.L(-4,-26,-15,-30,RINDE.m,1.5);o.L(4,-33,15,-37,RINDE.m,1.5);
     for(const [x,y] of [[-19,-34],[12,-41]]){mauer(o,x,y,7,6,BURGSTEIN);fenster(o,x+2.5,y+1,2,3.5,licht)}
@@ -236,7 +240,7 @@ const BAUMSCHLOSS=bau({breite:22,hoehe:30,mass:{b:64,h:68,fuss:8},geruestX:[-9,8
     o.R(-6,-13,1,.5,RINDE.d);
   },
   dach(o){
-    for(const [x,y,rx,ry,f] of [[0,-50,19,11,LAUB[1]],[-9,-45,11,7,LAUB[0]],[9,-47,11,7,LAUB[0]],[-2,-54,13,7,LAUB[2]],[5,-56,7,4,LAUB[3]]])o.E(x,y,rx,ry,f);
+    {const set=(x,y,f)=>o.R(x,y,1,1,f),P=['#1e3a1a','#2c4e24',LAUB[1],LAUB[0],LAUB[2],LAUB[3]];krBaum(set,-10,-33.5,10,'laub',17,{P,stamm:false});krBaum(set,10,-35.5,10,'laub',23,{P,stamm:false});krBaum(set,0,-37,13,'laub',29,{P,stamm:false})}
     for(let i=0;i<14;i++)o.P(-15+((i*23)%30),-56+((i*11)%14),i%2?LAUB[3]:'#f2b8d0');
     for(const [x,y] of [[-15.5,-34],[15.5,-41]]){kegel(o,x,y,4.5,8,VIOLETT);fahne(o,x,y-8,'#e8c84a',2.5)}
     for(let i=0;i<5;i++)stern(o,-14+i*7,-60+((i*3)%4),GLUTL);
@@ -348,15 +352,21 @@ const WACHTURM=bau({breite:22,hoehe:40,mass:{b:64,h:58,fuss:8},geruestX:[1,15],
 });
 
 /* ---------- Eispalast ---------- */
+/* Eis in Blöcken: Fläche mit Licht links, Fugen hell und bläulich, ab und zu ein Glanzstrich */
+function eiswand(o,x,y,w,h,rund=false){
+  flaeche(o,x,y,w,h,EIS.l,rund);
+  for(let r=0;r*3<h;r++){const yy=y+r*3;if(r)o.R(x,yy,w,.5,misch(EIS.l,EIS.d,.45));for(let i=x+((r%2)*2.5)+2;i<x+w-.5;i+=5)o.R(i,yy+.5,.5,Math.min(2.5,y+h-yy-.5),misch(EIS.l,EIS.d,.35))}
+  for(let i=0;i<w*h/40;i++){const px=x+((i*7)%Math.max(1,w-2))+1,py=y+((i*11)%Math.max(1,h-2))+1;o.P(px,py,EIS.ll);o.P(px+.5,py+.5,EIS.ll)}
+}
 const EISPALAST=bau({breite:23,hoehe:30,mass:{b:64,h:66,fuss:8},
   lichter:[[-7,-15,5,'170,230,255'],[7,-15,5,'170,230,255'],[0,-32,5,'170,230,255']],
   koerper(o,u,licht){
-    o.R(-23,-5,46,3,EIS.l);o.R(-23,-5,46,.5,EIS.ll);o.R(-23,-2.5,46,.5,EIS.d);o.R(-20,-2,40,2,EIS.m);
-    for(const x of [-21,15]){o.R(x,-30,6,25,EIS.m);o.R(x,-30,1,25,EIS.ll);o.R(x+5,-30,1,25,EIS.tief);fenster(o,x+1.5,-24,3,6,licht,{glas:'#c8f0ff',rahmen:EIS.tief})}
-    o.R(-15,-24,30,19,EIS.l);o.R(-15,-24,30,1,EIS.ll);o.R(14,-24,1,19,EIS.d);
+    eiswand(o,-23,-5,46,3);o.R(-23,-5,46,.5,EIS.ll);o.R(-23,-2.5,46,.5,EIS.d);o.R(-20,-2,40,2,EIS.m);
+    for(const x of [-21,15]){eiswand(o,x,-30,6,25,true);fenster(o,x+1.5,-24,3,6,licht,{glas:'#c8f0ff',rahmen:EIS.tief})}
+    eiswand(o,-15,-24,30,19);o.R(-15,-24,30,1,EIS.ll);
     for(const x of [-9,5])fenster(o,x,-20,4,10,licht,{glas:'#c8f0ff',rahmen:EIS.tief});
     o.R(-3,-13,6,8,EIS.tief);o.R(-2.5,-12.5,5,7.5,licht?'#e8fbff':'#2a4a68');o.R(-2,-13.5,4,.5,EIS.tief);
-    o.R(-4,-38,8,14,EIS.m);o.R(-4,-38,1.5,14,EIS.ll);o.R(3,-38,1,14,EIS.tief);fenster(o,-1.5,-35,3,6,licht,{glas:'#c8f0ff',rahmen:EIS.tief});
+    eiswand(o,-4,-38,8,14,true);fenster(o,-1.5,-35,3,6,licht,{glas:'#c8f0ff',rahmen:EIS.tief});
   },
   dach(o){
     kegel(o,0,-38,5.5,17,EISDACH);kegel(o,-18,-30,4,12,EISDACH);kegel(o,18,-30,4,12,EISDACH);

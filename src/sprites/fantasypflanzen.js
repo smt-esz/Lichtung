@@ -4,6 +4,7 @@
 import {WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE} from './farben.js';
 import {gruppe,baum,busch,halme,keim as keimStd,teich,schatten} from './pflanzen.js';
 import {stern} from './fantasybauten.js';
+import {schattiere} from './neustil.js';
 
 const GR=LAUB[0],GR2=LAUB[1],GRL=LAUB[3];
 const SILBER=['#b8c8c8','#8aa0a4','#e0ecec'];
@@ -100,7 +101,7 @@ export const FANTASY_PFLANZEN=Object.fromEntries(Object.entries(P).map(([name,p]
   const w=info=>info.gebietArt==='berge';
   return [name,{mass:{b:32,h:30,fuss:4},lichter:p.licht?[p.licht]:undefined,stufen:[
     (o,u)=>p.wasser?(teich(u),keimStd(o,u)):keimStd(o,u),
-    (o,u,info)=>p.jung(o,u,w(info)),
-    (o,u,info)=>p.blueht(o,u,w(info))
+    (o,u,info)=>schattiere(o,v=>p.jung(v,u,w(info))),   // 28e: Licht von oben links
+    (o,u,info)=>schattiere(o,v=>p.blueht(v,u,w(info)))
   ]}];
 }));

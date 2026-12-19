@@ -4,6 +4,7 @@
 import {tierEintrag,HEIM} from './tiere.js';
 import {O,SCHATTEN,SCHNEE,SCHNEED,LAUB,STEIN as S} from './farben.js';
 import {stern} from './fantasybauten.js';
+import {schattiere} from './neustil.js';
 
 /* ---------- Drachen ---------- */
 function drache(o,b,c){
@@ -43,17 +44,32 @@ function kleinerDrache(o,b){
 }
 
 /* ---------- Einhorn ---------- */
+/* 28e: Pferdekörper aus runden Formen (auch für das Wasserpferd). c: W Fell, D Schatten, H Huf, A Auge.
+   Gibt Hals und Kopf zurück, damit Mähne und Horn ansetzen können. */
+function pferd(o,b,c){
+  const {W,D,H}=c;
+  /* Beine: hinten mit Schenkel, vorn mit Brust */
+  for(const [x,f] of [[-5.5,D],[4,D],[-4,W],[5.5,W]]){o.R(x,-7,1.2,6.5,f);o.R(x-.25,-1,1.7,1,H)}
+  o.E(4.8,-9.5,3,2.8,W);o.E(-4.8,-9.5,2.8,2.6,W);
+  o.E(0,-10.5,7.5,2.7,W);
+  if(b){o.L(-6,-11.5,-10,-5,W,2.5);o.E(-11,-4.5,2,1.6,W);o.E(-12.6,-2.8,1.4,1.2,W);
+    o.R(-9.5,-7.5,.8,1.2,W);o.P(-11.5,-5,c.A);o.P(-13.5,-2.5,D);return {kopf:[-11,-4.5],hals:[[-5,-13],[-9.5,-6.5]]}}
+  o.L(-5.5,-12,-9,-18,W,2.5);o.L(-6.5,-11,-8.5,-15,W,2.5);
+  o.E(-10.3,-19,2.2,1.6,W);o.L(-11,-18.5,-13.5,-17.3,W,2);o.P(-14,-17,W);o.R(-9.5,-21.5,.8,1.5,W);o.P(-9.3,-21,D);
+  o.P(-11,-19.5,c.A);o.P(-14,-16.8,D);
+  return {kopf:[-10.3,-19],hals:[[-4.5,-13],[-8.5,-20]]};
+}
 function einhorn(o,b){
-  const W='#f6f4f8',WD='#cfcade',WL='#ffffff',M=['#f2a8c8','#c8a8f0','#a8d0f4'];
-  for(const [x,f] of [[-5,WD],[3,WD],[-6.5,W],[5,W]]){o.R(x,-7,1.5,7,f);o.R(x,-1,1.5,1,'#c8a860')}
-  o.R(-8,-13,16,6.5,W);o.R(-7,-13,14,1,WL);o.R(-7,-7.5,14,1,WD);o.E(-7.5,-10,1.5,3,W);o.E(7.5,-10,1.5,3,W);
+  const W='#f6f4f8',M=['#f2a8c8','#c8a8f0','#a8d0f4'];
   /* Schweif */
-  for(let i=0;i<3;i++)o.L(8,-12+i,10.5+i*.5,-4+i,M[i],.7);
-  if(b){o.R(-11,-11,4,3,W);o.R(-14,-7,4,3.5,W);o.R(-14.5,-4.5,2,1,WD);o.P(-12.5,-6,O);
-    for(let i=0;i<3;i++)o.L(-8+i,-13,-12+i,-8,M[i],.6);o.L(-13,-7,-16,-6,'#f2c94c',.5)}
-  else{o.R(-10.5,-17,3.5,6,W);o.R(-14,-20,5.5,3.5,W);o.R(-15.5,-18.5,2,2,W);o.R(-15,-17,1.5,.5,WD);o.P(-12,-19,O);o.R(-10,-21,1,1.5,W);
-    for(let i=0;i<3;i++)o.L(-8.5+i*1.2,-20+i,-7+i,-12,M[i],.7);
-    o.L(-13,-20,-15.5,-25,'#f2c94c',.5);o.P(-14.5,-23,'#b8862a');o.P(-15.5,-25,'#fff0a8')}
+  for(let i=0;i<3;i++){o.L(7.5,-12+i*.5,9.5+i*.4,-8+i*.5,M[i],.7);o.L(9.5+i*.4,-8+i*.5,9+i*.6,-3+i*.4,M[i],.7)}
+  const p=pferd(o,b,{W,D:'#d8d4e4',H:'#c8a860',A:O});
+  /* Mähne */
+  const [[ax,ay],[bx,by]]=p.hals;
+  for(let i=0;i<3;i++)o.L(ax+i*.5,ay+i*.4,bx+i*.6,by+i*.5,M[i],.6);
+  const [kx,ky]=p.kopf;
+  if(b){o.L(kx-.5,ky-1,kx-4,ky-2,'#f2c94c',.5);o.P(kx-4,ky-2,'#fff0a8')}
+  else{o.L(kx-1,ky-1.5,kx-3,ky-6.5,'#f2c94c',.5);o.P(kx-2,ky-4,'#b8862a');o.P(kx-3,ky-6.5,'#fff0a8')}
 }
 
 /* ---------- Greif ---------- */
@@ -76,13 +92,17 @@ function greif(o,b,c=GREIF){
 /* ---------- Schattenwolf ---------- */
 function wolf(o,b,w,c=null){
   const G=c?.G??(w?'#4a4a58':'#3a3a46'),GD=c?.GD??'#24242e',GL=c?.GL??(w?'#6e6e80':'#5a5a6a'),A=c?.A??'#d8ecff';
-  o.L(7,-9,11,-5,G,1.5);o.L(11,-5,12,-2.5,GL,1);
-  for(const x of [-5,-3,3,5])o.R(x,-5,1.5,5,GD);
-  o.R(-7,-11,15,6,G);o.R(-6,-11,13,1,GL);o.R(-6,-6,12,1,GD);o.E(-6,-10,2,2.5,GL);
-  if(b){o.R(-11,-8,4,3.5,G);o.R(-13.5,-6,3,2,G);o.P(-13.5,-5.5,O);o.P(-10,-7,A);o.R(-10,-9.5,1,1.5,G)}
-  else{o.R(-11,-14,5,4,G);o.R(-14,-12.5,3.5,2.5,G);o.R(-13.5,-10.5,2.5,.5,GL);o.P(-14,-12,O);o.P(-9.5,-13,A);
-    o.R(-9.5,-16.5,1.5,2.5,G);o.R(-7.5,-16,1.5,2,G);o.P(-9,-16,GD)}
-  if(!w&&!c)o.D(-9.6,b?-7:-13,1,'rgba(200,225,255,.35)');
+  /* buschiger Schwanz */
+  o.L(7,-9.5,10,-6.5,G,2);o.L(10,-6.5,11.5,-3,G,1.5);o.P(11.5,-2.5,GL);
+  for(const [x,f] of [[-5,GD],[3,GD],[-3.5,G],[4.5,G]]){o.R(x,-6,1.2,6,f);o.R(x-.25,-.5,1.7,.5,GD)}
+  o.E(4,-8.5,2.8,2.6,G);o.E(-4.5,-8.5,2.6,2.6,G);
+  o.E(0,-9.5,7.5,2.6,G);if(!b)o.E(-5.5,-10.5,2.2,2.2,GL);
+  if(b){o.L(-6,-10,-9.5,-6,G,2.5);o.E(-10.5,-5.5,2.2,1.8,G);o.L(-11,-5,-14,-4.5,G,1.2);o.P(-14,-4.5,O);o.P(-11,-6,A);
+    o.R(-9.5,-8.5,1,1.5,G);o.P(-9.3,-8,GD)}
+  else{o.L(-6,-11,-9,-13.5,G,3);o.E(-10,-13.5,2.4,2,G);o.L(-11.5,-13,-14.5,-12,G,1.4);o.R(-14,-11.5,2.5,.5,GL);
+    o.P(-14.5,-12.5,O);o.P(-10.5,-14,A);
+    o.R(-10,-17,1.2,2.5,G);o.R(-8.2,-16.5,1.2,2,G);o.P(-9.7,-16,GD)}
+  if(!w&&!c)o.D(-10.4,b?-6:-14,1,'rgba(200,225,255,.35)');
 }
 
 /* ---------- Eisriese ---------- */
@@ -143,5 +163,6 @@ const T={
   'Zwerg':{spur:'pfote',heim:'hoehle',schatten:4,fig:(o,b)=>zwerg(o,b)}
 };
 const GROSS={'Drache':{b:48,h:30,fuss:4},'Eisdrache':{b:48,h:30,fuss:4},'Eisriese':{b:32,h:34,fuss:4},'Einhorn':{b:36,h:30,fuss:4}};
-export const FANTASY_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,t,GROSS[n])]));
-export {drache,ROTDRACHE,greif,wolf,einhorn,fee,eiNest,blumenheim,funkenspur};
+/* 28e: die Figuren bekommen Licht von oben links (schattiere) */
+export const FANTASY_TIERE=Object.fromEntries(Object.entries(T).map(([n,t])=>[n,tierEintrag(n,{...t,fig:(o,b,w)=>schattiere(o,u=>t.fig(u,b,w))},GROSS[n])]));
+export {drache,ROTDRACHE,greif,wolf,einhorn,pferd,fee,eiNest,blumenheim,funkenspur};

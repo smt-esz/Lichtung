@@ -4,6 +4,7 @@ import {HOLZ as H,STEIN as S,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from '
 import {UEBERRASCHUNG_GRAFIK,schatten,teich,meer,stein,pilz} from './ueberraschungen.js';
 import {stern,sichel,GOLD,GOLDD,GOLDL} from './fantasybauten.js';
 import {ABLEITUNG} from './fantasyliste.js';
+import {schattiere} from './neustil.js';
 
 const FUNKE='#fff6c8';
 const glanz=(u,x,y,r,f)=>{u.D(x,y,r,`rgba(${f},.22)`);u.D(x,y,r*.55,`rgba(${f},.3)`)};
@@ -84,5 +85,5 @@ const F={
 export const FANTASY_FUNDE=Object.fromEntries(Object.entries(F).map(([name,e])=>{
   const v=UEBERRASCHUNG_GRAFIK[ABLEITUNG[name][0]];
   const w=info=>info.gebietArt==='berge';
-  return [name,{mass:{b:32,h:30,fuss:4},licht:e.licht,stufen:[v.stufen[0],(o,u,info)=>e.da(o,u,w(info))]}];
+  return [name,{mass:{b:32,h:30,fuss:4},licht:e.licht,stufen:[v.stufen[0],(o,u,info)=>schattiere(o,x=>e.da(x,u,w(info)))]}];
 }));

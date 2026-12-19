@@ -2,10 +2,12 @@
    Spuren und Unterschlupf erben sie von ihrer Vorlage aus fantasyliste.js, damit Plätze und Wasser gleich bleiben.
    Wo die Form einer Standardfigur passt (Hase, Eule, Reh, Schwan), bekommt sie ein eigenes Merkmal, das die Figur prägt. */
 import {SCHATTEN,O,LAUB} from './farben.js';
-import {tierEintrag,TIERE,reh,hase,eule} from './tiere.js';
-import {greif,wolf,funkenspur} from './fantasytiere.js';
+import {tierEintrag,TIERE} from './tiere.js';
+import {greif,wolf,pferd,funkenspur} from './fantasytiere.js';
 import {stern,sichel} from './fantasybauten.js';
 import {ABLEITUNG} from './fantasyliste.js';
+import {schattiere} from './neustil.js';
+import {rehNeu,haseNeu,euleNeu} from './tierbilder.js';
 
 const GOLD='#f2c94c',GOLDD='#b8862a',FUNKE='#fff6c8';
 const krone=(o,x,y)=>{o.R(x-1.5,y-1,3,1,GOLD);o.P(x-1.5,y-1.5,GOLD);o.P(x,y-2,GOLD);o.P(x+1,y-1.5,GOLD);o.P(x,y-1,'#d84a5a');o.P(x-1,y-.5,GOLDD)};
@@ -38,19 +40,18 @@ function rabe(o,b){
   if(b){o.R(-5,-2,1.5,.5,'#c8a860')}
 }
 function eulePlus(o,b){
-  eule(o,b,{base:'#6a5a9a',belly:'#b8a8e0',fleck:'#4a3a7a'});
-  if(!b){o.D(-1.2,-10,1,'rgba(255,255,255,.35)');o.D(1.2,-10,1,'rgba(255,255,255,.35)');o.R(-.3,-10.2,.6,.4,GOLDD)}
+  euleNeu(o,b,{base:'#6a5a9a',belly:'#b8a8e0',fleck:'#4a3a7a'});
   o.R(-3.5,-3.5,3,2,'#8a3a3a');o.R(-3.5,-3.5,3,.5,'#c85a5a');o.R(-2.2,-3.5,.5,2,GOLD);
   stern(o,4,-12,FUNKE);
 }
 function hirsch(o,b){
-  reh(o,b,{base:'#dfe4ec',dark:'#a8b0c0',light:'#f6f8fc',belly:'#ffffff'});
+  rehNeu(o,b,{B:'#dfe4ec',b:'#a8b0c0',L:'#f6f8fc',C:'#eef0f6',W:'#ffffff',D:'#7a8090',E:'#1a1410',H:'#ffffff',N:'#4a4e5a',i:'#e8c8d8'});
   const A='#a8f0ff',y=b?-9:-17,x=b?-9:-8.5;
   for(const s of [-1,1]){o.L(x,y,x+s*2,y-4,A,.5);o.L(x+s*1,y-2,x+s*3.5,y-2.5,A,.5);o.L(x+s*2,y-4,x+s*1.5,y-6,A,.5);o.L(x+s*2,y-4,x+s*4,y-5,A,.5);o.P(x+s*4,y-5,FUNKE);o.P(x+s*1.5,y-6,FUNKE)}
   stern(o,4,-14,'#c8f8ff');
 }
 function mondhase(o,b){
-  hase(o,b,{base:'#b8c0d8',belly:'#eef0fa',ohr:'#e8b8d0'});
+  haseNeu(o,b,{base:'#b8c0d8',belly:'#eef0fa',ohr:'#e8b8d0'});
   sichel(o,2,b?-4:-3.5,1.6,'#fff6c8');sichel(o,5,-11,1.8,'#f4f0d0');
 }
 function geist(o,b,c){
@@ -128,15 +129,13 @@ function nixe(o,b){
   o.P(-3,-3,'#d8f0fb');o.P(3,-4,'#d8f0fb');
 }
 function wasserpferd(o,b){
-  const W='#6ab0d8',WD='#3a80b0',WL='#c8ecff',M='#e8f8ff';
+  const W='#6ab0d8',WL='#c8ecff',M='#e8f8ff';
   wellen(o,0,8);
-  o.R(-6,-11,12,5,W);o.R(-5,-11,10,1,WL);o.R(-5,-7,10,1,WD);
-  for(const x of [-5,3])o.R(x,-6,1.5,4.5,WD);for(const x of [-6.5,5])o.R(x,-6,1.5,4.5,W);
-  for(let i=0;i<5;i++)o.L(6,-10+i,8+i*.6,-6+i*.8+(b?.5:0),i%2?WL:W,.6);
-  if(b){o.R(-9,-10,3.5,3,W);o.R(-12,-7.5,4,3,W);o.P(-11,-6.5,O)}
-  else{o.R(-8.5,-15,3.5,5,W);o.R(-12,-17,5,3,W);o.R(-13,-15.5,2,1.5,W);o.P(-10.5,-16,O);
-    for(let i=0;i<4;i++)o.L(-6.5+i*.5,-17+i*1.5,-4+i,-14+i*1.5,M,.5);o.P(-4,-15,WL)}
-  for(const [x,y] of [[-2,-9],[2,-10],[0,-8]])o.P(x,y,M);
+  for(let i=0;i<5;i++)o.L(7,-11+i,9+i*.6,-6+i*.8+(b?.5:0),i%2?WL:W,.6);
+  const p=pferd(o,b,{W,D:'#3a80b0',H:'#3a80b0',A:O});
+  const [[ax,ay],[bx,by]]=p.hals;
+  for(let i=0;i<3;i++)o.L(ax+i*.5,ay+i*.4,bx+i*.6,by+i*.5,i===1?WL:M,.5);
+  for(const [x,y] of [[-2,-11],[2,-11.5],[0,-9]])o.P(x,y,M);
 }
 function libellen(o,b,c){
   for(const [x,y,s] of [[-4,-9,1],[3,-12,-1],[5,-6,1]]){const yy=y+(b?s*.5:0);
@@ -219,10 +218,13 @@ const T={
   'Schneegreif':{fig:(o,b)=>greif(o,b,{L:'#e8ecf2',LD:'#a8b4c4',LL:'#ffffff',F:'#ffffff',FD:'#d0d8e4',FL:'#b8c4d4',FLL:'#e4eaf2',K:'#8a98ac'}),schatten:8},
   'Frostwolf':{fig:(o,b,w)=>wolf(o,b,w,{G:'#dfe8f0',GD:'#9aaabc',GL:'#ffffff',A:'#5ac8f0'}),schatten:8}
 };
+/* Diese Figuren sind schon im neuen Stil gezeichnet */
+const FERTIG=new Set(['Schwanenprinz','Weise Eule','Elfenhirsch','Mondhase']);
 const GROSS={'Baumtroll':{b:32,h:32,fuss:4}};
 export const FANTASY_WESEN=Object.fromEntries(Object.entries(T).map(([n,t])=>{
   const v=vorlage(n);
-  const e=tierEintrag(n,{spur:v.spur,heim:v.heim,wasser:v.wasser,...t},GROSS[n]);
+  const fig=FERTIG.has(n)?t.fig:(o,b,w)=>schattiere(o,u=>t.fig(u,b,w));   // 28e: Licht von oben links, der Schwan hat es schon
+  const e=tierEintrag(n,{spur:v.spur,heim:v.heim,wasser:v.wasser,...t,fig},GROSS[n]);
   if(t.licht)e.licht=t.licht;
   return [n,e];
 }));
