@@ -211,6 +211,16 @@ const zurueck=await seite.evaluate(()=>{const f=document.querySelector('#eintrag
 if(process.env.ZEIG)console.log(zurueck);
 pruefe(zurueck.oben>0&&zurueck.unten<=zurueck.h,'Fremdes Weiterschieben: das Feld kommt ganz zurück ins Bild');
 pruefe(zurueck.frage>=0,'Fremdes Weiterschieben: die Frage rutscht oben nicht heraus');
+/* v133 (Nutzer): beim Schreiben eine andere Frage holen, ohne Frage weiter oder den Gedankenanstoß tippen, der Cursor bleibt im Feld */
+const imFeld=()=>seite.evaluate(()=>document.activeElement===document.querySelector('#eintragen textarea'));
+const frageText=()=>seite.evaluate(()=>document.querySelector('#eintragen .anlass p').textContent);
+const alt=await frageText();
+await seite.click('#eintragen .anlass [data-anlass]');await seite.clock.runFor(700);
+pruefe(await imFeld()&&(await frageText())!==alt,'Andere Frage beim Schreiben: neue Frage, der Cursor bleibt im Feld');
+await seite.click('#eintragen .anlass [data-ohne]');await seite.clock.runFor(700);
+pruefe(await imFeld(),'Ohne Frage beim Schreiben: der Cursor bleibt im Feld');
+await seite.click('#eintragen .innen[data-anlass]');await seite.clock.runFor(700);
+pruefe(await imFeld()&&!!(await frageText()),'Gedankenanstoß beim Schreiben: Frage da, der Cursor bleibt im Feld');
 await seite.locator('#eintragen .chip:visible').first().click();await seite.clock.runFor(700);
 pruefe(await seite.evaluate(()=>getComputedStyle(document.querySelector('.tabs')).visibility==='visible'),'Nach dem Schreiben ist die Reiterleiste wieder da');
 await seite.setViewportSize({width:390,height:844});

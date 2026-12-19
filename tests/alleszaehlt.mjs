@@ -35,6 +35,16 @@ const keime=()=>seite.evaluate(()=>[...document.querySelectorAll('#eintragen .za
 pruefe(await keime()==='','Ein leerer Tag: kein Keim');
 await seite.click('#eintragen .mondknopf >> nth=2');
 pruefe(await keime()==='stimmung','Stimmung eingetragen: Keim bei der Stimmung');
+/* v133 (Nutzer: "Verstehe ihn aber nicht"): beim Keimen und beim Antippen steht kurz daneben, was er heißt */
+const erklaert=()=>seite.evaluate(()=>{const z=document.querySelector('#eintragen .zaehlt[data-quelle=stimmung]');return z.classList.contains('erklaert')&&getComputedStyle(z,'::after').opacity>0});
+await seite.waitForTimeout(400);
+pruefe(await erklaert(),'Der Keim sagt beim Keimen kurz, was er heißt');
+await seite.waitForTimeout(3400);
+pruefe(!await erklaert(),'Nach gut drei Sekunden ist der Satz wieder weg');
+await seite.click('#eintragen .zaehlt[data-quelle=stimmung]');await seite.waitForTimeout(400);
+if(bilder)await seite.screenshot({path:bilder+'/keimwort.png',clip:{x:0,y:0,width:390,height:420}});
+pruefe(await erklaert(),'Antippen zeigt den Satz noch einmal');
+pruefe(await seite.evaluate(()=>{const e=document.querySelector('#eintragen');return e.scrollWidth<=e.clientWidth}),'Der Satz schiebt die Seite nicht seitlich');
 await seite.click('#eintragen [data-bereich=aktivitaet] .chip >> nth=0');
 await seite.click('#eintragen [data-bereich=aktivitaet] .chip >> nth=1');
 pruefe(await keime()==='stimmung,vorhaben','Zwei Vorhaben abgehakt: ein Keim bei den Vorhaben');
