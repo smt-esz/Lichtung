@@ -20,7 +20,7 @@
 import {gruppeVon,brauchtPlatz} from '../growth/drumherum.js';
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
-import {gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
+import {gelaende,rohHoehe,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {ABLEITUNG} from '../sprites/fantasyliste.js';
 import {passtOrt,brueckeBei,querBei,fuss,HART} from '../growth/orte.js';
 
@@ -112,7 +112,7 @@ const FREI_ART=new Set(['wiese','strand','schnee','huegel']);
 /* Probe in einer Kachel: 5 x 5 Punkte bis an den Rand. Ergebnis: Menge der Arten darin */
 const artenMerk=new Map();let merkKarte=-1;
 /* Gemerktes gilt nur für eine Karte (Regel 3: jede Welt hat ihre eigene Stelle) */
-function karteGleich(){const k=kartenKennung();if(k!==merkKarte){merkKarte=k;artenMerk.clear();wegMerk.clear()}}
+function karteGleich(){const k=kartenKennung();if(k!==merkKarte){merkKarte=k;artenMerk.clear();stufeMerk.clear();wegMerk.clear()}}
 function artenIn(X,Y){
   karteGleich();
   const k=`${X},${Y}`;let s=artenMerk.get(k);if(s)return s;
@@ -120,6 +120,21 @@ function artenIn(X,Y){
   if(artenMerk.size>200000)artenMerk.clear();
   artenMerk.set(k,s);return s;
 }
+
+/* Seit Paket 23: Felsstufen (boden.js zeichnet ab Höhe .64 in Fels und Schnee je .06 Höhe eine Stufe mit 12 px Wand).
+   Ein Weg soll sie meiden: er läuft lieber an der Stufe entlang als über sie. Je Kachel die Stufe in der Mitte und
+   wie viele Stufen in ihr liegen (größte weniger kleinste an den 5 x 5 Punkten). Unter .64 und außerhalb von Fels und Schnee: 0. */
+const stufeMerk=new Map();
+function stufeAn(x,y){const a=gelaende(x,y).art;if(a!=='fels'&&a!=='schnee')return 0;const h=rohHoehe(x,y);return h<.64?0:1+Math.floor((h-.64)/.06)}
+function stufen(X,Y,s){
+  if(!s.has('fels')&&!s.has('schnee'))return NULL_STUFE;
+  const k=`${X},${Y}`;let v=stufeMerk.get(k);if(v)return v;
+  let lo=99,hi=0;for(const a of [.02,.26,.5,.74,.98])for(const b of [.02,.26,.5,.74,.98]){const t=stufeAn(X+a,Y+b);if(t<lo)lo=t;if(t>hi)hi=t}
+  v={mitte:stufeAn(X+.5,Y+.5),spanne:hi-lo};
+  if(stufeMerk.size>200000)stufeMerk.clear();
+  stufeMerk.set(k,v);return v;
+}
+const NULL_STUFE={mitte:0,spanne:0},STUFE_KOSTEN=12;
 
 /* Kosten einer Kachel für den Weg. Infinity: nie (Meer).
    Seit Paket 11a: In Welten mit eigener Landschaft (Fantasy mit Feeninseln) darf ein Weg als lange Brücke übers Meer,
@@ -129,7 +144,8 @@ function kosten(X,Y){
   if(s.has('meer'))return aktuelleKarte().merkmale?30:Infinity;
   if(s.has('feld'))return 400;
   let k=1;
-  if(s.has('wasser'))k=9;else if(s.has('wald'))k=5;else if(s.has('fels'))k=3;else if(s.has('ufer'))k=2;
+  if(s.has('wasser'))k=9;else if(s.has('wald'))k=5;else if(s.has('fels'))k=6;else if(s.has('ufer'))k=2;
+  k+=stufen(X,Y,s).spanne*STUFE_KOSTEN;   // seit Paket 23: Wege gehen um Felsstufen herum
   return k+hash(X,Y,41)*.7;   // ein wenig Zufall, damit der Weg natürlich schlängelt
 }
 
@@ -162,7 +178,8 @@ export function mitte(g){
 /* Kürzester Weg über die Kacheln zweier benachbarter Gebiete (Dijkstra, feste Reihenfolge bei Gleichstand) */
 function sucheWeg(a,b){
   const x0=Math.min(a.gx,b.gx)*KB,y0=Math.min(a.gy,b.gy)*KH,W=(Math.abs(a.gx-b.gx)+1)*KB,H=(Math.abs(a.gy-b.gy)+1)*KH;
-  const K=new Float64Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)K[y*W+x]=kosten(x0+x,y0+y);
+  const K=new Float64Array(W*H),S=new Int8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){K[y*W+x]=kosten(x0+x,y0+y);S[y*W+x]=stufen(x0+x,y0+y,artenIn(x0+x,y0+y)).mitte}
   const [sx,sy]=mitte(a),[zx,zy]=mitte(b),s=(sy-y0)*W+(sx-x0),z=(zy-y0)*W+(zx-x0);
   const dist=new Float64Array(W*H).fill(Infinity),vor=new Int32Array(W*H).fill(-1);
   const heap=[];const push=(d,i)=>{heap.push([d,i]);let j=heap.length-1;while(j>0){const p=(j-1)>>1;if(kl(heap[p],heap[j]))break;[heap[p],heap[j]]=[heap[j],heap[p]];j=p}};
@@ -177,18 +194,37 @@ function sucheWeg(a,b){
       if(!isFinite(K[j]))continue;
       /* Schräg nur, wenn beide Nachbarn leicht sind: so schneidet der Weg keine Ecke eines Felds oder Ufers */
       if(dx&&dy&&(K[y*W+nx]>=2||K[ny*W+x]>=2||K[j]>=2))continue;
-      const nd=d+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1);
+      const nd=d+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1)+Math.abs(S[i]-S[j])*STUFE_KOSTEN;   // seit Paket 23: von Stufe zu Stufe ist teuer
       if(nd<dist[j]){dist[j]=nd;vor[j]=i;push(nd,j)}}}
   const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%W+.5,y0+((i/W)|0)+.5]);
   pfad.reverse();
   if(pfad.length<2||pfad[0][0]!==sx+.5||pfad[0][1]!==sy+.5)return [[sx+.5,sy+.5],[zx+.5,zy+.5]];   // kein Weg gefunden (sollte nie sein)
-  return glaette(pfad);
+  return schlaengle(glaette(pfad));
 }
 /* Ecken weich machen (Chaikin, einmal). Bleibt in den Kacheln des Pfads. */
 function glaette(p){
   const q=[p[0]];
   for(let i=0;i<p.length-1;i++){const [ax,ay]=p[i],[bx,by]=p[i+1];q.push([ax*.75+bx*.25,ay*.75+by*.25],[ax*.25+bx*.75,ay*.25+by*.75])}
   q.push(p[p.length-1]);return q;
+}
+/* Seit Paket 23 (Nutzer: Wege zu gerade, zu glatt, wie abgesteckt): ein Pfad schlängelt sich ein wenig.
+   Die geglättete Linie wird alle 0,2 Kacheln neu abgetastet und quer zur Richtung verschoben, nach einem weichen Rauschen
+   entlang des Wegs (bis etwa 0,17 Kacheln, 5 px). An beiden Enden läuft die Verschiebung über eine Kachel auf null aus:
+   Anfang und Ende bleiben, wo sie waren, so treffen sich Wege weiter an Türen, Abzweigungen und der Gebietsgrenze.
+   Das Rauschen hängt nur vom Anfang des Wegs ab, beide Gebiete rechnen also dieselbe Linie. */
+const SCHLANGE=.17,SCHRITT=.2;
+function schlaengle(p){
+  if(p.length<2)return p;
+  const r=[p[0]];let rest=0;
+  for(let i=1;i<p.length;i++){const [ax,ay]=p[i-1],[bx,by]=p[i],l=Math.hypot(bx-ax,by-ay);if(!l)continue;
+    let t=SCHRITT-rest;while(t<l){r.push([ax+(bx-ax)*t/l,ay+(by-ay)*t/l]);t+=SCHRITT}rest=l-(t-SCHRITT)}
+  const [ex,ey]=p[p.length-1],[lx,ly]=r[r.length-1];if(Math.hypot(ex-lx,ey-ly)>SCHRITT*.4)r.push([ex,ey]);else r[r.length-1]=[ex,ey];
+  if(r.length<4)return p;
+  const L=(r.length-1)*SCHRITT,saat=hash(Math.round(p[0][0]*4),Math.round(p[0][1]*4),97)*400;
+  return r.map(([x,y],i)=>{if(i===0||i===r.length-1)return [x,y];
+    const s=i*SCHRITT,aus=Math.min(1,s,L-s),[ax,ay]=r[i-1],[bx,by]=r[i+1],l=Math.hypot(bx-ax,by-ay)||1;
+    const v=((vn(s/1.7+saat,saat*.3)-.5)*2*.75+(vn(s/.6+saat+50,saat*.3)-.5)*2*.25)*SCHLANGE*aus*aus*(3-2*aus);
+    return [x-(by-ay)/l*v,y+(bx-ax)/l*v]});
 }
 
 /* Weg zwischen zwei Gebieten, in Kacheln der Welt. a ist das ältere Gebiet (von), b das neue. Gleiche Rechnung für beide Seiten. */
@@ -534,7 +570,8 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
    kostenBei(tx, ty): Kosten einer Kachel, Infinity heißt gesperrt (nur der Start darf gesperrt sein). Ergebnis: Linie in Kacheln der Welt. */
 function sucheImGebiet(g,[sx,sy],ziele,kostenBei){
   const x0=g.gx*KB,y0=g.gy*KH,N=KB*KH,K=new Float64Array(N);
-  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)K[ty*KB+tx]=kostenBei(tx,ty);
+  const S=new Int8Array(N);
+  for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){K[ty*KB+tx]=kostenBei(tx,ty);S[ty*KB+tx]=stufen(x0+tx,y0+ty,artenIn(x0+tx,y0+ty)).mitte}
   const s=sy*KB+sx;K[s]=Math.min(K[s],1);
   const dist=new Float64Array(N).fill(Infinity),vor=new Int32Array(N).fill(-1),fertig=new Uint8Array(N);
   dist[s]=0;let z=-1;
@@ -545,13 +582,13 @@ function sucheImGebiet(g,[sx,sy],ziele,kostenBei){
     for(const [dx,dy] of NB){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=KB||ny>=KH)continue;const j=ny*KB+nx;
       if(!isFinite(K[j])||fertig[j])continue;
       if(dx&&dy&&(K[y*KB+nx]>=2||K[ny*KB+x]>=2||K[j]>=2))continue;
-      const nd=m+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1);if(nd<dist[j]){dist[j]=nd;vor[j]=i}}}
+      const nd=m+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1)+Math.abs(S[i]-S[j])*STUFE_KOSTEN;if(nd<dist[j]){dist[j]=nd;vor[j]=i}}}
   if(z<0){const [zx,zy]=[...ziele][0].split(',').map(Number);return [[x0+sx+.5,y0+sy+.5],[x0+zx+.5,y0+zy+.5]]}
   const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%KB+.5,y0+((i/KB)|0)+.5]);
   pfad.reverse();
   /* An der Tür beginnt der Pfad ein Stück höher, damit er am Haus ankommt */
   pfad[0]=[pfad[0][0],pfad[0][1]-.35];
-  return pfad.length<3?pfad:glaette(pfad);
+  return pfad.length<3?pfad:schlaengle(glaette(pfad));
 }
 
 /* ---------- Dinge auf die Plätze stellen ---------- */

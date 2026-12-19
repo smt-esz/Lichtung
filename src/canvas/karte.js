@@ -148,6 +148,9 @@ export function erstelleKarte(canvas){
     const streifen=[...wege.map(w=>({punkte:w.anteil!=null&&w.anteil<1?teilBis(w.punkte,w.anteil):w.punkte,breite:w.nurSpur?SCHNEISE.spur:SCHNEISE[w.art??'schotter']??SCHNEISE.schotter})),
       ...spuren.map(p=>({punkte:p,breite:SCHNEISE.spur}))];
     const rodung=roden(gc,b,streifen,g.nr*13+7);
+    /* Seit Paket 23: wo ein Weg doch über eine Felsstufe muss, liegt dort eine Treppe */
+    if(b.wand){const W=b.wand,B2=GEBIET_B/2,H2=GEBIET_H/2,wandBei=(px,py)=>{const ux=px>>1,uy=py>>1;return ux<0||uy<0||ux>=B2||uy>=H2?0:W[uy*B2+ux]};
+      for(const w of wege)w.wand=wandBei}
     zeichneWege(gc,wege);
     for(const p of spuren)zeichneSpur(gc,p,wasserBei);
 

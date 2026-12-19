@@ -3,7 +3,7 @@
    Vorerst gibt es eine Art (Schotterweg). Weitere Arten (z. B. Pflaster) kommen als Eintrag in WEGARTEN dazu
    und gelten dann für die ganze Verbindung.
    Wo der Weg über Wasser führt, liegt eine Bohlenbrücke mit Geländer (wasserBei sagt, wo Wasser ist). */
-import {hash} from '../canvas/rauschen.js';
+import {hash,vn} from '../canvas/rauschen.js';
 
 export const WEGARTEN={
   schotter:{rand:'#8a7250',grund:'#b39868',hell:'#cdb489',stein:'#8f8a80',dunkel:'#9a8058',breite:14},
@@ -48,14 +48,20 @@ export function zeichneWege(c,liste){
     const bruecke=nass.map((_,i)=>{for(let k=-4;k<=4;k++)if(nass[i+k])return true;return false});
     const frei=w.frei??[false,false],L=AUSLAUF/2;
     const voll=i=>Math.max(0,Math.min(1,frei[0]?i/L:1,frei[1]?(bis-1-i)/L:1));
-    W.push({A,b,h,proben,bis,bruecke,voll,frei})}
+    /* Seit Paket 23: Rand nicht wie abgesteckt. Links (oben) und rechts (unten) wird der Weg je Probe um 2 px breiter oder schmaler,
+       langsam wechselnd. Das Rauschen läuft über die Nummer der Probe, so zeichnen beide Gebiete einer Verbindung dasselbe.
+       Schmale Pfade werden nur breiter, sonst bliebe von ihrer Fläche nichts. */
+    const saat=punkte.length*.37+(punkte.length>1?(punkte[1][0]-punkte[0][0])*.11:0),eng=b<10;
+    const seite=(i,o)=>{const e=Math.round((vn(i/11+saat+o,o*.7)-.5)*2.6+(vn(i/3.5+saat+o+40,o)-.5)*.9)*2;return eng?Math.max(0,Math.min(2,e)):Math.max(-2,Math.min(2,e))};
+    const eL=proben.map((_,i)=>seite(i,0)),eR=proben.map((_,i)=>seite(i,17));
+    W.push({A,b,h,proben,bis,bruecke,voll,frei,wand:w.wand,eL,eR})}
   /* 1. Ränder: im Weg ganz, zum freien Ende hin lückenhaft, im letzten Stück gar nicht mehr */
-  for(const {A,b,h,proben,bis,bruecke,voll} of W)for(let i=0;i<bis;i++){if(bruecke[i])continue;const t=voll(i);if(t<=.55)continue;
+  for(const {A,b,h,proben,bis,bruecke,voll,eL,eR} of W)for(let i=0;i<bis;i++){if(bruecke[i])continue;const t=voll(i);if(t<=.55)continue;
     const [x,y]=proben[i],gx=gitter(x),gy=gitter(y);if(t<1&&hash(gx,gy,19)>(t-.55)*2.2)continue;
-    const r=hash(gx,gy,17);c.fillStyle=A.rand;c.fillRect(gx-h+(r<.3?2:0),gy-h,b-(r>.7?2:0),b)}
+    const r=hash(gx,gy,17),l=t<1?0:eL[i],q=t<1?0:eR[i];c.fillStyle=A.rand;c.fillRect(gx-h-l+(r<.3?2:0),gy-h-l,b+l+q-(r>.7?2:0),b+l+q)}
   /* 2. Flächen: im Weg ganz, zum freien Ende hin in einzelnen Schotter zerfallen, immer lichter */
-  for(const {A,b,h,proben,bis,bruecke,voll} of W)for(let i=0;i<bis;i++){if(bruecke[i])continue;const t=voll(i),[x,y]=proben[i];
-    if(t>=1){c.fillStyle=A.grund;c.fillRect(gitter(x)-h+2,gitter(y)-h+2,b-4,b-4);continue}
+  for(const {A,b,h,proben,bis,bruecke,voll,eL,eR} of W)for(let i=0;i<bis;i++){if(bruecke[i])continue;const t=voll(i),[x,y]=proben[i];
+    if(t>=1){const l=eL[i],q=eR[i];c.fillStyle=A.grund;c.fillRect(gitter(x)-h+2-l,gitter(y)-h+2-l,b-4+l+q,b-4+l+q);continue}
     const gx0=gitter(x)-h+2,gy0=gitter(y)-h+2;
     for(let dy=0;dy<b-4;dy+=2)for(let dx=0;dx<b-4;dx+=2){const gx=gx0+dx,gy=gy0+dy,r=hash(gx,gy,33);
       if(r>t*1.5-.1)continue;const f=hash(gy,gx,34);c.fillStyle=f<.15?A.hell:f>.88?A.stein:A.grund;c.fillRect(gx,gy,2,2)}}
@@ -77,6 +83,20 @@ export function zeichneWege(c,liste){
       c.fillStyle=BRUECKE.gelaender;for(const s of [-1,1])c.fillRect(Math.round(x+nx*(h+1)*s)-1,Math.round(y+ny*(h+1)*s)-1,2,2);
       if(i%8===0){c.fillStyle=BRUECKE.pfosten;for(const s of [-1,1])c.fillRect(Math.round(x+nx*(h+1)*s)-1,Math.round(y+ny*(h+1)*s)-5,2,5)}}
   }
+  /* 4. Seit Paket 23: Treppe, wo der Weg über eine Felswand geht (wand(x, y): Tiefe unter der Kante in Einheiten, 0 ohne Wand).
+     Je drei Einheiten der Wand eine Stufe, an den Seiten Steine. Erst alle Stellen sammeln, dann einmal malen. */
+  for(const {A,b,h,proben,bis,bruecke,wand} of W){if(!wand)continue;
+    const zellen=new Map();
+    for(let i=0;i<bis;i++){if(bruecke[i])continue;const [x,y]=proben[i],gx=gitter(x),gy=gitter(y);
+      for(let dy=-h;dy<h;dy+=2)for(let dx=-h;dx<h;dx+=2){const px=gx+dx,py=gy+dy,t=wand(px,py);if(t<=0)continue;
+        const rand=dx===-h||dx===h-2,k=py*4096+px,alt=zellen.get(k);
+        if(alt===undefined||alt.rand&&!rand)zellen.set(k,{px,py,t,rand})}}
+    for(const {px,py,t,rand} of zellen.values()){
+      if(rand){c.fillStyle=hash(px,py,71)<.5?A.stein:A.rand;c.fillRect(px,py,2,2);continue}
+      const r=(t-1)%3;   // drei Einheiten (6 px) je Stufe: Kante hell, Trittfläche, dunkle Stirn darunter
+      if(r===0){c.fillStyle=A.hell;c.fillRect(px,py,2,1);c.fillStyle=A.grund;c.fillRect(px,py+1,2,1)}
+      else if(r===1){c.fillStyle=A.grund;c.fillRect(px,py,2,2)}
+      else{c.fillStyle=A.dunkel;c.fillRect(px,py,2,1);c.fillStyle=A.rand;c.fillRect(px,py+1,2,1)}}}
 }
 /* Ein einzelner Weg, wie vor Paket 17 aufgerufen (frei: siehe zeichneWege) */
 export function zeichneWeg(c,punkte,anteil=1,nurSpur=false,art='schotter',wasserBei=null,frei=[false,false]){zeichneWege(c,[{punkte,anteil,nurSpur,art,wasserBei,frei}])}

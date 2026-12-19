@@ -639,7 +639,10 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   const bild=alsBild(cv),frei=alsBild(cvF);
 
   const fluege=plan.plaetze.slice(0,24).map(p=>[(p.tx+.5)*KACHEL,(p.ty+.5)*KACHEL]);
-  return {bild,frei,plan,wasser,gras,fluege,deck,emit,waldbaeume:baeume};
+  /* Seit Paket 23: wo Felswände stehen (Tiefe unter der Kante, 1 bis WAND), je Einheit im Gebiet. Daran zeichnet weg.js Treppen. */
+  let wand=null;
+  if(B){for(let uy=0;uy<UH;uy++)for(let ux=0;ux<UB;ux++){const v=B.wand[(uy+RANDU)*EW+ux+RANDU];if(v>0&&GE[(uy+RANDU)*EW+ux+RANDU].art!=='wasser'){wand??=new Int8Array(UB*UH);wand[uy*UB+ux]=v}}}
+  return {bild,frei,plan,wasser,gras,fluege,deck,emit,waldbaeume:baeume,wand};
 }
 
 /* Seit Paket 33 (Bild nach v121: ein Haus verdeckte eine Baumkrone, die vor ihm stand). Bäume aus Wald und Saum liegen im Bodenbild,
