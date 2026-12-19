@@ -49,7 +49,9 @@ await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]');
 pruefe(!/vornimmst|vor\?/.test(await satz()),'Ohne Modus: keine Frage am Morgen, sondern: '+await satz());
 
 /* "Ja" beim Tagesvorschlag merkt auch ohne Modus vor, wie bisher, jetzt im Tagesplan */
-await seite.click('#ort [data-heute-nicht]');                       // Erinnerung Frühstück für heute weg
+/* Seit v136 stellt die Karte nur eine Frage am Tag: die Erinnerung ruhen lassen, als wäre noch nicht gefragt */
+await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.setzeMeta({erinnerungRuht:{'fruehstueck-vorbereiten':'2026-12-30'},frageHeute:null})});
+await seite.goto(basis+'#eintragen');await seite.goto(basis);await seite.waitForSelector('#ort[data-bereit]');
 await seite.waitForFunction(()=>!/Frühstück/.test(document.querySelector('#ort .vsatz').textContent)&&!document.querySelector('#ort .vorschlag').hidden);
 const vorschlagName=(await satz());
 await seite.click('#ort [data-ja]');

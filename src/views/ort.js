@@ -6,7 +6,7 @@ import {lichtZustand} from '../canvas/tageszeit.js';
 import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiAenderung} from '../canvas/uhr.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
 import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,aendereTagesplan} from '../data/speicher.js';
-import {planFrage,merkerPlanFrage,mitGeplant,PLANFRAGE_SATZ} from '../growth/tagesplan.js';
+import {merkerPlanFrage,mitGeplant,PLANFRAGE_SATZ} from '../growth/tagesplan.js';
 import {wuenschePlanen} from '../ui/wunsch.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 import {aufbau,schluessel} from '../growth/aufbau.js';
@@ -16,7 +16,7 @@ import {waehleStart} from '../growth/weltkarte.js';
 
 /* Echter Zufall für den Startpunkt der eigenen Welt (einmal pro Person, danach gespeichert) */
 const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-import {tagesvorschlag,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE,merkerErinnerungSpaeter,merkerErinnerungJa,naechstesSpaeter} from '../growth/vorschlag.js';
+import {frageDesTages,merkerFrage,merkerFrageBeantwortet,MERKER_FRAGE,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE,merkerErinnerungSpaeter,merkerErinnerungJa,naechstesSpaeter} from '../growth/vorschlag.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
@@ -65,13 +65,15 @@ export function erstelleOrt(){
     vorschlagEl.hidden=true;
     try{
       /* Paket 30: die Frage am Morgen. Beide Antworten beantworten sie für heute, "Vormerken" führt gleich in Eintragen. */
+      /* Seit v136: höchstens eine Frage am Tag. Jede Antwort außer zZz beantwortet sie, dann bleibt die Karte bis morgen still. */
+      if(!('schlummern' in t.dataset))await setzeMeta(merkerFrageBeantwortet(tag,a.plan?'plan':a.id));
       if(a.plan){
         await setzeMeta(merkerPlanFrage(tag));
         if('planen' in t.dataset){wuenschePlanen();location.hash='#eintragen'}
         else await neuZeigen();
         return;
       }
-      /* "Heute nicht": bei einer Erinnerung ruht nur diese, dann kommt die nächste Frage. Bei der Aktivität bleibt es bis morgen still. */
+      /* "Heute nicht": eine Erinnerung ruht drei Tage (seit v136), bei der Aktivität bleibt es bis morgen still */
       if('heuteNicht' in t.dataset){
         if(istErinnerung(a)){await setzeMeta(merkerErinnerungWeg(tag,a.id,await ladeMeta()));await neuZeigen()}
         else await setzeMeta(merkerFuerHeuteNicht(tag));
@@ -90,8 +92,11 @@ export function erstelleOrt(){
   });
   function zeigeVorschlag(stand,meta){
     const tag=logischerTag();
+    /* Seit v136 die eine Frage des Tages: zuerst die Frage am Morgen (Paket 30), sonst eine Erinnerung, sonst eine Aktivität */
+    const a=frageDesTages(stand,tag,meta);
+    if(a&&meta?.[MERKER_FRAGE]?.tag!==tag)setzeMeta(merkerFrage(tag,a.plan?'plan':a.id)).catch(f=>console.warn('Vorschlag:',f.message));
     /* Paket 30: Mit dem Modus Vorhaben des Tages kommt zuerst einmal am Tag die Frage, was man sich vornimmt */
-    if(planFrage(stand,tag,meta)){
+    if(a?.plan){
       vorschlagEl.hidden=false;vorgeschlagen={plan:true};clearTimeout(wecker);
       vorschlagEl.classList.remove('merkend');
       knopfFeld.innerHTML='<button type="button" class="ja" data-planen>Vormerken</button><button type="button" class="leise" data-heute-nicht>Heute nicht</button>';
@@ -101,7 +106,6 @@ export function erstelleOrt(){
       passeSpaeter();
       return;
     }
-    const a=tagesvorschlag(stand,tag,meta);
     vorschlagEl.hidden=!a;
     vorgeschlagen=a;
     clearTimeout(wecker);const bis=naechstesSpaeter(meta);

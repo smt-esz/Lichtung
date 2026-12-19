@@ -12,7 +12,8 @@ import {erstelleStimmungswahl,setName} from '../ui/stimmungswahl.js';
 import {aktivesSet} from '../stimmung.js';
 import {weltVon} from '../growth/welt.js';
 import {erstelleAktivitaetenListe} from '../ui/aktivitaetenliste.js';
-import {ladeStand,speichereEintrag,speichereStimmungsSet,aendereTagesplan} from '../data/speicher.js';
+import {ladeStand,speichereEintrag,speichereStimmungsSet,aendereTagesplan,ladeMeta,setzeMeta} from '../data/speicher.js';
+import {MERKER_STILL} from '../growth/vorschlag.js';
 import {planAn,mitModus} from '../growth/tagesplan.js';
 import {neuerEintrag} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
@@ -99,7 +100,19 @@ export function erstelleRueckblick(){
     try{await aendereTagesplan(p=>mitModus(p,an))}
     catch(f){console.warn('Vorhaben des Tages:',f.message);schalterKnopf.setAttribute('aria-checked',String(!an))}
   });
-  q('.fach-ziele').append(schalter,aktListe.el,zieleEin.el);
+  /* Seit v136 (Erinnerungen ruhiger): ein Schalter stellt alle Fragen auf der Karte ab. Gilt für dieses Gerät (Meta). */
+  const fragen=document.createElement('div');fragen.className='fragenschalter';
+  fragen.innerHTML=`<div class="plantext"><span class="planname" id="fragenname">Fragen auf der Karte</span><p>Erinnerungen, ein Vorschlag oder morgens die Frage nach dem Vorhaben. Höchstens eine am Tag.</p></div>
+    <button type="button" class="schalter" role="switch" aria-checked="true" aria-labelledby="fragenname"><span aria-hidden="true"></span></button>`;
+  const fragenKnopf=fragen.querySelector('.schalter');
+  const zeigeFragen=m=>fragenKnopf.setAttribute('aria-checked',String(!m?.[MERKER_STILL]));
+  fragenKnopf.addEventListener('click',async()=>{
+    const an=fragenKnopf.getAttribute('aria-checked')!=='true';
+    fragenKnopf.setAttribute('aria-checked',String(an));
+    try{await setzeMeta({[MERKER_STILL]:!an})}
+    catch(f){console.warn('Fragen auf der Karte:',f.message);fragenKnopf.setAttribute('aria-checked',String(!an))}
+  });
+  q('.fach-ziele').append(schalter,fragen,aktListe.el,zieleEin.el);
   q('.fach-sichern').append(sichern.el);
   const weltfach=erstelleWeltfach({beiHinweis:t=>{q('.fach-welt .fachhinweis').textContent=t},beiAenderung:()=>{gewaehlt=null;lade();sichern.auffrischen();stimmungAuffrischen().catch(()=>{})}});
   q('.fach-welt').append(weltfach.el);
@@ -295,7 +308,7 @@ export function erstelleRueckblick(){
     try{await kette}catch{}
     const s=await ladeStand();
     if(nr!==ladeNr)return;
-    stand=s;zeigeSchalter(s);
+    stand=s;zeigeSchalter(s);ladeMeta().then(zeigeFragen,()=>{});
     const h=heute();
     /* Nach längerer Pause wieder die laufende Woche zeigen */
     if(start==null||start>h||Date.now()-verborgenSeit>10*60*1000){start=wochenStart(h);monat=null;gewaehlt=null}

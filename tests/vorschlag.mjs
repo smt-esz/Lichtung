@@ -44,8 +44,14 @@ pruefe((await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>b.getAttribute('a
 {const bs=await seite.$$eval('#ort .vknoepfe button',l=>l.map(b=>{const r=b.getBoundingClientRect();return r.width>=40&&r.height>=44}));pruefe(bs.every(Boolean),'Jedes Zeichen ist groß genug zum Tippen')}
 {const v=await ort.boundingBox(),k=await seite.locator('#ort .vknoepfe').boundingBox();pruefe(k.x+k.width<=v.x+v.width+.5,'Die Zeichen bleiben in der Fläche')}
 await seite.click('[data-heute-nicht]');
+await seite.waitForFunction(()=>document.querySelector('#ort .vorschlag').hidden);
+await seite.waitForTimeout(300);
+await neuLaden();
+pruefe(await ort.isHidden(),'Seit v136: nach "Heute nicht" bei der Erinnerung kommt heute keine zweite Frage, auch nach Neuladen');
+const frageOffen=async()=>{await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.setzeMeta({frageHeute:null})});await neuLaden()};
+await frageOffen();
 await seite.waitForFunction(()=>/Gitarre/.test(document.querySelector('#ort .vsatz').textContent));
-pruefe(await ort.isVisible(),'Nach "Heute nicht" bei der Erinnerung erscheint der Vorschlag');
+pruefe(await ort.isVisible(),'Ist die Frage wieder offen, kommt der Vorschlag: die Erinnerung ruht');
 await seite.waitForTimeout(300);
 const satz=(await seite.textContent('#ort .vsatz')).trim();
 pruefe(/Gitarre/.test(satz)&&/\?$/.test(satz),'Der Satz nennt die Gitarre und ist eine Frage: '+satz);
@@ -79,7 +85,7 @@ pruefe(await seite.locator('#ort .vorschlag').count()===1,'Genau ein Vorschlag')
   pruefe(await seite.locator('.chip[data-id=gitarre].vor').count()===1,'Wieder abgewählt: wieder hervorgehoben');
   await seite.clock.runFor(300);
   /* Für die folgenden Prüfungen den Merker zurücksetzen, als wäre die Frage heute noch offen */
-  await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.setzeMeta({vorschlagHeute:null})});
+  await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.setzeMeta({vorschlagHeute:null,frageHeute:null})});
   await seite.goto(basis+'#ort');await seite.waitForSelector('#ort[data-bereit]');
 }
 
@@ -122,27 +128,54 @@ await neuLaden();
 pruefe(await ort.isVisible(),'Ab 4:00 ist der Vorschlag wieder da');
 pruefe(!(await seite.evaluate(async()=>JSON.stringify(await (await import('./src/data/speicher.js')).ladeStand()))).includes('vorschlagAusBis'),'Der Merker liegt nur in der Meta, nicht im Stand');
 
-/* v114: Später (zZz) bei einer Erinnerung: sie ruht anderthalb Stunden, dann ist sie wieder da */
+/* Seit v136: "Heute nicht" bei der Erinnerung am 9. lässt sie drei Tage ruhen, am 12. ist sie wieder da */
 await seite.clock.setSystemTime(new Date(2026,11,11,10,0));
 await neuLaden();
-pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Am nächsten Tag ist die Erinnerung wieder da');
+pruefe(!/Frühstück/.test(await seite.textContent('#ort .vsatz'))||await ort.isHidden(),'Am 11. ruht die Erinnerung noch');
+/* v114: Später (zZz) bei einer Erinnerung: sie ruht anderthalb Stunden, dann ist sie wieder da */
+await seite.clock.setSystemTime(new Date(2026,11,12,10,0));
+await neuLaden();
+pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz')),'Am 12. ist die Erinnerung wieder da');
 await seite.click('#ort [data-schlummern]');
 await seite.waitForFunction(()=>!/Frühstück/.test(document.querySelector('#ort .vsatz').textContent)||document.querySelector('#ort .vorschlag').hidden);
 pruefe(true,'Nach Später ist die Erinnerung weg');
-await seite.clock.setSystemTime(new Date(2026,11,11,11,0));await neuLaden();
+await seite.clock.setSystemTime(new Date(2026,11,12,11,0));await neuLaden();
 pruefe(!/Frühstück/.test(await seite.textContent('#ort .vsatz'))||await ort.isHidden(),'Eine Stunde später ruht sie noch');
-await seite.clock.setSystemTime(new Date(2026,11,11,11,31));await neuLaden();
+await seite.clock.setSystemTime(new Date(2026,11,12,11,31));await neuLaden();
 pruefe(/Frühstück/.test(await seite.textContent('#ort .vsatz'))&&await ort.isVisible(),'Nach anderthalb Stunden ist sie wieder da');
 /* v114: Ja, mach ich hakt nicht ab, die Erinnerung leuchtet in Eintragen */
 await seite.click('#ort [data-ja]');
 await seite.waitForFunction(()=>!/Frühstück/.test(document.querySelector('#ort .vsatz').textContent)||document.querySelector('#ort .vorschlag').hidden);
-const abgehakt=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-11']?.erledigt??[]);
+const abgehakt=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).eintraege['2026-12-12']?.erledigt??[]);
 pruefe(!abgehakt.includes('fruehstueck-vorbereiten'),'Ja, mach ich hakt nicht ab: '+JSON.stringify(abgehakt));
 pruefe(await seite.evaluate(()=>location.hash)!=='#eintragen','Ja bleibt auf der Karte');
 await neuLaden();
 pruefe(!/Frühstück/.test(await seite.textContent('#ort .vsatz'))||await ort.isHidden(),'Heute fragt sie nicht noch einmal');
 await seite.goto(basis+'#eintragen');await seite.waitForSelector('#eintragen .chip[data-id=fruehstueck-vorbereiten]');
 pruefe(await seite.locator('.chip[data-id=fruehstueck-vorbereiten].vor').count()===1&&await seite.getAttribute('.chip[data-id=fruehstueck-vorbereiten]','aria-pressed')==='false','In Eintragen leuchtet sie und ist nicht abgehakt');
+
+/* Seit v136: der Schalter Fragen auf der Karte */
+await seite.clock.setSystemTime(new Date(2026,11,13,10,0));
+await neuLaden();
+pruefe(await ort.isVisible(),'Am 13. fragt die Karte wieder');
+await seite.goto(basis+'#rueckblick');await seite.waitForSelector('#rueckblick .fach-ziele');
+await seite.click('#rueckblick .fach-ziele summary');
+const fragen=seite.locator('#rueckblick .fragenschalter [role=switch]');
+await seite.waitForTimeout(200);
+pruefe(await fragen.getAttribute('aria-checked')==='true','Der Schalter Fragen auf der Karte steht auf an');
+{const b=await fragen.boundingBox();pruefe(b.width>=44&&b.height>=30,'Er ist groß genug')}
+await fragen.click();
+await seite.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeMeta()).kartenFragenAus===true);
+await neuLaden();
+pruefe(await ort.isHidden(),'Aus: die Karte fragt nichts');
+await seite.goto(basis+'#rueckblick');await seite.waitForSelector('#rueckblick .fach-ziele');
+if(!await fragen.isVisible())await seite.click('#rueckblick .fach-ziele summary');
+await seite.waitForTimeout(200);
+pruefe(await fragen.getAttribute('aria-checked')==='false','Nach dem Wechsel steht er noch auf aus');
+await fragen.click();
+await seite.waitForFunction(async()=>(await (await import('./src/data/speicher.js')).ladeMeta()).kartenFragenAus===false);
+await neuLaden();
+pruefe(await ort.isVisible(),'Wieder an: dieselbe Frage ist wieder da');
 
 /* Ohne Ziele (Später): kein Vorschlag, nur der Hinweis */
 await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.speichereAktivitaeten([])});

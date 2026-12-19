@@ -24,6 +24,7 @@ h2{font:600 22px/1.2 Georgia,serif;margin:34px 0 10px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
 .tag.gross{color:var(--acc);border-color:var(--acc)}
+.tag.modell{color:var(--ink);border-color:var(--ink)}
 .tag.dich{color:var(--gold);border-color:var(--gold)}
 .bank{border:2px solid var(--acc);padding:18px}
 .bank .kopf{font-size:13px;color:var(--acc);margin:0 0 6px}
@@ -76,7 +77,7 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
 const STAND='Stand 19. Dezember 2026, App v135 in main, Paket 26 Drumherum wächst gebaut, Test am iPhone steht aus';
 const BANK=[
- {titel:'Erinnerungen ruhiger',worum:'Die Karte fragt höchstens einmal am Tag. "Heute nicht" lässt eine Erinnerung ein paar Tage ruhen, der Wochenwert zählt mit, ein Schalter stellt alle Fragen ab. Vorschlag, noch nicht entschieden.',punkte:['Eine Frage am Tag oder mit Tagen dazwischen','Wie lange "Heute nicht" ruht'],tags:['vor der 1.0','klein']},
+ {titel:'Erinnerungen ruhiger',modell:'Opus 5.5',worum:'Die Karte fragt höchstens einmal am Tag. "Heute nicht" lässt eine Erinnerung drei Tage ruhen, der Wochenwert zählt mit, ein Schalter stellt alle Fragen ab. Entschieden am 19. Dezember, in Arbeit.',punkte:['Eine Frage am Tag, beantwortet heißt still bis morgen','"Heute nicht" bei einer Erinnerung ruht drei Tage','Schalter im Fach Vorhaben neben "Vorhaben des Tages"'],tags:['vor der 1.0','klein']},
 ];
 const IPHONE=[
  {titel:'Vorhaben des Tages (30)',punkte:['Rückblick, Fach Vorhaben: den Schalter "Vorhaben des Tages" einschalten.','Morgens auf der Karte "Was nimmst du dir heute vor?". In Heute: erster Tipp schimmert, zweiter hakt ab, dritter macht leer. Mit dem Pfeil einen Tag nächste Woche planen.','Abends unter Getan: Offenes schimmert ruhig weiter, am nächsten Tag ist es weg. Ohne Modus bleibt alles wie vorher.']},
@@ -84,13 +85,13 @@ const IPHONE=[
  {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v135.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
- {nr:'29',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['vor der 1.0','mittel']},
- {nr:'31',titel:'Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein']},
- {nr:'32',titel:'1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer. Danach ordnen sich bestehende Welten nicht mehr um (Vorschlag).',tags:['vor der 1.0','klein']},
- {nr:'27',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['nach der 1.0','mittel']},
- {nr:'28',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['nach der 1.0','groß']},
- {nr:'24',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['nach der 1.0','klein']},
- {nr:'23',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['nach der 1.0','groß']}
+ {nr:'29',modell:'Opus 5.5',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['vor der 1.0','mittel']},
+ {nr:'31',modell:'Sonnet 5.5',titel:'Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein']},
+ {nr:'32',modell:'Opus 5.5',titel:'1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer. Danach ordnen sich bestehende Welten nicht mehr um (Vorschlag).',tags:['vor der 1.0','klein']},
+ {nr:'27',modell:'Opus 5.5',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['nach der 1.0','mittel']},
+ {nr:'28',modell:'Opus 5.5',titel:'Tiere und Dinge im neuen Stil',worum:'Bauwerke, Tiere, Pflanzen und Überraschungen feiner, passend zum neuen Licht und den Farben, gern mit etwas Glanz je nach Sonnenstand.',tags:['nach der 1.0','groß']},
+ {nr:'24',modell:'Opus 5.5',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['nach der 1.0','klein']},
+ {nr:'23',modell:'Opus 5.5',titel:'Bewegung',worum:'Tiere bewegen sich richtig: Laufzyklen, Kopf und Schwanz, Fressen, Trinken, Schlafen, Schwimmen, Fliegen, je nach Tier und Welt.',tags:['nach der 1.0','groß']}
 ];
 const IDEEN=[
  {text:'Bauwerke wachsen weiter: über lange Zeit verändern sie sich, werden größer, bekommen Ausbaustufen. Für später, in der offiziellen Version oder über eine längere Beta.',am:'11. Dezember'},
@@ -129,13 +130,13 @@ const ERLEDIGT=[
  ['22','Namen und Texte']
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tags=t=>t&&t.length?'<div class="tags">'+t.map(x=>'<span class="tag'+(x==='groß'?' gross':'')+'">'+esc(x)+'</span>').join('')+'</div>':'';
+const tags=(t,mo)=>(t&&t.length)||mo?'<div class="tags">'+(mo?'<span class="tag modell">Modell: '+esc(mo)+'</span>':'')+(t||[]).map(x=>'<span class="tag'+(x==='groß'?' gross':'')+'">'+esc(x)+'</span>').join('')+'</div>':'';
 const liste=p=>p&&p.length?'<ul>'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
 const knopf=(satz,leise)=>'<button type="button" class="'+(leise?'leise':'')+'" data-satz="'+esc(satz)+'">'+(leise?'Das als Nächstes':'Damit anfangen')+'</button><div class="status" aria-live="polite"></div>';
 document.getElementById('stand').textContent=STAND;
-document.getElementById('bank').innerHTML=BANK.map(b=>'<div class="karte bank"><p class="kopf">Als Nächstes</p><h3>'+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+liste(b.punkte)+tags(b.tags)+knopf('Lichtung: Als Nächstes machen wir Paket '+b.titel+'.')+'</div>').join('');
+document.getElementById('bank').innerHTML=BANK.map(b=>'<div class="karte bank"><p class="kopf">Als Nächstes</p><h3>'+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+liste(b.punkte)+tags(b.tags,b.modell)+knopf('Lichtung: Als Nächstes machen wir Paket '+b.titel+'.')+'</div>').join('');
 document.getElementById('iphone').innerHTML=IPHONE.map(b=>'<div class="karte"><h3>'+esc(b.titel)+'</h3>'+liste(b.punkte)+'</div>').join('');
-document.getElementById('pakete').innerHTML=PAKETE.map(b=>'<div class="karte"><h3>'+esc(b.nr)+' '+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+tags(b.tags)+knopf('Lichtung: Als Nächstes machen wir Paket '+b.nr+' '+b.titel+'.',true)+'</div>').join('');
+document.getElementById('pakete').innerHTML=PAKETE.map(b=>'<div class="karte"><h3>'+esc(b.nr)+' '+esc(b.titel)+'</h3><p>'+esc(b.worum)+'</p>'+tags(b.tags,b.modell)+knopf('Lichtung: Als Nächstes machen wir Paket '+b.nr+' '+b.titel+'.',true)+'</div>').join('');
 document.getElementById('ideen').innerHTML=IDEEN.map(b=>'<div class="karte"><p>'+esc(b.text)+'</p><p class="mute">'+esc(b.am)+'</p>'+knopf('Lichtung: Als Nächstes möchte ich das angehen: '+b.text,true)+'</div>').join('');
 const zettel=a=>a.map(b=>'<div class="karte"><p>'+esc(b.text)+'</p></div>').join('');
 document.getElementById('dich').innerHTML=zettel(DICH);

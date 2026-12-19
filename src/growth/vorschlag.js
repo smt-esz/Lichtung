@@ -14,9 +14,17 @@
    - proWoche wirkt nicht auf den Vorschlag.
    - Seit v114 (Wunsch des Nutzers) hat eine Erinnerung drei Knöpfe: Heute nicht (X), Später (zZz, ruht SPAETER_MINUTEN,
      erinnerungSpaeter {id: bis in ms}) und Ja, mach ich (Haken). Ja hakt nicht ab: die Erinnerung ruht für den Tag
-     (erinnerungJa {tag, ids}), und Eintragen hebt sie hervor, bis man sie dort selbst abhakt. */
+     (erinnerungJa {tag, ids}), und Eintragen hebt sie hervor, bis man sie dort selbst abhakt.
+   - Seit v136 (Erinnerungen ruhiger, Nutzer 2026-12-19): Die Karte stellt höchstens eine Frage am Tag (frageDesTages).
+     Die erste gezeigte Frage merkt sich frageHeute {tag, id}, id ist 'plan' für die Frage am Morgen (Paket 30).
+     Ist sie beantwortet (beantwortet:true), abgehakt oder ausgeblendet, bleibt die Karte bis morgen still. zZz zählt nicht
+     als Antwort, dieselbe Erinnerung kommt wieder. "Heute nicht" bei einer Erinnerung lässt sie RUHE_TAGE ruhen
+     (erinnerungRuht {id: Tag, ab dem sie wieder kommt}). Ist der Wochenwert (proWoche) von Montag bis heute erreicht,
+     wird etwas nicht mehr vorgeschlagen. kartenFragenAus:true stellt alle Fragen ab (Schalter im Fach Vorhaben). */
 import {zahlAus} from './zufall.js';
-import {naechsterTag} from './tag.js';
+import {naechsterTag,tagPlus} from './tag.js';
+import {wochenStart} from './rueckblick.js';
+import {planFrage} from './tagesplan.js';
 
 export const MERKER='vorschlagAusBis';
 export const MERKER_HEUTE='vorschlagHeute';
@@ -24,6 +32,10 @@ export const MERKER_ERINNERUNG='erinnerungAus';
 export const MERKER_SPAETER='erinnerungSpaeter';
 export const MERKER_ERINNERUNG_JA='erinnerungJa';
 export const SPAETER_MINUTEN=90;
+export const MERKER_FRAGE='frageHeute';
+export const MERKER_RUHT='erinnerungRuht';
+export const MERKER_STILL='kartenFragenAus';
+export const RUHE_TAGE=3;
 const idsAmTag=(m,tag)=>m?.tag===tag&&Array.isArray(m.ids)?m.ids:[];
 
 export const istErinnerung=a=>a?.bereich==='nicht-vergessen';
@@ -37,7 +49,9 @@ export function tagesvorschlag(stand,tag,meta={},jetzt=Date.now()){
   const aus=meta?.[MERKER_ERINNERUNG];
   const weg=[...(aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[]),...idsAmTag(meta?.[MERKER_ERINNERUNG_JA],tag)];
   const spaeter=meta?.[MERKER_SPAETER]??{};
-  const erinnerung=aktive.find(a=>istErinnerung(a)&&!heute.includes(a.id)&&!weg.includes(a.id)&&!(spaeter[a.id]>jetzt));
+  const ruht=meta?.[MERKER_RUHT]??{};
+  const genug=wocheErreicht(stand,tag);
+  const erinnerung=aktive.find(a=>istErinnerung(a)&&!heute.includes(a.id)&&!weg.includes(a.id)&&!(spaeter[a.id]>jetzt)&&!(typeof ruht[a.id]==='string'&&tag<ruht[a.id])&&!genug.has(a.id));
   if(erinnerung)return erinnerung;
   const kandidaten=aktive.filter(a=>a.bereich==='aktivitaet');
   if(!kandidaten.length)return null;
@@ -49,7 +63,7 @@ export function tagesvorschlag(stand,tag,meta={},jetzt=Date.now()){
   const tage=Object.keys(eintraege).filter(k=>k<=tag).sort();
   if(!tage.some(k=>eintraege[k].erledigt?.length))return null;
   const zuletzt=id=>{for(let i=tage.length-1;i>=0;i--)if(eintraege[tage[i]].erledigt?.includes(id))return tage[i];return null};
-  const offen=kandidaten.map((a,i)=>({a,i,z:zuletzt(a.id)})).filter(x=>!heute.includes(x.a.id));
+  const offen=kandidaten.map((a,i)=>({a,i,z:zuletzt(a.id)})).filter(x=>!heute.includes(x.a.id)&&!genug.has(x.a.id));
   if(!offen.length)return null;
   offen.sort((x,y)=>{
     if(x.z===y.z)return x.i-y.i;
@@ -60,17 +74,45 @@ export function tagesvorschlag(stand,tag,meta={},jetzt=Date.now()){
   return offen[0].a;
 }
 
+/* Was diese Woche (Montag bis heute) schon so oft eingetragen ist, wie proWoche sagt */
+export function wocheErreicht(stand,tag){
+  const mit=(stand?.aktivitaeten??[]).filter(a=>Number.isInteger(a.proWoche));
+  const r=new Set();if(!mit.length)return r;
+  const zahl=new Map();
+  for(let t=wochenStart(tag);t<=tag;t=tagPlus(t,1))for(const id of new Set(stand.eintraege?.[t]?.erledigt??[]))zahl.set(id,(zahl.get(id)||0)+1);
+  for(const a of mit)if((zahl.get(a.id)||0)>=a.proWoche)r.add(a.id);
+  return r;
+}
+
+/* Die eine Frage des Tages auf der Karte: {plan:true}, eine Erinnerung oder Aktivität, oder null.
+   Hat die Karte heute schon gefragt, kommt nur dieselbe Frage wieder, solange sie offen ist. */
+export function frageDesTages(stand,tag,meta={},jetzt=Date.now()){
+  if(meta?.[MERKER_STILL])return null;
+  const f=meta?.[MERKER_FRAGE];
+  if(f?.tag===tag){
+    if(f.beantwortet)return null;
+    if(f.id==='plan')return planFrage(stand,tag,meta)?{plan:true}:null;
+    const a=tagesvorschlag(stand,tag,meta,jetzt);
+    return a?.id===f.id?a:null;
+  }
+  if(planFrage(stand,tag,meta))return {plan:true};
+  return tagesvorschlag(stand,tag,meta,jetzt);
+}
+/* Meta, wenn die Karte eine Frage zeigt, und wenn sie beantwortet ist (alles außer zZz) */
+export const merkerFrage=(tag,id)=>({[MERKER_FRAGE]:{tag,id}});
+export const merkerFrageBeantwortet=(tag,id)=>({[MERKER_FRAGE]:{tag,id,beantwortet:true}});
+
 /* Meta, wenn eine Aktivität gezeigt wird: sie bleibt für den Tag die einzige */
 export const merkerVorschlagHeute=(tag,id)=>({[MERKER_HEUTE]:{tag,id}});
 /* Meta, wenn bei der Aktivität "Ja" getippt wird: die Frage ist für den Tag beantwortet */
 export const merkerVorschlagJa=(tag,id)=>({[MERKER_HEUTE]:{tag,id,ja:true}});
 /* Die Aktivität, zu der heute "Ja" gesagt wurde (für die Hervorhebung in Eintragen), sonst null */
 export const vorgemerkt=(meta,tag)=>{const g=meta?.[MERKER_HEUTE];return g?.tag===tag&&g.ja&&typeof g.id==='string'?g.id:null};
-/* Meta, wenn bei einer Erinnerung "Heute nicht" getippt wird: nur diese ruht bis morgen */
+/* Meta, wenn bei einer Erinnerung "Heute nicht" getippt wird: diese ruht RUHE_TAGE Tage (seit v136, vorher bis morgen).
+   Abgelaufene Merker fallen weg. Der alte Merker erinnerungAus wird weiter gelesen, aber nicht mehr geschrieben. */
 export function merkerErinnerungWeg(tag,id,meta={}){
-  const aus=meta?.[MERKER_ERINNERUNG];
-  const ids=aus?.tag===tag&&Array.isArray(aus.ids)?aus.ids:[];
-  return {[MERKER_ERINNERUNG]:{tag,ids:ids.includes(id)?ids:[...ids,id]}};
+  const alt=Object.fromEntries(Object.entries(meta?.[MERKER_RUHT]??{}).filter(([,bis])=>typeof bis==='string'&&tag<bis));
+  return {[MERKER_RUHT]:{...alt,[id]:tagPlus(tag,RUHE_TAGE)}};
 }
 /* Meta, wenn bei einer Erinnerung "Später" (zZz) getippt wird: sie ruht SPAETER_MINUTEN. Abgelaufene Merker fallen weg. */
 export function merkerErinnerungSpaeter(id,jetzt=Date.now(),meta={}){

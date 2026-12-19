@@ -746,10 +746,10 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 /* Paket 30: Vorhaben des Tages. Vornehmen an künftigen Tagen, Schalter im Fach Vorhaben. Vorgemerktes trägt nur den Schimmer (.chip.vor), keinen Haken. */
 #eintragen.planend .chip .haken{display:none}
 #eintragen.planend .chip[aria-pressed=false]{opacity:.82}
-.planschalter{display:flex;align-items:center;gap:14px;padding:4px 16px 14px}
-.planschalter .plantext{flex:1}
-.planschalter .planname{display:block;font:600 16px/1.3 var(--body);color:var(--ink)}
-.planschalter p{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--mute)}
+:is(.planschalter,.fragenschalter){display:flex;align-items:center;gap:14px;padding:4px 16px 14px}
+:is(.planschalter,.fragenschalter) .plantext{flex:1}
+:is(.planschalter,.fragenschalter) .planname{display:block;font:600 16px/1.3 var(--body);color:var(--ink)}
+:is(.planschalter,.fragenschalter) p{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--mute)}
 .schalter{flex:none;position:relative;width:52px;height:32px;margin:6px 0;border:0;border-radius:16px;background:rgba(var(--nebel),.16);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.3);-webkit-tap-highlight-color:transparent;transition:background .35s,box-shadow .35s}
 .schalter::after{content:"";position:absolute;top:0;bottom:0;margin:auto 0;left:-10px;right:-10px;height:44px}
 .schalter span{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:transform .35s,background .35s}

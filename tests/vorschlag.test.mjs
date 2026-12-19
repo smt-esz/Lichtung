@@ -1,7 +1,8 @@
 /* Logik-Tests für Paket 8: Tagesvorschlag. Aufruf: node --test tests/vorschlag.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER,merkerVorschlagHeute,merkerErinnerungWeg,erinnerungSatz} from '../src/growth/vorschlag.js';
+import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER,merkerVorschlagHeute,merkerErinnerungWeg,erinnerungSatz,frageDesTages,merkerFrage,merkerFrageBeantwortet,merkerErinnerungSpaeter,wocheErreicht,MERKER_STILL} from '../src/growth/vorschlag.js';
+import {merkerPlanFrage} from '../src/growth/tagesplan.js';
 import {leererStand,neuerEintrag} from '../src/data/modell.js';
 import {logischerTag,tagPlus} from '../src/growth/tag.js';
 import {beispielStand} from '../src/data/beispiel.js';
@@ -73,15 +74,20 @@ test('Nicht vergessen auch am ersten Tag, ausgeblendete Erinnerungen nie',()=>{
   s.aktivitaeten.find(a=>a.bereich==='nicht-vergessen').aktiv=false;
   assert.equal(tagesvorschlag(s,'2026-12-08'),null);
 });
-test('Heute nicht bei einer Erinnerung legt nur diese weg, morgen ist sie wieder da',()=>{
+test('Heute nicht bei einer Erinnerung lässt sie drei Tage ruhen (seit v136)',()=>{
   const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true});
   s.aktivitaeten.push({id:'blumen',name:'Blumen gießen',bereich:'nicht-vergessen',aktiv:true});
   let meta=merkerErinnerungWeg('2026-12-08','fruehstueck-vorbereiten');
+  assert.deepEqual(meta.erinnerungRuht,{'fruehstueck-vorbereiten':'2026-12-11'});
   assert.equal(id(tagesvorschlag(s,'2026-12-08',meta)),'blumen');
   meta=merkerErinnerungWeg('2026-12-08','blumen',meta);
-  assert.deepEqual(meta.erinnerungAus.ids,['fruehstueck-vorbereiten','blumen']);
   assert.equal(id(tagesvorschlag(s,'2026-12-08',meta)),'gitarre');
-  assert.equal(id(tagesvorschlag(s,'2026-12-09',meta)),'fruehstueck-vorbereiten');
+  assert.equal(id(tagesvorschlag(s,'2026-12-10',meta)),'gitarre');
+  assert.equal(id(tagesvorschlag(s,'2026-12-11',meta)),'fruehstueck-vorbereiten');
+  /* abgelaufene Merker fallen beim nächsten Mal weg */
+  assert.deepEqual(Object.keys(merkerErinnerungWeg('2026-12-12','blumen',meta).erinnerungRuht),['blumen']);
+  /* der alte Merker von vor v136 gilt noch für seinen Tag */
+  assert.equal(id(tagesvorschlag(s,'2026-12-08',{erinnerungAus:{tag:'2026-12-08',ids:['fruehstueck-vorbereiten']}})),'blumen');
 });
 test('Eine Aktivität am Tag: abgehakt heißt, es kommt keine zweite',()=>{
   const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
@@ -93,11 +99,20 @@ test('Eine Aktivität am Tag: abgehakt heißt, es kommt keine zweite',()=>{
   assert.equal(tagesvorschlag(s,'2026-12-08',meta),null);             // der Vorschlag ist abgehakt: Ruhe
   assert.equal(id(tagesvorschlag(s,'2026-12-09',meta)),'radfahren');  // am nächsten Tag gilt der Merker nicht mehr
 });
-test('proWoche ändert nichts',()=>{
-  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
-  const a=id(tagesvorschlag(s,'2026-12-08'));
-  s.aktivitaeten.find(x=>x.id==='yoga').proWoche=1;s.aktivitaeten.find(x=>x.id==='gitarre').proWoche=7;
-  assert.equal(id(tagesvorschlag(s,'2026-12-08')),a);
+test('proWoche: diese Woche schon oft genug, dann kein Vorschlag mehr (seit v136)',()=>{
+  /* 2026-12-07 ist ein Montag. Alles andere ist heute schon getan, übrig bleibt die Gitarre. */
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-07':['gitarre'],'2026-12-08':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'gitarre');
+  s.aktivitaeten.find(x=>x.id==='gitarre').proWoche=1;
+  assert.equal(tagesvorschlag(s,'2026-12-08'),null);
+  assert.deepEqual([...wocheErreicht(s,'2026-12-08')],['gitarre']);
+  assert.equal(id(tagesvorschlag(s,'2026-12-14')),'gitarre');   // neue Woche
+  s.aktivitaeten.find(x=>x.id==='gitarre').proWoche=2;
+  assert.equal(id(tagesvorschlag(s,'2026-12-08')),'gitarre');
+  /* der Sonntag davor zählt zur alten Woche */
+  const t=mit({'2026-12-06':['gitarre'],'2026-12-08':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  t.aktivitaeten.find(x=>x.id==='gitarre').proWoche=1;
+  assert.equal(id(tagesvorschlag(t,'2026-12-08')),'gitarre');
 });
 test('"Heute nicht" hält bis zum nächsten logischen Tag und zeigt keinen zweiten Kandidaten',()=>{
   const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
@@ -189,4 +204,72 @@ test('Erinnerung: Ja, mach ich hakt nicht ab, ruht heute und leuchtet in Eintrag
   assert.deepEqual(alleVorgemerkt(meta,tag).sort(),['gitarre','zahnseide']);
   assert.deepEqual(alleVorgemerkt(meta,'2026-12-12'),[],'am nächsten Tag vorbei');
   assert.equal(tagesvorschlag(st,'2026-12-12',meta).id,'zahnseide','am nächsten Tag erinnert sie wieder');
+});
+
+/* Seit v136: höchstens eine Frage am Tag */
+const mitPlan=s=>{s.tagesplan={an:true,tage:{}};return s};
+test('Eine Frage am Tag: nach der Antwort auf eine Erinnerung kommt nichts mehr',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true});
+  s.aktivitaeten.push({id:'blumen',name:'Blumen gießen',bereich:'nicht-vergessen',aktiv:true});
+  const t='2026-12-08';
+  assert.equal(id(frageDesTages(s,t,{})),'fruehstueck-vorbereiten');
+  let meta=merkerFrage(t,'fruehstueck-vorbereiten');
+  assert.equal(id(frageDesTages(s,t,meta)),'fruehstueck-vorbereiten');
+  meta={...meta,...merkerErinnerungWeg(t,'fruehstueck-vorbereiten'),...merkerFrageBeantwortet(t,'fruehstueck-vorbereiten')};
+  assert.equal(frageDesTages(s,t,meta),null);
+  assert.equal(id(frageDesTages(s,'2026-12-09',meta)),'blumen');
+});
+test('Eine Frage am Tag: abgehakt in Eintragen heißt auch still',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true});
+  const t='2026-12-08',meta=merkerFrage(t,'fruehstueck-vorbereiten');
+  s.eintraege[t]={...neuerEintrag(t),erledigt:['fruehstueck-vorbereiten']};
+  assert.equal(frageDesTages(s,t,meta),null);
+  assert.equal(id(frageDesTages(s,t,{})),'gitarre');   // ohne Merker käme die Aktivität, mit ihm nicht
+});
+test('Eine Frage am Tag: zZz ist keine Antwort, dieselbe Erinnerung kommt wieder, sonst nichts',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true});
+  const t='2026-12-08',jetzt=Date.UTC(2026,11,8,9);
+  const meta={...merkerFrage(t,'fruehstueck-vorbereiten'),...merkerErinnerungSpaeter('fruehstueck-vorbereiten',jetzt)};
+  assert.equal(frageDesTages(s,t,meta,jetzt+60000),null);
+  assert.equal(id(frageDesTages(s,t,meta,jetzt+91*60000)),'fruehstueck-vorbereiten');
+});
+test('Eine Frage am Tag: die Frage am Morgen zählt als die eine',()=>{
+  const s=mitPlan(mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']},{erinnerung:true}));
+  const t='2026-12-08';
+  assert.deepEqual(frageDesTages(s,t,{}),{plan:true});
+  let meta=merkerFrage(t,'plan');
+  assert.deepEqual(frageDesTages(s,t,meta),{plan:true});
+  meta={...meta,...merkerPlanFrage(t),...merkerFrageBeantwortet(t,'plan')};
+  assert.equal(frageDesTages(s,t,meta),null);
+  /* geplant in Eintragen, ohne die Frage zu beantworten: auch still */
+  s.tagesplan.tage[t]=['yoga'];
+  assert.equal(frageDesTages(s,t,merkerFrage(t,'plan')),null);
+});
+test('Eine Frage am Tag: die Aktivität, auch wenn sie in Eintragen abgehakt wird',()=>{
+  const s=mit({'2026-12-01':['gitarre'],'2026-12-02':['yoga','radfahren','lesen','putzen','bad-putzen']});
+  const t='2026-12-08';
+  assert.equal(id(frageDesTages(s,t,{})),'gitarre');
+  const meta={...merkerFrage(t,'gitarre'),...merkerVorschlagHeute(t,'gitarre')};
+  s.eintraege[t]={...neuerEintrag(t),erledigt:['gitarre']};
+  assert.equal(frageDesTages(s,t,meta),null);
+});
+test('Schalter: Fragen auf der Karte aus heißt keine Frage, auch nicht am Morgen',()=>{
+  const s=mitPlan(mit({'2026-12-01':['gitarre']},{erinnerung:true}));
+  assert.equal(frageDesTages(s,'2026-12-08',{[MERKER_STILL]:true}),null);
+  assert.notEqual(frageDesTages(s,'2026-12-08',{[MERKER_STILL]:false}),null);
+});
+test('60 Tage mit Antworten: nie mehr als eine Frage am Tag',()=>{
+  const s=beispielStand({tage:60,bis:new Date(2026,11,8)});
+  s.aktivitaeten.push({id:'blumen',name:'Blumen gießen',bereich:'nicht-vergessen',aktiv:true});
+  let t=tagPlus('2026-12-08',-59),meta={};
+  for(let i=0;i<60;i++){
+    const f=frageDesTages(s,t,meta);
+    if(f){
+      const fid=f.plan?'plan':f.id;meta={...meta,...merkerFrage(t,fid)};
+      if(i%2)meta={...meta,...merkerErinnerungWeg(t,fid,meta)};
+      meta={...meta,...merkerFrageBeantwortet(t,fid)};
+      assert.equal(frageDesTages(s,t,meta),null,t+': nach der Antwort eine zweite Frage');
+    }
+    t=tagPlus(t,1);
+  }
 });
