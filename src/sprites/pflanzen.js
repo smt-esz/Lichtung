@@ -4,6 +4,7 @@
 import {WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE} from './farben.js';
 import {spriteBild} from './pinsel.js';
 import {hash} from '../canvas/rauschen.js';
+import {pixel} from './neustil.js';
 import {baum as krBaum,groesseVon} from './krone.js';
 
 const G=[[0,0],[-4.5,-1],[4.5,-1],[-2,-3.5],[2.5,-4]];
@@ -36,10 +37,30 @@ const PALME={
   blueht:(o,u)=>{u.E(3,0,6,1.6,SCHATTEN);krBaum(setzer(o),0,0,8,'palme',11,{stufe:3})}};
 export {PALME};
 
+/* Paket 28: Sonnenblume im neuen Stil, Kopf als Zeichenbild, Licht von oben links */
+const SB_PAL={G:'#ffe07a',Y:'#f6c83a',y:'#d4981e',z:'#a8701a',K:'#8a5a2a',k:'#4a2c16',m:'#6a4020',S:'#4f7f30',s:'#3a6224',B:'#6a9a3a',b:'#41702a'};
+const SB_KOPF=[
+'....GYY....',
+'..GGYYYyY..',
+'.GYYyyyYyy.',
+'.YyKKkkKyy.',
+'GYKKkmkkkyz',
+'YyKkmkkmkyz',
+'YYKkkkmkkyz',
+'.yykkmkkkz.',
+'.yyykkkyzz.',
+'..yzyyyzz..',
+'....zzz....'];
+const SB_BLATT_L=['..BB','.BBBb','BBbb.','.b...'],SB_BLATT_R=['bB..','bBBB.','.bbBB','...b.'];
+function sonnenblume(o,x,y,h,i){
+  o.R(x,y-h+2,.5,h-2,SB_PAL.S);o.R(x+.5,y-h+2,.5,h-2,SB_PAL.s);
+  pixel(o,x-2,y-h*.5-1,SB_BLATT_L,SB_PAL);pixel(o,x+1,y-h*.7-1,SB_BLATT_R,SB_PAL);
+  pixel(o,x-2.5+(i===1?-.5:0),y-h-3,SB_KOPF,SB_PAL);
+}
 const PFLANZEN={
   'Sonnenblumen':{
     jung:(o,u)=>{schatten(u,6);gruppe(o,3,(x,y)=>{stiel(o,x,y,7);o.D(x,y-7.5,1,'#6a8a30')})},
-    blueht:(o,u)=>{schatten(u,6);gruppe(o,3,(x,y,i)=>{const h=11+i*1.5;stiel(o,x,y,h,'#4f7f30');o.D(x,y-h,2.4,'#f2c230');for(let k=0;k<8;k++){const a=k*.785;o.P(x+Math.cos(a)*2.2,y-h+Math.sin(a)*2.2,'#d49a1e')}o.D(x,y-h,1.1,'#6a4020');o.P(x-.5,y-h-.5,'#4a2c18')})}},
+    blueht:(o,u)=>{schatten(u,6);gruppe(o,3,(x,y,i)=>sonnenblume(o,x,y,11+i*1.5,i))}},
   'Lavendel':{
     jung:(o,u)=>{schatten(u);gruppe(o,4,(x,y)=>{o.E(x,y-1.5,2,1.6,'#7a9a6a');o.E(x-.3,y-2,1.3,1,'#9ab48a')})},
     blueht:(o,u)=>{schatten(u);gruppe(o,5,(x,y)=>{o.E(x,y-1.5,2.2,1.8,'#7a9a6a');for(let k=-1;k<=1;k++){o.L(x+k,y-2,x+k*1.6,y-5.5,'#6a8a5a',.5);o.R(x+k*1.6-.25,y-6.5,1,2,'#9a7ad0');o.P(x+k*1.6,y-6.5,'#c8b0f0')}})}},

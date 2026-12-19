@@ -2,6 +2,7 @@
    Jedes Tier: fig(o, bild, winter) zeichnet das Tier selbst (bild 0 oder 1 für eine leise Bewegung),
    spur: Art der Spuren, heim: Art des Unterschlupfs, wasser: steht auf einem kleinen Wasserfleck.
    Tiere schauen nach links, Fußpunkt (0,0) unten in der Mitte, Einheiten zu 2 Pixeln. */
+import {fuchsNeu,rehNeu} from './tierbilder.js';
 import {HOLZ as H,STEIN as S,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from './farben.js';
 
 /* ---------- Spuren ---------- */
@@ -71,13 +72,10 @@ function eule(o,b,c){
   o.P(0,-9,'#e0a030');
 }
 const TIERE={
-  'Reh':{spur:'huf',heim:'lager',fig:(o,b)=>reh(o,b,{base:'#b56a38',dark:'#8a4c28',light:'#cf8a52',belly:'#e3bb90'})},
+  'Reh':{spur:'huf',heim:'lager',fig:(o,b)=>rehNeu(o,b)},
   'Ziege':{spur:'huf',heim:'stall',fig:(o,b)=>reh(o,b,{base:'#d8d0c0',dark:'#8a7a6a',light:'#ece6da',belly:'#f0ece0',horn:'#6a5a4a',bart:true})},
   'Steinbock':{spur:'huf',heim:'fels',fig:(o,b)=>reh(o,b,{base:'#8a7660',dark:'#4a3a2c',light:'#a08a70',belly:'#c0ae96',horn:'#5a4a38',bart:true})},
-  'Fuchs':{spur:'pfote',heim:'bau',fig:(o,b)=>{const F='#d0702a',W='#f4ecd0',D='#3a2a20';
-    P4(o,[-4,-2,2,4],-3,3,D);o.R(-5,-7,10,4,F);o.R(-4,-4,8,1,W);
-    if(b){o.R(5,-10,2.5,4,F);o.R(5,-11.5,2.5,1.5,W)}else{o.R(5,-7,5,2.5,F);o.R(9,-7,2,2.5,W)}
-    o.R(-9,-9,5,4,F);o.R(-11,-7.5,2,2,W);o.P(-11,-7.5,O);o.P(-7.5,-8,O);o.R(-8.5,-11,1.5,2,'#8a3a1a');o.R(-6,-11,1.5,2,'#8a3a1a')}},
+  'Fuchs':{spur:'pfote',heim:'bau',fig:(o,b)=>fuchsNeu(o,b)},
   'Igel':{spur:'pfote',heim:'laub',fig:(o,b)=>{o.E(.5,-3,5,3,'#6a5040');for(let i=0;i<14;i++)o.P(-3+(i*7)%8,-5+(i*3)%4,i%3?'#4a3428':'#b09070');
     o.R(b?-6.5:-6,-3,2.5,2,'#c8a080');o.P(b?-7:-6.5,-2.5,O);o.P(-5,-3.5,O);o.R(-3,-.5,1,.5,'#5a4030');o.R(3,-.5,1,.5,'#5a4030')}},
   'Hase':{spur:'pfote',heim:'bau',fig:(o,b)=>hase(o,b,{base:'#a89070',belly:'#d8c8b0',ohr:'#d08a80'})},

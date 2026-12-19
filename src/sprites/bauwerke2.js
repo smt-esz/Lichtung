@@ -3,8 +3,9 @@
    wie die Hütte der Lichtung. Besondere Formen (Türme, Mühle, Iglu, Brücken) haben eigene Zeichner.
    Format wie bauwerke.js. Im Schnee (Gebiet berge) liegt auf den Dächern Schnee. */
 import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from './farben.js';
-import {sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,boecke,BAUWERKE} from './bauwerke.js';
+import {kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,boecke,BAUWERKE} from './bauwerke.js';
 import {istTrocken} from './pinsel.js';
+import {misch,heller,dunkler} from './neustil.js';
 
 const DACH={rot:K,schiefer:{roof:'#4a5a6e',roofD:'#36425a',roofL:'#6a7a90'},dunkel:{roof:'#5a4a40',roofD:'#433630',roofL:'#7a6a5a'},
   reet:{roof:'#b8994a',roofD:'#94783a',roofL:'#d4b466'},gruen:{roof:'#4f7a5a',roofD:'#3a5c44',roofL:'#6a9a74'},blau:{roof:'#3e6a8a',roofD:'#2e5068',roofL:'#5a8aaa'}};
@@ -15,15 +16,18 @@ const WAND={putz:{wall:K.wall,wallD:K.wallD},weiss:{wall:'#f0ece2',wallD:'#d0cab
 function wand(o,a,licht){
   const {w,wh,art}=a,F=WAND[art],top=-2-wh;
   sockel(o,-w-1,-2,2*w+2,2);
-  o.R(-w,top,2*w,wh,F.wall);o.R(-w,top,2*w,1.5,F.wallD);
-  if(art==='holz'||art==='dunkelholz')for(let y=top+3;y<-2;y+=2.5)o.R(-w,y,2*w,.5,F.wallD);
-  else if(art==='rot')for(let x=-w+2;x<w;x+=2.5)o.R(x,top,.5,wh,F.wallD);
-  else if(art==='stein')for(let y=top+2.5,r=0;y<-2;y+=2.5,r++){o.R(-w,y,2*w,.5,F.wallD);for(let x=-w+1+(r%2)*2;x<w;x+=4)o.R(x,y-2,.5,2,F.wallD)}
-  else{for(let i=0;i<12;i++)o.P(-w+2+((i*13)%(2*w-4)),top+2.5+((i*7)%(wh-4)),F.wallD)}
-  if(a.fachwerk){o.R(-w,top,2,wh,K.beam);o.R(w-2,top,2,wh,K.beam);o.R(-1,top,2,wh,K.beam)}
-  const t=a.tuer??{x:-w+5,w:6,h:9};
-  o.R(t.x-.5,-3-t.h,t.w+1,1,K.beam);o.R(t.x,-2-t.h,t.w,t.h,a.tuerF??K.door);o.R(t.x+t.w/2-.25,-2-t.h,.5,t.h,K.frame);o.P(t.x+t.w-1.5,-2-t.h/2,'#d8a840');
-  for(const [x,y,fw,fh] of a.fenster??[[w-12,-11,8,6]]){o.R(x,y,fw,fh,K.frame);o.R(x+1,y+1,fw-2,fh-2,licht?K.glow:K.dunkel);o.R(x+fw/2-.25,y+1,.5,fh-2,K.frame);if(licht)o.P(x+1.5,y+1.5,K.glowL)}
+  /* Seit Paket 28: jede Wand links im Licht, rechts im Schatten, unter der Traufe dunkel */
+  if(art==='putz'||art==='weiss'||art==='rosa')putz(o,-w,top,2*w,wh,F);
+  else{for(let i=0;i<2*w;i+=.5){const t=i/(2*w);o.R(-w+i,top,.5,wh,t<.12?heller(F.wall,.12):t>.82?misch(F.wall,F.wallD,.5):F.wall)}
+    o.R(-w,top,2*w,1.5,dunkler(F.wallD,.2));
+    if(art==='holz'||art==='dunkelholz')for(let y=top+3;y<-2;y+=2.5){o.R(-w,y,2*w,.5,F.wallD);o.R(-w,y+.5,2*w,.5,heller(F.wall,.15))}
+    else if(art==='rot')for(let x=-w+2;x<w;x+=2.5){o.R(x,top+1.5,.5,wh-1.5,F.wallD);o.R(x+.5,top+1.5,.5,wh-1.5,heller(F.wall,.12))}
+    else if(art==='stein')for(let y=top+2.5,r=0;y<-2;y+=2.5,r++){o.R(-w,y,2*w,.5,F.wallD);o.R(-w,y-2,2*w,.5,heller(F.wall,.18));for(let x=-w+1+(r%2)*2;x<w;x+=4)o.R(x,y-2,.5,2,F.wallD)}}
+  if(a.fachwerk){balken(o,-w,top,2,wh);balken(o,w-2,top,2,wh);balken(o,-1,top,2,wh)}
+  const t=a.tuer??{x:-w+5,w:6,h:9},TF=a.tuerF??K.door;
+  balken(o,t.x-.5,-3-t.h,t.w+1,1);o.R(t.x,-2-t.h,t.w,t.h,TF);o.R(t.x,-2-t.h,.5,t.h,heller(TF,.22));o.R(t.x+t.w-.5,-2-t.h,.5,t.h,dunkler(TF,.4));
+  o.R(t.x,-2-t.h,t.w,.5,dunkler(TF,.35));o.R(t.x+t.w/2-.25,-2-t.h,.5,t.h,K.frame);o.P(t.x+t.w-1.5,-2-t.h/2,'#f0c850');
+  for(const [x,y,fw,fh] of a.fenster??[[w-12,-11,8,6]])fenster(o,x,y,fw,fh,licht);
 }
 function haus(a){
   const {w,wh,dh}=a,top=-2-wh,D=DACH[a.dach??'rot'],dw=w+3;
@@ -38,7 +42,7 @@ function haus(a){
       for(const y of [-5,-8])bretter(o,-w+2.5,y,2*w-5,y===-5?H.plank:H.plank2);const t=a.tuer??{x:-w+5,w:6};o.R(t.x,-8,t.w,6,'#3a2a1c');a.nachher?.(o,u,1,info)},
     (o,u,info)=>{vorher(o,u,2,info);wand(o,a,false);dachGeruest(o,-dw,top-dh,2*dw,dh);o.R(-dw,top-5,2*dw,4.5,D.roof);o.R(-dw,top-2,2*dw,.5,D.roofD);o.R(-dw,top-1,2*dw,1,D.roofD);a.nachher?.(o,u,2,info)},
     (o,u,info)=>{const winter=info.gebietArt==='berge';vorher(o,u,3,info);wand(o,a,true);dach(o,-dw,top-dh,2*dw,dh,D);
-      if(a.kamin!=null){o.R(a.kamin,top-dh-8,7,11,S.m);o.R(a.kamin,top-dh-8,.5,11,S.l);o.R(a.kamin-1,top-dh-10,9,2.5,S.d);if(winter)o.R(a.kamin-1,top-dh-11,9,1.2,SCHNEE)}
+      if(a.kamin!=null)kamin(o,a.kamin,top-dh-8,7,11,winter);
       schnee(o,winter);a.fertig?.(o,u,info);a.nachher?.(o,u,3,info)}
   ]};
 }
