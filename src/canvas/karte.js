@@ -947,8 +947,10 @@ export function erstelleKarte(canvas){
     /* nur für Tests (15b): wie viel in jedem Gebiet gerodet ist, und die Mitte der Schneise in Kartenpixeln */
     rodungJetzt:()=>[...gebiete.values()].map(x=>{const m=x.rodung?.maske;let n=0,sx=0,sy=0;
       if(m)for(let u=0;u<m.length;u++)if(m[u]){n++;sx+=u%(GEBIET_B/2);sy+=(u/(GEBIET_B/2))|0}
-      return {nr:x.g.nr,anzahl:n,x:n?x.g.gx*GEBIET_B+sx/n*2:null,y:n?x.g.gy*GEBIET_H+sy/n*2:null}}),
+      return {nr:x.g.nr,anzahl:n,gefallen:x.rodung?.gefallen??0,angeschnitten:x.rodung?.angeschnitten??0,x:n?x.g.gx*GEBIET_B+sx/n*2:null,y:n?x.g.gy*GEBIET_H+sy/n*2:null}}),
     rodetGerade:()=>!!roden_,
+    /* nur für Tests und Bilder (Paket 26): der Boden eines Gebiets mit Schneise und Wegen, als Bild */
+    grundAlsBild:nr=>{for(const x of gebiete.values())if(x.g.nr===nr)return x.grundRoh?.toDataURL?.()??null;return null},
     /* nur für Tests und Werkstatt (16c): wo die Tiere gerade sind */
     tiereJetzt:()=>[...gebiete.values()].flatMap(x=>x.tiere.filter(a=>!a.heim).map(a=>({name:a.info.name,stufe:a.stufe,laeuft:a.laeuft,ort:ortVonTier(a)}))),
     /* t: Name (alt) oder Zustand aus lichtZustand(). Jahreszeit und Schatten werden nur bei merklicher Änderung neu gesetzt. */
