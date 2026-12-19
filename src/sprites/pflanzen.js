@@ -4,7 +4,7 @@
 import {WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE} from './farben.js';
 import {spriteBild} from './pinsel.js';
 import {hash} from '../canvas/rauschen.js';
-import {pixel} from './neustil.js';
+import {pixel,figur,heller} from './neustil.js';
 import {baum as krBaum,groesseVon} from './krone.js';
 
 const G=[[0,0],[-4.5,-1],[4.5,-1],[-2,-3.5],[2.5,-4]];
@@ -57,13 +57,41 @@ function sonnenblume(o,x,y,h,i){
   pixel(o,x-2,y-h*.5-1,SB_BLATT_L,SB_PAL);pixel(o,x+1,y-h*.7-1,SB_BLATT_R,SB_PAL);
   pixel(o,x-2.5+(i===1?-.5:0),y-h-3,SB_KOPF,SB_PAL);
 }
+
+/* Paket 28d: Blüten und Blätter als kleine Zeichenbilder, Licht oben links (figur tönt die Kanten).
+   bei: Bild mit der Mitte seiner Unterkante auf x, y stellen */
+const bei=(o,x,y,m,pal,opt)=>figur(o,x-Math.max(...m.map(z=>z.length))/4,y-m.length/2,m,pal,opt);
+const halm=(o,x,y,h,f=GR2,biege=0)=>{for(let j=0;j<h;j+=.5){const dx=Math.round(biege*(j/h)**2*2)/2;o.R(x+dx,y-j-.5,.5,.5,j>h*.6?heller(f,.15):f)}};
+const LAV_AEHRE=['.p.','pPp','PpP','pPp','PpP','.p.'];
+const LAV_BUSCH=['....gGg.gGg....','..gGGgGGGgGGg..','.gGGGGgGGGGGgg.','gGGgGGGGgGGGGgg','.ggGGGGGGGGGgg.'];
+const SEEROSE_BLATT=['..GGGG.GG','.GGgGGGGGG','GGGGGgGGGGG','.GGGGGGGGG.','..GGGGGGG..'];
+const SEEROSE_BLUETE=['..W.W..','.WwWwW.','WWwYwWW','.wWWWw.'];
+const FINGERHUT_GLOCKE=['.PP.','PppP','PpwP','.PP.'];
+const SCHILF_RISPE=['.b.','bBb','BbB','bBb','.B.'];
+const KOLBEN=['.g.','KK.','KKK','KkK','KKK','KkK','KKK','.K.'];
+const IRIS=['..P..','.PpP.','P.Y.P','pPPPp','..p..'];
+const DOTTER=['.Y.Y.','YYyYY','.YoY.','YYyYY','.Y.Y.'];
+const DOTTER_BLATT=['.GG.GG.','GGGgGGG','GGGGGGG','.GGGGG.'];
+const HEIDE=['..p.P..p.','.PpPpPpP.','gGgGgGgGg','GGgGGGgGG','.gGGgGGg.'];
+const MOHN=['.RRR.','RRrRR','RrKrR','.RRR.'];
+const KORNBLUME=['B.B.B','.BbB.','BbKbB','.BbB.','B.B.B'];
+const AEHRE=['.Y.','YyY','yYy','YyY','yYy','YyY','.y.'];
+const KUERBIS_GROSS=['....s....','..OOsOO..','.OoOOOoO.','OoOOoOOoO','OoOOoOOoO','OoOOoOOoO','.OoOOOoO.','..OOOOO..'];
+const KUERBIS_KLEIN=['..s..','.OsO.','OoOoO','OoOoO','.OOO.'];
+const HAFER_RISPE=['.c.','cCc','.c.','cCc','.c.'];
+const FLIEDER=['.p.P.','PpPpP','pPpPp','.P.p.'];
+const EDELWEISS=['..W..','.WwW.','WwYwW','.WwW.','..W..'];
+const ENZIAN=['B...B','BB.BB','BbBbB','.BBB.','.bBb.','..g..'];
+const WACHOLDER=(()=>{const m=[];for(let r=0;r<24;r++){const t=r/23,w=Math.round(1+Math.sin(Math.min(1,t*1.25)*Math.PI*.62)*4.5),z=[];
+  for(let i=0;i<13;i++){const d=Math.abs(i-6);z.push(d>w?'.':(i*3+r*5)%7===0?'g':i<6-w*.35?'L':i>6+w*.4?'g':'G')}m.push(z.join(''))}m.push('.....bbb.....');return m})();
+const LATSCHE=['.......gGg.gGg.....','....gGgGGGgGGGgGg..','..gGGGGGgGGGGGGGGg.','.gGGgGGGGGGGgGGGGGg','gGGGGGGbGGGGGGbGGGg','.ggGGGbbbGGGGbbGGg.','...bbb....bbbb.....'];
 const PFLANZEN={
   'Sonnenblumen':{
     jung:(o,u)=>{schatten(u,6);gruppe(o,3,(x,y)=>{stiel(o,x,y,7);o.D(x,y-7.5,1,'#6a8a30')})},
     blueht:(o,u)=>{schatten(u,6);gruppe(o,3,(x,y,i)=>sonnenblume(o,x,y,11+i*1.5,i))}},
   'Lavendel':{
     jung:(o,u)=>{schatten(u);gruppe(o,4,(x,y)=>{o.E(x,y-1.5,2,1.6,'#7a9a6a');o.E(x-.3,y-2,1.3,1,'#9ab48a')})},
-    blueht:(o,u)=>{schatten(u);gruppe(o,5,(x,y)=>{o.E(x,y-1.5,2.2,1.8,'#7a9a6a');for(let k=-1;k<=1;k++){o.L(x+k,y-2,x+k*1.6,y-5.5,'#6a8a5a',.5);o.R(x+k*1.6-.25,y-6.5,1,2,'#9a7ad0');o.P(x+k*1.6,y-6.5,'#c8b0f0')}})}},
+    blueht:(o,u)=>{schatten(u);gruppe(o,4,(x,y,i)=>{bei(o,x,y,LAV_BUSCH,{G:'#8aa67a',g:'#6a865c'});for(let k=-1;k<=1;k++){const h=4.5+((i+k+3)%3)*.8;halm(o,x+k*1.5,y-1.5,h-2.5,'#6a8a5a',k*.5);bei(o,x+k*1.5+k*.5+.25,y-h,LAV_AEHRE,{P:'#9a7ad0',p:'#7a5ab0'})}})}},
   'Farn':{
     jung:(o,u)=>{schatten(u,5);for(const a of [-2.2,-1.6,-1])o.L(0,0,Math.cos(a)*4,Math.sin(a)*4,GR,.5);o.R(-.5,-4,1,1,GRL)},
     blueht:(o,u)=>{schatten(u,8);for(const a of [-2.8,-2.3,-1.9,-1.5,-1.2,-.8,-.35]){const ex=Math.cos(a)*8,ey=Math.sin(a)*6;o.L(0,0,ex,ey,GR2,.5);
@@ -71,26 +99,25 @@ const PFLANZEN={
   'Seerosen':{wasser:true,
     keim:(o,u)=>{teich(u);o.E(-1,-2,1.5,.8,'#3f7a2a')},
     jung:(o,u)=>{teich(u);for(const [x,y] of [[-3,-2],[2,-3],[1,-1]])o.E(x,y,2,1,'#3f7a2a'),o.R(x,y-.25,1,.5,'#2e5a1e')},
-    blueht:(o,u)=>{teich(u);for(const [x,y] of [[-3,-2],[2.5,-3],[1,-1],[-5,-3.5]]){o.E(x,y,2,1,'#3f7a2a');o.R(x,y-.25,1,.5,'#2e5a1e')}
-      for(const [x,y] of [[-3,-2.6],[2.5,-3.6]]){o.E(x,y,1.3,.9,'#f2b0c8');o.R(x-.5,y-1.2,1,.7,'#ffffff');o.P(x,y-.3,'#f2d030')}}},
+    blueht:(o,u)=>{teich(u);for(const [x,y] of [[-3,-2],[2.5,-3],[1,-1],[-5,-3.5]])bei(o,x,y+1,SEEROSE_BLATT,{G:'#3f7a2a',g:'#2e5a1e'});for(const [x,y] of [[-3,-2.6],[2.5,-3.6]])bei(o,x,y+.5,SEEROSE_BLUETE,{W:'#fbe4ee',w:'#f2a0c0',Y:'#f2d030'},{flach:'Y'})}},
   'Fingerhut':{
     jung:(o,u)=>{schatten(u);gruppe(o,3,(x,y)=>{o.E(x,y-1,2,1.2,GR);o.R(x-.25,y-3,.5,2,GR)})},
-    blueht:(o,u)=>{schatten(u);gruppe(o,3,(x,y,i)=>{const h=9+i*1.5;o.E(x,y-1,2,1.2,GR);o.R(x-.25,y-h,.5,h,GR2);for(let k=0;k<4;k++){o.R(x-1.25,y-h+1.5+k*1.8,1,1.2,'#c060a0');o.R(x+.25,y-h+2.3+k*1.8,1,1.2,'#d070b0')}o.P(x-.75,y-h+3,'#f0c0e0')})}},
+    blueht:(o,u)=>{schatten(u);gruppe(o,3,(x,y,i)=>{const h=9+i*1.5;bei(o,x,y,DOTTER_BLATT,{G:GR,g:GR2});halm(o,x,y-1.5,h-1.5,GR2);for(let k=0;k<4;k++){const s=k%2?1:-1;bei(o,x+.25+s*.9,y-h+3.5+k*1.6,FINGERHUT_GLOCKE,{P:k<2?'#d070b0':'#c060a0',p:'#a04888',w:'#f8d8ec'},{flach:'w'})}bei(o,x+.25,y-h+.5,['.g.','gGg'],{G:GR,g:GR2})})}},
   'Holunder':{
     jung:(o,u)=>busch(o,u,3.5),
     blueht:(o,u)=>{busch(o,u,5.5);const z=zufall(4);for(let i=0;i<9;i++){const x=-4+z()*8,y=-9.5+z()*6;o.R(x,y,1,.5,'#f4ecd0');o.P(x+.5,y-.5,'#ffffff');o.P(x-.5,y+.5,'#e8dcb8')}for(let i=0;i<4;i++)o.R(-3+z()*6,-4+z()*2,1,1,'#4a2a5a')}},
   'Schilf':{
     jung:(o,u)=>{nass(u);halme(o,0,0,6,5,'#5d8a38','#7aa84e')},
-    blueht:(o,u)=>{nass(u);halme(o,-2,0,6,10,'#5d8a38','#7aa84e');halme(o,3,-1,5,8,'#5d8a38','#a08a4a');for(const [x,h] of [[-3.5,10],[-1,11],[2,9],[4,8]])o.R(x-.5,-h-1,1.5,2,'#a08a4a')}},
+    blueht:(o,u)=>{nass(u);halme(o,-2,0,6,10,'#5d8a38','#7aa84e');halme(o,3,-1,5,8,'#5d8a38','#a08a4a');for(const [x,h] of [[-3.5,10],[-1,11],[2,9],[4,8]])bei(o,x+.25,-h+1,SCHILF_RISPE,{B:'#b09a5a',b:'#8a7440'})}},
   'Rohrkolben':{wasser:true,
     jung:(o,u)=>{teich(u);halme(o,-1,-1,5,6,'#5d8a38','#7aa84e')},
-    blueht:(o,u)=>{teich(u);halme(o,-1,-1,7,11,'#5d8a38','#7aa84e');for(const [x,h] of [[-3,10],[0,12],[2.5,9.5]]){o.R(x-.5,-h-1,1.5,3,'#6e4a2a');o.R(x-.25,-h-2,.5,1,'#5d8a38');o.P(x-.5,-h-.5,'#8a6040')}}},
+    blueht:(o,u)=>{teich(u);halme(o,-1,-1,7,11,'#5d8a38','#7aa84e');for(const [x,h] of [[-3,10],[0,12],[2.5,9.5]])bei(o,x+.25,-h+2,KOLBEN,{K:'#7a5030',k:'#5a3a20',g:'#5d8a38'})}},
   'Schwertlilien':{
     jung:(o,u)=>{schatten(u);halme(o,0,0,6,6,'#4f7f40','#5f9a48')},
-    blueht:(o,u)=>{schatten(u);halme(o,-1,0,7,8,'#4f7f40','#5f9a48');for(const [x,y] of [[-3,-8],[1,-9.5],[3.5,-7.5]]){o.R(x-1,y,2,1.5,'#6a5ad0');o.R(x-.5,y-1,1,1,'#8a7af0');o.P(x,y+.5,'#f2d488')}}},
+    blueht:(o,u)=>{schatten(u);halme(o,-1,0,7,8,'#4f7f40','#5f9a48');for(const [x,y] of [[-3,-8],[1,-9.5],[3.5,-7.5]])bei(o,x+.25,y+2,IRIS,{P:'#7a6ae0',p:'#5040b0',Y:'#f2d488'},{flach:'Y'})}},
   'Sumpfdotterblumen':{
     jung:(o,u)=>{nass(u);gruppe(o,4,(x,y)=>o.E(x,y-1,1.8,1.1,GR))},
-    blueht:(o,u)=>{nass(u);gruppe(o,5,(x,y)=>{o.E(x,y-1,1.8,1.1,GR);o.R(x,y-3,.5,2,GR);o.D(x+.25,y-3.5,1.1,'#f2d030');o.P(x,y-3.5,'#c89a10')})}},
+    blueht:(o,u)=>{nass(u);gruppe(o,5,(x,y)=>{bei(o,x,y,DOTTER_BLATT,{G:GR,g:GR2});halm(o,x,y-1.5,1.5,GR);bei(o,x+.25,y-2.5,DOTTER,{Y:'#f2d030',y:'#f8e870',o:'#c89a10'},{flach:'o'})})}},
   'Trauerweide':{
     jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);o.R(-.5,-6,1,6,'#6e4a2e');for(let k=-2;k<=2;k++)o.L(0,-6,k*1.5,-3,'#8cc05a',.5)},
     blueht:(o,u)=>{const cy=baum(o,u,{h:8,r:8,krone:['#8cc05a','#6a9a40','#a8d070','#c0e080']});const z=zufall(9);
@@ -100,46 +127,44 @@ const PFLANZEN={
     blueht:(o,u)=>{baum(o,u,{stamm:'#f0ece0',stammL:'#ffffff',h:11,r:5.5,krone:['#8cc05a','#6aa444','#a8d070','#d0f090']});for(let k=0;k<4;k++)o.R(-1+(k%2),-10+k*2.5,1,.5,'#2a2320')}},
   'Heidekraut':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>o.E(x,y-.8,2,1,'#5a7a4a'))},
-    blueht:(o,u)=>{gruppe(o,5,(x,y)=>{o.E(x,y-1,2.4,1.4,'#5a7a4a');for(let k=0;k<5;k++)o.P(x-1.5+k*.75,y-1.8+(k%2)*.5,k%2?'#b070b8':'#e0a0e0')})}},
+    blueht:(o,u)=>{gruppe(o,5,(x,y)=>bei(o,x,y,HEIDE,{G:'#5a7a4a',g:'#4a6a3c',P:'#e0a0e0',p:'#b070b8'}))}},
   'Mohn':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>{o.R(x,y-3,.5,3,'#6a9a48');o.E(x+.25,y-3.5,.6,.9,'#7aa858')})},
-    blueht:(o,u)=>{gruppe(o,5,(x,y,i)=>{const h=4+(i%3);o.R(x,y-h,.5,h,'#6a9a48');o.D(x+.25,y-h-.5,1.3,'#d8382c');o.P(x,y-h-.5,'#2a2320');o.P(x-.5,y-h-1.2,'#f05a40')})}},
+    blueht:(o,u)=>{gruppe(o,5,(x,y,i)=>{const h=4+(i%3);halm(o,x,y,h,'#6a9a48',(i%2?.5:-.5));bei(o,x+.25+(i%2?.5:-.5),y-h+.5,MOHN,{R:'#e03a2c',r:'#f86a50',K:'#2a2320'},{flach:'K'})})}},
   'Wacholder':{
     jung:(o,u)=>{u.E(0,0,2.5,1,SCHATTEN);o.E(0,-3,1.6,3,'#2f6a4a');o.P(-.5,-4,'#4a8a64')},
-    blueht:(o,u)=>{u.E(1,0,4,1.4,SCHATTEN);o.E(0,-6,3,6,'#24563a');o.E(-.5,-6.5,2.2,5,'#2f6a4a');o.E(-1,-8,1,2.5,'#4a8a64');for(let i=0;i<6;i++)o.P(-1.5+(i%3)*1.5,-9+i*1.2,'#5a8aa0')}},
+    blueht:(o,u)=>{u.E(1,0,4,1.4,SCHATTEN);bei(o,0,0,WACHOLDER,{G:'#2f6a4a',g:'#24563a',L:'#44805c',b:'#5a3a24'});for(let i=0;i<6;i++)o.P(-1.5+(i%3)*1.5,-6+i*.9,'#6a9ab8')}},
   'Apfelbaum':{
     jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);o.R(-.5,-6,1,6,'#6e4a2e');o.D(0,-7.5,2.5,GR)},
     blueht:(o,u)=>{const cy=baum(o,u,{h:7,r:6.5});const z=zufall(3);for(let i=0;i<8;i++)o.R(-5+z()*10,cy-4+z()*7,1,1,'#d84a3a');o.R(3,-1,1,1,'#d84a3a')}},
   'Kornblumen':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>{o.R(x,y-3,.5,3,'#7a9a6a');o.P(x+.5,y-2,'#7a9a6a')})},
-    blueht:(o,u)=>{gruppe(o,5,(x,y,i)=>{const h=4+(i%2);o.R(x,y-h,.5,h,'#7a9a6a');stern(o,x+.25,y-h-.5,'#4a6ad8','#2a3a8a');o.P(x+.25,y-h-1.5,'#8aa0f0')})}},
+    blueht:(o,u)=>{gruppe(o,5,(x,y,i)=>{const h=4+(i%2);halm(o,x,y,h,'#7a9a6a');bei(o,x+.25,y-h+1,KORNBLUME,{B:'#4a6ad8',b:'#7a9af0',K:'#2a3a8a'},{flach:'K'})})}},
   'Weizen':{
     jung:(o,u)=>{for(let r=0;r<3;r++)halme(o,-4+r*4,-r,5,4,'#6a9a40','#8cc05a')},
-    blueht:(o,u)=>{const z=zufall(5);for(let r=0;r<3;r++)for(let i=0;i<4;i++){const x=-6.5+i*4+r*1.3+z(),y=-r*1.5,h=5+z()*3;o.L(x,y,x+.5,y-h,'#b08f38',.5);o.R(x,y-h-2,1,2.2,'#e0c060');o.P(x+.5,y-h-2.5,'#f2d888');o.P(x-.5,y-h-1,'#c8a040')}}},
+    blueht:(o,u)=>{const z=zufall(5);for(let r=0;r<3;r++)for(let i=0;i<4;i++){const x=-6.5+i*4+r*1.3+z(),y=-r*1.5,h=5+z()*3;halm(o,x,y,h,'#b08f38',.5);bei(o,x+.75,y-h+.5,AEHRE,{Y:'#e8c860',y:'#c8a040'})}}},
   'Kürbisse':{
     jung:(o,u)=>{o.L(-6,-1,6,-2,GR,.5);gruppe(o,4,(x,y)=>{o.E(x,y-1,1.6,1,GR);o.P(x,y-1,GRL)});o.D(1,-2,1,'#7a9a3a')},
-    blueht:(o,u)=>{u.E(0,0,7,1.5,SCHATTEN);o.L(-7,-1,7,-2.5,GR,.5);gruppe(o,4,(x,y)=>o.E(x,y-1.5,1.8,1,GR));
-      for(const [x,y,r] of [[-3,-1,2.4],[3,-2,2],[0,-3.5,1.5]]){o.E(x,y-r*.6,r,r*.75,'#e07a2a');o.R(x-.25,y-r*1.4,.5,r*1.4,'#c05a1a');o.R(x-.25,y-r*1.5,.5,.7,'#4f7f30');o.P(x-r*.5,y-r*.9,'#f29a4a')}}},
+    blueht:(o,u)=>{u.E(0,0,7,1.5,SCHATTEN);o.L(-7,-1,7,-2.5,GR,.5);gruppe(o,4,(x,y)=>bei(o,x,y-.5,DOTTER_BLATT,{G:GR,g:GR2}));bei(o,-3,-.5,KUERBIS_GROSS,{O:'#e07a2a',o:'#c05a1a',s:'#4f7f30'});bei(o,3,-1.5,KUERBIS_KLEIN,{O:'#e88a30',o:'#c06a1a',s:'#4f7f30'});bei(o,0,-3,KUERBIS_KLEIN,{O:'#f0a040',o:'#d07a20',s:'#4f7f30'})}},
   'Strandhafer':{
     jung:(o,u)=>{gruppe(o,3,(x,y)=>halme(o,x,y,4,4,'#8a9a5a','#a8b070'))},
-    blueht:(o,u)=>{gruppe(o,4,(x,y)=>{halme(o,x,y,6,7,'#8a9a5a','#a8b070');o.R(x-.5,y-8,1,2,'#c8c080')})}},
+    blueht:(o,u)=>{gruppe(o,4,(x,y)=>{halme(o,x,y,6,7,'#8a9a5a','#a8b070');bei(o,x,y-6,HAFER_RISPE,{C:'#d8d090',c:'#b0a860'})})}},
   'Strandflieder':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>o.E(x,y-.8,1.6,1,'#6a8a5a'))},
-    blueht:(o,u)=>{gruppe(o,4,(x,y)=>{o.E(x,y-.8,1.6,1,'#6a8a5a');o.L(x,y-1,x-1,y-5,'#6a8a5a',.5);o.L(x,y-1,x+1.2,y-4.5,'#6a8a5a',.5);for(let k=0;k<6;k++)o.P(x-1.5+(k%3)*1.2,y-5.5+Math.floor(k/3),k%2?'#a08ad0':'#d0c0f0')})}},
+    blueht:(o,u)=>{gruppe(o,4,(x,y)=>{bei(o,x,y,['.gGg.','gGGGg'],{G:'#6a8a5a',g:'#4f6e44'});o.L(x,y-1,x-1,y-4,'#6a8a5a',.5);o.L(x,y-1,x+1.2,y-3.5,'#6a8a5a',.5);bei(o,x,y-4,FLIEDER,{P:'#c8b4f0',p:'#9a80d0'})})}},
   'Palme':PALME,
   'Seegras':{
     jung:(o,u)=>{nass(u);halme(o,0,-1,5,3,'#3a7a5a','#6ab08a')},
     blueht:(o,u)=>{nass(u);for(let i=0;i<7;i++){const x=-4.5+i*1.5;o.L(x,-1,x+(i%2?1.5:-1.5),-6-(i%3),i%2?'#3a7a5a':'#6ab08a',.7)}}},
   'Edelweiß':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>o.E(x,y-.6,1.4,.8,'#a8b0a0'))},
-    blueht:(o,u)=>{gruppe(o,5,(x,y)=>{o.E(x,y-.6,1.4,.8,'#a8b0a0');o.R(x,y-2.5,.5,2,'#a8b0a0');o.R(x-.75,y-3.5,2,1,'#f7f9fb');o.R(x-.25,y-4,1,2,'#f7f9fb');o.P(x,y-3,'#e0d060')})}},
+    blueht:(o,u)=>{gruppe(o,5,(x,y)=>{bei(o,x,y,['.gGg.','gGGGg'],{G:'#a8b0a0',g:'#8a9284'});halm(o,x,y-1,1.5,'#a8b0a0');bei(o,x+.25,y-2,EDELWEISS,{W:'#f7f9fb',w:'#dfe4e0',Y:'#e0d060'},{flach:'Y'})})}},
   'Latschenkiefer':{
     jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);o.E(0,-1.5,3,1.6,'#2f5a3c');o.P(-1,-2.5,'#5a7a4a')},
-    blueht:(o,u,w)=>{u.E(1,0,8,1.8,SCHATTEN);o.L(-6,-1,5,-3,'#5a3a24',1);o.E(-3,-2.5,4,2.2,'#24483a');o.E(2.5,-3.5,4.5,2.6,'#2f5a3c');o.E(0,-4.5,3,1.8,'#3a6a48');
-      for(let i=0;i<7;i++)o.P(-5+i*1.6,-4+(i%2),'#5a7a4a');o.R(-1,-3,1,1.2,'#7a5030');o.R(3,-2.5,1,1.2,'#7a5030');if(w){o.E(2,-5.8,3,.8,SCHNEE);o.E(-3,-4.4,2,.6,SCHNEE)}}},
+    blueht:(o,u,w)=>{u.E(1,0,8,1.8,SCHATTEN);bei(o,-.5,0,LATSCHE,{G:'#2f5a3c',g:'#24483a',b:'#6a4a2a'});for(let i=0;i<7;i++)o.P(-5+i*1.6,-3+(i%2)*.5,'#5a8a5a');if(w){o.E(2,-3.8,3,.7,SCHNEE);o.E(-3,-3.2,2,.6,SCHNEE)}}},
   'Enzian':{
     jung:(o,u)=>{gruppe(o,4,(x,y)=>{o.E(x,y-.6,1.3,.7,'#4f7a3a');o.R(x,y-2,.5,1.5,'#4f7a3a')})},
-    blueht:(o,u)=>{gruppe(o,5,(x,y)=>{o.E(x,y-.6,1.3,.7,'#4f7a3a');o.R(x-.5,y-3.5,1.5,2.5,'#2a4ad0');o.R(x-.75,y-4,2,.7,'#4a6af0');o.P(x,y-2.5,'#1a2a8a')})}},
+    blueht:(o,u)=>{gruppe(o,5,(x,y)=>{bei(o,x,y,['.gGg.','gGGGg'],{G:'#4f7a3a',g:'#3a5e2a'});bei(o,x+.25,y-1,ENZIAN,{B:'#3a5ae0',b:'#1a2a8a',g:'#4f7a3a'})})}},
   'Eisblumen':{
     keim:(o,u)=>{gruppe(o,3,(x,y)=>stern(o,x,y-.5,'#cfe6f2','#ffffff'))},
     jung:(o,u)=>{gruppe(o,3,(x,y)=>{for(const [dx,dy] of [[1,0],[0,1],[.7,.7],[-.7,.7]])o.L(x-dx*2,y-1-dy*2,x+dx*2,y-1+dy*2,'#b9d4e2',.5);o.P(x,y-1,'#ffffff')})},
