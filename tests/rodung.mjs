@@ -1,4 +1,4 @@
-/* Browser-Test (Paket 15b): Rodung. Ein Weg durch Wald liegt in einer Schneise, nicht über den Baumkronen.
+/* Browser-Test (Paket 15b, Paket 26): Rodung. Ein Weg durch Wald liegt in einer Schneise, nicht über den Baumkronen.
    Beim ersten Öffnen weicht der Wald sichtbar (Animation), beim nächsten Öffnen nicht mehr. Bei reduzierter Bewegung nie. */
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -30,6 +30,9 @@ async function welt(reducedMotion){
   await s.goto(basis+'?werkstatt#ort');await s.waitForFunction(()=>window.lichtungKarte?.rodungJetzt().length>0);
   const r=await s.evaluate(()=>window.lichtungKarte.rodungJetzt());
   pruefe(r.some(x=>x.anzahl>1000),'Ein Weg durch Wald bekommt eine Schneise');
+  /* Paket 26 (Bild des Nutzers): Bäume an der Schneise fallen ganz, keine Krone wird zerteilt */
+  pruefe(r.some(x=>x.gefallen>0),`Bäume an der Schneise fallen ganz (${r.reduce((a,x)=>a+x.gefallen,0)})`);
+  pruefe(r.every(x=>!x.angeschnitten),'Kein stehender Baum ragt in die Schneise');
   pruefe(await s.evaluate(()=>window.lichtungKarte.rodetGerade()),'Beim ersten Öffnen weicht der Wald sichtbar');
   pruefe(await s.evaluate(()=>!!localStorage.getItem('lichtung-rodung')),'Das Gerät merkt sich, was gerodet ist');
   await s.waitForFunction(()=>!window.lichtungKarte.rodetGerade(),null,{timeout:8000}).then(()=>pruefe(true,'Die Rodung endet nach wenigen Sekunden'),()=>pruefe(false,'Die Rodung endet nach wenigen Sekunden'));

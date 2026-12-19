@@ -19,7 +19,7 @@ import {quellenVon} from '../growth/welt.js';
 /* Kleine Linienzeichen für das Schreibfeld (Paket 19b) */
 const STIFT='<svg class="stift" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/><path d="M13 20h7"/></svg>';
 /* Paket 34: Ein leiser Keim neben der Überschrift, sobald dieser Bereich für den Tag etwas zur Welt beiträgt */
-const KEIM='<span class="zaehlt" data-quelle="QUELLE" role="img" aria-label="zählt für deine Welt" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.5-2.5-6-6.5-6 0 3.5 2.5 6 6.5 6z"/><path d="M12 11c0-3.5 2.5-6 6.5-6 0 3.5-2.5 6-6.5 6z"/></svg></span>';
+const KEIM='<span class="zaehlt" data-quelle="QUELLE" data-wort="zählt heute für deine Welt" role="img" aria-label="zählt für deine Welt" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.5-2.5-6-6.5-6 0 3.5 2.5 6 6.5 6z"/><path d="M12 11c0-3.5 2.5-6 6.5-6 0 3.5-2.5 6-6.5 6z"/></svg></span>';
 const keim=q=>KEIM.replace('QUELLE',q);
 const FUNKELN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
 const MISCHEN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c4.5 0 6.5 10 11 10H21"/><path d="M3 17h3.5c4.5 0 6.5-10 11-10H21"/><path d="M18 4l3 3-3 3"/><path d="M18 14l3 3-3 3"/></svg>';
@@ -95,9 +95,14 @@ export function erstelleEintragen(){
   function zeigeZaehlt(still=false){
     const an=eintrag&&tag<=heute()?quellenVon(eintrag):[];
     el.querySelectorAll('.zaehlt').forEach(z=>{const neu=an.includes(z.dataset.quelle);
-      if(neu&&z.hidden){z.hidden=false;z.classList.remove('keimt');if(!still){void z.offsetWidth;z.classList.add('keimt')}}
+      if(neu&&z.hidden){z.hidden=false;z.classList.remove('keimt');if(!still){void z.offsetWidth;z.classList.add('keimt');erklaereKeim(z)}}
       else if(!neu)z.hidden=true});
   }
+  /* v133 (Nutzer: "Der ist da. Verstehe ihn aber nicht."): Beim Keimen und beim Antippen steht kurz daneben, was er heißt */
+  function erklaereKeim(z){
+    const platz=el.getBoundingClientRect().right-z.getBoundingClientRect().right-16;   // passt der Satz nicht daneben, steht er darunter
+    z.classList.toggle('unten',platz<parseFloat(getComputedStyle(z,'::after').width)+6);
+    z.classList.add('erklaert');clearTimeout(z._uhr);z._uhr=setTimeout(()=>z.classList.remove('erklaert'),3200)}
   function sichere(){
     zeigeZaehlt();
     if(!eintrag||!stand)return;
@@ -199,6 +204,7 @@ export function erstelleEintragen(){
 
   /* ---------- Bedienung ---------- */
   el.addEventListener('click',e=>{
+    const k=e.target.closest('.zaehlt');if(k){erklaereKeim(k);return}
     const t=e.target.closest('button');if(!t||!stand)return;
     if(t.dataset.tag){const n=tagPlus(tag,+t.dataset.tag);if(n<=heute()||modus()&&planbar(n,heute()))waehleTag(n);return}
     if('heute' in t.dataset){waehleTag(heute());return}
@@ -244,10 +250,10 @@ export function erstelleEintragen(){
       schritt++;
       let f=frageFuer(tag,schritt);
       if(f===frage){schritt++;f=frageFuer(tag,schritt)}  // eine gespeicherte Frage, die nicht mehr im Vorrat ist
-      setzeFrage(f);
+      setzeFrage(f);zurueckInsFeld();
       return;
     }
-    if('ohne' in t.dataset){setzeFrage(null);return}
+    if('ohne' in t.dataset){setzeFrage(null);zurueckInsFeld();return}
     if('einrichten' in t.dataset){oeffneOnboarding();return}
     if('fertig' in t.dataset)fertig();
   });
@@ -298,7 +304,30 @@ export function erstelleEintragen(){
     requestAnimationFrame(()=>{el.scrollTop=st;sichtbarHalten();vorher=null});
   };
   window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(sichtbarHalten));
+  /* v132 (Video vom iPhone, 2026-12-19): Ab der fünften Zeile lief die Seite in die Luft unter dem Feld davon, bis nur noch
+     ein halbes "Fertig" oben stand. Vermutlich schob iOS selbst zum Cursor, zusätzlich zur eigenen Regel. Darum eine Sperre,
+     egal wer schiebt: Beim Schreiben rutschen Frage und Feld oben nicht heraus, solange die Zeile mit dem Cursor dabei sichtbar bleibt. */
+  function halteFeld(){
+    if(document.activeElement!==feld)return;
+    const vv=window.visualViewport,v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
+    const oben=Math.max(v.top,vt)+12,unten=Math.min(v.bottom,vt+vh)-20;
+    if(unten-oben<60)return;
+    const z=cursorZeile(),d=Math.min(oben-z.feldOben,unten-z.unten);
+    if(d>2)el.scrollTop-=d;
+  }
+  let halteBild=0;
+  const halteBald=()=>{if(!halteBild)halteBild=requestAnimationFrame(()=>{halteBild=0;halteFeld()})};
+  el.addEventListener('scroll',halteBald,{passive:true});
+  window.visualViewport?.addEventListener('scroll',halteBald);
   feld.addEventListener('focus',()=>setTimeout(sichtbarHalten,350));
+  /* v133 (Nutzer, 2026-12-19): Wer beim Schreiben eine andere Frage holt (Mischen, ×, Gedankenanstoß), bleibt im Feld, die Tastatur
+     bleibt offen. Der Knopf nimmt den Fokus nicht (pointerdown ohne Standard), und zur Sicherheit kommt der Cursor danach zurück. */
+  let bleibImFeld=false;
+  el.addEventListener('pointerdown',e=>{
+    bleibImFeld=document.activeElement===feld&&!!e.target.closest('[data-anlass],[data-ohne]');
+    if(bleibImFeld)e.preventDefault();
+  });
+  const zurueckInsFeld=()=>{if(bleibImFeld&&document.activeElement!==feld)feld.focus({preventScroll:true});bleibImFeld=false};
   /* Seit v126 (Wunsch des Nutzers): Wer ohne Frage losschreibt, braucht den Knopf nur noch als Zeichen, das Feld wird breiter */
   function geschrieben(){q('.feld').classList.toggle('geschrieben',!frage&&!!feld.value.trim())}
   /* v131 (Wunsch des Nutzers): Beim Schreiben wandert der Stift aus dem Feld neben die Überschrift, der Knopf Gedankenanstoß
