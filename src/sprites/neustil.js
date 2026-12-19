@@ -54,3 +54,26 @@ export function kuppel(o,cx,y,rx,ry,f,{rand=true}={}){
     o.R(cx+i,y-j-.5,.5,.5,c)}
   if(rand)o.R(cx-rx,y-.5,2*rx,.5,misch(f,'#1a1428',.4));
 }
+
+/* Paket 28c: Zeichenbild mit Licht. Jede Farbe der Palette wird an der Kante der Figur getönt:
+   oben und links heller, unten und rechts dunkler, das untere Drittel etwas dunkler. flach: Zeichen ohne Licht (Augen, Nase). */
+export function figur(o,x,y,zeilen,pal,{flach='EN',gespiegelt=false}={}){
+  const leer=(r,i)=>{const z=zeilen[r];if(!z)return true;const c=z[i];return c===undefined||c==='.'||c===' '||!pal[c]};
+  const n=zeilen.length;
+  for(let r=0;r<n;r++){const z=zeilen[r];
+    for(let i=0;i<z.length;i++){const ch=z[i];if(ch==='.'||ch===' ')continue;let f=pal[ch];if(!f)continue;
+      if(!flach.includes(ch)){
+        if(leer(r-1,i))f=heller(f,.2);else if(leer(r,i-1))f=heller(f,.1);
+        if(leer(r+1,i))f=dunkler(f,.22);else if(leer(r,i+1))f=dunkler(f,.15);
+        else if(r>n*.7)f=dunkler(f,.08)}
+      const q=gespiegelt?z.length-1-i:i;o.P(x+q/2,y+r/2,f)}}
+}
+/* Teil eines Zeichenbilds verschieben: Spalten a bis b um n Zeilen nach unten (negativ: nach oben, dann wächst das Bild oben) */
+export function verschiebe(zeilen,a,b,n){
+  const oben=Math.max(0,-n),unten=0,breite=Math.max(...zeilen.map(z=>z.length));
+  const neu=[...Array(oben).fill(''),...zeilen,...Array(unten).fill('')].map(z=>z.padEnd(breite,'.').split(''));
+  const alt=neu.map(z=>z.slice());
+  for(let r=0;r<neu.length;r++)for(let i=a;i<=b;i++)neu[r][i]='.';
+  for(let r=0;r<alt.length;r++)for(let i=a;i<=b;i++){const q=r+n;if(alt[r][i]!=='.'&&q>=0&&q<neu.length)neu[q][i]=alt[r][i]}
+  return neu.map(z=>z.join(''));
+}
