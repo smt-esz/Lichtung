@@ -31,7 +31,7 @@ import {drumherumVon,tageZwischen} from '../growth/drumherum.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,tierBild,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon,grafikVon} from '../sprites/zeichner.js';
-import {VON_VORN} from '../sprites/haltung.js';
+import {VON_VORN,KOPF_UNTEN} from '../sprites/haltung.js';
 import {schattenform,glanzform,stempel} from '../sprites/pinsel.js';
 import {baumBild} from '../sprites/pflanzen.js';
 import {stufeAusTagen} from '../sprites/krone.js';
@@ -57,6 +57,7 @@ const nummer=id=>+id.slice(id.lastIndexOf('-')+1);
 const BILDABSTAND=1000/30;
 /* Paket 23: Wer sichtbar vor seinem Unterschlupf schläft (Art des Unterschlupfs aus tiere.js), und wie lang ein Schritt ist (Pixel je Bild) */
 const SCHLAF_OFFEN=new Set(['lager','nest','fels','scholle','teich','muschel']);
+const OHNE_KOPF_ART=new Set(['flug','seevogel','riese','wasser','tief']);
 const schrittVon=name=>{const a=artVon(name);return a==='riese'?6:a==='strand'?2:3};
 
 export function erstelleKarte(canvas){
@@ -525,6 +526,7 @@ export function erstelleKarte(canvas){
       if(hal?.flug){c.globalAlpha=.22*Math.max(.3,1-hoch/40);c.fillStyle='#1a1428';const sw=Math.max(4,Math.round(sp.ax*.35));c.fillRect(Math.round(tx)-sw,Math.round(ty)-1,sw*2,2);c.fillRect(Math.round(tx)-sw+2,Math.round(ty)-2,sw*2-4,4);c.globalAlpha=1}
       else if(sp&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(sp),-sp.ax,-sp.ay);c.restore()}
+      if(hal?.welle)zeichneWelle(c,tx,ty,p.schaut,z+a.phase,hal.welle);
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
       zeichneTier(c,tx,ty2,a.info,a.stufe,regung,h);
       if(sp&&glanz&&!regung&&!v){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
@@ -904,21 +906,33 @@ export function erstelleKarte(canvas){
   }
   /* Paket 23: Haltung eines Tiers jetzt. h für tierBild, hoch: Pixel über dem Boden, flug: Schatten am Boden statt Sonnenschatten.
      Beim Gehen wechselt das Bild nach dem Weg, nicht nach der Zeit, damit die Füße nicht rutschen. */
+  /* Steht das Tier gerade im Wasser (flach oder Meer)? */
+  function schwimmtGerade(p){const c=raster?.klasse(Math.floor(p.x/KACHEL),Math.floor(p.y/KACHEL));return c===9||c===10}
+  /* Bugwelle (Paket 23): zwei helle Linien, die schräg nach hinten auseinanderlaufen, dazu ein Kräuseln am Bug */
+  function zeichneWelle(c,x,y,schaut,t,breit){
+    const hin=schaut===1?-1:1,ph=(t*1.6)%1;c.fillStyle='#e8f6ff';
+    for(let i=0;i<4;i++){const q=(i+ph)/4,dx=Math.round(hin*(breit*.85+q*breit)),dy=Math.round(1+q*breit*.4);
+      c.globalAlpha=.7*(1-q);c.fillRect(Math.round(x)+dx-1,Math.round(y)-2-dy,3,1);c.fillRect(Math.round(x)+dx-1,Math.round(y)+dy,3,1)}
+    c.globalAlpha=.6;c.fillRect(Math.round(x)-hin*Math.round(breit*.95)-1,Math.round(y)-1,2,2);c.globalAlpha=1;
+  }
   function haltungJetzt(a,p,z,still){
     const name=a.info.name;
     if(p.schlaeft)return {h:{art:'liegen'}};
     if(still)return null;
     const zyk=(v)=>((Math.floor(v)%4)+4)%4;
     if(p.laeuft){const g=gangVon(name,p.laenge);
-      if(g==='geht')return {h:{art:'gehen',bild:zyk(p.strecke/schrittVon(name))}};
+      if(g==='geht'&&!schwimmtGerade(p))return {h:{art:'gehen',bild:zyk(p.strecke/schrittVon(name))}};
       if(g==='hoppelt'){const L=14,ph=(p.strecke%L)/L;return {h:null,hoch:Math.round(Math.sin(ph*Math.PI)*4)}}
       if(g==='fliegt')return {h:{art:'fliegen',bild:zyk(z*7+a.phase)},hoch:Math.round(Math.max(0,Math.min(26,p.strecke*.7,p.bis*.7))),flug:true};
-      if(g==='schwimmt')return {h:{art:'schwimmen',bild:zyk(z*5+a.phase)}};
+      const welle=schwimmtGerade(p)?(()=>{const r=rahmen(a.sprite);return Math.max(5,Math.round((r.x1-r.x0)/2))})():0;
+      if(g==='schwimmt')return {h:{art:'schwimmen',bild:zyk(z*5+a.phase)},welle};
+      if(welle)return {h:g==='geht'?{art:'gehen',bild:zyk(p.strecke/schrittVon(name))}:null,welle};
       return {h:null,hoch:Math.round(Math.sin(z*4+a.phase)+1)};
     }
     if(gangVon(name)==='schwimmt')return {h:{art:'schwimmen',bild:zyk(z*2+a.phase)}};
     if(VON_VORN.has(name))return null;
-    if(p.tut==='frisst'||p.tut==='trinkt')return {h:{art:'kopf'}};
+    /* Kopf senken aus dem Raster nur bei Vierbeinern; Vögel und Langhälse nur mit eigenem Bild (KOPF_UNTEN) */
+    if(p.tut==='frisst'||p.tut==='trinkt')return KOPF_UNTEN.has(name)||!OHNE_KOPF_ART.has(artVon(name))?{h:{art:'kopf'}}:null;
     if(p.tut==='liegt')return {h:{art:'liegen'}};
     return null;
   }

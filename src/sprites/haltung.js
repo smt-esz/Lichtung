@@ -77,14 +77,18 @@ export function liegen(zellen){
   const h=B.unten-B.oben+1;
   return zellen.filter(z=>z.y<B.oben).map(z=>verschoben(z,0,h));
 }
-/* Kopf senken (Fressen, Trinken): das vordere Viertel über den Beinen sinkt */
+/* Kopf senken (Fressen, Trinken): das vordere Viertel über den Beinen sinkt als Ganzes, bis der Kopf knapp über dem Boden ist */
 export function kopfRunter(zellen){
   const voll=zellen.filter(z=>z.f);if(!voll.length)return zellen;
   const B=beineVon(zellen);
-  let x0=Infinity,x1=-Infinity,y0=Infinity;for(const z of voll){x0=Math.min(x0,z.x);x1=Math.max(x1,z.x);y0=Math.min(y0,z.y)}
-  const grenze=x0+Math.max(3,Math.round((x1-x0+1)*.28)),boden=B?B.oben:Math.max(...voll.map(z=>z.y))+1;
-  const tief=Math.max(2,Math.min(Math.round((boden-y0)*.35),8));
-  return ordne(zellen.map(z=>z.x<grenze&&z.y<boden?verschoben(z,0,Math.min(tief,Math.max(0,boden-1-z.y))):z));
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const z of voll){x0=Math.min(x0,z.x);x1=Math.max(x1,z.x);y0=Math.min(y0,z.y);y1=Math.max(y1,z.y)}
+  const grenze=x0+Math.max(3,Math.round((x1-x0+1)*.28)),boden=B?B.oben:y1+1;
+  const kopf=voll.filter(z=>z.x<grenze&&z.y<boden);if(!kopf.length)return zellen;
+  const unten=Math.max(...kopf.map(z=>z.y)),ziel=B?Math.min(y1-1,B.oben+Math.round((B.unten-B.oben)*.6)):y1;
+  const tief=Math.max(2,Math.min(12,ziel-unten));
+  /* Was vorn über dem Boden steht, sinkt um tief; das Stück dahinter (Hals) sinkt zur Hälfte, damit kein Loch bleibt */
+  const hals=grenze+Math.max(2,Math.round((x1-x0+1)*.08));
+  return ordne(zellen.map(z=>z.y>=boden?z:z.x<grenze?verschoben(z,0,tief):z.x<hals&&z.y<y0+(boden-y0)*.5?verschoben(z,0,Math.round(tief/2)):z));
 }
 /* Fliegen, Bild 0 bis 3: Beine eingezogen, ein Flügel schlägt (oben, Mitte, unten, Mitte) */
 export function fliegen(zellen,bild,{fluegel=true,ohne=null}={}){
@@ -97,7 +101,7 @@ export function fliegen(zellen,bild,{fluegel=true,ohne=null}={}){
   const zahl=new Map(),xm=(x0+x1)/2;for(const z of voll)if(z.x>=xm-1&&z.y>=y0+(y1-y0)*.35&&z.y<=y0+(y1-y0)*.8&&HEX.test(z.f)&&hell(z.f)>45)zahl.set(z.f,(zahl.get(z.f)??0)+1);
   const farbe=mische([...zahl].sort((a,b)=>b[1]-a[1])[0]?.[0]??voll[0].f,-.14);
   /* Flügel als Fläche: Ansatz am Rücken, Spitze oben, seitlich oder unten. Oberkante hell, Spitze dunkel. */
-  const w=x1-x0+1,h=y1-y0+1,ax=Math.round(x0+w*.55),ay=Math.round(y0+h*.4),L=Math.max(5,Math.round(Math.min(w*.45,h*.7))),basis=Math.max(3,Math.round(w*.3));
+  const w=x1-x0+1,h=y1-y0+1,ax=Math.round(x0+w*.55),ay=Math.round(y0+h*.4),L=Math.max(7,Math.round(Math.min(w*.45,h*.7))),basis=Math.max(4,Math.round(w*.3));
   const lage=[[.35,-1],[.75,-.15],[.3,.75],[.75,-.15]][bild&3];
   const tx=ax+lage[0]*L,ty=ay+lage[1]*L,ecken=[[ax-basis/2,ay],[ax+basis/2,ay],[tx,ty]];
   const out=koerper.slice(),dunkel=mische(farbe,-.3),licht=mische(farbe,.25);
