@@ -215,23 +215,54 @@ function wegVon(R,b,a,z){
   if(b.wege.size>24)b.wege.clear();
   b.wege.set(key,w);return w;
 }
-/* Wo das Tier zur Zeit s ist (Sekunden der Uhr). Ergebnis: {x, y (Kartenpixel der Welt), schaut, laeuft, schlaeft} */
+/* Wo das Tier zur Zeit s ist (Sekunden der Uhr). Ergebnis: {x, y (Kartenpixel der Welt), schaut, laeuft, schlaeft},
+   seit Paket 23 dazu: strecke (schon gegangen auf diesem Weg, Pixel), bis (noch zu gehen), laenge (ganzer Weg) und tut (was es in der Rast tut). */
 export function tierOrt(R,b,s,breite=51){
   const t=s+b.versatz,n=Math.floor(t/ABSCHNITT),f=t-n*ABSCHNITT;
   const s0=n*ABSCHNITT-b.versatz,sch0=schlaeftBei(b.wach,s0+ABSCHNITT/2,breite),sch1=schlaeftBei(b.wach,s0+ABSCHNITT*1.5,breite);
   const a=ortVon(b,n,sch0),z=ortVon(b,n+1,sch1),pa=punkt(a[0],a[1],b.saat);
   const blick=hash(b.saat,n,86)<.5?-1:1;
-  if(sch0&&sch1)return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:true};
+  if(sch0&&sch1)return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:true,tut:'schlaeft'};
   const w=wegVon(R,b,a,z);
   const rast=(sch0?4:10)+hash(b.saat,n,87)*(sch0?10:40),dauer=Math.max(w.laenge/(TEMPO*3),Math.min(w.laenge/TEMPO,ABSCHNITT-rast-6));
-  if(f<rast||w.laenge<1){const daheim=sch0&&f<rast;return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:daheim}}
+  if(f<rast||w.laenge<1){const daheim=sch0&&f<rast;
+    return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:daheim,tut:daheim?'schlaeft':tunVon(R,b,n,a,f,w.laenge<1?ABSCHNITT:rast)}}
   if(f<rast+dauer){
-    let rest=(f-rast)/dauer*w.laenge;
+    let rest=(f-rast)/dauer*w.laenge;const strecke=rest;
     for(let i=0;i<w.abschnitte.length;i++){const l=w.abschnitte[i];if(rest<=l||i===w.abschnitte.length-1){const q=l?Math.min(1,rest/l):1,p=w.pts[i],o=w.pts[i+1];
-      return {x:p.x+(o.x-p.x)*q,y:p.y+(o.y-p.y)*q,schaut:o.x>p.x+.5?1:o.x<p.x-.5?-1:blick,laeuft:true,schlaeft:false}}rest-=l}
+      return {x:p.x+(o.x-p.x)*q,y:p.y+(o.y-p.y)*q,schaut:o.x>p.x+.5?1:o.x<p.x-.5?-1:blick,laeuft:true,schlaeft:false,strecke,bis:w.laenge-strecke,laenge:w.laenge,tut:'geht'}}rest-=l}
   }
-  const e=w.pts[w.pts.length-1];
-  return {x:e.x,y:e.y,schaut:hash(b.saat,n,88)<.5?-1:1,laeuft:false,schlaeft:sch1&&w.an};
+  const e=w.pts[w.pts.length-1],schlaeft=sch1&&w.an;
+  return {x:e.x,y:e.y,schaut:hash(b.saat,n,88)<.5?-1:1,laeuft:false,schlaeft,tut:schlaeft?'schlaeft':tunVon(R,b,n+.5,w.an?z:a,f-rast-dauer,ABSCHNITT-rast-dauer)};
+}
+
+/* ---------- Was ein Tier in der Rast tut (Paket 23) ---------- */
+/* Fest aus Abschnitt und Tier gerechnet, wie der Ort: nach dem Neuladen tut es dasselbe. Die ersten und letzten drei Sekunden
+   einer Rast steht es, dazwischen frisst, trinkt (nur neben flachem Wasser) oder liegt es. Fische und Wale schwimmen weiter. */
+const FRISST=new Set(['land','feld','berg','ufer','strand','robbe','riese','haus','schwimmt','flug','seevogel']);
+const LIEGT=new Set(['land','feld','berg','ufer','robbe','riese','haus','flug','seevogel']);
+export function tunVon(R,b,n,[X,Y],f,dauer){
+  if(!FRISST.has(b.art)||f<3||f>dauer-3)return 'steht';
+  const z=hash(b.saat,Math.round(n*2),89);
+  if(z<.3)return 'steht';
+  if(z<.68||!LIEGT.has(b.art)){
+    const nass=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>R.klasse(X+dx,Y+dy)===FLACH);
+    return nass&&b.art!=='schwimmt'&&hash(b.saat,Math.round(n*2),90)<.6?'trinkt':'frisst'}
+  return 'liegt';
+}
+/* Wie ein Tier vorankommt: geht, hoppelt, fliegt, schwimmt (schlängelt) oder wippt. laenge: Länge des Wegs in Pixeln.
+   Stelzvögel fliegen auf langen Wegen. */
+const HOPPELN=new Set(['Hase','Feldhase','Schneehase','Mondhase','Frosch','Beelzebufo','Froschkönig','Kröte mit Krone','Kobold','Murmeltier','Compsognathus']);
+const WIPPT=new Set(['Qualle','Fischschwarm','Leuchtfische','Seestern','Seepferdchen','Libellen','Glühlibellen','Feenmotten','Fee','Meganeura']);
+const LANG_FLIEGT=new Set(['Storch','Reiher','Pelikan','Quetzalcoatlus']);
+export function gangVon(name,laenge=0){
+  if(WIPPT.has(name))return 'wippt';
+  if(HOPPELN.has(name))return 'hoppelt';
+  const a=artVon(name);
+  if(a==='flug'||a==='seevogel')return 'fliegt';
+  if(LANG_FLIEGT.has(name)&&laenge>160)return 'fliegt';
+  if(a==='wasser'||a==='tief')return 'schwimmt';
+  return 'geht';
 }
 
 /* ---------- Unterschlupf am passenden Ort (16c) ---------- */

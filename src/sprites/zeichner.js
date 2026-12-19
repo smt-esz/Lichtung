@@ -12,6 +12,8 @@ import {fantasyGrafiken} from './fantasy.js';
 import {URZEIT} from './urzeit.js';
 import {MEER} from './meer.js';
 import {querStufe} from './bruecken.js';
+import {ABLEITUNG} from './fantasyliste.js';
+import {haltung,KOPF_UNTEN,EIGENE_FLUEGEL,AST} from './haltung.js';
 
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
@@ -60,14 +62,26 @@ export const spriteVon=(art,stufe,info)=>bild(art,stufe,info);
 
 /* Tier in der bewegten Ebene: Stufe 2 (scheu) oder 3 (bleibt), bild 0 oder 1 für eine leise Bewegung.
    Mit Grafik als vorgezeichnetes Bild, sonst der Platzhalter aus Paket 4. */
-export function zeichneTier(c,x,y,info,stufe,regung=0){
+export function zeichneTier(c,x,y,info,stufe,regung=0,h=null){
   const g=grafikVon('tier',info.name);
   if(!g){TIER_FIGUR(c,x,y,info,regung,stufe===2);return}
+  stempel(c,tierBild(info,stufe,regung,h),x,y);
+}
+/* Paket 23: Bild eines Tiers in einer Haltung (haltung.js), einmal vorgezeichnet. h: {art, bild} oder null (steht).
+   Fressen und Trinken nehmen das zweite Bild, wenn das Tier darin den Kopf senkt (KOPF_UNTEN), sonst senkt haltung() den Kopf.
+   Beim Fliegen fehlen Schatten und Wasser unter dem Tier, den Schatten malt die Karte am Boden. */
+export function tierBild(info,stufe,regung=0,h=null){
+  const g=grafikVon('tier',info.name);if(!g)return null;
   const winter=info.gebietArt==='berge';
-  const b=stufe===3&&regung?spriteBild(`tierbild|${info.name}|${winter?1:0}`,(o,u)=>g.figur(o,u,info,1),g.mass):bild('tier',stufe,info);
-  stempel(c,b,x,y);
+  if(stufe!==3||(!h&&!regung))return bild('tier',stufe,info);
+  if(!h||h.art==='steht')return spriteBild(`tierbild|${info.name}|${winter?1:0}`,(o,u)=>g.figur(o,u,info,1),g.mass);
+  const kopf=h.art==='kopf'&&KOPF_UNTEN.has(info.name),art=kopf?'steht':h.art;
+  return spriteBild(`tierhaltung|${info.name}|${winter?1:0}|${h.art}|${h.bild??0}`,(o,u)=>{
+    const unten=art==='fliegen'?LEER:u;
+    haltung(o,v=>g.figur(v,unten,info,kopf?1:0),{...h,art,fluegel:!EIGENE_FLUEGEL.has(info.name),ohne:AST[info.name]??AST[ABLEITUNG[info.name]?.[0]]})},g.mass);
 }
 export const farbeVon=PH.farbeVon;
+export const TIERNAMEN=()=>Object.keys(GRAFIK.tier);
 
 /* Halbe Breite in Pixeln, dort steht die Arbeitsfigur */
 export const breiteVon=(art,name)=>(grafikVon(art,name)?.breite??13)*2;

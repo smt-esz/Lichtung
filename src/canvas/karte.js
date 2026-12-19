@@ -18,7 +18,7 @@ import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
-import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier} from './bewegung.js';
+import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier,gangVon,artVon} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet,GESCHENK} from '../growth/welt.js';
@@ -30,7 +30,8 @@ import {drumherumBild,zeichneZaun} from '../sprites/drumherum.js';
 import {drumherumVon,tageZwischen} from '../growth/drumherum.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
-import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
+import {ZEICHNER,zeichneTier,tierBild,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon,grafikVon} from '../sprites/zeichner.js';
+import {VON_VORN} from '../sprites/haltung.js';
 import {schattenform,glanzform,stempel} from '../sprites/pinsel.js';
 import {baumBild} from '../sprites/pflanzen.js';
 import {stufeAusTagen} from '../sprites/krone.js';
@@ -54,6 +55,9 @@ function imWasser(x,y){const X=x/KACHEL,Y=y/KACHEL;for(const [dx,dy] of [[0,-.1]
 function nassBei(x,y){const X=x/KACHEL,Y=y/KACHEL;for(let dy=-.75;dy<=.5;dy+=.25)for(let dx=-1.25;dx<=1.25;dx+=.25){const a=gelaende(X+dx,Y+dy).art;if(a==='wasser'||a==='meer')return true}return false}
 const nummer=id=>+id.slice(id.lastIndexOf('-')+1);
 const BILDABSTAND=1000/30;
+/* Paket 23: Wer sichtbar vor seinem Unterschlupf schläft (Art des Unterschlupfs aus tiere.js), und wie lang ein Schritt ist (Pixel je Bild) */
+const SCHLAF_OFFEN=new Set(['lager','nest','fels','scholle','teich','muschel']);
+const schrittVon=name=>{const a=artVon(name);return a==='riese'?6:a==='strand'?2:3};
 
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
@@ -514,12 +518,16 @@ export function erstelleKarte(canvas){
       if(v&&wackel.art!=='springen'&&wackel.art!=='blasen')zeichneTeilchen(c,teilchen(wackel.art,w,-12),p.x,p.y);
       if(v&&v.sicht<1)c.globalAlpha=v.sicht;
       if(v?.dreh){c.save();c.translate(tx,ty);c.rotate(v.dreh*(dreh?-1:1));c.translate(-tx,-ty)}
-      const regung=p.laeuft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
-      if(a.sprite&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
-        c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
+      /* Paket 23: Haltung (gehen, fliegen, schwimmen, fressen, liegen) und Höhe über dem Boden */
+      const hal=a.sprite&&!v?haltungJetzt(a,p,z,still):null,h=hal?.h??null,hoch=hal?.hoch??0;
+      const regung=p.laeuft||h||p.schlaeft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
+      const sp=h?tierBild(a.info,a.stufe,0,h)??a.sprite:a.sprite,ty2=ty-hoch;
+      if(hal?.flug){c.globalAlpha=.22*Math.max(.3,1-hoch/40);c.fillStyle='#1a1428';const sw=Math.max(4,Math.round(sp.ax*.35));c.fillRect(Math.round(tx)-sw,Math.round(ty)-1,sw*2,2);c.fillRect(Math.round(tx)-sw+2,Math.round(ty)-2,sw*2-4,4);c.globalAlpha=1}
+      else if(sp&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
+        c.drawImage(schattenform(sp),-sp.ax,-sp.ay);c.restore()}
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
-      zeichneTier(c,tx,ty,a.info,a.stufe,regung);
-      if(a.sprite&&glanz&&!regung&&!v){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(a.sprite,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-a.sprite.ax,Math.round(ty)-a.sprite.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
+      zeichneTier(c,tx,ty2,a.info,a.stufe,regung,h);
+      if(sp&&glanz&&!regung&&!v){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
       if(dreh)c.restore();
       if(v?.dreh)c.restore();
       c.globalAlpha=1;
@@ -888,7 +896,31 @@ export function erstelleKarte(canvas){
     if(a.bahn===undefined)a.bahn=bahnFuer(raster,a.info.name,{x:a.x,y:a.y},a.saat);
     if(!a.bahn)return {x:a.x,y:a.y,schaut:-1,laeuft:false};
     const s=uhrJetzt().getTime()/1000,o=ortDerBahn(raster,a.bahn,ruhig.matches?Math.floor(s/600)*600:s,breitengrad());
-    return o.schlaeft?null:{x:Math.round(o.x),y:Math.round(o.y),schaut:o.schaut,laeuft:o.laeuft&&!ruhig.matches};
+    /* Seit Paket 23 schläft, wer ein offenes Lager, Nest oder einen Fels hat, sichtbar daneben. Wer einen Bau oder eine Höhle hat, schläft darin. */
+    if(o.schlaeft){if(!SCHLAF_OFFEN.has(grafikVon('tier',a.info.name)?.heimArt))return null;
+      const seite=hash(a.saat,5,91)<.5?-1:1;return {x:Math.round(a.x+seite*13),y:Math.round(a.y+3),schaut:seite,laeuft:false,schlaeft:true,tut:'schlaeft'}}
+    const laeuft=o.laeuft&&!ruhig.matches;
+    return {x:Math.round(o.x),y:Math.round(o.y),schaut:o.schaut,laeuft,tut:ruhig.matches?'steht':o.tut,strecke:o.strecke,bis:o.bis,laenge:o.laenge};
+  }
+  /* Paket 23: Haltung eines Tiers jetzt. h für tierBild, hoch: Pixel über dem Boden, flug: Schatten am Boden statt Sonnenschatten.
+     Beim Gehen wechselt das Bild nach dem Weg, nicht nach der Zeit, damit die Füße nicht rutschen. */
+  function haltungJetzt(a,p,z,still){
+    const name=a.info.name;
+    if(p.schlaeft)return {h:{art:'liegen'}};
+    if(still)return null;
+    const zyk=(v)=>((Math.floor(v)%4)+4)%4;
+    if(p.laeuft){const g=gangVon(name,p.laenge);
+      if(g==='geht')return {h:{art:'gehen',bild:zyk(p.strecke/schrittVon(name))}};
+      if(g==='hoppelt'){const L=14,ph=(p.strecke%L)/L;return {h:null,hoch:Math.round(Math.sin(ph*Math.PI)*4)}}
+      if(g==='fliegt')return {h:{art:'fliegen',bild:zyk(z*7+a.phase)},hoch:Math.round(Math.max(0,Math.min(26,p.strecke*.7,p.bis*.7))),flug:true};
+      if(g==='schwimmt')return {h:{art:'schwimmen',bild:zyk(z*5+a.phase)}};
+      return {h:null,hoch:Math.round(Math.sin(z*4+a.phase)+1)};
+    }
+    if(gangVon(name)==='schwimmt')return {h:{art:'schwimmen',bild:zyk(z*2+a.phase)}};
+    if(VON_VORN.has(name))return null;
+    if(p.tut==='frisst'||p.tut==='trinkt')return {h:{art:'kopf'}};
+    if(p.tut==='liegt')return {h:{art:'liegen'}};
+    return null;
   }
   function tierOrt(a){const p=ortVonTier(a);return p??{x:-1e6,y:-1e6}}
   /* Alles, was sich gerade antippen lässt, mit Rahmen in Weltpixeln */
@@ -898,7 +930,7 @@ export function erstelleKarte(canvas){
       for(const a of x.tiere){
         if(a.heim){out.push({id:a.id+'~heim',tierId:a.id,art:'heim',name:a.info.name,stufe:1,fertig:true,gebiet:x.g.nr,x:a.x,y:a.y,r:rahmen(spriteVon('tier',1,a.info)),info:a.info,tier:0,fest:1});continue}
         const o=tierOrt(a),r=rahmen(a.sprite??spriteVon('tier',a.stufe,a.info));
-        out.push({id:a.id,art:'tier',name:a.info.name,stufe:a.stufe,fertig:a.stufe===3,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1})}
+        out.push({id:a.id,art:'tier',name:a.info.name,stufe:a.stufe,fertig:a.stufe===3,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1,schlaeft:!!o.schlaeft})}
       for(const d of x.tippbar){const r=rahmen(spriteVon(d.art==='heim'?'tier':d.art,d.stufe,d.info));out.push({id:d.id,tierId:d.tierId,art:d.art,name:d.name,stufe:d.stufe,fertig:d.fertig,gebiet:x.g.nr,x:d.x,y:d.y,r,info:d.info,tier:0})}
     }
     return out;
@@ -918,13 +950,13 @@ export function erstelleKarte(canvas){
     let wackel=null,abbildung=null,beiTipp=null,beiBewegung=null;
   function tippe(cx,cy){return tippeDing(findeBei(cx,cy))}
   /* Schläft das Tier zu diesem Zuhause gerade (dann ist es im Unterschlupf)? */
-  function schlaeftTier(id){for(const x of gebiete.values())for(const a of x.tiere)if(a.id===id&&!a.heim&&a.laeuft)return !ortVonTier(a);return false}
+  function schlaeftTier(id){for(const x of gebiete.values())for(const a of x.tiere)if(a.id===id&&!a.heim&&a.laeuft){const o=ortVonTier(a);return !o||!!o.schlaeft}return false}
   function tippeDing(t){
     const oben=t?aufSchirm(t.x,t.y+t.r.y0):null,unten=t?aufSchirm(t.x,t.y+t.r.y1):null;
-    const antwort=beiTipp?.(t?{id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,schlaeft:t.art==='heim'?schlaeftTier(t.tierId):undefined,
+    const antwort=beiTipp?.(t?{id:t.id,art:t.art,name:t.name,stufe:t.stufe,fertig:t.fertig,schlaeft:t.art==='heim'?schlaeftTier(t.tierId):t.schlaeft||undefined,
       schirm:{x:oben.x,y:oben.y,unten:unten.y},anker:{x:t.x,oben:t.y+t.r.y0,unten:t.y+t.r.y1}}:null);
     if(!t)return null;
-    const art=antwort?.bewegung??regungVon(t);
+    const art=t.schlaeft?'keine':antwort?.bewegung??regungVon(t);   // wer schläft, bleibt liegen
     if(art!=='keine')starteWackel(t,art);
     return t;
   }
