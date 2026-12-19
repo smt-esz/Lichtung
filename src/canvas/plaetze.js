@@ -17,6 +17,7 @@
      passenden Platz, steht es an einem freien.
    - Tiere (ab Stufe "bleibt") laufen in ihrem Revier: Sie rasten an ihrem Platz und an passenden Stellen in der Nähe,
      nie am Weg. Auf dem Weg zwischen zwei Rastplätzen dürfen sie einen Weg überqueren. Enten und Schwäne schwimmen. */
+import {gruppeVon,brauchtPlatz} from '../growth/drumherum.js';
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
@@ -264,7 +265,7 @@ export const schwelleBei=(X,Y)=>.8+1.6*vn(X*.35,Y*.35);
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen ist. wege: Linien in Kacheln der Welt.
    Ergebnis (Kacheln im Gebiet): {kacheln, bauplaetze, plaetze, wege, g}.
    kacheln[ty*KB+tx]: {frei, weg (Abstand zur Wegmitte), wasser, wald, feld, fels} */
-export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,orte=null}){
+export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,orte=null,namen=null}){
   const abstandZu=randAbstand(g,sichtbar),x0=g.gx*KB,y0=g.gy*KH;
   const kacheln=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){
@@ -287,7 +288,7 @@ export function planeGebiet(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk
     k.feld=nah(tx,ty,1,s=>s.has('feld'));
     k.fels=nah(tx,ty,1,s=>s.has('fels'))||k.art==='huegel'||k.art==='schnee'}
   const frei=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH&&kacheln[ty*KB+tx].frei;
-  return mitBaeumen(regel3?plane3(g,kacheln,frei,wege,feldNoetig,geschenk,orte):plane12(g,kacheln,frei,wege));
+  return mitBaeumen(regel3?plane3(g,kacheln,frei,wege,feldNoetig,geschenk,orte,namen):plane12(g,kacheln,frei,wege));
 }
 function plane12(g,kacheln,frei,wege){
   const r=mulberry32(fnv1a(`plaetze|${g.gx}|${g.gy}`));
@@ -401,8 +402,39 @@ function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke
     bauplaetze[i]=wahl?[wahl[0],wahl[1],wahl[2],ex]:[[5,6,0],[8,10,0],[12,5,0],[10,8,0]][i].concat([ex])}
   return bauplaetze;
 }
+/* Paket 26: Plätze für das Drumherum je Bauplatz (gleiche Reihenfolge), null ohne Gruppe.
+   spalten: [[tx, ty]] Fußkachel einer freien Spalte (die Kachel darüber gehört dazu), erst die Seite mit mehr Luft.
+   aussen: [[tx, ty], [tx, ty + 1]] Streifen außen am Feld. wasser: [tx, ty] Wasser nah am Haus. Kacheln im Gebiet. */
+function planeHof(kacheln,bauplaetze,namen,kasten,feldGeht){
+  const k=(tx,ty)=>tx>=0&&ty>=0&&tx<KB&&ty<KH?kacheln[ty*KB+tx]:null;
+  const belegt=new Set();
+  const inKasten=(tx,ty)=>bauplaetze.some(b=>{if(!b)return false;const [a0,a1,a2,a3]=kasten(b);return tx>=a0&&tx<a2&&ty>=a1&&ty<a3});
+  /* Freies Land auf der Kachel selbst, etwas Abstand zum Weg. Wald, Wasser oder Fels daneben stören nicht (sonst bliebe kaum ein Hof). */
+  const land=(tx,ty)=>{const q=k(tx,ty);return !!q&&q.rand>.3&&q.weg>=.9&&(FREI_ART.has(q.art)||q.art==='ufer')};
+  const geht=(tx,ty)=>land(tx,ty)&&!belegt.has(tx+','+ty)&&!inKasten(tx,ty);
+  return bauplaetze.map((bp,i)=>{
+    const name=namen?.[i];if(!bp||!name||!gruppeVon(name))return null;
+    const [tx,ty,sd,ex]=bp;if(ex&&(ex.quer!=null||ex.v!=null))return null;   // Brücken haben keinen Hof
+    const bedarf=brauchtPlatz(name),h={spalten:[],aussen:null,wasser:null};
+    const seiten=sd?[-sd]:[-1,1].sort((a,b)=>luft(b)-luft(a)||a-b);
+    function luft(s){let n=0;for(let d=2;d<=4;d++)if(land(tx+s*d,ty)&&land(tx+s*d,ty-1))n++;else break;return n}
+    /* Erst direkt neben dem Haus (zwei Kacheln von der Mitte), dann eine Kachel weiter draußen */
+    for(const d of [2,3])for(const s of seiten){if(h.spalten.length>=bedarf.spalten)break;const x=tx+s*d;
+      if(d===3&&!h.spalten.some(([x2])=>x2===tx+s*2))continue;   // weiter draußen nur, wo die Spalte davor schon zum Hof gehört
+      if(geht(x,ty)&&geht(x,ty-1)){h.spalten.push([x,ty]);belegt.add(x+','+ty);belegt.add(x+','+(ty-1))}}
+    /* Zur Not schräg vor der Hausecke (eine Kachel tiefer), solange die Tür frei bleibt */
+    for(const s of seiten){if(h.spalten.length>=bedarf.spalten)break;const x=tx+s*2;
+      if(h.spalten.some(([x2])=>x2===x))continue;
+      if(geht(x,ty+1)&&geht(x,ty)){h.spalten.push([x,ty+1]);belegt.add(x+','+(ty+1));belegt.add(x+','+ty)}}
+    if(bedarf.aussen&&sd){const x=sd>0?tx+5:tx-5;if(geht(x,ty)&&geht(x,ty-1)){h.aussen=[[x,ty-1],[x,ty]];belegt.add(x+','+ty);belegt.add(x+','+(ty-1))}}
+    if(bedarf.wasser){let best=null;
+      for(let dy=0;dy<=2;dy++)for(let dx=-3;dx<=3;dx++){const q=k(tx+dx,ty+dy);if(!q||q.art!=='wasser')continue;
+        if(Math.abs(dx)<=1&&dy===0)continue;   // nicht unter dem Steg selbst
+        const d=Math.abs(dx)+dy*1.5;if(!best||d<best[2])best=[tx+dx,ty+dy,d]}
+      if(best)h.wasser=[best[0],best[1]]}
+    return h})}
 export function feldVon(bp){const [tx,ty,seite]=bp;return {x0:seite>0?tx+2:tx-4,y0:ty-1,b:3,h:2}}
-function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=false,orte=null){
+function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=false,orte=null,namen=null){
   const x0=g.gx*KB,y0=g.gy*KH,r=mulberry32(fnv1a(`plaetze3|${g.gx}|${g.gy}`));
   /* Ein Feld ist flach: es darf auch näher an den Waldrand als ein Haus, nur nicht ins Durchsichtige, nicht ans Wasser, nicht auf den Weg */
   const tuerGeht=(tx,ty)=>ty<KH&&!kacheln[ty*KB+tx].arten.has('wasser')&&!kacheln[ty*KB+tx].arten.has('meer')&&kacheln[ty*KB+tx].rand>.3;
@@ -446,7 +478,11 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
         wahl=kandHaus.find(passt)??(frei2<1?kandNot.find(passt):null);if(wahl)break}
       bauplaetze.push(wahl?[wahl[0],wahl[1],0]:[10,8,0])}
   }
-  const unterHaus=(tx,ty)=>bauplaetze.some(b=>{const [x,y,sd]=b;if(Math.abs(x-tx)<=1.5&&ty>=y-2&&ty<=y)return true;
+  /* Paket 26: Drumherum. Neben Häusern mit einer Gruppe (growth/drumherum.js) bleiben Spalten frei, beim Hof ein Streifen außen am Feld,
+     beim Ufer eine Kachel Wasser. Gewählt nur nach dem Gelände, nie nach dem Fortschritt: so muss später nichts weichen. */
+  const hof=planeHof(kacheln,bauplaetze,namen,kasten,feldGeht);
+  const imHof=(tx,ty)=>hof.some(h=>h&&(h.spalten.some(([x,y])=>x===tx&&(ty===y||ty===y-1))||(h.aussen&&h.aussen.some(([x,y])=>x===tx&&y===ty))));
+  const unterHaus=(tx,ty)=>imHof(tx,ty)||bauplaetze.some(b=>{const [x,y,sd]=b;if(Math.abs(x-tx)<=1.5&&ty>=y-2&&ty<=y)return true;
     if(!sd)return false;const f=feldVon(b);return tx>=f.x0-.5&&tx<f.x0+f.b+.5&&ty>=f.y0-1&&ty<f.y0+f.h});
 
   /* Wegenetz: von jeder Tür ein Trampelpfad zum nächsten Punkt, der schon zum Netz gehört.
@@ -472,6 +508,11 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
   /* Abstand zum Weg jetzt mit dem Netz (auch Teile, die noch nicht gebaut sind: so muss später nichts weichen) */
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];
     for(const p of [...netz,...netz2.filter(Boolean)])k.weg=Math.min(k.weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p))}
+  /* Paket 26: Wo ein geglätteter Weg doch über eine Kachel des Hofs läuft, bleibt sie leer (hängt nur am Plan, nie am Fortschritt) */
+  const wegFrei=(tx,ty)=>kacheln[ty*KB+tx].weg>=.5;
+  for(const h of hof){if(!h)continue;
+    h.spalten=h.spalten.filter(([x,y])=>wegFrei(x,y)&&wegFrei(x,y-1));
+    if(h.aussen&&!h.aussen.every(([x,y])=>wegFrei(x,y)))h.aussen=null}
   /* Kleine Plätze: locker verteilt. Erst mit großem Abstand zueinander, dann mit kleinerem, dann der Rest. */
   const einzel=[];
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++)if(frei(tx,ty)&&FREI_ART.has(kacheln[ty*KB+tx].art)&&kacheln[ty*KB+tx].weg>=ABSTAND_KLEIN&&!unterHaus(tx,ty))einzel.push([tx,ty,r()]);
@@ -486,7 +527,7 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
     for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
       if(k.frei||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||k.rand<1.5||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;l.push([tx,ty,r2()])}
     l.sort((a,b)=>a[2]-b[2]);for(const [tx,ty] of l)plaetze.push({tx,ty,...kacheln[ty*KB+tx],reserve:true})}
-  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz,...netz2.filter(Boolean)],netz,netz2,unterHaus,frei,regel3:true};
+  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz,...netz2.filter(Boolean)],netz,netz2,unterHaus,frei,regel3:true,hof};
 }
 
 /* Kürzester Weg in einem Gebiet von start (Kachel im Gebiet) zur nächsten Kachel aus ziele ("tx,ty").

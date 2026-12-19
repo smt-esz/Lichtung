@@ -404,7 +404,7 @@ export {wegZwischen};
 
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen (oder sichtbares Meer) ist. wege: Linien in Kacheln der Welt, die hier freizuhalten sind.
    Ergebnis: {bild, plan, wasser, gras, fluege} (Pixel im Gebiet). plan: Bauplätze und kleine Plätze aus plaetze.js */
-export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,orte=null,alterBei=()=>400}){
+export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschenk=false,orte=null,namen=null,alterBei=()=>400}){
   const RANDU=10,W=UB+RANDU*2,H=UH+RANDU*2;   // mit Rand, damit Baumkronen über die Grenze hinweg gleich aussehen
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;
   const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data;
@@ -497,8 +497,8 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   /* Seit 21f: Wald und Waldsaum aus Bäumen in Schichten (sprites/krone.js), mit Alter nach dem Alter des Gebiets */
   const bodenAlpha=new Uint8Array(UB*UH);for(let k=0;k<UB*UH;k++)bodenAlpha[k]=d[k*4+3];
   /* Seit Paket 33: der Plan (Bauplätze) vor den Bäumen, damit kein Baum aus Wald oder Saum vor einem Bauwerk steht, das ihn verdeckt */
-  const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte});
-  const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}).filter(b=>!vorBauplatz(b,plan.bauplaetze));
+  const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte,namen});
+  const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}).filter(b=>!vorBauplatz(b,plan.bauplaetze,plan.hof));
   {const setz=(ix,iy,f)=>{if(ix<0||iy<0||ix>=UB||iy>=UH)return;const c3=rgbVon(f),i=(iy*UB+ix)*4;d[i]=c3[0];d[i+1]=c3[1];d[i+2]=c3[2];d[i+3]=255;deck[iy*UB+ix]=255};
     for(const b of baeume)baumZeichnen(setz,b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
@@ -520,8 +520,11 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
    b: Baum in Einheiten des Gebiets (2 px), Fuß bei b.y, Krone bis etwa 3,2 Radien hoch. Bauwerk: mittig auf (tx + 0,5) Kacheln,
    64 px breit, 56 px hoch, Fuß bei (ty + 1) Kacheln weniger 4 px, das Bild reicht 8 px darunter (MASS in sprites/zeichner.js).
    Dazu das Feld eines Bauplatzes (feldVon in plaetze.js), auch wenn dort noch keins ist. */
-export function vorBauplatz(b,bauplaetze){
+export function vorBauplatz(b,bauplaetze,hof=null){
   const oben=b.y-b.r*3.2,links=b.x-b.r-2,rechts=b.x+b.r+2;
+  /* Paket 26: auch vor den Plätzen des Drumherums (Spalte zwei Kacheln hoch, Streifen am Feld) fehlt ein Baum, der hineinragt */
+  const ragt=(x0,y0,x1,y1)=>b.y>y1-4&&oben<y1+4&&rechts>x0&&links<x1;
+  if(hof?.some(h=>h&&(h.spalten.some(([x,y])=>ragt(x*16,(y-1)*16,(x+1)*16,(y+1)*16))||(h.aussen&&ragt(h.aussen[0][0]*16,h.aussen[0][1]*16,(h.aussen[0][0]+1)*16,(h.aussen[1][1]+1)*16)))))return true;
   return bauplaetze.some(bp=>{const [tx,ty]=bp,mx=(tx+.5+(bp[3]?.v??0))*16,fuss=(ty+1)*16-2,unten=fuss+4;
     if(b.y>fuss&&oben<unten&&rechts>mx-16&&links<mx+16)return true;
     /* Das Feld daneben (Scheune, Kornspeicher, Bienenhaus) liegt flach auf dem Boden und wird über das Bodenbild gezeichnet:

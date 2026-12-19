@@ -26,6 +26,8 @@ import {aufbauStufe} from '../growth/aufbau.js';
 import {ortVon,ortImGebiet,amWasser} from '../growth/orte.js';
 import {drachenFlug,zeichneDrachenschatten} from './drache.js';
 import {zeichneFeld} from '../sprites/feld.js';
+import {drumherumBild,zeichneZaun} from '../sprites/drumherum.js';
+import {drumherumVon,tageZwischen} from '../growth/drumherum.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
@@ -67,7 +69,7 @@ export function erstelleKarte(canvas){
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let sichtNow=null,loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
-  let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
+  let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};
   const mess={bilder:[],fps:0,ms:0};
 
   const groesse=()=>{const r=canvas.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1;return {vw:Math.max(1,Math.round(r.width*dpr)),vh:Math.max(1,Math.round(r.height*dpr)),dpr}};
@@ -97,7 +99,7 @@ export function erstelleKarte(canvas){
     let b=bodenMerk.get(schluessel);
     if(!b){const namen=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr,welt.welt):[],feldNoetig=regel3?namen.map(n=>!!FELD_AN[n]):undefined;
       const orte=orteAn?[...namen.map(ortVon),...(geschenk?[ortImGebiet(g.gx,g.gy,GESCHENK[welt.welt??'standard'])]:[])]:null;
-      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,orte,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b)}
+      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,orte,namen:regel3?[...namen,...(geschenk?[GESCHENK[welt.welt??'standard']]:[])]:null,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b)}
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
@@ -105,7 +107,7 @@ export function erstelleKarte(canvas){
   let verbindungen=[],naechstes=null;
   /* ohne: ein Ding, das gerade angetippt wackelt (Paket 12). Es fehlt im Bild und wird beweglich darüber gezeichnet. */
   function baueGebiet(g,ohne=null){
-    const merk=ohne!=null?gezeichnet:null;if(merk)gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};
+    const merk=ohne!=null?gezeichnet:null;if(merk)gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};
     const b=boden(g,wegeVon(g));
     const leer=()=>{const cv=document.createElement('canvas');cv.width=GEBIET_B;cv.height=GEBIET_H;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;return [cv,x]};
     /* gc: Boden mit Wegen, bc: die Dinge darauf (getrennt, damit die Schatten dazwischen liegen) */
@@ -173,8 +175,15 @@ export function erstelleKarte(canvas){
         const x=Math.round((t.tx+.5)*KACHEL),y=Math.round((t.ty+.78)*KACHEL);
         if(dinge.some(d=>Math.abs(d.x-x)<(d.art==='bauwerk'?60:44)&&d.y>y-72&&d.y<y+20))continue;   // Abstand zu Dingen, mehr zu Bauwerken
         dinge.push({art:'einzelbaum',baum:t.art,stufe,saat:t.saat,x,y})}}
+    /* Paket 26: Drumherum in den freien Spalten neben dem Haus und im Wasser am Steg */
+    for(const d of [...dinge])if(d.art==='bauwerk'&&d.fertig){const i=nummer(d.id)%4,h=b.plan.hof?.[i];if(!h)continue;
+      for(const t of drumherumHier(g,b.plan,d,i)){
+        const k=t.wo==='wasser'?h.wasser:t.wo==='spalte0'?h.spalten[0]:t.wo==='spalte1'?h.spalten[1]:null;if(!k)continue;
+        const sp=drumherumBild(t.teil,nummer(d.id)+g.nr*3+(t.wo==='spalte1'?1:0));if(!sp)continue;
+        dinge.push({art:'drumherum',sp,teil:t.teil,id:d.id,x:(k[0]+.5)*KACHEL,y:(k[1]+1)*KACHEL-(t.wo==='wasser'?6:3)})}}
     dinge.sort((a,b)=>a.y-b.y);
     for(const d of dinge){
+      if(d.art==='drumherum'){if(d.teil!=='boot')werfer.push({s:d.sp,x:d.x,y:d.y});stempel(bc,d.sp,d.x,d.y);gezeichnet.drumherum.push(`${d.teil}:${d.id}`);continue}
       if(d.art==='einzelbaum'){const sp=baumBild(d.baum,d.stufe,d.saat);werfer.push({s:sp,x:d.x,y:d.y});stempel(bc,sp,d.x,d.y);continue}
       /* Bauwerk: die Figur steht rechts daneben und hämmert. Kleine Dinge: ein leiser Schein. */
       if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
@@ -243,6 +252,11 @@ export function erstelleKarte(canvas){
       if(!ersteSpur&&!erstesFertig&&plan.netz[0])out.push(inPixel(plan.netz[0]))}
     return out;
   }
+  /* Paket 26: was um ein fertiges Bauwerk schon steht. Tage seit es fertig ist (das Geschenk: so alt wie sein Gebiet). */
+  function drumherumHier(g,plan,d,i){
+    if(!d.fertig||!plan.hof?.[i])return [];
+    const tage=d.fertigAm?tageZwischen(d.fertigAm,welt.heute):alterWochen(g.gx,g.gy)*7;
+    return drumherumVon(d.name,tage)}
   function zeichneNetz(g,gc,plan,inPixel,wasserBei,frei,wege,spuren){
     const fertigeBauten=welt.fertig.filter(f=>f.art==='bauwerk'&&f.aufbau==null).map(f=>f.id);
     const bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(alsFertig),
@@ -260,7 +274,13 @@ export function erstelleKarte(canvas){
         gezeichnet.wege.push(`${art}:${d.id}`)}
       else if(begonnen){spuren.push(inPixel(linie));if(zweit)spuren.push(inPixel(zweit));gezeichnet.wege.push(`spur:${d.id}`);if(i===0)ersteSpur=true}
       const feldArt=FELD_AN[d.name];
-      if(feldArt&&bp[2]&&d.stufe!=null){const f=feldVon(bp);zeichneFeld(gc,f.x0*KACHEL,f.y0*KACHEL,f.b*KACHEL,f.h*KACHEL,d.stufe,feldArt,g.nr*7+i);gezeichnet.felder.push(d.id)}
+      if(feldArt&&bp[2]&&d.stufe!=null){const f=feldVon(bp);
+        /* Paket 26: Nach etwa zehn Wochen wird das Feld einen Streifen breiter, nach außen. Der Zaun läuft dann um das ganze Feld. */
+        const teile=drumherumHier(g,plan,d,i),breit=!!plan.hof?.[i]?.aussen&&teile.some(t=>t.teil==='feldbreit');
+        const x0=breit&&bp[2]<0?f.x0-1:f.x0,fb=f.b+(breit?1:0);
+        zeichneFeld(gc,x0*KACHEL,f.y0*KACHEL,fb*KACHEL,f.h*KACHEL,d.stufe,feldArt,g.nr*7+i);gezeichnet.felder.push(d.id);
+        if(teile.some(t=>t.teil==='zaun')){zeichneZaun(gc,x0*KACHEL,f.y0*KACHEL,fb*KACHEL,f.h*KACHEL,g.nr*7+i);gezeichnet.drumherum.push(`zaun:${d.id}`)}
+        if(breit)gezeichnet.drumherum.push(`feldbreit:${d.id}`)}
     }
     /* Erste Spur vom Waldrand: solange das erste Bauwerk nicht fertig ist als Fußspur, danach als Trampelpfad (bis der Pfad ins nächste Gebiet sie überbaut) */
     const etwasDa=welt.schritteGesamt>0||welt.inArbeit.length>0;
@@ -360,7 +380,7 @@ export function erstelleKarte(canvas){
     verbindungen=[...lage.slice(1).map(g=>[lage[g.von],g]),...(naechstes?[[lage[naechstes.von],naechstes]]:[])];
     for(const [key,m] of meerZellen)meerZellen.set(key,{...m,bild:null});
     for(const m of meerZellen.values())m.bild=boden(m,[]).bild;
-    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[]};wackel=null;
+    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};wackel=null;
     /* Seit 16c: Boden der ganzen offenen Karte in Klassen, darüber ziehen die Tiere (bewegung.js) */
     raster=baueRaster([...lage.slice(0,offen).map(g=>({g,plan:boden(g,wegeVon(g)).plan})),...[...meerZellen.values()].map(m=>({g:m,meer:true}))]);
     /* Seit Paket 17 vor den Gebieten: ein Meerestier ohne Wasser im eigenen Gebiet sucht es auf der ganzen offenen Karte */
@@ -950,6 +970,8 @@ export function erstelleKarte(canvas){
       return {nr:x.g.nr,anzahl:n,gefallen:x.rodung?.gefallen??0,angeschnitten:x.rodung?.angeschnitten??0,x:n?x.g.gx*GEBIET_B+sx/n*2:null,y:n?x.g.gy*GEBIET_H+sy/n*2:null}}),
     rodetGerade:()=>!!roden_,
     /* nur für Tests und Bilder (Paket 26): der Boden eines Gebiets mit Schneise und Wegen, als Bild */
+    /* nur für Tests (Paket 26): Bauplätze und Plätze des Drumherums eines Gebiets */
+    hofVon:nr=>{for(const x of gebiete.values())if(x.g.nr===nr)return {bauplaetze:x.boden.plan.bauplaetze.map(b=>b&&b.slice(0,3)),hof:x.boden.plan.hof??null};return null},
     grundAlsBild:nr=>{for(const x of gebiete.values())if(x.g.nr===nr)return x.grundRoh?.toDataURL?.()??null;return null},
     /* nur für Tests und Werkstatt (16c): wo die Tiere gerade sind */
     tiereJetzt:()=>[...gebiete.values()].flatMap(x=>x.tiere.filter(a=>!a.heim).map(a=>({name:a.info.name,stufe:a.stufe,laeuft:a.laeuft,ort:ortVonTier(a)}))),
