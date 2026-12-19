@@ -75,9 +75,9 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 19. Dezember 2026, App v135 in main, Paket 26 Drumherum wächst gebaut, Test am iPhone steht aus';
+const STAND='Stand 19. Dezember 2026, App v136 in main, Erinnerungen ruhiger gebaut, Test am iPhone steht aus';
 const BANK=[
- {titel:'Erinnerungen ruhiger',modell:'Opus 5.5',worum:'Die Karte fragt höchstens einmal am Tag. "Heute nicht" lässt eine Erinnerung drei Tage ruhen, der Wochenwert zählt mit, ein Schalter stellt alle Fragen ab. Entschieden am 19. Dezember, in Arbeit.',punkte:['Eine Frage am Tag, beantwortet heißt still bis morgen','"Heute nicht" bei einer Erinnerung ruht drei Tage','Schalter im Fach Vorhaben neben "Vorhaben des Tages"'],tags:['vor der 1.0','klein']},
+ {titel:'29 Meer wie Urzeit',modell:'Opus 5.5',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',punkte:['Wie viel Land bleibt, wie groß die Startinsel','Welche Tiere neu oder öfter','Was aus Bauwerken an Land wird'],tags:['vor der 1.0','mittel']},
 ];
 const IPHONE=[
  {titel:'Vorhaben des Tages (30)',punkte:['Rückblick, Fach Vorhaben: den Schalter "Vorhaben des Tages" einschalten.','Morgens auf der Karte "Was nimmst du dir heute vor?". In Heute: erster Tipp schimmert, zweiter hakt ab, dritter macht leer. Mit dem Pfeil einen Tag nächste Woche planen.','Abends unter Getan: Offenes schimmert ruhig weiter, am nächsten Tag ist es weg. Ohne Modus bleibt alles wie vorher.']},
@@ -85,7 +85,6 @@ const IPHONE=[
  {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v135.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
- {nr:'29',modell:'Opus 5.5',titel:'Meer wie Urzeit',worum:'Die Meereswelt mehr wie die Urzeit: viel mehr Meerestiere, viel weniger Insel und Land, eine kleinere Startinsel.',tags:['vor der 1.0','mittel']},
  {nr:'31',modell:'Sonnet 5.5',titel:'Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein']},
  {nr:'32',modell:'Opus 5.5',titel:'1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer. Danach ordnen sich bestehende Welten nicht mehr um (Vorschlag).',tags:['vor der 1.0','klein']},
  {nr:'27',modell:'Opus 5.5',titel:'Berge und Hügel',worum:'Fels in Schichten mit Licht und Schatten, Hänge, Schnee, weiche Hügel. Im Stil von Licht, Boden, Wasser und Bäumen, jede Welt mit eigenem Fels.',tags:['nach der 1.0','mittel']},
@@ -104,8 +103,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: 29 Meer wie Urzeit, 31, dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt und 26 Drumherum wächst sind gebaut. Verschönerung danach.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: 29 Meer wie Urzeit, 31, dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['v136','Erinnerungen ruhiger: eine Frage am Tag, Heute nicht ruht drei Tage, Wochenwert zählt, Schalter Fragen auf der Karte'],
  ['26','Drumherum wächst, v135: um Höfe, Hütten und Stege wächst mit den Wochen Zaun, Feld, Obstbäume, Holzstapel, Beet, Netze, Fässer, Boot. Einmalige Neuordnung kleiner Dinge und Bäume'],
  ['v134','Weg durch den Wald: Bäume fallen ganz, keine halben Kronen mehr'],
  ['v133','Schreibfeld: Frage wechseln, ohne aus dem Feld zu fliegen. Der Keim erklärt sich kurz'],

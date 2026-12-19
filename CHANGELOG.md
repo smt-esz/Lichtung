@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 19. Dezember 2026, v136
+- **Erinnerungen ruhiger:** Die Karte fragt höchstens einmal am Tag, die Frage am Morgen zählt mit. "Heute nicht" bei einer Erinnerung lässt sie drei Tage ruhen. Ist der Wochenwert einer Aktivität erreicht, wird sie nicht mehr vorgeschlagen. Ein Schalter "Fragen auf der Karte" im Fach Vorhaben stellt alle Fragen ab.
+
 ## 19. Dezember 2026, v132 bis v135
 - **Drumherum wächst (26):** Um fertige Höfe, Hütten und Stege der Standardwelt kommt mit den Wochen dazu, was dazugehört. Am Hof Zaun ums Feld, Obstbäume und später ein breiteres Feld, am Bienenhaus Körbe, an Hütten Holzstapel und Beet, an der Schäferhütte ein Gatter mit Schaf, am Ufer Netze, Fässer und ein Boot. Kleine Dinge und freie Bäume ordnen sich dafür einmal neu, Bauwerke bleiben.
 - **Schneise:** Bäume am Weg fallen ganz, keine halben Kronen mehr.
