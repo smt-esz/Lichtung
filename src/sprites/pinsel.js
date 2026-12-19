@@ -52,6 +52,22 @@ function umreissen(cv){
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(d[i*4+3])continue;
     if((x>0&&deckt[i-1])||(x<W-1&&deckt[i+1])||(y>0&&deckt[i-W])||(y<H-1&&deckt[i+W])){d.set(UMRISS,i*4)}}
   c.putImageData(img,0,0);
+  masken.set(cv,{deckt,W,H});   // 28h: für den Glanz, damit die Fläche nicht noch einmal ausgelesen wird
+}
+
+/* Glanz (Paket 28h): die Kanten einer Grafik, die zur Sonne zeigen. Oben immer, dazu die Seite, von der die Sonne kommt
+   (seite 1: rechts, -1: links, 0: keine). warm: Morgen und Abend golden, sonst fast weiß. Einmal pro Grafik und Lage gerechnet. */
+const masken=new WeakMap(),glaenze=new WeakMap();
+export function glanzform(s,seite,warm){
+  let m=glaenze.get(s);if(!m){m=new Map();glaenze.set(s,m)}
+  const k=seite+'|'+warm;let cv=m.get(k);if(cv)return cv;
+  const mk=masken.get(s.oben);cv=document.createElement('canvas');cv.width=s.oben.width;cv.height=s.oben.height;m.set(k,cv);if(!mk)return cv;
+  const {deckt,W,H}=mk,c=cv.getContext('2d'),img=c.createImageData(W,H),d=img.data,f=warm?[255,200,120]:[255,246,222];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!deckt[i])continue;
+    const oben=!deckt[i-W],oben2=!oben&&y>1&&!deckt[i-2*W],seitlich=seite!==0&&!deckt[i+seite],seitlich2=seite!==0&&!seitlich&&!deckt[i+seite*2];
+    const a=oben?(seitlich?255:225):seitlich?(oben2?220:200):oben2?110:seitlich2?95:0;if(!a)continue;
+    d[i*4]=f[0];d[i*4+1]=f[1];d[i*4+2]=f[2];d[i*4+3]=a}
+  c.putImageData(img,0,0);return cv;
 }
 
 /* Schattenbild (Paket 9): die Form des oberen Teils (ohne Schatten und Wasser) in einer Farbe, einmal pro Grafik */

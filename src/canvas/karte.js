@@ -31,13 +31,13 @@ import {drumherumVon,tageZwischen} from '../growth/drumherum.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon} from '../sprites/zeichner.js';
-import {schattenform,stempel} from '../sprites/pinsel.js';
+import {schattenform,glanzform,stempel} from '../sprites/pinsel.js';
 import {baumBild} from '../sprites/pflanzen.js';
 import {stufeAusTagen} from '../sprites/krone.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
 import {mondBild} from '../sprites/himmel.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
-import {zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
+import {TAGESZEIT,zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
 import {schleierBaender,wetterTeilchen,WETTER_TON} from './wetter.js';
@@ -309,8 +309,16 @@ export function erstelleKarte(canvas){
   function schattenSchluessel(){const S=zustandVon(tod).schatten;
     return S&&S.alpha>.01?`${Math.round(Math.atan2(S.dy,S.dx)*40)}|${Math.round(S.laenge*12)}|${Math.round(S.alpha*50)}`:'0'}
   function scherung(S){const L=Math.min(S.laenge,1.25),sc=-L*S.dx*.75;let sd=-L*S.dy*.5;if(Math.abs(sd)<.42)sd=sd<-.05?-.42:.42;return [sc,sd]}
+  /* Glanz (Paket 28h): Kanten zur Sonne leuchten leicht auf. Stärke aus der Kraft der Sonne, Seite aus der Richtung der Schatten.
+     Gerechnet wird nur, wenn sich Seite, Farbe oder Stärke merklich ändern, dann wie die Schatten ins Bild des Gebiets. */
+  function glanzVon(T){
+    const kraft=T.licht?.sonne??0;if(kraft<.04)return null;const warm=kraft<.4?1:0,a=Math.round(Math.min(1,kraft/.25)*(warm?.62:.45)*20)/20;
+    const lx=T.schatten?-T.schatten.dx:T===TAGESZEIT.morgen?1:T===TAGESZEIT.abend?-1:0;
+    return {alpha:a,seite:lx>.35?1:lx<-.35?-1:0,warm};
+  }
+  const glanzSchluessel=G=>G?`${G.alpha}|${G.seite}|${G.warm}`:'0';
   function zusammensetzen(x){
-    const key=schattenSchluessel();if(x.bild&&x.schattenKey===key)return;
+    const G=glanzVon(zustandVon(tod)),key=schattenSchluessel()+'#'+glanzSchluessel(G);if(x.bild&&x.schattenKey===key)return;
     x.schattenKey=key;
     if(!x.bild){x.bild=document.createElement('canvas');x.bild.width=GEBIET_B;x.bild.height=GEBIET_H}
     const bc=x.bild.getContext('2d');bc.imageSmoothingEnabled=false;bc.clearRect(0,0,GEBIET_B,GEBIET_H);bc.drawImage(x.grund,0,0);
@@ -324,6 +332,16 @@ export function erstelleKarte(canvas){
       bc.globalAlpha=S.alpha;bc.drawImage(schattenTemp,0,0);bc.globalAlpha=1;
     }
     bc.drawImage(x.dinge,0,0);
+    /* Glanz: jede Grafik der Reihe nach, was davor steht, löscht den Glanz dahinter */
+    if(G&&x.werfer.length){
+      if(!schattenTemp){schattenTemp=document.createElement('canvas');schattenTemp.width=GEBIET_B;schattenTemp.height=GEBIET_H}
+      const t=schattenTemp.getContext('2d');t.setTransform(1,0,0,1,0,0);t.clearRect(0,0,GEBIET_B,GEBIET_H);t.imageSmoothingEnabled=false;
+      for(const w of x.werfer){const px=Math.round(w.x)-w.s.ax,py=Math.round(w.y)-w.s.ay;
+        t.globalCompositeOperation='destination-out';t.drawImage(schattenform(w.s),px,py);
+        t.globalCompositeOperation='source-over';t.drawImage(glanzform(w.s,G.seite,G.warm),px,py)}
+      t.globalCompositeOperation='source-over';
+      bc.globalAlpha=G.alpha;bc.drawImage(schattenTemp,0,0);bc.globalAlpha=1;
+    }
   }
   function waldAnwenden(){
     waldRoh??=erzeugeWald({nebel:false});   // seit 21f: Nebel erst nach den Farben der Jahreszeit
@@ -481,7 +499,7 @@ export function erstelleKarte(canvas){
     const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;
     /* Tiere */
-    const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null;
+    const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null,glanz=glanzVon(T);
     /* Seit 16c: alle Tiere der Karte, nicht nur die der sichtbaren Gebiete, denn sie ziehen umher. Wer schläft, ist im Unterschlupf. */
     const unterwegs=[];
     for(const x of gebiete.values())for(const a of x.tiere){const p=ortVonTier(a);if(!p)continue;
@@ -501,6 +519,7 @@ export function erstelleKarte(canvas){
         c.drawImage(schattenform(a.sprite),-a.sprite.ax,-a.sprite.ay);c.restore()}
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
       zeichneTier(c,tx,ty,a.info,a.stufe,regung);
+      if(a.sprite&&glanz&&!regung&&!v){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(a.sprite,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-a.sprite.ax,Math.round(ty)-a.sprite.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
       if(dreh)c.restore();
       if(v?.dreh)c.restore();
       c.globalAlpha=1;

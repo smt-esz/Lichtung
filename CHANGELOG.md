@@ -2,8 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
-## 19. Dezember 2026, v140 bis v142
+## 19. Dezember 2026, v140 bis v143
 - **Neuer Grafikstil, die anderen Welten (28e bis 28g):** Zauberland, Urzeit, Meer und Vulkaninsel bekommen dasselbe Licht von oben links. Burgen, Türme und Kuppeln aus einzelnen Steinen und Ziegelreihen, der Eispalast aus Eisblöcken, das Baumschloss mit echter Krone. Einhorn und Wasserpferd mit rundem Pferdekörper, Wölfe mit buschigem Schwanz, Höhlen und Klippen gewölbt. Alle Wesen, Pflanzen und Funde mit heller Oberkante und dunklerer Unterseite. Nur Zeichnung, die Welt bleibt gleich.
+- **Glanz nach Sonnenstand (28h), v143:** Kanten, die zur Sonne zeigen, leuchten leicht auf. Morgens rechts, abends links, golden bei tiefer Sonne, mittags nur oben, nachts nichts. Bildrate gleich.
 - **v142:** Bäume der Pflanzen doppelt so fein mit rundem Stamm, neue Palme mit Ringen und Fiedern, Bauphasen mit Licht und Bretterwänden.
 
 ## 19. Dezember 2026, v138 und v139
