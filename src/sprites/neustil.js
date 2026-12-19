@@ -15,3 +15,42 @@ export function pixel(o,x,y,zeilen,pal,{gespiegelt=false}={}){
 }
 /* Fester kleiner Zufall aus zwei Zahlen, 0 bis 1 */
 export const wuerfel=(a,b,s=0)=>{let h=(a*374761393+b*668265263+s*362437)|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296};
+
+/* Paket 28b: Formen mit Licht von oben links.
+   quer: Ton einer Fläche nach ihrer Lage von links (0) nach rechts (1). rund: wie ein Zylinder, mit hellem Streifen links. */
+const q=k=>Math.round(k*50)/50;
+export const quer=(f,t,rund=false)=>rund
+  ?(t<.08?misch(f,'#fff4dc',.12):t<.38?misch(f,'#fff4dc',q(.22-Math.abs(t-.24)*.5)):t>.62?misch(f,'#1a1428',q(Math.min(.42,(t-.62)/.38*.42))):f)
+  :(t<.15?misch(f,'#fff4dc',.14):t>.78?misch(f,'#1a1428',q(Math.min(.3,(t-.78)/.22*.3))):f);
+/* Senkrechte Fläche Streifen für Streifen färben: farbe(y) gibt die Grundfarbe der Zeile (für Streifen) */
+export function flaeche(o,x,y,w,h,farbe,rund=false){
+  for(let j=0;j<h;j+=.5){const f=typeof farbe==='function'?farbe(j):farbe;
+    for(let i=0;i<w;i+=.5)o.R(x+i,y+j,.5,.5,quer(f,(i+.25)/w,rund))}
+}
+/* Mauer aus Steinen: Reihen zu zwei Einheiten, Steine 3 bis 4,5 lang, jeder mit Lichtkante, Fugen dunkel.
+   rund: Ton wie ein Turm. breiteBei(j): Breite in Zeile j für schmal werdende Türme (dann von der Mitte cx aus) */
+export function mauer(o,x,y,w,h,S,{rund=false,stein=4,seed=0}={}){
+  const fuge=misch(S.m,S.d,.7);
+  for(let r=0;r*2<h;r++){const yy=y+r*2,hh=Math.min(2,h-r*2);
+    for(let i=-(r%2)*stein/2,n=0;i<w;i+=stein,n++){const a=Math.max(0,i),b=Math.min(w,i+stein);if(b-a<.5)continue;
+      const v=wuerfel(n,r,seed),g=v<.22?S.l:v>.82?misch(S.m,S.d,.35):S.m;
+      for(let k=a;k<b;k+=.5){const c=quer(g,(k+.25)/w,rund);o.R(x+k,yy,.5,hh,c);if(hh>1)o.R(x+k,yy,.5,.5,heller(c,.16))}
+      o.R(x+b-.5,yy,.5,hh,quer(fuge,(b-.25)/w,rund))}
+    if(hh>=1.5)o.R(x,yy+hh-.5,w,.5,fuge)}
+}
+/* Kegeldach aus Ziegelreihen: unten breit w, oben spitz, h hoch, Fuß bei y (Unterkante). f: {roof, roofD, roofL} */
+export function kegel(o,cx,y,w,h,f,{spitze=0}={}){
+  for(let j=0;j<h;j+=.5){const s=1-j/h,bw=Math.max(spitze,w*s),x0=cx-bw/2,reihe=Math.floor(j/1.5),unten=(j%1.5)<.5;
+    for(let i=0;i<bw;i+=.5){const t=(i+.25)/bw;let c=quer(f.roof,t,true);
+      if(unten)c=dunkler(c,.28);else if(j%1.5>=1&&((i+reihe*1.25)%2.5)<.5)c=dunkler(c,.15);
+      o.R(x0+i,y-j-.5,.5,.5,c)}}
+  o.R(cx-w/2-.5,y-.5,w+1,1,dunkler(f.roofD,.25));o.R(cx-w/2-.5,y-.5,w*.4,.5,heller(f.roof,.2));
+}
+/* Kuppel: Halbellipse mit Licht von oben links, f Grundfarbe */
+export function kuppel(o,cx,y,rx,ry,f,{rand=true}={}){
+  for(let j=0;j<ry;j+=.5)for(let i=-rx;i<rx;i+=.5){const nx=(i+.25)/rx,ny=(j+.25)/ry;if(nx*nx+ny*ny>1)continue;
+    const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny)),l=-nx*.55+ny*.55+nz*.62;
+    const c=l>.88?misch(f,'#fff4dc',.38):l>.7?misch(f,'#fff4dc',.18):l>.45?f:l>.2?misch(f,'#1a1428',.18):misch(f,'#1a1428',.34);
+    o.R(cx+i,y-j-.5,.5,.5,c)}
+  if(rand)o.R(cx-rx,y-.5,2*rx,.5,misch(f,'#1a1428',.4));
+}

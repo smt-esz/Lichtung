@@ -4,7 +4,7 @@
    rauch: [x, y] in Einheiten, wo fertig Rauch aufsteigt.
    Ein Bauplatz ist 3 Kacheln breit (48 Einheiten). Das Dach darf eine Kachelreihe höher ragen. */
 import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB} from './farben.js';
-import {misch,heller,dunkler,wuerfel} from './neustil.js';
+import {misch,heller,dunkler,wuerfel,mauer,kegel,flaeche,quer} from './neustil.js';
 
 /* ---------- Bausteine ---------- */
 /* Seit Paket 28 im neuen Stil: Steine einzeln, Licht oben links, Fugen und Unterkante dunkel */
@@ -22,6 +22,12 @@ function dach(o,x,y,w,h,f=K){
   const M=f.roof,D=f.roofD,L=f.roofL,DD=dunkler(D,.35);
   const ton=t=>t<.2?misch(M,L,.4*(1-t/.2)+.08):t>.68?misch(M,D,Math.min(.6,(t-.68)/.32*.6)):M;
   for(let i=0;i<w;i+=.5)o.R(x+i,y,.5,h,ton(i/w));
+  /* Reet: kurze senkrechte Halme in Lagen, unten eine dicke, runde Kante */
+  if(f.reet){for(let yy=y,k=0;yy<y+h-2;yy+=.5,k++)for(let i=0;i<w;i+=.5){const v=wuerfel(Math.round(i*2),Math.floor((k+Math.round(i*2)%3)/3),Math.round(x*7)),c0=ton(i/w),lage=((yy-y)%4)<.5;
+      o.R(x+i,yy,.5,.5,lage?dunkler(c0,.22):v<.18?heller(c0,.2):v>.8?dunkler(c0,.14):c0)}
+    o.R(x,y-1.5,w,1.5,D);o.R(x,y-1.5,w,.5,heller(M,.25));
+    o.R(x-.5,y+h-2.5,w+1,2,heller(M,.1));o.R(x-.5,y+h-2.5,w+1,.5,heller(M,.3));o.R(x-.5,y+h-.5,w+1,.5,DD);
+    o.R(x,y-1,.5,h,heller(M,.3));o.R(x+w-.5,y-1,.5,h,DD);return}
   /* Ziegel in Reihen: jede Reihe liegt über der nächsten, darunter ein Schattenstrich, nur kurze Fugen unten */
   const zh=2;
   for(let yy=y+1,k=0;yy<y+h-2;yy+=zh,k++)for(let j=-(k%2)*1.25;j<w;j+=2.5){
@@ -95,25 +101,32 @@ const HUETTE={breite:21,lichter:[[10,-8.5,8]],rauch:[13.5,-46],stufen:[
 ]};
 
 /* ---------- Laternenturm ---------- */
-function turmSchaft(o,oben){
-  o.R(-7,oben,14,-4-oben,S.l);
-  for(let yy=oben+2,r=0;yy<-4;yy+=2.5,r++){o.R(-7,yy,14,.5,S.m);for(let x=-5+(r%2)*2;x<6;x+=4)o.R(x,yy-2,.5,2,S.m)}
-  o.R(-7,oben,1,-4-oben,S.ll);o.R(6,oben,1,-4-oben,S.m);
+const HELLSTEIN={l:S.ll,m:S.l,d:S.m};
+function turmSchaft(o,oben){mauer(o,-7,oben,14,-4-oben,HELLSTEIN,{rund:true,seed:3})}
+/* Tür mit Bogen, Licht links, Schatten rechts */
+function bogenTuer(o,x,y,w,h,f=K.door){
+  o.R(x-.5,y-.5,w+1,h+.5,S.d);o.R(x,y,w,h,f);o.R(x+.5,y-1,w-1,1,f);o.R(x,y,.5,h,heller(f,.22));o.R(x+w-.5,y,.5,h,dunkler(f,.4));
+  o.R(x+w/2-.25,y-1,.5,h+1,dunkler(f,.3));o.R(x+.5,y-1.5,w-1,.5,S.d);o.P(x+w-1.5,y+h/2,'#f0c850');
 }
+/* Laterne: Rahmen, warmes Glas mit hellem Rand, Stäbe */
+function laterne(o,x,y,w,h,an=true){
+  o.R(x,y,w,h,K.frame);o.R(x,y,w,.5,heller(K.frame,.3));
+  const g=an?K.glow:K.dunkel;o.R(x+1,y+1,w-2,h-1.5,g);
+  if(an){o.R(x+1,y+1,w-2,.5,K.glowL);o.R(x+1,y+1,.5,h-1.5,K.glowL);o.R(x+w-1.5,y+1,.5,h-1.5,misch(K.glow,'#c08a40',.5))}
+  for(let i=x+w/3;i<x+w-1;i+=w/3)o.R(i-.25,y+1,.5,h-1.5,K.frame);
+}
+function galerie(o,y){o.R(-9,y,18,2,H.post);o.R(-9,y,18,.5,H.postL);o.R(-9,y+1.5,18,.5,H.postD);o.R(8.5,y,.5,2,H.postD)}
 const TURM={breite:10,lichter:[[0,-32,15]],stufen:[
   (o,u)=>{u.E(1,0,12,2.5,SCHATTEN);o.R(-8,-9,16,5,S.ll);for(let x=-6;x<8;x+=4)o.R(x,-9,.5,5,S.l);sockel(o,-9,-4,18,4);steinhaufen(o,13,0);steinhaufen(o,-13,-1)},
   (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-16);o.R(-2.5,-11,5,7,K.door);
     o.R(-10.5,-25,1,25,H.postD);o.R(9.5,-25,1,25,H.postD);o.R(-11,-17,22,1,H.plank);o.R(-11,-25,22,1,H.plank);o.L(-10,-17,9.5,-25,H.post,.5);steinhaufen(o,14,0)},
-  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-26);o.R(-2.5,-11,5,7,K.door);o.R(-1.5,-12,3,1,K.door);
-    o.R(-9,-28,18,2,H.post);o.R(-9,-28,18,.5,H.postL);
+  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-26);bogenTuer(o,-2.5,-11,5,7);galerie(o,-28);
     for(const x of [-6,-.5,5])o.R(x,-36,1,8,H.postD);o.R(-6.5,-37,13,1,H.postD);
     o.L(-7,-37,0,-47,H.post,1);o.L(7,-37,0,-47,H.post,1);o.R(-.5,-47,1,10,H.post)},
-  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-26);
-    o.R(-2.5,-11,5,7,K.door);o.R(-1.5,-12,3,1,K.door);o.P(1,-7.5,'#d8a840');o.R(-.75,-21,1.5,4,K.glow);
-    o.R(-9,-28,18,2,H.post);o.R(-9,-28,18,.5,H.postL);
-    o.R(-6,-36,12,8,K.frame);o.R(-5,-35,4.5,6,K.glow);o.R(.5,-35,4.5,6,K.glow);o.P(-4.5,-34.5,K.glowL);o.P(1,-34.5,K.glowL);
-    for(let r=0;r<10;r++){const w=16-r*1.5;o.R(-w/2,-37-r,w,1,r%2?K.roofD:K.roof)}o.R(-8,-37,16,1,K.roofD);
-    o.R(-.5,-49,1,2.5,H.postD)}
+  (o,u)=>{u.E(1,0,13,2.5,SCHATTEN);sockel(o,-9,-4,18,4);turmSchaft(o,-26);bogenTuer(o,-2.5,-11,5,7);
+    o.R(-1,-21.5,2,4.5,S.d);o.R(-.5,-21,1,3.5,K.glow);o.P(-.5,-21,K.glowL);galerie(o,-28);
+    laterne(o,-6,-36,12,8);kegel(o,0,-36,17,11,K);
+    o.R(-.5,-49,1,2.5,H.postD);o.D(0,-49.5,.8,'#c8a040')}
 ]};
 
 /* ---------- Brunnen ---------- */
@@ -169,7 +182,9 @@ const LAUBE={breite:18,stufen:[
 function teich(u){u.E(2,-11,21,9.5,Wa.ufer);u.E(2,-11.5,19.5,8.5,Wa.m);u.E(3.5,-12.5,13,5,Wa.d);u.R(-12,-15,4,.5,Wa.l);u.R(9,-7.5,5,.5,Wa.l);u.R(12,-17,3,.5,Wa.l)}
 function schilf(o,x,y){for(let i=0;i<4;i++){const xx=x+i*1.2-2;o.L(xx,y,xx+(i%2?.5:-.5),y-6-(i%3),'#5d8a38',.5);if(i%2===0)o.R(xx-.25,y-7-(i%3),1,2,'#6e4a2a')}}
 function stegPfosten(o){for(const y of [-6,-11,-16]){o.R(-5,y-1,1.5,3,H.postD);o.R(3.5,y-1,1.5,3,H.postD)}}
-function stegBretter(o,bis){for(let yy=-2.5,i=0;yy>=bis;yy-=2,i++){o.R(-4.5,yy,9,1.7,i%2?H.plank2:H.plank);o.R(-4.5,yy,9,.4,H.plankL);o.P(-3.5,yy+.5,H.plankD);o.P(3,yy+.5,H.plankD)}}
+function stegBretter(o,bis){for(let yy=-2.5,i=0;yy>=bis;yy-=2,i++){const f=i%2?H.plank2:H.plank;
+  for(let x=0;x<9;x+=.5)o.R(-4.5+x,yy,.5,1.7,quer(f,(x+.25)/9));o.R(-4.5,yy,9,.4,heller(f,.25));o.R(-4.5,yy+1.7,9,.3,dunkler(f,.45));
+  o.P(-3.5,yy+.5,H.plankD);o.P(3,yy+.5,H.plankD);if(wuerfel(i,3)<.4)o.R(-1+wuerfel(i,5)*3,yy+.9,1.5,.3,dunkler(f,.15))}}
 /* Seit Paket 21e: Steht der Steg nicht am Wasser, liegt das Boot auf zwei Böcken an Land (Wasser nur mit Herkunft) */
 export function boecke(o,xs,y,h=2.6){for(const x of xs){o.L(x-1.3,y,x,y-h,H.postD,.5);o.L(x+1.3,y,x,y-h,H.postD,.5);o.R(x-1.6,y-h-.4,3.2,.6,H.plankD)}}
 function bootAufBoecken(o,x,y){boecke(o,[x-3,x+3],y);const b=y-3.2;
@@ -192,15 +207,19 @@ function bach(u){
   u.R(-2,-24,3,.5,Wa.l);u.R(1,-4,2.5,.5,Wa.l);
 }
 const bogen=x=>2*(1-(x/16)**2);
-function widerlager(o){for(const x of [-20,15]){o.R(x,-18,5,10,S.m);o.R(x,-18,5,.5,S.l);o.R(x,-13,5,.5,S.d);o.R(x+2,-18,.5,5,S.d);o.R(x+1,-13,.5,5,S.d);o.R(x,-8.5,5,.5,S.d)}}
+/* Bretter quer über den Bach: jedes Brett oben hell, nach unten dunkler, Kante zum Wasser im Schatten */
+function brueckenBretter(o){for(let x=-16,i=0;x<16;x+=2,i++){const a=bogen(x+1),f=i%2?H.plank:H.plank2;
+  for(let j=0;j<7;j+=.5)o.R(x,-17-a+j,2,.5,j<1?heller(f,.2):j>5?dunkler(f,.18):f);
+  o.R(x+1.5,-17-a,.5,7,dunkler(f,.4));o.R(x,-10-a,2,1.5,H.back);o.R(x,-10-a,2,.5,dunkler(H.back,.3));o.P(x+.5,-16-a,H.plankD);o.P(x+.5,-11.5-a,H.plankD)}}
+function widerlager(o){for(const x of [-20,15]){mauer(o,x,-18,5,10,S,{stein:2.5,seed:x});o.R(x,-18,5,.5,S.ll)}}
 const BRUECKE={breite:18,stufen:[
   (o,u)=>{bach(u);widerlager(o);steinhaufen(o,-22,-2);o.D(0,-31,1.2,S.m);o.D(1.5,3,1.2,S.m)},
   (o,u)=>{bach(u);widerlager(o);for(let x=-16;x<16;x+=.5){const a=bogen(x);o.R(x,-17-a,.5,1.2,H.postD);o.R(x,-10-a,.5,1.2,H.postD)}stapel(o,-26,0)},
-  (o,u)=>{bach(u);widerlager(o);for(let x=-16,i=0;x<16;x+=2,i++){const a=bogen(x+1);o.R(x,-17-a,2,7,i%2?H.plank:H.plank2);o.R(x,-17-a,.5,7,H.plankD);o.R(x,-10-a,2,1.5,H.back);o.R(x,-17-a,2,.5,H.plankL)}},
+  (o,u)=>{bach(u);widerlager(o);brueckenBretter(o)},
   (o,u)=>{bach(u);widerlager(o);
     for(let x=-16;x<16;x+=.5){const a=bogen(x);o.R(x,-21-a,.5,.8,H.postL);o.R(x,-20.2-a,.5,.3,H.postD)}
     for(let x=-16;x<=14;x+=6)o.R(x,-21-bogen(x),1,4,H.post);
-    for(let x=-16,i=0;x<16;x+=2,i++){const a=bogen(x+1);o.R(x,-17-a,2,7,i%2?H.plank:H.plank2);o.R(x,-17-a,.5,7,H.plankD);o.R(x,-10-a,2,1.5,H.back);o.R(x,-17-a,2,.5,H.plankL)}
+    brueckenBretter(o)
     for(let x=-16;x<=14;x+=6)o.R(x,-14-bogen(x),1,4,H.post);
     for(let x=-16;x<16;x+=.5){const a=bogen(x);o.R(x,-14-a,.5,.8,H.postL);o.R(x,-13.2-a,.5,.3,H.postD)}}
 ]};
@@ -215,4 +234,4 @@ export const BAUWERKE={
 };
 
 /* Bausteine für die Bauwerke der anderen Gebiete (bauwerke2.js) */
-export {kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft};
+export {kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,stegBretter};
