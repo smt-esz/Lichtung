@@ -112,3 +112,9 @@ export function schattiere(o,zeichne,{klein=5}={}){
     if(f)o.R(z.x/2,z.y/2,.5,.5,f);
     for(const u of z.ue)o.R(z.x/2,z.y/2,.5,.5,u)}
 }
+/* 28: Bauphasen (Steine, Gerüst, halbe Wände) bekommen dasselbe Licht. Nur für Bauten, die nichts von der Fläche löschen (schneide). */
+const schonHell=new WeakSet();
+export function bauphasenLicht(karte){
+  for(const e of Object.values(karte)){if(!e?.stufen||schonHell.has(e))continue;schonHell.add(e);
+    e.stufen=e.stufen.map((f,i)=>i<e.stufen.length-1?(o,u,...r)=>schattiere(o,v=>f(v,u,...r)):f)}
+}

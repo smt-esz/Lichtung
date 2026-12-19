@@ -4,7 +4,7 @@
 import {WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE} from './farben.js';
 import {spriteBild} from './pinsel.js';
 import {hash} from '../canvas/rauschen.js';
-import {pixel,figur,heller} from './neustil.js';
+import {pixel,figur,heller,flaeche} from './neustil.js';
 import {baum as krBaum,groesseVon} from './krone.js';
 
 const G=[[0,0],[-4.5,-1],[4.5,-1],[-2,-3.5],[2.5,-4]];
@@ -21,20 +21,46 @@ function gruppe(o,n,fn){G.slice(0,n).forEach(([x,y],i)=>fn(x,y,i))}
 const dunkler=(h,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,'0')).join('');
 const sechs=k=>[dunkler(k[1],.5),dunkler(k[1],.22),k[1],k[0],k[2],k[3]??k[2]];
 const setzer=o=>(x,y,f)=>o.R(x,y,1,1,f);
+/* 28: Kronen der Pflanzen in halben Einheiten, also doppelt so fein wie der Wald im Boden. krBaum rechnet dann doppelt so groß. */
+const fein=o=>(x,y,f)=>o.R(x/2,y/2,.5,.5,f);
+const feinBaum=(o,x,fy,r,art,s,opt)=>krBaum(fein(o),x*2,fy*2,r*2,art,s,opt);
+/* Stamm rund mit Rinde, unten breiter */
+function stammRund(o,h,f,fl){
+  flaeche(o,-1,-h,2,h,j=>(j*7%5<1?fl:f),true);
+  flaeche(o,-2,-1.5,4,1.5,f,true);o.R(-2.5,-.5,1,.5,f);o.R(1.5,-.5,1,.5,f);
+}
 function baum(o,u,{stamm='#6e4a2e',stammL='#8e6440',h=10,r=6,krone=LAUB,dx=0}){
-  u.E(1,0,r+2,2,SCHATTEN);o.R(-1,-h,2,h,stamm);o.R(-1,-h,.5,h,stammL);o.R(-2.5,-1,1.5,1,stamm);o.R(1,-1,1.5,1,stamm);
+  u.E(1,0,r+2,2,SCHATTEN);stammRund(o,h,stamm,stammL);
   const cy=-h-r*.6;
-  krBaum(setzer(o),dx,cy+r*1.15,r,'laub',Math.round(h*7+r*3+dx),{P:sechs(krone),stamm:false});
+  feinBaum(o,dx,cy+r*1.15,r,'laub',Math.round(h*7+r*3+dx),{P:sechs(krone),stamm:false});
   return cy;
 }
-function busch(o,u,r,f=[GR,GR2,LAUB[2],GRL]){u.E(1,0,r+1.5,1.6,SCHATTEN);krBaum(setzer(o),0,-.4*r+.5,r,'busch',Math.round(r*13),{P:sechs(f)})}
+function busch(o,u,r,f=[GR,GR2,LAUB[2],GRL]){u.E(1,0,r+1.5,1.6,SCHATTEN);feinBaum(o,0,-.4*r+.5,r,'busch',Math.round(r*13),{P:sechs(f)})}
 function halme(o,x,y,n,h,f,f2){for(let i=0;i<n;i++){const xx=x+i*.9-n*.45;o.L(xx,y,xx+(i%2?.6:-.6)*(h/6),y-h+(i%3),i%2?f:f2,.5)}}
 function stern(o,x,y,f,m){o.P(x-.5,y,f);o.P(x+.5,y,f);o.P(x,y-.5,f);o.P(x,y+.5,f);o.P(x,y,m)}
 
-/* Seit 21f: Palme wie die Palmen am Strand, jung klein, blühend groß mit Nüssen */
+/* Seit 28: Palme fein gezeichnet. Gebogener Stamm mit Ringen, Wedel als Bögen mit Fiedern, Licht von oben links. */
+const PALMF=['#1e4422','#2c5e2a','#3f7a34','#5a9a40','#86b85a'],PALMSTAMM=['#5a4028','#7a5a36','#9a7a4a','#b8955a'];
+function palmeFein(o,h,l,stufe,saat){
+  const z=zufall(saat),lehne=1.5+z()*1.5,P=(t)=>[lehne*t*t,-h*t];
+  /* Stamm aus Halbeinheiten, unten breiter, Ringe dunkel */
+  for(let j=0;j<=h*2;j++){const t=j/(h*2),[x,y]=P(t),w=1.6-t*.5;
+    for(let i=0;i<w*2;i++){const k=i/(w*2-1||1);o.R(x-w/2+i/2,y,.5,.5,j%3===0?PALMSTAMM[0]:k<.3?PALMSTAMM[3]:k>.7?PALMSTAMM[0]:PALMSTAMM[2-(j%3===1?0:1)])}}
+  const [tx,ty]=P(1),n=stufe>2?9:6;
+  /* Wedel: hintere zuerst (dunkler), dann vordere */
+  const ws=[];for(let k=0;k<n;k++){const a=Math.PI*(.04+.92*k/(n-1))+(z()-.5)*.2;ws.push([a,k%2])}
+  ws.sort((a,b)=>a[1]-b[1]);
+  for(const [a,vorn] of ws){const dx=-Math.cos(a),hoch=Math.sin(a),L=l*(.8+z()*.35);
+    for(let i=0;i<=L*2;i++){const t=i/(L*2),x=tx+dx*L*t*(1-hoch*.35),y=ty-hoch*L*t*1.05+L*t*t*(.55+.3*(1-hoch));
+      const f=vorn?(dx<0?PALMF[4]:PALMF[3]):PALMF[1];o.R(x,y,.5,.5,f);
+      if(t>.12&&t<.92&&i%1===0){const fl=Math.max(1,Math.round((1-t)*3.5));
+        for(let q=1;q<=fl;q++){o.R(x-q*.35,y+q*.5,.5,.5,vorn?PALMF[2]:PALMF[0]);o.R(x+q*.35,y+q*.5,.5,.5,vorn?PALMF[1]:PALMF[0])}
+        if(vorn&&i%2)o.R(x,y-.5,.5,.5,PALMF[3])}}}
+  if(stufe>2)for(const [ox,oy] of [[-1,1],[.5,1],[-.25,1.75]]){o.R(tx+ox,ty+oy,1,1,'#6a4a2a');o.R(tx+ox,ty+oy,.5,.5,'#9a7448')}
+}
 const PALME={
-  jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);krBaum(setzer(o),0,0,4.6,'palme',7,{stufe:1})},
-  blueht:(o,u)=>{u.E(3,0,6,1.6,SCHATTEN);krBaum(setzer(o),0,0,8,'palme',11,{stufe:3})}};
+  jung:(o,u)=>{u.E(0,0,3,1,SCHATTEN);palmeFein(o,4,4,1,7)},
+  blueht:(o,u)=>{u.E(3,0,6,1.6,SCHATTEN);palmeFein(o,13,9.5,3,11)}};
 export {PALME};
 
 /* Paket 28: Sonnenblume im neuen Stil, Kopf als Zeichenbild, Licht von oben links */

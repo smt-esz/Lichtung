@@ -3,9 +3,9 @@
    wie die Hütte der Lichtung. Besondere Formen (Türme, Mühle, Iglu, Brücken) haben eigene Zeichner.
    Format wie bauwerke.js. Im Schnee (Gebiet berge) liegt auf den Dächern Schnee. */
 import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB,O,SCHNEE,SCHNEED} from './farben.js';
-import {kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,boecke,stegBretter,BAUWERKE} from './bauwerke.js';
+import {bretterwand,kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,boecke,stegBretter,BAUWERKE} from './bauwerke.js';
 import {istTrocken} from './pinsel.js';
-import {misch,heller,dunkler,mauer,kegel,kuppel,quer,flaeche,wuerfel} from './neustil.js';
+import {misch,heller,dunkler,mauer,kegel,kuppel,quer,flaeche,wuerfel,bauphasenLicht} from './neustil.js';
 
 const DACH={rot:K,schiefer:{roof:'#4a5a6e',roofD:'#36425a',roofL:'#6a7a90'},dunkel:{roof:'#5a4a40',roofD:'#433630',roofL:'#7a6a5a'},
   reet:{roof:'#b8994a',roofD:'#94783a',roofL:'#d4b466',reet:true},gruen:{roof:'#4f7a5a',roofD:'#3a5c44',roofL:'#6a9a74'},blau:{roof:'#3e6a8a',roofD:'#2e5068',roofL:'#5a8aaa'}};
@@ -37,7 +37,7 @@ function haus(a){
   return {breite:a.breite??w+1,lichter:a.lichter??[[...(a.fenster?.[0]??[w-12,-11,8,6]).slice(0,2).map((v,i)=>v+(i?3:4)),8]],rauch:a.kamin!=null?[a.kamin+3.5,top-dh-9]:undefined,stufen:[
     (o,u,info)=>{vorher(o,u,0,info);sockel(o,-w-1,-2,2*w+2,2);dielen(o,-w,-14,2*w,12);for(const x of [-w,w-2.5]){o.R(x,-16,2.5,3,H.post);o.R(x,-5,2.5,3,H.post)}stapel(o,w-12,-6);a.nachher?.(o,u,0,info)},
     (o,u,info)=>{vorher(o,u,1,info);sockel(o,-w-1,-2,2*w+2,2);dielen(o,-w,-14,2*w,12);const hinten=top-11;
-      o.R(-w+2,hinten,2*w-4,13,H.back);for(let y=hinten+3;y<hinten+13;y+=3)o.R(-w+2,y,2*w-4,.5,H.backD);
+      bretterwand(o,-w+2,hinten,2*w-4,13);
       o.R(-w,hinten-2,2*w,1.5,H.post);o.R(-w,hinten-2,2.5,-hinten,H.post);o.R(w-2.5,hinten-2,2.5,-hinten,H.post);o.R(-w,top-1,2*w,1.5,H.post);
       for(const y of [-5,-8])bretter(o,-w+2.5,y,2*w-5,y===-5?H.plank:H.plank2);const t=a.tuer??{x:-w+5,w:6};o.R(t.x,-8,t.w,6,'#3a2a1c');a.nachher?.(o,u,1,info)},
     (o,u,info)=>{vorher(o,u,2,info);wand(o,a,false);dachGeruest(o,-dw,top-dh,2*dw,dh);o.R(-dw,top-5,2*dw,4.5,D.roof);o.R(-dw,top-2,2*dw,.5,D.roofD);o.R(-dw,top-1,2*dw,1,D.roofD);a.nachher?.(o,u,2,info)},
@@ -261,4 +261,5 @@ export const BAUWERKE2={
     nachher:(o,u,s)=>{if(s===3){for(let i=0;i<3;i++)o.R(18,-2-i*1.6,5,1.5,i%2?H.post:H.postL);o.R(18,-7,5,.5,SCHNEE)}}}),
   'Seilbrücke':SEILBRUECKE,
   'Sternwarte':STERNWARTE
-};
+};bauphasenLicht(BAUWERKE2);   // 28: Licht von oben links auch beim Bauen
+

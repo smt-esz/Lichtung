@@ -4,7 +4,7 @@
    rauch: [x, y] in Einheiten, wo fertig Rauch aufsteigt.
    Ein Bauplatz ist 3 Kacheln breit (48 Einheiten). Das Dach darf eine Kachelreihe höher ragen. */
 import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB} from './farben.js';
-import {misch,heller,dunkler,wuerfel,mauer,kegel,flaeche,quer} from './neustil.js';
+import {misch,heller,dunkler,wuerfel,mauer,kegel,flaeche,quer,bauphasenLicht} from './neustil.js';
 
 /* ---------- Bausteine ---------- */
 /* Seit Paket 28 im neuen Stil: Steine einzeln, Licht oben links, Fugen und Unterkante dunkel */
@@ -70,6 +70,12 @@ function dachGeruest(o,x,y,w,h){
 }
 function stapel(o,x,y){[[0,0,10,H.plank],[1,-2,9,H.plank2],[2,-4,7,H.plank]].forEach(([dx,dy,l,f])=>{o.R(x+dx,y+dy,l,2,f);o.R(x+dx,y+dy,l,.5,H.plankL);o.R(x+dx+l-.5,y+dy,.5,2,H.plankD)})}
 function steinhaufen(o,x,y){o.E(x,y-1,3,1.8,S.d);o.E(x-.5,y-1.5,2.4,1.3,S.m);o.E(x+2.5,y-.5,1.8,1.2,S.m);o.P(x-1.5,y-2.5,S.ll);o.P(x+2,y-1,S.l)}
+/* 28: Rückwand im Bau aus waagerechten Brettern, jedes mit Lichtkante, versetzten Stößen und Ton von links nach rechts */
+function bretterwand(o,x,y,w,h){
+  for(let j=0,r=0;j<h;j+=3,r++){const hh=Math.min(3,h-j);
+    flaeche(o,x,y+j,w,hh,k=>k<.5?heller(H.back,.12):k>=hh-.5?H.backD:H.back);
+    const st=x+3+((r*5)%7);for(let sx=st;sx<x+w-1;sx+=14)o.R(sx,y+j,.5,hh,H.backD)}
+}
 function bretter(o,x,y,w,f=H.plank){o.R(x,y,w,3,f);o.R(x,y,w,.5,H.plankL);o.R(x,y+2.5,w,.5,H.plankD)}
 /* Kleiner fester Zufall für Blätter und Blüten */
 const zufall=s=>()=>(s=(s*1103515245+12345)>>>0,(s>>>8)/16777216);
@@ -89,7 +95,7 @@ const HUETTE={breite:21,lichter:[[10,-8.5,8]],rauch:[13.5,-46],stufen:[
   (o,u)=>{u.E(1,0,24,3,SCHATTEN);sockel(o,-21,-2,42,2);dielen(o,-20,-14,40,12);
     for(const x of [-20,17.5]){o.R(x,-16,2.5,3,H.post);o.R(x,-5,2.5,3,H.post)}stapel(o,3,-6);o.R(-15,-10,6,1,H.postD)},
   (o,u)=>{u.E(1,0,24,3.5,SCHATTEN);sockel(o,-21,-2,42,2);dielen(o,-20,-14,40,12);
-    o.R(-18,-27,36,13,H.back);for(let yy=-24;yy<-14;yy+=3)o.R(-18,yy,36,.5,H.backD);
+    bretterwand(o,-18,-27,36,13);
     o.R(-20,-29,40,1.5,H.post);o.R(-20,-29,2.5,27,H.post);o.R(17.5,-29,2.5,27,H.post);o.R(-20,-29,.5,27,H.postL);o.R(17.5,-29,.5,27,H.postL);
     o.R(-20,-16,40,1.5,H.post);o.R(-1,-16,2,14,H.post);
     for(const yy of [-5,-8])for(const [x,w] of [[-17.5,3.5],[-6,5],[1,16.5]])bretter(o,x,yy,w,yy===-5?H.plank:H.plank2)},
@@ -231,7 +237,8 @@ export const BAUWERKE={
   'Laube':LAUBE,
   'Steg am Fluss':STEG,
   'Holzbrücke':BRUECKE
-};
+};bauphasenLicht(BAUWERKE);   // 28: Licht von oben links auch beim Bauen
+
 
 /* Bausteine für die Bauwerke der anderen Gebiete (bauwerke2.js) */
-export {kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,stegBretter};
+export {bretterwand,kamin,fenster,balken,putz,sockel,dielen,dach,dachGeruest,stapel,steinhaufen,bretter,zufall,schilf,teich,turmSchaft,stegBretter};
