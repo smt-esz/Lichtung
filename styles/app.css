@@ -195,7 +195,12 @@ html:not(.gestartet) .aura{opacity:0}
 #eintragen .zaehlt{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #eintragen .zaehlt::before{content:"";position:absolute;inset:-14px}   /* v133: gut zu treffen */
 #eintragen .zaehlt::after{content:attr(data-wort);position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;font:500 13px var(--body);letter-spacing:0;color:var(--mute);opacity:0;pointer-events:none;transition:opacity .6s}
-#eintragen .zaehlt.unten::after{left:auto;right:-4px;top:auto;bottom:calc(100% + 4px);transform:none}
+/* v137: kein Platz daneben, dann steht der Satz für drei Sekunden an der Stelle der Überschrift */
+#eintragen h3{position:relative;transition:color .4s}
+#eintragen h3.keimstatt{color:transparent}
+#eintragen .zaehlt.statt{position:static}
+#eintragen .zaehlt.statt::before{display:none}
+#eintragen .zaehlt.statt::after{left:0;top:50%;transform:translateY(-50%);font-size:15px}
 #eintragen .zaehlt.erklaert::after{opacity:.9;transition-duration:.3s}
 #eintragen .zaehlt.keimt svg{animation:keimt .7s cubic-bezier(.3,1.4,.5,1) both;transform-origin:50% 90%}
 @keyframes keimt{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}

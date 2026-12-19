@@ -7,7 +7,7 @@
    Laub (Pflanzen, Bäume, Büsche, Waldrand): färbt sich ab September Fleck für Fleck rot, orange und gelb,
    wird ab Ende Oktober nach und nach kahl und treibt im Frühling wieder aus. Schnee wächst über den Winter. */
 import {hash,vn} from './rauschen.js';
-import {BLUETEN_IM_BODEN} from './boden.js';
+import {BLUETEN_IM_BODEN,FELS_OBEN} from './boden.js';
 import {LAUB_ZAHLEN,NADEL_ZAHLEN,TON} from '../sprites/krone.js';
 /* Seit 21f: Schnee auf einer Baumkrone nach der Helligkeit ihrer Farbe (Stufe 0 bis 5): erst die hellsten Stellen, mit mehr Schnee auch die mittleren */
 const schneeAufKrone=(t,ux,uy,sn)=>t>=5?sn>.04:t===4?vn(ux*.2+7,uy*.2)<.08+.5*sn:false;
@@ -56,6 +56,9 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
       if(nadel||LAUB_ZAHLEN.has(kz)){const n=hash(ux,uy,41);let [R,G,B]=nadel?[r,g,b]:laub(r,g,b,1,ux,uy,n,N,.8,TON.get(kz));
         if(sn>.01&&schneeAufKrone(TON.get(kz),ux,uy,sn)){const s=SCHNEE[TON.get(kz)>=5||n<.3?1:0];R=s[0];G=s[1];B=s[2]}
         d[i]=klemme(R);d[i+1]=klemme(G);d[i+2]=klemme(B);continue}
+      /* Seit Paket 27: im Winter reicht der Schnee am Berg weiter hinunter, auf die hellen, flachen Stellen des Felses */
+      if(decke&&FELS_OBEN.has(r+','+g+','+b)){const n=hash(ux,uy,41),v=vn(ux*.09+5,uy*.09)*.85+n*.15;
+        if(v<decke*.85){const s=SCHNEE[n<.25?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2]}continue}
       const gw=gruen(r,g,b),ack=acker(r,g,b);if(!gw&&!ack)continue;
       const n=hash(ux,uy,41),L=lum(r,g,b);
       let R=r,G=g,B=b;

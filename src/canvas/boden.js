@@ -8,7 +8,7 @@
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
-import {gelaende,KB,KH,aktuelleKarte} from '../growth/weltkarte.js';
+import {gelaende,KB,KH,aktuelleKarte,rohHoehe,felsig} from '../growth/weltkarte.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
 import {wegZwischen,planeGebiet,bodenArt,abstandZuLinie,feldVon} from './plaetze.js';
 import {baum as baumZeichnen,groesseVon,stufeAusTagen,REIHE} from '../sprites/krone.js';
@@ -44,8 +44,8 @@ const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 /* Wie dicht der Boden besetzt ist (1 wie im Stiltest, kleiner ruhiger). Zum Vergleichen in der Werkstatt einstellbar. */
 export const BODEN={dichte:(()=>{try{const v=localStorage.getItem('lichtung-boden-dichte');return v==null?1:+v}catch{return 1}})()};   // nur zum Vergleichen, ohne Merker 1
-function grasStufe(X,Y,UX,UY){
-  const t=1.55+vn(X*.3+310,Y*.3+310)*2.3+(vn(X*1.1+320,Y*1.1+320)-.5)*.9+(bay(UX,UY)-.5)*.4;   // Raster nur in einem schmalen Saum an jeder Stufe, sonst wirkt es wie ein Netz
+function grasStufe(X,Y,UX,UY,hang=0){
+  const t=hang+1.55+vn(X*.3+310,Y*.3+310)*2.3+(vn(X*1.1+320,Y*1.1+320)-.5)*.9+(bay(UX,UY)-.5)*.4;   // Raster nur in einem schmalen Saum an jeder Stufe, sonst wirkt es wie ein Netz
   return GRAS[Math.max(0,Math.min(4,Math.floor(t)))];
 }
 const heller=(c,k,trocken=false)=>mix(c,k>0?(trocken?[246,232,186]:[220,232,128]):(trocken?[96,70,42]:[34,70,58]),Math.abs(k));
@@ -125,14 +125,7 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       return mix(col,[60,150,140],.38);
     }
     case 'kristall':{
-      const k=muster(UX,UY,6,41,.06);
-      if(k&&a!=='wald'){const {dx,dy,h}=k,f=h<.5?[[252,242,255],[196,164,244],[132,100,206]]:[[240,252,255],[160,218,246],[92,150,206]];
-        if(dx===0&&dy>=-3&&dy<=0)return f[dy<=-3?0:dy<=-1?1:2];
-        if(dx===1&&dy>=-1&&dy<=0)return f[dy===-1?1:2];
-        if(dx===-1&&dy===0)return f[1];
-        if(dx===-1&&dy>=-2&&dy<=-1)return [70,62,112];
-      }
-      if(n<.012)return [236,226,255];
+      const kp=kristallPunkt(UX,UY,a,n);if(kp)return kp;
       return mix(col,a==='schnee'?[226,220,252]:[160,148,214],a==='schnee'?.25:.35);
     }
     case 'eiswall':{
@@ -198,7 +191,7 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       if(a!=='wiese'&&a!=='huegel')return col;
       const v=vn(UX/40+5700,UY/40+5700);
       let g=v>.62?[206,184,128]:v<.32?[178,152,98]:[193,169,113];
-      if(a==='huegel'){g=mix(g,[170,138,88],.35);if(((G.hoehe*30)%1)<.12)return [152,122,78]}
+      if(a==='huegel')g=mix(g,[170,138,88],.25);   // seit Paket 27 ohne Höhenlinien, die Höhe zeigt das Licht
       const t=muster(UX,UY,5,81,.11);
       if(t){const {dx,dy,h}=t,f=h<.5?[146,138,70]:[168,150,80];
         if(dy===0&&Math.abs(dx)<=1)return mix(f,[110,96,56],.3);
@@ -279,6 +272,27 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       if(a==='wiese'&&n2>.985)return n<.5?[240,150,200]:[250,226,120];
       return col;
     }
+    default:return col;
+  }
+}
+function kristallPunkt(UX,UY,a,n){
+  const k=muster(UX,UY,6,41,.06);
+  if(k&&a!=='wald'){const {dx,dy,h}=k,f=h<.5?[[252,242,255],[196,164,244],[132,100,206]]:[[240,252,255],[160,218,246],[92,150,206]];
+    if(dx===0&&dy>=-3&&dy<=0)return f[dy<=-3?0:dy<=-1?1:2];
+    if(dx===1&&dy>=-1&&dy<=0)return f[dy===-1?1:2];
+    if(dx===-1&&dy===0)return f[1];
+    if(dx===-1&&dy>=-2&&dy<=-1)return [70,62,112];
+  }
+  if(n<.012)return [236,226,255];
+  return null;
+}
+/* Seit Paket 27: auf dem neuen Fels bleiben von den Merkmalen nur die kleinen Dinge (Kristalle, Glut, Grasflecken auf der Kreide) */
+function felsDeko(col,G,n,n2,UX,UY){
+  switch(G.merkmal){
+    case 'kristall':return kristallPunkt(UX,UY,'fels',n)??col;
+    case 'vulkan':return n2>.995?[228,120,60]:col;
+    case 'klippe':return n2>.996?[236,150,80]:col;
+    case 'kreide':return n2>.996?[110,150,80]:col;
     default:return col;
   }
 }
@@ -399,6 +413,111 @@ function uferKante(d,dF,typ,{GE,nass,bisLand,bisWasser,EW,R,ox,oy,welt,wege,x0,y
   }
 }
 
+/* ---------- Berge und Hügel (Paket 27) ----------
+   Bis v136 waren Fels und Schnee flache Flächen mit Flecken und Hügel Wiese mit Höhenlinien. Jetzt kommt die Höhe der Karte
+   (rohHoehe) ins Bild: Hänge zum Licht (fest von oben links, wie bei Kieseln und Bäumen) werden heller, Hänge davon weg dunkler.
+   Fels liegt in Schichten mit Kanten, Berge steigen in Stufen an, unter jeder Stufe steht eine kurze Felswand nach Süden.
+   Alles ist nur Zeichnung im Bodenbild: das Gelände, die Art jedes Punkts und damit Plätze und Welt bleiben, wie sie sind.
+   Jede Welt hat ihren Fels (fünf Töne von dunkel nach hell). */
+const FELS={
+  granit:['#4b4a45','#6a6860','#8b877c','#aaa597','#c9c4b4'],
+  zauber:['#45405a','#615a77','#81799a','#a299ba','#c4bdd8'],
+  basalt:['#211d1d','#353030','#4d4646','#686060','#867d7b'],
+  sandstein:['#6e3c27','#94573a','#b6734b','#cc905f','#e0b07e'],
+  kreide:['#9c998c','#bfbcae','#d6d3c5','#e8e5d9','#f7f5ec'],
+  klippe:['#5a3330','#7c4a40','#9c6655','#ba846e','#d4a58a']};
+for(const k in FELS)FELS[k]=FELS[k].map(hx);
+/* Schnee in fünf Tönen, die dunklen bläulich für die Schattenseite */
+const SCHNEE5=['#a9bccd','#c4d1de','#d8e1ea','#e9eff4','#f8fafc'].map(hx);
+const MOOS_FELS=['#4f6e3a','#66853f'].map(hx);
+/* Helle Felstöne, auf die im Winter Schnee fällt (jahreszeitfarben.js), wie die Wiese in Flecken */
+export const FELS_OBEN=new Set();
+for(const k of ['granit','zauber'])for(const i of [2,3,4])FELS_OBEN.add(FELS[k][i].join(','));
+const OHNE_NEUFELS=new Set(['lava','teer','eiswall']);
+function felsArt(G,welt){
+  const m=G.merkmal;
+  if(m==='vulkan')return 'basalt';if(m==='sandstein')return 'sandstein';if(m==='kreide')return 'kreide';if(m==='klippe')return 'klippe';
+  return welt==='fantasy'?'zauber':welt==='urzeit'?'basalt':welt==='meer'?'kreide':'granit';
+}
+const glatt=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+const WAND=6;   // Höhe einer Felswand in Einheiten (12 px)
+/* Höhe, Licht, Stufen und Wände für alle Einheiten mit Rand. art: 1 Fels, 2 Schnee, 0 sonst. */
+export function bergFeld({GE,EW,EH,RANDU,x0,y0,gx,gy,welt}){
+  const N=EW*EH,hg=new Float32Array(N),art=new Uint8Array(N),beule=new Float32Array(N),fs=new Float32Array(N);
+  let berg=false;
+  for(let k=0;k<N;k++){const G=GE[k];
+    if(G.art==='fels'&&!OHNE_NEUFELS.has(G.merkmal)){art[k]=1;berg=true}else if(G.art==='schnee'){art[k]=2;berg=true}
+    else if(G.art==='huegel')berg=true}
+  /* Höhe auf einem groben Raster (alle 4 Einheiten), dazwischen gemittelt. Ohne Hang im Gebiet fällt alles weg. */
+  const S=4,GW=Math.ceil(EW/S)+2,GH=Math.ceil(EH/S)+2,grob=new Float32Array(GW*GH);
+  let hoch=0;
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const v=rohHoehe(x0+(i*S-RANDU)/16,y0+(j*S-RANDU)/16);grob[j*GW+i]=v;if(v>hoch)hoch=v}
+  if(!berg&&hoch<.56)return null;
+  for(let uy=0;uy<EH;uy++){const fy=uy/S,j=Math.floor(fy),ty=fy-j;
+    for(let ux=0;ux<EW;ux++){const fx=ux/S,i=Math.floor(fx),tx=fx-i,o=j*GW+i;
+      hg[uy*EW+ux]=(grob[o]*(1-tx)+grob[o+1]*tx)*(1-ty)+(grob[o+GW]*(1-tx)+grob[o+GW+1]*tx)*ty}}
+  /* Beulen: Fels ragt aus Schnee und Gras, nach demselben Wert, nach dem die Karte Fels setzt. fs: wie felsig ein Punkt im Schnee ist. */
+  const ox=gx*UB-RANDU,oy=gy*UH-RANDU;
+  for(let uy=0;uy<EH;uy++)for(let ux=0;ux<EW;ux++){const k=uy*EW+ux;if(!art[k])continue;
+    const X=x0+(ux-RANDU)/16,Y=y0+(uy-RANDU)/16,G=GE[k];
+    if(G.merkmal&&G.merkmal!=='kristall'){if(art[k]===1)beule[k]=.012;continue}
+    const f=felsig(X,Y);
+    if(hg[k]>.7){fs[k]=f.berg;beule[k]=art[k]===1?.012+Math.min(.03,(f.berg-.62)*.25):Math.max(0,f.berg-.45)*.06}   // Schnee wölbt sich über Fels darunter
+    else if(art[k]===1)beule[k]=.01+Math.min(.03,(f.huegel-.78)*.3)}
+  /* Stufen: je .06 Höhe eine, die Kante leicht gewellt. Nur in Fels und Schnee. */
+  const stufe=new Int8Array(N).fill(-1);
+  for(let uy=0;uy<EH;uy++)for(let ux=0;ux<EW;ux++){const k=uy*EW+ux;if(!art[k]||hg[k]<.64)continue;
+    stufe[k]=Math.max(0,Math.floor((hg[k]-.64)/.06+(vn((ox+ux)/22+880,(oy+uy)/22+880)-.5)*.5))}
+  /* Licht: Unterschied der Höhe über 2 Einheiten nach rechts und unten (Licht von oben links) */
+  const licht=new Float32Array(N),E=k=>hg[k]+beule[k];
+  for(let uy=2;uy<EH-2;uy++)for(let ux=2;ux<EW-2;ux++){const k=uy*EW+ux;
+    licht[k]=Math.max(-1.3,Math.min(1.3,((E(k+2)-E(k-2))+(E(k+2*EW)-E(k-2*EW)))*180))}
+  /* Wand: wie tief eine Einheit unter einer höheren Stufe liegt (1 bis WAND), Schatten darunter mit negativem Wert */
+  const wand=new Int8Array(N);
+  for(let uy=0;uy<EH;uy++)for(let ux=0;ux<EW;ux++){const k=uy*EW+ux;if(stufe[k]<0&&!art[k])continue;
+    const hier=stufe[k],hoehe=WAND-(hash(Math.floor((ox+ux)/3),hier,871)<.4?1:0);
+    for(let q=1;q<=hoehe+2&&uy-q>=0;q++){const s2=stufe[k-q*EW];if(s2>hier){wand[k]=q<=hoehe?q:-(q-hoehe);if(q===hoehe)wand[k]=WAND;break}}}
+  return {hg,art,licht,stufe,wand,fs,EW};
+}
+/* Ton 0 bis 4 aus einer Zahl, an den Grenzen gerastert */
+const ton5=(t,UX,UY)=>Math.max(0,Math.min(4,Math.floor(t+(bay(UX,UY)-.5)*.55)));
+function felsOben(B,k,G,welt,UX,UY,ohneWinter){
+  const fa=felsArt(G,welt),P=FELS[fa],h=B.hg[k],s=B.licht[k];
+  let t=2.2+s*(s<0?1:1.5)+(vn(UX/5+60,UY/5+60)-.5)*1.1;
+  /* Sandstein und Kreide liegen in weichen waagerechten Lagen, Granit und Basalt sind gröber gefleckt */
+  if(fa==='sandstein'||fa==='kreide'||fa==='klippe')t+=(vn(UX/30+6000,UY/5+vn(UX/50+6050,UY/50)*3)-.5)*1.1;
+  else t+=(vn(UX/2.5+70,UY/2.5+70)-.5)*.6;
+  if(fa==='kreide')t=1.4+t*.6;
+  /* Geröll: kleine Steine mit Licht oben links */
+  const sx=Math.floor(UX/7),sy=Math.floor(UY/6);
+  if(hash(sx,sy,881)<.11){const px=sx*7+1+Math.floor(hash(sx,sy,882)*4),py=sy*6+1+Math.floor(hash(sx,sy,883)*3),dx=UX-px,dy=UY-py;
+    if(dx>=0&&dx<=2&&dy>=0&&dy<=2&&!(dy===0&&dx===2)){t=dy===0?4.2-dx*.8:dy===1?(dx===2?1.2:2.6):1;if(dy===2&&dx===0)t=1.6}}
+  const i=ton5(t,UX,UY);
+  if(!ohneWinter&&welt!=='meer'&&welt!=='urzeit'){
+    if(h>.79&&i>=2&&vn(UX/6+20,UY/6+20)>.5-(h-.79)*3)return SCHNEE5[i>=4?4:3];   // Schnee bleibt oben liegen
+    if(welt!=='fantasy'&&h<.72&&i>=2&&vn(UX/7+30,UY/7+30)>.72)return MOOS_FELS[i>=3?1:0]}
+  return P[i];
+}
+function schneeOben(B,k,G,welt,UX,UY){
+  /* Wo die Karte fast Fels gesetzt hätte, schaut Fels durch, gerastert */
+  if(B.fs[k]>.57&&(B.fs[k]-.57)/.05>vn(UX/2.2+150,UY/2.2+150)*.8+.2)return felsOben(B,k,{...G,art:'fels'},welt,UX,UY,false);
+  const t=2.8+B.licht[k]*1.9+(vn(UX/8+40,UY/8+40)-.5)*.8;
+  return SCHNEE5[ton5(t,UX,UY)];
+}
+function felsWand(B,k,G,welt,UX,UY,j){
+  const fa=felsArt(G,welt),P=FELS[fa];
+  if(B.art[k]===2&&B.art[k-j*B.EW]===2){   // Stufe im Schnee: Schneewand, oben eine helle Kante, unten ein blauer Schatten
+    if(j===1)return SCHNEE5[4];return SCHNEE5[j>=WAND-1?0:j===2?2:1]}
+  if(j===1){const oben=B.art[k-B.EW]===2||B.hg[k]>.8&&welt!=='meer'&&welt!=='urzeit';return oben?SCHNEE5[hash(UX,UY,874)<.5?3:4]:P[4]}
+  if(j===WAND)return mix(P[0],[0,0,0],.25);
+  /* Wand: oben hell, nach unten dunkler. Lagengestein mit waagerechten Fugen, Granit und Basalt in senkrechten Pfeilern. */
+  let t=3.1-(j/WAND)*2;
+  if(fa==='sandstein'||fa==='kreide'||fa==='klippe'){if((UY+Math.floor(hash(UX>>3,0,876)*3))%3===0)t-=.9}
+  else{const c=Math.floor((UX+Math.floor(hash(UY>>4,0,873)*4))/4),u=UX+Math.floor(hash(UY>>4,0,873)*4)-c*4;
+    if(u===0)t-=1;else t+=(hash(c,B.stufe[k],875)-.5)*.9}
+  if(fa==='kreide')t+=.8;
+  return P[ton5(t,UX,UY)];
+}
 /* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
 export {wegZwischen};
 
@@ -436,6 +555,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
     const bisMeer=abstandFeld(meer,EW,EH,v=>v!==1);
     for(let k=0;k<GE.length;k++){const G=GE[k];if(G.art==='strand'&&!G.merkmal&&bisMeer[k]>=30&&bisWasser[k]<30)GE[k]={...G,art:'ufer'}}}
   const welt=aktuelleKarte().merkmale;
+  const B=bergFeld({GE,EW,EH,RANDU,x0,y0,gx:g.gx,gy:g.gy,welt});   // Paket 27, null ohne Berge und Hügel
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,UX=g.gx*UB+ux,UY=g.gy*UH+uy,ke=(uy+RANDU)*EW+ux+RANDU;
     const innen=ux>=0&&uy>=0&&ux<UB&&uy<UH;
@@ -457,28 +577,36 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
     else if(a==='strand'){col=PAL.sand[n<.6?0:n<.9?1:2];frei=true;
       const nah=['meer','wasser'].includes(gelaende(X,Y+.3).art)||['meer','wasser'].includes(gelaende(X+.3,Y).art)||['meer','wasser'].includes(gelaende(X-.3,Y-.2).art);
       if(nah)col=n<.7?PAL.sand[3]:PAL.sand[1];else if(n2<.006)col=PAL.fels[2];else if(n2>.997)col=[242,216,200]}
+    else if(a==='fels'&&B?.art[ke]===1)col=felsOben(B,ke,G,welt,UX,UY,ohneWinter);
     else if(a==='fels'){const q=vn(X*3,Y*3);col=q>.6?PAL.fels[2]:q<.35?PAL.fels[1]:PAL.fels[0];if(Math.abs(vn(X*1.3+7,Y*4)-.5)<.025)col=[80,76,68];if(G.hoehe>.72&&vn(X*2.5+1,Y*2.5)>.55&&!ohneWinter)col=PAL.schnee[0]}
     else if(a==='feld'){col=((G.reihe*4)%1)<.5?PAL.feld[0]:PAL.feld[1];if(n<.05)col=PAL.feld[2];if(n2<.01)col=PAL.feld[3];
       /* Rand der Parzelle: ein schmaler Grasstreifen, damit Felder nicht wie ausgeschnitten wirken */
       const fx=((X/4)%1+1)%1,fy=((Y/3)%1+1)%1,rd=Math.min(fx,1-fx)*4,rh=Math.min(fy,1-fy)*3;if(Math.min(rd,rh)<.09)col=n<.5?PAL.wiese[3]:PAL.wiese[1];else if(Math.min(rd,rh)<.16&&n<.5)col=PAL.feld[3]}
     else if(a==='wald'){const hoch=G.hoehe>.68&&!ohneWinter,P=hoch?PAL.waldSchnee:PAL.wald,q=vn(X*1.6,Y*1.6);col=q>.6?P[2]:q<.36?P[1]:P[0]}
+    else if(a==='schnee'&&B?.art[ke]===2){col=schneeOben(B,ke,G,welt,UX,UY);if(n2>.996)col=[255,255,255];frei=true}
     else{const schnee=a==='schnee',grund=schnee?PAL.schnee:PAL.wiese,v=vn(X*.9,Y*.9);
       col=v>.66?grund[2]:v<.3?grund[1]:grund[0];
       if(!schnee){
         /* Seit 21d: Farbreihe mit gerasterten Übergängen statt drei Flächen. Wo die Wiese besetzt wird, kommen Büschel, Blumen
            und Kiesel im zweiten Gang (dichterBoden). Ohne ihn (Dichte 0) bleiben die alten Punkte und Blüten. */
         const bs=BODEN.dichte>0?(G.merkmal?BESATZ_NACH[G.merkmal]??0:1):0;
-        if(bs){typ[uy*UB+ux]=bs;if(BESATZ[bs].rampe){col=grasStufe(X,Y,UX,UY);if(n<.02)col=heller(col,-.18);else if(n>.985)col=heller(col,.22)}}
+        if(bs){typ[uy*UB+ux]=bs;if(BESATZ[bs].rampe){col=grasStufe(X,Y,UX,UY,B?Math.max(-1.4,Math.min(1.4,B.licht[ke]*3.2*glatt(.5,.62,B.hg[ke]))):0);if(n<.02)col=heller(col,-.18);else if(n>.985)col=heller(col,.22)}}
         if(!bs||!BESATZ[bs].rampe){if(n<.05)col=grund[3];else if(n>.965)col=grund[2];if(n2<.012)col=grund[4];
           if(a!=='huegel'&&n2>.9935&&n2<.998&&vn(X*.7+3,Y*.7)>.55)col=BLUETEN[Math.floor(n*BLUETEN.length)]}
         if(n2>.9985)gras.push([ux*2,uy*2])}
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
-      if(a==='huegel'&&((G.hoehe*30)%1)<.12){col=typ[uy*UB+ux]?heller(col,-.16):grund[1];typ[uy*UB+ux]=2}
       frei=true}
-    if(G.merkmal){const roh=col;col=faerbeMerkmal(col,G,a,n,n2,UX,UY);
+    if(G.merkmal){const roh=col;col=B?.art[ke]===1?felsDeko(col,G,n,n2,UX,UY):faerbeMerkmal(col,G,a,n,n2,UX,UY);
       /* Seit Paket 21: das Hexenmoor beginnt weich. Vorher wurde der Boden an der Schwelle sofort dunkel, das gab gerade Kanten. */
-      if(G.merkmal==='moor'&&a!=='wasser'){const t=moorKante(X,Y);if(t<1&&n>t)col=mix(roh,col,t*.6)}
-      const k=glut(G.merkmal,col);if(k>0){emit??=new Uint8Array(UB*UH*3);const j=(uy*UB+ux)*3;emit[j]=col[0]*k;emit[j+1]=col[1]*k;emit[j+2]=col[2]*k}}
+      if(G.merkmal==='moor'&&a!=='wasser'){const t=moorKante(X,Y);if(t<1&&n>t)col=mix(roh,col,t*.6)}}
+    /* Paket 27: Hang auf Böden ohne Farbreihe (Steppe), Felswände unter höheren Stufen, Schatten darunter, dunkler Fuß am Fels */
+    if(B&&a!=='meer'&&a!=='wasser'){const w=B.wand[ke],ba=B.art[ke];
+      if(ba&&w>0)col=felsWand(B,ke,G,welt,UX,UY,w);
+      else if(ba&&w<0)col=mix(col,[24,28,46],w===-1?.24:.12);
+      else if(ba===1&&!B.art[ke+EW]&&GE[ke+EW].art!=='wasser'&&GE[ke+EW].art!=='meer')col=mix(FELS[felsArt(G,welt)][0],[0,0,0],.2);
+      else if(!ba&&B.art[ke-EW]===1)col=mix(col,[24,28,46],.2);
+      else if(!ba&&(a==='huegel'||a==='wiese')&&!(typ[uy*UB+ux]&&BESATZ[typ[uy*UB+ux]].rampe)){const L=B.licht[ke]*glatt(.5,.62,B.hg[ke]);if(Math.abs(L)>.02)col=heller(col,Math.max(-.22,Math.min(.22,L*.25)),true)}}
+    if(G.merkmal){const k=glut(G.merkmal,col);if(k>0){emit??=new Uint8Array(UB*UH*3);const j=(uy*UB+ux)*3;emit[j]=col[0]*k;emit[j+1]=col[1]*k;emit[j+2]=col[2]*k}}
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
     const durch=rand<schwelle;
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */

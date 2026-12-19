@@ -226,6 +226,14 @@ const MEER={
 };
 const MERKMALE={fantasy:FANTASY,urzeit:URZEIT,meer:MEER};
 
+/* Seit Paket 27: die Höhe der großen Karte an einem Punkt (wie in roh), mit dem Verschub der Welt. Nur für die Zeichnung
+   (Licht und Schatten an Bergen und Hügeln), die Art eines Punkts ändert sich dadurch nicht. felsig: die Werte, nach denen
+   roh in den Bergen zwischen Fels und Schnee und auf den Hügeln zwischen Fels und Gras entscheidet. */
+export function rohHoehe(x,y){
+  const X=x+K.ox,Y=y+K.oy,nahStart=Math.max(0,1-Math.hypot(X-9,Y-7.5)/45);
+  return Math.min(1,vn(X/40+100,Y/40+100)*.72+vn(X/13+20,Y/13)*.28-nahStart*.25);
+}
+export const felsig=(x,y)=>{const X=x+K.ox,Y=y+K.oy;return {berg:vn(X/2.5,Y/2.5),huegel:vn(X/2.2+5,Y/2.2)}};
 /* Das Gelände der ganzen großen Karte, ohne Verschub */
 function roh(x,y,felder=true){
   const nahStart=Math.max(0,1-Math.hypot(x-9,y-7.5)/45);

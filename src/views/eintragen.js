@@ -100,9 +100,16 @@ export function erstelleEintragen(){
   }
   /* v133 (Nutzer: "Der ist da. Verstehe ihn aber nicht."): Beim Keimen und beim Antippen steht kurz daneben, was er heißt */
   function erklaereKeim(z){
-    const platz=el.getBoundingClientRect().right-z.getBoundingClientRect().right-16;   // passt der Satz nicht daneben, steht er darunter
-    z.classList.toggle('unten',platz<parseFloat(getComputedStyle(z,'::after').width)+6);
-    z.classList.add('erklaert');clearTimeout(z._uhr);z._uhr=setTimeout(()=>z.classList.remove('erklaert'),3200)}
+    /* v137 (Foto vom iPhone): passt der Satz nicht daneben, tritt er für die drei Sekunden an die Stelle der Überschrift,
+       statt sich über die Kärtchen darüber zu legen. Knöpfe in der Zeile (Gedankenanstoß beim Schreiben) zählen als belegt. */
+    const kopf=z.closest('h3'),r=z.getBoundingClientRect();let rand=el.getBoundingClientRect().right-16;
+    z.closest('.block')?.querySelectorAll('button').forEach(b=>{const q=b.getBoundingClientRect();if(q.width&&q.left>r.right&&q.top<r.bottom&&q.bottom>r.top)rand=Math.min(rand,q.left-8)});
+    const statt=rand-r.right<parseFloat(getComputedStyle(z,'::after').width)+6;
+    clearTimeout(z._uhr);clearTimeout(z._uhr2);
+    z.classList.toggle('statt',statt);kopf?.classList.toggle('keimstatt',statt);
+    z.classList.add('erklaert');
+    z._uhr=setTimeout(()=>{z.classList.remove('erklaert');kopf?.classList.remove('keimstatt');
+      z._uhr2=setTimeout(()=>z.classList.remove('statt'),700)},3200)}
   function sichere(){
     zeigeZaehlt();
     if(!eintrag||!stand)return;

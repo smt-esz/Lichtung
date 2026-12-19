@@ -51,6 +51,17 @@ pruefe(await keime()==='stimmung,vorhaben','Zwei Vorhaben abgehakt: ein Keim bei
 await seite.click('#eintragen textarea');await seite.keyboard.type('Ein ruhiger Tag.');
 await seite.waitForTimeout(1200);
 pruefe(await keime()==='gedanke,stimmung,vorhaben','Gedanke geschrieben: auch dort ein Keim');
+/* v137 (Foto vom iPhone): beim Schreiben passt der Satz nicht neben den Keim. Er tritt dann an die Stelle der Überschrift
+   und legt sich nicht über die Kärtchen darüber. */
+const keimLage=await seite.evaluate(()=>{const z=document.querySelector('#eintragen .zaehlt[data-quelle=gedanke]'),k=z.closest('h3');
+  const r=k.getBoundingClientRect(),zr=z.getBoundingClientRect(),w=parseFloat(getComputedStyle(z,'::after').width);
+  let rand=document.querySelector('#eintragen').getBoundingClientRect().right-16;
+  z.closest('.block').querySelectorAll('button').forEach(b=>{const q=b.getBoundingClientRect();if(q.width&&q.left>zr.right&&q.top<zr.bottom&&q.bottom>zr.top)rand=Math.min(rand,q.left-8)});
+  return {statt:z.classList.contains('statt'),kopf:k.classList.contains('keimstatt'),daneben:zr.right+6+w<=rand,breit:w<=r.width}});
+if(bilder)await seite.screenshot({path:bilder+'/keim-gedanke.png'});
+pruefe(keimLage.statt?keimLage.kopf&&keimLage.breit:keimLage.daneben,'Der Satz beim Gedanken bleibt in der Zeile der Überschrift');
+await seite.waitForTimeout(4200);
+pruefe(await seite.evaluate(()=>{const k=document.querySelector('#eintragen .gedankekopf');return !k.classList.contains('keimstatt')&&getComputedStyle(k).color!=='rgba(0, 0, 0, 0)'}),'Danach steht die Überschrift wieder da');
 if(bilder)await seite.screenshot({path:bilder+'/keim-heute.png'});
 for(const c of await seite.$$('#eintragen [data-bereich=aktivitaet] .chip[aria-pressed=true]'))await c.click();
 pruefe(await keime()==='gedanke,stimmung','Haken weg: der Keim der Vorhaben geht');
