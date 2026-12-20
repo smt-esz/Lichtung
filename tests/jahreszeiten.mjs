@@ -41,8 +41,9 @@ let i=await s.evaluate(()=>window.lichtungKarte.info());
 pruefe(i.licht.schatten!=='0'&&i.licht.werfer>5,`Schatten am Tag, ${i.licht.werfer} Dinge werfen einen`);
 
 /* Zeitpunkt über die Uhr der Werkstatt stellen (dasselbe Modul wie in der App) */
-async function stelle(iso){
-  await s.evaluate(async iso=>{const u=await import('./src/canvas/uhr.js');u.stelleUhr(new Date(iso))},iso);
+/* Seit Paket 36: Die Farbvergleiche brauchen klares Wetter, sonst dunkelt ein Regentag das Mittagslicht. wetter: null ist das Wetter des Tages. */
+async function stelle(iso,wetter='klar'){
+  await s.evaluate(async ([iso,wetter])=>{(await import('./src/canvas/wetterlage.js')).stelleWetter(wetter);const u=await import('./src/canvas/uhr.js');u.stelleUhr(new Date(iso))},[iso,wetter]);
   await s.clock.runFor(400);
   return s.evaluate(async()=>{
     const {lichtZustand,jahreszeit}=await import('./src/canvas/tageszeit.js');const u=await import('./src/canvas/uhr.js');const {jahreszeitSchluessel}=await import('./src/canvas/jahreszeitfarben.js');
@@ -120,7 +121,7 @@ const schneetag=await s.evaluate(async()=>{const {jahreszeit}=await import('./sr
 pruefe(!!schneetag,`ein Wintertag mit Schneefall gefunden (${schneetag})`);
 const cdp=await ctx.newCDPSession(s);
 async function miss(iso,name){
-  await stelle(iso);
+  await stelle(iso,null);
   await s.clock.resume();await s.waitForTimeout(400);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   await s.waitForTimeout(2600);

@@ -43,6 +43,7 @@ import {TAGESZEIT,zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchlue
 import {verbindeGesten} from './gesten.js';
 import {hash} from './rauschen.js';
 import {schleierBaender,wetterTeilchen,WETTER_TON} from './wetter.js';
+import {wetterUnten,wetterDecke,wetterLuft} from './wetterbild.js';
 import {regungVon,verlauf,teilchen,DAUER} from './regung.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
 
@@ -82,6 +83,8 @@ export function erstelleKarte(canvas){
   const bodenMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let sichtNow=null,loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
+  /* Paket 36: Wetter (wetterlage.js) und das Aufreißen nach dem Check-in: {x, y} in der Welt, t0, bogen (0 oder 1) */
+  let wet=null,aufriss=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
   let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};
   const mess={bilder:[],fps:0,ms:0};
@@ -515,6 +518,8 @@ export function erstelleKarte(canvas){
       }
     const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;
+    /* Paket 36: alles, was das Wetter zum Zeichnen braucht */
+    const wu=wet?{c,W,H,s,ox,oy,sicht,z,still,T,w:wet,welt:welt?.welt??'standard',px:dpr/q,auf:aufJetzt(s,ox,oy,W,H,still)}:null;
     /* Tiere */
     const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null,glanz=glanzVon(T);
     /* Seit 16c: alle Tiere der Karte, nicht nur die der sichtbaren Gebiete, denn sie ziehen umher. Wer schläft, ist im Unterschlupf. */
@@ -579,7 +584,8 @@ export function erstelleKarte(canvas){
             c.globalAlpha=t<.12?t/.12:t>.85?(1-t)/.15:1;c.fillStyle=['#c8582c','#e09a3a','#d8b448'][i%3];c.fillRect(px,py,2,2);if(Math.sin(t*16+i)>0)c.fillRect(px+2,py+1,1,1)}
           c.globalAlpha=1}
         /* Schneefall an manchen Wintertagen */
-        if(J&&J.schneefall>.02){const n=Math.round(80*J.schneefall),nr=x.g.nr;c.fillStyle='#f6f9ff';
+        const sf=wet?wet.schnee:(J?.schneefall??0);   // seit Paket 36 aus dem Wetter des Tages (dieselben Schneetage)
+        if(sf>.02){const n=Math.round(80*sf),nr=x.g.nr;c.fillStyle='#f6f9ff';
           for(let i=0;i<n;i++){const s=hash(i,nr,21),t=(z/(10+s*7)+hash(i,nr,22))%1,bx=x.g.gx*GEBIET_B+hash(i,nr,23)*GEBIET_B,by=x.g.gy*GEBIET_H-20+t*(GEBIET_H+40);
             c.globalAlpha=.85*(t<.08?t/.08:t>.9?(1-t)/.1:1);const g=s<.35?2:1;c.fillRect(Math.round(bx+Math.sin(t*7+s*9)*6),Math.round(by),g,g)}
           c.globalAlpha=1}
@@ -597,6 +603,7 @@ export function erstelleKarte(canvas){
        Seit 16b nach Umzug oder Neubeginn über allen offenen Gebieten, nacheinander. */
     if(lichten)zeichneLichten(c,performance.now());
     if(roden_)zeichneRodung(c,performance.now());
+    if(wu)wetterUnten(wu);   // Paket 36: Wolkenschatten, Schwaden, Sandbänder, Regenvorhänge, Dampf
     /* Nebel über der ganzen Karte: eine weiche, nahtlose Schicht, die langsam zieht (bei reduzierter Bewegung steht sie) */
     /* Seit Paket 5 nur über dem Unerforschten: dort liegt ein heller Schleier mit ziehenden Schwaden, die offenen Gebiete bleiben klar. */
     /* Seit 16b zieht er deutlicher: eine zweite, größere Schicht treibt schräg dagegen und atmet, und ab und zu zieht
@@ -626,6 +633,7 @@ export function erstelleKarte(canvas){
     for(const x of sichtbar)for(const a of x.arbeit)if(a.figur)zeichneArbeit(c,a,z,still,a.winter||(J?.schnee??0)>.5);
     /* Licht (seit Paket 21c: Lichtkarte je Gebiet) */
     zeichneLichtkarten(c,sicht,T,sichtbar,z,still);
+    if(wu)wetterDecke(wu);   // Paket 36: Bedeckung, Nebel, Sandsturm, Loch nach dem Check-in
     leuchtendes(c,T,z,sichtbar,still);
     /* Seit Paket 11b: Irrlichter im unerforschten Wald der Fantasy-Welt, nah am Rand, ab und zu */
     if(!still&&welt?.welt==='fantasy'){
@@ -638,6 +646,7 @@ export function erstelleKarte(canvas){
           const a=(an-.55)/.45*(.7+.3*Math.sin(z*5+p));
           c.globalAlpha=a*.25;c.fillStyle='#9affe0';c.fillRect(px-3,py-3,8,8);c.globalAlpha=a*.5;c.fillRect(px-1,py-1,4,4);c.globalAlpha=a;c.fillStyle='#eafff8';c.fillRect(px,py,2,2)}}
       c.globalAlpha=1}
+    if(wu)wetterLuft(wu);   // Paket 36: Regen, Funkelregen, Böen, Sand, Blitze, Regenbogen, Sternschnuppen
     /* Schein an der Baustelle von heute: dort wird gearbeitet, das Ergebnis kommt morgen */
     for(const x of sichtbar)for(const a of x.arbeit){
       if(a.figur)continue;
@@ -768,6 +777,25 @@ export function erstelleKarte(canvas){
       if(v.farbe!==farbe){const g=v.f.getContext('2d');g.clearRect(0,0,v.f.width,v.f.height);g.drawImage(v.w,0,0);g.globalCompositeOperation='source-in';g.fillStyle=farbe;g.fillRect(0,0,v.f.width,v.f.height);g.globalCompositeOperation='source-over';v.farbe=farbe}
       n.globalAlpha=.5;n.drawImage(v.f,x,y,gross,hoch);n.globalAlpha=1;   // Paket 21: durchsichtiger (vorher .9)
     }
+  }
+
+  /* ---------- Wetter: Aufreißen nach dem Check-in (Paket 36) ---------- */
+  /* Über der Baustelle öffnet sich in 4 Sekunden ein Loch in der Decke, es bleibt 12 Minuten und schließt sich in 2 Minuten.
+     Regnet es gerade oder ist es trüb, steht darüber ein Regenbogen (wenn die Sonne passt). Bei reduzierter Bewegung ist es gleich offen. */
+  const AUF_OFFEN=4,AUF_BLEIBT=720,AUF_ZU=120;
+  function aufJetzt(s,ox,oy,W,H,still){
+    if(!aufriss)return null;
+    const e=(performance.now()-aufriss.t0)/1000;
+    if(e>AUF_BLEIBT+AUF_ZU){aufriss=null;return null}
+    const auf=still?1:Math.min(1,e/AUF_OFFEN),a=auf*auf*(3-2*auf)*(1-Math.max(0,Math.min(1,(e-AUF_BLEIBT)/AUF_ZU)));
+    return {cx:aufriss.x*s+ox,cy:aufriss.y*s+oy,r:Math.max(W,H)*.34,a,bogen:aufriss.bogen};
+  }
+  function reisseAuf(){
+    /* über der Baustelle, wenn sie zu sehen ist, sonst in der Mitte des Bildes (etwas über der Mitte, unten liegen die Knöpfe) */
+    const v=sichtNow,drin=a=>v&&a.x>v.x0+30&&a.x<v.x1-30&&a.y>v.y0+60&&a.y<v.y1-120;
+    const b=gezeichnet.arbeit.filter(drin).sort((p,q)=>(q.figur?1:0)-(p.figur?1:0))[0];
+    const mitte=v?{x:(v.x0+v.x1)/2,y:v.y0+(v.y1-v.y0)*.42}:{x:k.x,y:k.y};
+    aufriss={x:b?b.x:mitte.x,y:b?b.y-20:mitte.y,t0:performance.now(),bogen:1};bitteZeichnen();
   }
 
   /* ---------- Wald lichten (Paket 10d) ---------- */
@@ -1079,12 +1107,16 @@ export function erstelleKarte(canvas){
       for(const x of gebiete.values())zusammensetzen(x);
       bitteZeichnen()},
     start(){laeuft=true;bitteZeichnen()},
+    /* Paket 36: das Wetter (aus wetterVon) und das Aufreißen nach dem Check-in */
+    setWetter(w){wet=w;bitteZeichnen()},
+    reisseAuf,
+    reisstAuf:()=>!!aufriss,
     nachBild(f){nachBildWarte.push(f);bitteZeichnen()},
     stop(){laeuft=false;if(raf)cancelAnimationFrame(raf);raf=0},
     /* Für Tests und die Werkstatt */
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
       return {kamera:{...k},stufen:{...st},grenze:{...grenze},frei:{...FREI},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
-        naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),ms,fps,leinwand:[canvas.width,canvas.height]}},
+        naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),wetter:wet&&{...wet},aufriss:!!aufriss,ms,fps,leinwand:[canvas.width,canvas.height]}},
     /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */
     beiTipp(fn){beiTipp=fn},
     beiBewegung(fn){beiBewegung=fn},

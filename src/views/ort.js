@@ -3,6 +3,7 @@ import {zeitalterVon} from '../growth/zeitalter.js';
 import {logischesDatumText} from '../ui/datum.js';
 import {erstelleKarte} from '../canvas/karte.js';
 import {lichtZustand} from '../canvas/tageszeit.js';
+import {wetterVon,stelleWetter,wetterGestellt,ARTEN,ARTNAME} from '../canvas/wetterlage.js';
 import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiAenderung} from '../canvas/uhr.js';
 import {himmelsZeichen} from '../sprites/himmel.js';
 import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,aendereTagesplan} from '../data/speicher.js';
@@ -209,11 +210,14 @@ export function erstelleOrt(){
   if(werkstatt){verbindeZeitFach(el,()=>aktualisieren());
     /* Werkstatt, Regel 3: das Lichten nochmal ansehen, oder dieselben Einträge an einem anderen Ort wachsen lassen */
     el.querySelector('[data-lichten]').addEventListener('click',()=>{karte.ueberblick();karte.lichte(3200)});
+    el.querySelector('[data-aufreissen]').addEventListener('click',()=>karte.reisseAuf());
     el.querySelector('[data-neuer-start]').addEventListener('click',async()=>{const stand=await ladeStand();
       const w=stand.wachstum,neu=w.welt?{...w}:{...w,regelVersion:Math.max(3,w.regelVersion)};
       await speichereWachstum({...neu,start:waehleStart(zufallDesGeraets)});welt()})}
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null,letzteWelt='';
+  /* Paket 36: Welt fürs Wetter, und ob heute schon eingecheckt wurde (dann ist der Tag etwas heller) */
+  let wetterWelt='standard',aufgerissen=false;
   /* Seit Paket 33 (ruhiger Start): Karte, Datum, Knopf und Hinweise erscheinen zusammen und weich, sobald das erste Bild der Karte
      steht und die Schrift da ist. Vorher sah man Datum und Knopf über einer leeren Fläche, dann sprang die Karte herein. */
   const einblenden=()=>{if(el.classList.contains('sichtbar'))return;el.classList.add('sichtbar');document.documentElement.classList.add('gestartet')};
@@ -241,6 +245,13 @@ export function erstelleOrt(){
       if(kennung!==letzteWelt){letzteWelt=kennung;karte.setWelt(gezeigt);blaseWeg()}
       {const wn=weltVon(stand);if(wn!==sprecherWelt){sprecher=erstelleSprecher(wn);sprecherWelt=wn}sprecher.setzeStand(stand,logischerTag())}
       el.dataset.bereit='1';
+      /* Paket 36: Nach dem ersten Check-in des Tages reißen die Wolken über der Baustelle auf, einmal am Tag (Merker wetterAuf).
+         Jede Art Check-in zählt, die Stimmung spielt keine Rolle. */
+      {const tag=logischerTag(),e=stand.eintraege?.[tag];
+        const da=!!e&&((Array.isArray(e.erledigt)&&e.erledigt.length>0)||e.stimmung!=null||!!e.gedanke?.trim());
+        const neuWelt=weltVon(stand),aendert=neuWelt!==wetterWelt||da!==aufgerissen;wetterWelt=neuWelt;el.dataset.weltWetter=neuWelt;aufgerissen=da;
+        if(aendert)aktualisieren();
+        if(da&&meta.wetterAuf!==tag&&meta.onboardingFertig){await setzeMeta({wetterAuf:tag});karte.nachBild(()=>karte.reisseAuf())}}
       if(!el.classList.contains('sichtbar'))karte.nachBild(()=>schriftDa().then(einblenden));
       /* Regel 3: Beim ersten Öffnen nach dem Onboarding wird der Wald über dem ersten Gebiet gelichtet. Nur einmal (Merker in der Meta),
          nur in einer leeren Welt.
@@ -263,7 +274,11 @@ export function erstelleOrt(){
     const zeichen=z.zeichen+(z.zeichen==='nacht'?Math.round(z.mond.phase*16)%16:'');
     if(zeichen!==letztesZeichen){letztesZeichen=zeichen;el.querySelector('.slot').replaceChildren(himmelsZeichen(z.zeichen,z.mond.phase))}
     el.dataset.tageszeit=z.zeichen;
-    karte.setTod(z);
+    /* Paket 36: Wetter des Tages. Unter Wolken werfen die Dinge schwächere Schatten. */
+    const w=wetterVon(jetzt(),wetterWelt,{aufgerissen});
+    el.dataset.wetter=w.art;
+    karte.setWetter(w);
+    karte.setTod({...z,schatten:{...z.schatten,alpha:Math.round(z.schatten.alpha*(1-.8*w.wolken)*50)/50}});
     if(werkstatt)zeigeZeitFach(el,z);
   }
   /* Ohne Zeitraffer reicht alle 20 Sekunden, die Sonne wandert langsam */
@@ -290,6 +305,8 @@ const ZEIT_FACH=`<details class="zeitfach glas"><summary>Zeit und Jahreszeit</su
   <div class="zeitknoepfe">
     <button type="button" class="leise" data-lichten>Wald lichten</button><button type="button" class="leise" data-neuer-start>Anderer Startpunkt</button>
   </div>
+  <label>Wetter <select data-wetter><option value="">Wetter des Tages</option>${Object.entries(ARTNAME).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label>
+  <div class="zeitknoepfe"><button type="button" class="leise" data-aufreissen>Wolken aufreißen</button></div>
 </details>`;
 const zwei=n=>String(n).padStart(2,'0');
 function verbindeZeitFach(el,neu){
@@ -304,6 +321,8 @@ function verbindeZeitFach(el,neu){
   breite.value=breitengrad();
   breite.addEventListener('change',()=>{const b=Number(breite.value);if(Number.isFinite(b))setzeBreitengrad(Math.max(-66,Math.min(66,b)))});
   f.addEventListener('toggle',neu);
+  /* Paket 36: Wetter fest wählen, und das Aufreißen nach dem Check-in noch einmal ansehen */
+  f.querySelector('[data-wetter]').addEventListener('change',e=>{stelleWetter(e.target.value||null);neu()});
 }
 const NAMEN={winter:'Winter',fruehling:'Frühling',sommer:'Sommer',herbst:'Herbst'};
 function zeigeZeitFach(el,z){
@@ -314,4 +333,8 @@ function zeigeZeitFach(el,z){
   const jz=z.jahreszeit,haupt=Object.keys(NAMEN).sort((a,b)=>jz[b]-jz[a])[0];
   f.querySelector('.zeitstand').textContent=`${zwei(d.getHours())}:${zwei(d.getMinutes())} · ${uhrGestellt()?(zeitraffer()?'Zeitraffer':'gestellt'):'Gerätezeit'} · Sonne ${z.sonne.hoehe.toFixed(1)}° · ${NAMEN[haupt]}${jz[haupt]<.99?' (Übergang)':''} · Mond ${Math.round(z.mond.phase*100)} %`;
   f.querySelector('[data-zeitraffer]').classList.toggle('an',!!zeitraffer());
+  const wahl=f.querySelector('[data-wetter]'),welt=el.dataset.weltWetter??'standard';
+  for(const o of wahl.options)o.hidden=!!o.value&&!(ARTEN[welt]??ARTEN.standard).includes(o.value);
+  if(document.activeElement!==wahl)wahl.value=wetterGestellt()??'';
+  f.querySelector('.zeitstand').textContent+=` · ${ARTNAME[el.dataset.wetter]??el.dataset.wetter??''}${wetterGestellt()?' (gestellt)':''}`;
 }

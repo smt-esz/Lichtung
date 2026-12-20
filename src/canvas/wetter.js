@@ -13,7 +13,7 @@ const fleckBild=()=>{if(fleck)return fleck;const cv=document.createElement('canv
   const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');
   g.fillStyle=r;g.fillRect(0,0,64,64);return fleck=cv};
 const getoent=new Map();
-function fleckIn(farbe){let f=getoent.get(farbe);if(f)return f;f=document.createElement('canvas');f.width=f.height=64;const g=f.getContext('2d');
+export function fleckIn(farbe){let f=getoent.get(farbe);if(f)return f;f=document.createElement('canvas');f.width=f.height=64;const g=f.getContext('2d');
   g.drawImage(fleckBild(),0,0);g.globalCompositeOperation='source-in';g.fillStyle=farbe;g.fillRect(0,0,64,64);getoent.set(farbe,f);return f}
 
 /* Farbe, zu der die Grundfüllung des Nebels gezogen wird, und wie stark */
