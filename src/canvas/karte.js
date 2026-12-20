@@ -18,7 +18,7 @@ import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
-import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier,gangVon,artVon} from './bewegung.js';
+import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier,gangVon,artVon,herdeGroesse,herdeVersatz} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
 import {lageDerWelt,zellenArt,gelaende,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {bauwerkeImGebiet,GESCHENK} from '../growth/welt.js';
@@ -57,6 +57,14 @@ function nassBei(x,y){const X=x/KACHEL,Y=y/KACHEL;for(let dy=-.75;dy<=.5;dy+=.25
 const nummer=id=>+id.slice(id.lastIndexOf('-')+1);
 const BILDABSTAND=1000/30;
 /* Paket 23: Wer sichtbar vor seinem Unterschlupf schläft (Art des Unterschlupfs aus tiere.js), und wie lang ein Schritt ist (Pixel je Bild) */
+/* Paket 35: Wer in einer Herde lebt, bekommt Begleiter. Sie folgen dem führenden Tier mit Abstand (Sekunden je Platz in der Reihe)
+   und haben kein eigenes Zuhause. */
+const HERDE_VERZUG=2.6;
+function mitHerde(tiere,a){
+  tiere.push(a);
+  const n=herdeGroesse(a.info.name,a.stufe,a.saat);if(n<2)return;
+  for(let k=1;k<n;k++)tiere.push({...a,id:`${a.id}~h${k}`,folgt:a,k,breit:null,phase:a.phase+k*1.9,bahn:null,v:[0,0],vk:null});
+}
 const SCHLAF_OFFEN=new Set(['lager','nest','fels','scholle','teich','muschel']);
 const OHNE_KOPF_ART=new Set(['flug','seevogel','riese','wasser','tief']);
 const schrittVon=name=>{const a=artVon(name);return a==='riese'?6:a==='strand'?2:3};
@@ -210,14 +218,14 @@ export function erstelleKarte(canvas){
       /* Seit Paket 17: Meerestier im Wasser jenseits des Gebiets. Unterschlupf und Figur stehen bei den Tieren, nicht im Bild des Gebiets. */
       if(d.aussen){const basis={ox,oy,info,phase:hash(nummer(d.id),g.nr,9)*6,saat:nummer(d.id)*131+g.nr*7+3,bahn:undefined};
         if(d.stufe!==2)tiere.push({...basis,id:d.id,x:d.aussen.x,y:d.aussen.y,stufe:1,laeuft:false,sprite:null,heim:d.stufe===3});
-        if(d.stufe>=2)tiere.push({...basis,id:d.id,x:d.aussen.x,y:d.aussen.y,stufe:d.stufe,laeuft,sprite:laeuft?spriteVon('tier',3,info):null});
+        if(d.stufe>=2)mitHerde(tiere,{...basis,id:d.id,x:d.aussen.x,y:d.aussen.y,stufe:d.stufe,laeuft,sprite:laeuft?spriteVon('tier',3,info):null});
         continue}
       {const sp=spriteVon(d.art,d.stufe,info);if(sp&&!laeuft&&!weg)werfer.push({s:sp,x:d.x,y:d.y})}
       /* Seit 16c: Wer bleibt, hat sein Zuhause sichtbar an seinem Platz (der Unterschlupf aus Stufe 1) und zieht von dort über die Karte */
       if(laeuft){const hs=spriteVon('tier',1,info);if(hs)werfer.push({s:hs,x:d.x,y:d.y});ZEICHNER.tier?.[1]?.(bc,d.x,d.y,info);
         /* Paket 19: Das Zuhause lässt sich antippen. Schläft das Tier, sagt es das. */
         tippbar.push({id:d.id+'~heim',tierId:d.id,art:'heim',name:d.name,stufe:1,fertig:true,x:ox+d.x,y:oy+d.y,info})}
-      if(d.art==='tier'&&d.stufe>=2)tiere.push({id:d.id,x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
+      if(d.art==='tier'&&d.stufe>=2)mitHerde(tiere,{id:d.id,x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
         laeuft,bahn:undefined,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
       else{tippbar.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:!!d.fertig,x:ox+d.x,y:oy+d.y,info});if(!weg)ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info)}
       for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
@@ -905,11 +913,12 @@ export function erstelleKarte(canvas){
   }
   /* Wo ein Tier gerade ist, in Kartenpixeln der Welt (gerundet), oder null, wenn es im Unterschlupf schläft.
      Bei reduzierter Bewegung steht es an seinem Ort im Abschnitt, ohne zu gehen. */
-  function ortVonTier(a){
+  function ortVonTier(a,verzug=0){
+    if(a.folgt)return ortInHerde(a);
     if(!a.laeuft||!raster)return {x:a.x,y:a.y,schaut:-1,laeuft:false};
     if(a.bahn===undefined)a.bahn=bahnFuer(raster,a.info.name,{x:a.x,y:a.y},a.saat);
     if(!a.bahn)return {x:a.x,y:a.y,schaut:-1,laeuft:false};
-    const s=uhrJetzt().getTime()/1000,o=ortDerBahn(raster,a.bahn,ruhig.matches?Math.floor(s/600)*600:s,breitengrad());
+    const s=uhrJetzt().getTime()/1000-verzug,o=ortDerBahn(raster,a.bahn,ruhig.matches?Math.floor(s/600)*600:s,breitengrad());
     /* Seit Paket 23 schläft, wer ein offenes Lager, Nest oder einen Fels hat, sichtbar daneben. Wer einen Bau oder eine Höhle hat, schläft darin. */
     if(o.schlaeft){if(!SCHLAF_OFFEN.has(grafikVon('tier',a.info.name)?.heimArt))return null;
       const seite=hash(a.saat,5,91)<.5?-1:1;return {x:Math.round(a.x+seite*13),y:Math.round(a.y+3),schaut:seite,laeuft:false,schlaeft:true,tut:'schlaeft'}}
@@ -948,6 +957,15 @@ export function erstelleKarte(canvas){
     if(p.tut==='liegt')return {h:{art:'liegen'}};
     return null;
   }
+  /* Paket 35: Ein Tier der Herde geht den Weg des führenden ein paar Sekunden später und steht in der Rast neben ihm.
+     Den Platz daneben rechnet es einmal je Rastplatz aus (welcher Boden dort ist), nicht in jedem Bild. */
+  function ortInHerde(a){
+    const f=a.folgt,o=ortVonTier(f,a.k*HERDE_VERZUG);if(!o)return null;
+    const key=`${Math.round(o.x/8)},${Math.round(o.y/8)}`;
+    if(a.breit==null){const r=rahmen(f.sprite??spriteVon('tier',f.stufe,f.info));a.breit=Math.max(10,r.x1-r.x0)}
+    if(a.vk!==key){a.vk=key;a.v=herdeVersatz(raster,f.info.name,a.k,a.breit,o.x,o.y)}
+    return {...o,x:o.x+a.v[0],y:o.y+a.v[1],schaut:o.laeuft||a.k%2?o.schaut:-o.schaut};
+  }
   function tierOrt(a){const p=ortVonTier(a);return p??{x:-1e6,y:-1e6}}
   /* Alles, was sich gerade antippen lässt, mit Rahmen in Weltpixeln */
   function tippbare(){
@@ -956,7 +974,7 @@ export function erstelleKarte(canvas){
       for(const a of x.tiere){
         if(a.heim){out.push({id:a.id+'~heim',tierId:a.id,art:'heim',name:a.info.name,stufe:1,fertig:true,gebiet:x.g.nr,x:a.x,y:a.y,r:rahmen(spriteVon('tier',1,a.info)),info:a.info,tier:0,fest:1});continue}
         const o=tierOrt(a),r=rahmen(a.sprite??spriteVon('tier',a.stufe,a.info));
-        out.push({id:a.id,art:'tier',name:a.info.name,stufe:a.stufe,fertig:a.stufe===3,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1,schlaeft:!!o.schlaeft})}
+        out.push({id:a.folgt?.id??a.id,wid:a.id,art:'tier',name:a.info.name,stufe:a.stufe,fertig:a.stufe===3,gebiet:x.g.nr,x:o.x,y:o.y,r,tier:1,schlaeft:!!o.schlaeft})}
       for(const d of x.tippbar){const r=rahmen(spriteVon(d.art==='heim'?'tier':d.art,d.stufe,d.info));out.push({id:d.id,tierId:d.tierId,art:d.art,name:d.name,stufe:d.stufe,fertig:d.fertig,gebiet:x.g.nr,x:d.x,y:d.y,r,info:d.info,tier:0})}
     }
     return out;
@@ -988,7 +1006,7 @@ export function erstelleKarte(canvas){
   }
   function starteWackel(t,art){
     if(wackel)wackelEnde();
-    wackel={id:t.id,art,t0:performance.now(),dauer:DAUER[art]||760,gebiet:t.gebiet,ding:null};
+    wackel={id:t.wid??t.id,art,t0:performance.now(),dauer:DAUER[art]||760,gebiet:t.gebiet,ding:null};
     if(!t.tier){const x=gebiete.get(t.gebiet);
       gebiete.set(t.gebiet,baueGebiet(x.g,t.id));
       let sp=spriteVon(t.art,t.stufe,t.info);

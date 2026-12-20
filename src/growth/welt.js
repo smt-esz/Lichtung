@@ -53,6 +53,7 @@ export function gebietNr(R,nr){
    Bauwerk des Gebiets davor, rückt es ans Ende (es werden nur 3 von 4 gebraucht). */
 function bauwerkThema(R,nr,rest,merk){
   const key=nr*10+rest;if(merk.has(key))return merk.get(key);
+  if(R.folge&&R.startFrei)return mitHerdenThema(R,nr,rest,merk);
   let d;
   if(nr===0&&!R.startFrei)d=dingAufPlatz(R,R.plaetze[0],rest);
   else{
@@ -66,28 +67,48 @@ function bauwerkThema(R,nr,rest,merk){
   merk.set(key,d);return d;
 }
 
+/* Paket 35: Auf dem Bauwerk-Platz wechseln sich Bauwerke und Herden nach R.folge ab. Die Bauwerke wie bisher (mit Orten),
+   die Herden aus der Mischung der Gebietsart, nie dieselbe zuerst wie zuletzt im Gebiet davor. Alle Plätze eines Gebiets
+   werden zusammen bestimmt und gemerkt. */
+function mitHerdenThema(R,nr,rest,merk){
+  const art=gebietNr(R,nr).art,nb=R.folge.filter(f=>f==='bauwerk').length,nh=R.folge.length-nb;
+  let vorkommen=0;for(let k=1;k<nr;k++)if(gebietNr(R,k).art===art)vorkommen++;
+  const letzte=(was)=>{if(nr===0)return null;const i=R.folge.lastIndexOf(was);return i<0?null:bauwerkThema(R,nr-1,i,merk).name};
+  const liste=R.orte?bauwerkeMitOrt(R,nr,art,nb):R.themen[art]?.bauwerk??R.bauwerk;
+  let folge=mische(liste,`bauwerk|${art}|${vorkommen}`);
+  const vb=letzte('bauwerk');if(folge[0].name===vb)folge=[...folge.slice(1),folge[0]];
+  const bau=R.orte?dreiMitOrt(R,nr,folge,nb):folge.slice(0,nb);
+  const th=R.themen[art]??R.themen.lichtung,herden=[...th.herde];
+  for(const h of R.themen.lichtung.herde)if(herden.length<nh&&!herden.some(x=>x.name===h.name))herden.push(h);
+  let hf=mische(R.orte?kleineMitOrt(R,nr,herden):herden,`herde|${art}|${vorkommen}`);   // Herden, die ans Wasser gehören, nur wo Wasser ist
+  const vh=letzte('herde');if(hf.length>1&&hf[0].name===vh)hf=[...hf.slice(1),hf[0]];
+  let bi=0,hi=0;
+  R.folge.forEach((f,i)=>merk.set(nr*10+i,f==='bauwerk'?{...bau[bi++%bau.length],art:'bauwerk',gebiet:nr}:{...hf[hi++%hf.length],art:'tier',herde:true,gebiet:nr}));
+  return merk.get(nr*10+rest);
+}
+
 /* Regel 4 (Paket 25): Nur Bauwerke, deren Ort es im Gebiet gibt (orte.js). Bleiben weniger als drei, kommen Bauwerke mit weichem Ort
    (Höhe, Tal, Wald, Fels, offen) aus den anderen Themen der Welt dazu, in fester Reihenfolge. So steht nie eine Brücke ohne Wasser. */
-function bauwerkeMitOrt(R,nr,art){
+function bauwerkeMitOrt(R,nr,art,n=R.bauwerkeProGebiet){
   const {gx,gy}=lageDerWelt(nr+1)[nr],eigen=R.themen[art]?.bauwerk??R.bauwerk;
   const liste=eigen.filter(b=>gibtOrt(gx,gy,b.name));
-  if(liste.length>=R.bauwerkeProGebiet)return liste;
+  if(liste.length>=n)return liste;
   const schon=new Set(liste.map(b=>b.name));
   for(const t of [R.themen.lichtung,...Object.values(R.themen)])for(const b of t?.bauwerk??[]){
-    if(liste.length>=R.bauwerkeProGebiet)break;
+    if(liste.length>=n)break;
     if(!schon.has(b.name)&&!istHart(b.name)){liste.push(b);schon.add(b.name)}}
   return liste;
 }
 /* Regel 4: die drei Bauwerke eines Gebiets zusammen. Der Reihe nach aus der Mischung, aber nur so viele mit demselben harten Ort,
    wie das Gebiet Stellen dafür hat (drei Stege brauchen drei Plätze am Ufer). Fehlt dann eins, kommt eins mit weichem Ort dazu. */
-function dreiMitOrt(R,nr,folge){
+function dreiMitOrt(R,nr,folge,n=R.bauwerkeProGebiet){
   const {gx,gy}=lageDerWelt(nr+1)[nr],platz=orteImGebiet(gx,gy).anzahl,frei={...platz},out=[];
   /* Im ersten Gebiet bleibt eine Stelle für das Geschenk frei, wenn es einen harten Ort braucht (das Pfahlhaus der Meereswelt) */
   if(nr===0){const o=ortImGebiet(gx,gy,GESCHENK[R.merkmale??STANDARDWELT]??'');if(HART.has(o)){frei[o]--;frei.alle--}}
-  for(const b of folge){if(out.length>=R.bauwerkeProGebiet)break;const o=ortVon(b.name);
+  for(const b of folge){if(out.length>=n)break;const o=ortVon(b.name);
     if(HART.has(o)){if(!(frei[o]>0)||!(frei.alle>0))continue;frei[o]--;frei.alle--}out.push(b)}
   for(const t of [R.themen[gebietNr(R,nr).art],R.themen.lichtung,...Object.values(R.themen)])for(const b of t?.bauwerk??[]){
-    if(out.length>=R.bauwerkeProGebiet)break;
+    if(out.length>=n)break;
     if(!istHart(b.name)&&!out.some(x=>x.name===b.name))out.push(b)}
   return out;
 }
@@ -199,7 +220,7 @@ export function berechneWelt(stand,heute=logischerTag()){
       const ding=s.ding;
       s.schritte++;schritteGesamt++;
       if(s.schritte>=ding.schritte){
-        fertig.push({id:`${p.platz}-${s.j}`,platz:p.platz,art:ding.art,name:ding.name,gebiet:s.gebiet,begonnenAm:s.begonnenAm,fertigAm:tag});
+        fertig.push({id:`${p.platz}-${s.j}`,platz:p.platz,art:ding.art,name:ding.name,gebiet:s.gebiet,begonnenAm:s.begonnenAm,fertigAm:tag,...(ding.herde?{herde:true}:{})});
         if(ding.art==='pfad'){const nr=s.gebiet+1;gebiete.push({nr,...gebietNr(R,nr),geoeffnetAm:naechsterTag(tag)})}
         if(ding.art!=='pfad')s.letzter=ding.name;
         s.j++;s.schritte=0;s.begonnenAm=null;s.gebiet=null;s.ding=null;
@@ -213,7 +234,7 @@ export function berechneWelt(stand,heute=logischerTag()){
     const d=s.ding??naechstesDing(R,s,aktuellesGebiet,merk,false), st=stufeAus(s.schritte,d.schritte,d.stufen);
     return {id:`${s.p.platz}-${s.j}`,platz:s.p.platz,art:d.art,name:d.name,
       gebiet:s.gebiet??d.gebiet??aktuellesGebiet,schritte:s.schritte,noetig:d.schritte,
-      stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz)};
+      stufe:st,stufeName:st==null?null:d.stufen[st],begonnenAm:s.begonnenAm,inArbeit:heuteTreffer.has(s.p.platz),...(d.herde?{herde:true}:{})};
   });
   return {heute,welt,regelVersion:version,startFrei:!!R.startFrei,orte:!!R.orte,start:R.startFrei?karteVon(stand).start:null,
     gebiete,aktuellesGebiet,baustellen,fertig,inArbeit:[...heuteTreffer],schritteGesamt,...(geschenk?{geschenk:true}:{})};

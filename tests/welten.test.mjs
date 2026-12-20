@@ -40,8 +40,8 @@ test('Katalog pro Welt: jede Welt zählt ab 1, unbekannte Welt oder Regel ergibt
      Seit Paket 34: Standard 5, die anderen 3 (dazu: alles zählt) */
   assert.equal(AKTUELLE_REGEL.standard,5);
   assert.equal(AKTUELLE_REGEL.fantasy,3);
-  assert.equal(AKTUELLE_REGEL.urzeit,3);
-  assert.equal(AKTUELLE_REGEL.meer,4);   // seit Paket 29: Meer 2 mit kleiner Startinsel
+  assert.equal(AKTUELLE_REGEL.urzeit,4);   // seit Paket 35: Herden öffnen die Gebiete
+  assert.equal(AKTUELLE_REGEL.meer,5);   // seit Paket 29: Meer 2 mit kleiner Startinsel, seit Paket 35 mit Herde
   assert.ok(regel(4,'meer').quellen&&regel(4,'meer').orte&&regel(4,'meer').flut===2);
   for(const w of ['fantasy','urzeit','meer'])assert.ok(regel(3,w).quellen&&regel(3,w).orte&&!regel(2,w).quellen);
   for(const w of ['fantasy','urzeit','meer']){assert.equal(regel(1,w).startFrei,true);assert.ok(!regel(1,w).orte);assert.ok(regel(2,w).orte&&regel(2,w).startFrei)}

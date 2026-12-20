@@ -30,8 +30,9 @@ test('Jedes Bauwerk jeder Welt hat einen Ort, nur bekannte Orte',()=>{
 
 test('Regeln mit Orten: Standard 4, die anderen Welten 2 (seit Paket 34 auch die aktuellen 5 und 3); die alten bleiben wie sie waren',()=>{
   assert.equal(AKTUELLE_REGEL.standard,5);
-  for(const w of ['fantasy','urzeit'])assert.equal(AKTUELLE_REGEL[w],3);
-  assert.equal(AKTUELLE_REGEL.meer,4);   // seit Paket 29: Meer wie Urzeit
+  assert.equal(AKTUELLE_REGEL.fantasy,3);
+  assert.equal(AKTUELLE_REGEL.urzeit,4);   // seit Paket 35: Urzeit mit Herden
+  assert.equal(AKTUELLE_REGEL.meer,5);   // seit Paket 29 wie Urzeit, seit Paket 35 mit einer Herde je Gebiet
   for(const w of WELTEN){const o=w==='standard'?4:2;assert.ok(regel(o,w).orte);assert.ok(regel(AKTUELLE_REGEL[w],w).orte);assert.ok(!regel(o-1,w).orte)}
 });
 

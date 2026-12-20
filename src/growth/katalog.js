@@ -367,14 +367,34 @@ const MEER_2=Object.freeze({
   }
 });
 
+/* Paket 35 (Nutzer, 2026-12-20): Welten, in denen es wenig Bauwerke gibt, öffnen sich über ihre Tiere. Auf dem Bauwerk-Platz
+   wechseln sich Bauwerke und Herden ab (folge), danach kommt wie immer der Pfad. Eine Herde ist ein Tier mit herde: true, das
+   wie ein Bauwerk Schritte braucht und am Bauplatz wohnt. Urzeit: ein Bauwerk, zwei Herden, dann ein Wildwechsel.
+   Meer: zwei Bauten, eine Herde, dann der Steg. herden: Herdentiere je Gebietsart, die ersten aus der Mischung ziehen ein. */
+const HERDE_SCHRITTE=10;
+const mitHerden=(R,folge,herden,pfad)=>{
+  const t=Object.fromEntries(Object.keys(R.themen).filter(k=>k!=='berge').map(k=>[k,Object.freeze({...R.themen[k],
+    herde:(herden[k]??herden.lichtung).map(name=>({name,schritte:HERDE_SCHRITTE,stufen:TIER_STUFEN}))})]));
+  if('berge' in R.themen)t.berge=t.vulkan??t.lichtung;   // die Urzeit macht aus allen Bergen Feuerberge
+  return Object.freeze({...R,folge,...(pfad?{pfad}:{}),themen:Object.freeze(t)})};
+const URZEIT_4=mitHerden(allesZaehlt(mitOrten(URZEIT_1)),['bauwerk','herde','herde'],{
+  lichtung:['Triceratops','Parasaurolophus','Brachiosaurus'],farnwald:['Brachiosaurus','Lessemsaurus'],sumpf:['Parasaurolophus','Lessemsaurus'],
+  teergrube:['Triceratops','Argentinosaurus'],flusslauf:['Parasaurolophus','Brachiosaurus'],seeufer:['Parasaurolophus','Lessemsaurus'],
+  huegel:['Triceratops','Stegosaurus','Lessemsaurus'],feld:['Triceratops','Argentinosaurus','Stegosaurus'],kueste:['Parasaurolophus','Triceratops'],
+  vulkan:['Stegosaurus','Triceratops']},
+  {name:'Wildwechsel',schritte:4,stufen:['Fährte','Wildwechsel','Weite dahinter']});
+const MEER_5=mitHerden(MEER_2,['bauwerk','bauwerk','herde'],{
+  lichtung:['Seehund','Delfin'],insel:['Seehund','Delfin'],vulkaninsel:['Delfin','Seehund'],riff:['Delfin'],kelpwald:['Seehund','Delfin'],
+  hochsee:['Delfin','Schwertwal'],tiefsee:['Schwertwal','Delfin']});
+
 /* Kataloge pro Welt (Paket 11a). Jede Welt zählt ihre Regeln selbst ab 1. Die Standardwelt behält 1, 2 und 3 unverändert.
    Ein Stand merkt sich die Welt in wachstum.welt (fehlt es, gilt 'standard') und die Regel in wachstum.regelVersion. */
 export const STANDARDWELT='standard';
 export const KATALOGE=Object.freeze({standard:REGELN,
   fantasy:Object.freeze({1:FANTASY_1,2:mitOrten(FANTASY_1),3:allesZaehlt(mitOrten(FANTASY_1))}),
-  urzeit:Object.freeze({1:URZEIT_1,2:mitOrten(URZEIT_1),3:allesZaehlt(mitOrten(URZEIT_1))}),
-  meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1),3:allesZaehlt(mitOrten(MEER_1)),4:MEER_2})});
-export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:3,urzeit:3,meer:4});
+  urzeit:Object.freeze({1:URZEIT_1,2:mitOrten(URZEIT_1),3:allesZaehlt(mitOrten(URZEIT_1)),4:URZEIT_4}),
+  meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1),3:allesZaehlt(mitOrten(MEER_1)),4:MEER_2,5:MEER_5})});
+export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:3,urzeit:4,meer:5});
 export const aktuelleRegelVon=(welt=STANDARDWELT)=>AKTUELLE_REGEL[welt]??AKTUELLE_REGEL_VERSION;
 
 export function regel(version=AKTUELLE_REGEL_VERSION,welt=STANDARDWELT){

@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 20. Dezember 2026, v149
+- **Herden (35):** In der Urzeit öffnen ein Bauwerk und zwei Herden von Pflanzenfressern das nächste Gebiet, dann führt ein Wildwechsel weiter. Im Meer sind es zwei Bauten und eine Herde, dann der Steg. In allen Welten ziehen Tiere, die in Gruppen leben, zu zweit bis viert: Kühe, Rehe, Ziegen, Einhörner, Wölfe, Dinosaurier, Delfine und andere. Die Begleiter folgen dem ersten Tier ein paar Sekunden später und stehen in der Rast daneben. Alte Urzeit- und Meerwelten ordnen sich einmal neu.
+
 ## 20. Dezember 2026, v148
 - **Meer wie Urzeit (29):** Die Meereswelt ist jetzt vor allem Wasser. Eine kleine Startinsel, nur etwa jedes dritte Gebiet hat eine Insel, sonst Korallenriff, Kelpwald, offene See und Tiefsee. Zehn neue Tiere, darunter Buckelwal, Walhai, Schwertwal und Mantarochen, die großen ziehen als Schatten unter Wasser und tauchen ab und zu auf. Boote, Flöße, Tonnen und ein Feuerschiff liegen draußen auf dem Wasser, der Weg wird zum Steg. Bestehende Meerwelten ordnen sich einmal neu, der Fortschritt bleibt.
 

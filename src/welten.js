@@ -34,7 +34,7 @@ export const WELTEN=Object.freeze([
     id:'urzeit',
     name:'Die Urzeit',
     imName:'in der Urzeit',insName:'in die Urzeit',          // für Sätze: "Zuletzt warst du in der Urzeit", "Zurück in die Urzeit"
-    erzaehlung:'Ein warmes Land aus der Zeit vor aller Zeit. Riesen stapfen durch die Farne, Nester liegen in den Höhlen, und hinten rauchen die Feuerberge.',
+    erzaehlung:'Ein warmes Land aus der Zeit vor aller Zeit. Pflanzenfresser ziehen in kleinen Herden durch die Farne, ihre Wildwechsel führen weiter ins Land, und hinten rauchen die Feuerberge.',
     zeigen:[['bauwerk','Höhle am Hang'],['pflanze','Baumfarn'],['tier','Triceratops'],['tier','Brachiosaurus'],['ding','Dinosaurier-Ei'],['ding','Bernstein']],
     gebiete:['Steppenlichtung','Farnwald','Urwaldsumpf','Teergruben','Urstrom','Schachtelhalmsee','Rote Felsen','Sandebene','Urmeerküste','Feuerberge'],
     besonderes:'In den Feuerbergen fließt Lava zwischen dunklem Gestein, und an der Urmeerküste taucht ab und zu ein Plesiosaurus auf. Die Tiere stammen aus verschiedenen Zeitaltern, vom Devon bis zur Kreide. Das Schild sagt, aus welchem.',

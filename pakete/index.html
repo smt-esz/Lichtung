@@ -75,7 +75,7 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 20. Dezember 2026, App v148, das Meer ist jetzt vor allem Wasser, als Nächstes 31 Onboarding als Pflicht';
+const STAND='Stand 20. Dezember 2026, App v149, Herden in allen Welten, als Nächstes 31 Onboarding als Pflicht';
 const BANK=[
  {titel:'31 Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später, mit einem ruhigen Hinweis. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein'],modell:'Sonnet 5.5'}
 ];
@@ -85,6 +85,7 @@ const IPHONE=[
  {titel:'Bewegung und Wege (23)',punkte:['Tiere ansehen: sie gehen, hoppeln, fliegen, fressen mit gesenktem Kopf, liegen und schlafen nachts neben ihrem Zuhause. Im Wasser eine kleine Bugwelle.','Wege in Bergen: sie gehen um Fels herum, wo nicht, liegt eine Treppe. Wege schlängeln sich leicht.']},
  {titel:'Neuer Grafikstil (28)',punkte:['Alle vier Welten ansehen: Häuser, Tiere, Pflanzen und Funde haben Licht von oben links.','Besonders Einhorn, Wölfe und die Felsen der Urzeit. Bäume, Palme und Bauphasen haben noch den alten Stil.']},
  {titel:'Meer wie Urzeit (29)',punkte:['Meerwelt öffnen: kleine Startinsel, drumherum viel Wasser, der Weg geht als Steg übers Meer.','Eine Weile in die Tiefsee oder offene See schauen: Wale, Walhai und Manta ziehen als Schatten und tauchen ab und zu auf.','Bildrate in der Tiefsee, dort sind die meisten Tiere.']},
+ {titel:'Herden (35)',punkte:['Urzeit öffnen: je Gebiet ein Bauwerk und zwei Herden, dann ein Wildwechsel ins nächste Gebiet.','Herden ansehen, in allen Welten: Kühe, Rehe, Dinosaurier, Delfine ziehen zu zweit bis viert, die Begleiter folgen und stehen in der Rast daneben.','Bildrate in der Urzeit im Überblick, dort sind jetzt die meisten Tiere.']},
  {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v135.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
@@ -92,10 +93,8 @@ const PAKETE=[
  {nr:'24',modell:'Opus 5.5',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['nach der 1.0','klein']}
 ];
 const IDEEN=[
- {text:'Herden: mehrere Schafe am Hof, später auch Herden in anderen Welten. Eigenes Paket nach der 1.0.',am:'19. Dezember'},
  {text:'Bauwerke wachsen weiter: über lange Zeit verändern sie sich, werden größer, bekommen Ausbaustufen. Für später, in der offiziellen Version oder über eine längere Beta.',am:'11. Dezember'},
   {text:'Wetter als großes Thema. Noch offen, was es zeigt und ob es mit echtem Wetter oder der Stimmung zu tun hat.',am:'10. Dezember'},
- {text:'Urzeit passend zur Welt: Pflanzenfresser in kleinen Herden, Gebiete öffnen sich über Tiere statt über Höhlen und Nester.',am:'9. Dezember'},
  {text:'Viele Vorhaben: ab etwa zehn in drei Spalten, dann nur mit Symbol.',am:'9. Dezember'},
  {text:'Bruch im Nebel bei starkem Zoom im Zauberland. Braucht die genaue Stelle von dir.',am:'10. Dezember'}
 ];
@@ -103,8 +102,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 31 Onboarding als Pflicht (29 Meer, 27 Berge, 28 Grafikstil mit Glanz und 23 Bewegung sind fertig), dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 31 Onboarding als Pflicht (35 Herden, 29 Meer, 27 Berge, 28 Grafikstil mit Glanz und 23 Bewegung sind fertig), dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['35','Urzeit passend zur Welt und Herden, v149: in der Urzeit öffnen ein Bauwerk und zwei Herden das nächste Gebiet, im Meer zwei Bauten und eine Herde, in allen Welten ziehen Herdentiere zu zweit bis viert'],
  ['29','Meer wie Urzeit, v148: kleine Startinsel, etwa jedes dritte Gebiet mit Land, zehn neue Meerestiere, große als Schatten unter Wasser, Boote, Flöße und Feuerschiff draußen auf dem Wasser, der Weg als Steg'],
  ['v147','Kein Haufen mehr: viele kleine Dinge verteilen sich auf freie Stellen'],
  ['23','Bewegung, v144 bis v146: Tiere aller Welten gehen, hoppeln, fliegen, schwimmen mit Bugwelle, fressen, trinken, liegen und schlafen sichtbar am Zuhause. Wege gehen um Fels herum, Treppen an Felswänden, Wege schlängeln sich'],

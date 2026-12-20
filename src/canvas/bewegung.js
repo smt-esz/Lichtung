@@ -323,6 +323,29 @@ export const IM_WASSER=new Set(['Seerosen','Rohrkolben','Floß','Ruderboot','Neb
   'Sumpfgas','Stromatolith','Mangrove','Lagunenlilie','Seeanemone','Hirnkoralle','Fächerkoralle','Geweihkoralle','Riesentang','Seetang']);
 export const uferPlatz=(plan,p,name,belegt=[])=>heimPlatz(plan,p,name,belegt,IM_WASSER.has(name)?['kante',UFER]:[UFER,'kante']);
 
+/* ---------- Herden (Paket 35) ---------- */
+/* Tiere, die in kleinen Gruppen leben: wie viele es sind, kleinste und größte Zahl. Schafe und Hühner sind schon im Bild eine Gruppe,
+   bei ihnen sind es zwei Gruppen. Bei Triceratops und Stegosaurus ist umstritten, ob sie in Herden lebten. */
+export const HERDE={Kuh:[2,3],Schafe:[2,2],Ziege:[2,3],Reh:[2,3],Steinbock:[2,3],Hühner:[2,2],
+  Einhorn:[2,3],Elfenhirsch:[2,3],Goldschaf:[2,2],Wasserpferd:[2,3],Frostwolf:[2,3],Schattenwolf:[2,3],
+  Parasaurolophus:[3,4],Triceratops:[2,3],Brachiosaurus:[2,3],Argentinosaurus:[2,2],Lessemsaurus:[2,3],Stegosaurus:[2,2],
+  Delfin:[3,4],Schwertwal:[2,3],Seehund:[2,3]};
+/* Wie viele Tiere die Herde jetzt hat: wer scheu ist (Stufe 2), zeigt sich zu zweit, wer bleibt, mit der ganzen Herde */
+export function herdeGroesse(name,stufe,saat){
+  const h=HERDE[name];if(!h||stufe<2)return 1;
+  return stufe===2?2:h[0]+Math.floor(hash(saat,7,95)*(h[1]-h[0]+1));
+}
+/* Wohin ein Tier der Herde neben das führende rückt (Pixel): abwechselnd links und rechts, mal davor, mal dahinter.
+   Liegt der Platz auf Boden, den das Tier nicht betreten darf, versucht es die anderen Seiten, sonst steht es dicht dahinter. */
+export function herdeVersatz(R,name,k,breit,x,y){
+  const s=k%2?-1:1,dx=Math.round(breit*(.45+.2*Math.floor((k-1)/2))),dy=[0,7,-6,12,-10][k]??k*3;
+  const geht=new Set(ARTEN[artVon(name)].geht);
+  for(const [vx,vy] of [[s*dx,dy],[-s*dx,dy],[s*Math.round(dx/2),-dy],[0,dy+2]]){
+    if(!R)return [vx,vy];
+    if(geht.has(R.klasse(Math.floor((x+vx)/KACHEL),Math.floor((y+vy)/KACHEL))))return [vx,vy]}
+  return [0,2];
+}
+
 /* ---------- Meerestiere nie an Land (Paket 17) ---------- */
 /* Ein Meerestier schwimmt nur (Art wasser oder tief) oder zeigt sich scheu im Wasser (WASSERTIER). */
 export const schwimmtNur=name=>{const a=artVon(name);return a==='wasser'||a==='tief'};

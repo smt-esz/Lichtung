@@ -29,7 +29,7 @@ test('Die Urzeit wächst aus ihrem eigenen Katalog, auf ihrer Karte und nach den
   assert.equal(w.welt,'urzeit');assert.equal(w.startFrei,true);
   assert.equal(w.schritteGesamt,std.schritteGesamt);
   assert.ok(w.gebiete.length>1);
-  const R=regel(1,'urzeit'),namen=namenVon(R);namen.add(R.pfad.name);
+  const R=regel(1,'urzeit'),namen=namenVon(R);namen.add(R.pfad.name);namen.add(regel(w.regelVersion,'urzeit').pfad.name);
   for(const d of [...w.fertig,...w.baustellen])assert.ok(namen.has(d.name),`${d.name} gehört zur Urzeit`);
   const gebietsnamen=new Set(R.gebiete.map(g=>g.name));
   for(const g of w.gebiete)assert.ok(gebietsnamen.has(g.name),g.name);
