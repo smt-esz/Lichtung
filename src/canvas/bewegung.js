@@ -74,8 +74,8 @@ export const ARTEN={
   wasser: {geht:[FLACH,MEER,BRUECKE],rast:[FLACH,MEER],mag:[MEER,FLACH],weit:[3,10,34]},
   tief:   {geht:[MEER],rast:[MEER],mag:[MEER],weit:[4,12,40]},
   flug:   {geht:[...LAND,FELS,SCHNEE,FLACH,MEER],rast:[WIESE,WALDRAND,FELD,HUEGEL,FELS,SAND,UFER],mag:[WALDRAND,UFER],weit:[4,11,34]},
-  /* Seit Paket 36: Seevögel fliegen übers Wasser, rasten aber nur an Land. Sonst stand die Möwe auf dem Meer, als liefe sie darüber. */
-  seevogel:{geht:[SAND,UFER,FELS,FLACH,MEER,WEG,BRUECKE,WIESE],rast:[SAND,FELS,UFER],mag:[FELS,SAND],weit:[4,11,34]},
+  /* Rastet ein Seevogel auf dem Wasser, sitzt er dort und schwimmt (seit Paket 36, haltungJetzt in karte.js) */
+  seevogel:{geht:[SAND,UFER,FELS,FLACH,MEER,WEG,BRUECKE,WIESE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[4,11,34]},
   /* Seit Paket 18: die großen Sauropoden stapfen weit, auch durch flaches Wasser, und queren oft die halbe Karte */
   riese:  {geht:[...LAND,FLACH],rast:[WIESE,FELD,WALDRAND,UFER],mag:[FELD,WIESE],weit:[6,18,60]},
   haus:   {geht:LAND,rast:[WIESE,FELD,WALDRAND],mag:[WIESE,FELD],weit:[2,5,5]}
@@ -282,7 +282,7 @@ const HEIM_TIER={
   'Wal':[MEER],'Qualle':[MEER,FLACH],'Seekuh':[FLACH,'kante'],'Seeotter':[FLACH,'kante'],'Deinosuchus':[UFER],'Beelzebufo':[UFER],'Parasaurolophus':[UFER],
   'Frosch':[UFER],'Kröte mit Krone':[UFER],'Froschkönig':[UFER],'Storch':[WIESE,FELD],
   'Buckelwal':[MEER],'Walhai':[MEER],'Schwertwal':[MEER],'Mantarochen':[MEER,FLACH],'Sardinenschwarm':[MEER,FLACH],'Gemeiner Krake':['kante',MEER],
-  'Langschnäuziges Seepferdchen':['kante',MEER],'Muräne':['kante',MEER],'Seehund':[FELS,SAND],'Silbermöwe':[FELS,SAND]
+  'Langschnäuziges Seepferdchen':['kante',MEER],'Muräne':['kante',MEER],'Seehund':[FELS,SAND],'Silbermöwe':[FELS,SAND,MEER]
 };
 export const heimZiel=name=>HEIM_TIER[name]??HEIM_ART[artVon(name)]??[WIESE];
 /* Der Platz des Unterschlupfs: bleibt, wo er ist, wenn dort der liebste Boden ist. Sonst die beste Kachel bis 12 Kacheln weit, bei ganz unpassendem Boden im ganzen Gebiet (nah und weit vorn in der Liste),

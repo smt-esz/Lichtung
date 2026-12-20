@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 20. Dezember 2026, v150 bis v152
+- **Wetter (36):** Jede Welt hat eigenes Wetter, das sich jeden Tag neu würfelt und zur Jahreszeit passt: Wolkenschatten, Schauer, Landregen auch mal den ganzen Tag, Gewitter mit Blitz, Nebel am Morgen, Schnee. Im Zauberland Funkelregen und Sternschnuppen, in der Urzeit Sandsturm, im Meer Böen und Regenvorhänge. Beim ersten Eintrag des Tages reißt der Himmel über der Baustelle auf, bei Regen kommt ein Regenbogen, und der Tag bleibt danach etwas heller. Der Regenbogen steht mit festem Fuß in der Welt, manchmal sitzt dort ein Kobold mit Goldtopf.
+- **Kleinkram:** Sprüche beim Antippen kommen in zufälliger Reihenfolge, ohne direkte Wiederholung. Möwen und andere Seevögel sitzen auf dem Wasser, statt darauf zu stehen. Herden stehen und gehen weiter auseinander.
+
 ## 20. Dezember 2026, v149
 - **Herden (35):** In der Urzeit öffnen ein Bauwerk und zwei Herden von Pflanzenfressern das nächste Gebiet, dann führt ein Wildwechsel weiter. Im Meer sind es zwei Bauten und eine Herde, dann der Steg. In allen Welten ziehen Tiere, die in Gruppen leben, zu zweit bis viert: Kühe, Rehe, Ziegen, Einhörner, Wölfe, Dinosaurier, Delfine und andere. Die Begleiter folgen dem ersten Tier ein paar Sekunden später und stehen in der Rast daneben. Alte Urzeit- und Meerwelten ordnen sich einmal neu.
 

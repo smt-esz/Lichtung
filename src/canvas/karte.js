@@ -552,6 +552,7 @@ export function erstelleKarte(canvas){
       else if(sp&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(sp),-sp.ax,-sp.ay);c.restore();if(auf<1)c.globalAlpha=auf}
       if(hal?.welle)zeichneWelle(c,tx,ty,p.schaut,z+a.phase,hal.welle);
+      if(hal?.ring)zeichneRing(c,tx,ty,z+a.phase,hal.ring);
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
       zeichneTier(c,tx,ty2,a.info,a.stufe,regung,h);
       if(sp&&glanz&&!regung&&!v&&auf>=1){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
@@ -987,9 +988,18 @@ export function erstelleKarte(canvas){
       c.globalAlpha=.7*(1-q);c.fillRect(Math.round(x)+dx-1,Math.round(y)-2-dy,3,1);c.fillRect(Math.round(x)+dx-1,Math.round(y)+dy,3,1)}
     c.globalAlpha=.6;c.fillRect(Math.round(x)-hin*Math.round(breit*.95)-1,Math.round(y)-1,2,2);c.globalAlpha=1;
   }
+  /* Kräuseln um einen Vogel, der auf dem Wasser sitzt: zwei helle Striche links und rechts, die langsam auseinanderlaufen */
+  function zeichneRing(c,x,y,t,breit){
+    const ph=(t*.5)%1;c.fillStyle='#e8f6ff';
+    for(const q of [ph,(ph+.5)%1]){const w=Math.round(breit*(.8+q*.6));c.globalAlpha=.55*(1-q);
+      c.fillRect(Math.round(x)-w-2,Math.round(y),3,1);c.fillRect(Math.round(x)+w,Math.round(y),3,1)}
+    c.globalAlpha=1;
+  }
   function haltungJetzt(a,p,z,still){
     const name=a.info.name;
     if(p.schlaeft)return {h:{art:'liegen'}};
+    /* Seit Paket 36: Ein Seevogel, der auf dem Wasser rastet, sitzt dort ohne Beine und schaukelt leicht, mit Kräuseln ringsum */
+    if(artVon(name)==='seevogel'&&schwimmtGerade(p)&&!p.laeuft){const r=rahmen(a.sprite);return {h:{art:'liegen'},hoch:Math.round(still?0:Math.sin(z*1.3+a.phase)*.6),ring:Math.max(4,Math.round((r.x1-r.x0)/2))}}
     if(still)return null;
     const zyk=(v)=>((Math.floor(v)%4)+4)%4;
     if(p.laeuft){const g=gangVon(name,p.laenge);
