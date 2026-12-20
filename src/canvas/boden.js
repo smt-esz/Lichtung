@@ -10,7 +10,7 @@ import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
 import {gelaende,KB,KH,aktuelleKarte,rohHoehe,felsig} from '../growth/weltkarte.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
-import {wegZwischen,planeGebiet,bodenArt,abstandZuLinie,feldVon} from './plaetze.js';
+import {wegZwischen,landTeile,planeGebiet,bodenArt,abstandZuLinie,feldVon} from './plaetze.js';
 import {baum as baumZeichnen,groesseVon,stufeAusTagen,REIHE} from '../sprites/krone.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;
@@ -519,7 +519,7 @@ function felsWand(B,k,G,welt,UX,UY,j){
   return P[ton5(t,UX,UY)];
 }
 /* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
-export {wegZwischen};
+export {wegZwischen,landTeile};
 
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen (oder sichtbares Meer) ist. wege: Linien in Kacheln der Welt, die hier freizuhalten sind.
    Ergebnis: {bild, plan, wasser, gras, fluege} (Pixel im Gebiet). plan: Bauplätze und kleine Plätze aus plaetze.js */

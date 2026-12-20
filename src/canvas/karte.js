@@ -16,7 +16,7 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen} from './boden.js';
+import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen,landTeile} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
 import {baueRaster,bahnFuer,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier,gangVon,artVon,herdeGroesse,herdeVersatz} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
@@ -120,7 +120,8 @@ export function erstelleKarte(canvas){
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
-  const wegeVon=g=>verbindungen.filter(([a,b])=>a===g||b===g).map(([a,b])=>wegZwischen(a,b));
+  /* Seit Paket 37: im Meer (Meer 2) nur die Teile an Land, mit kurzem Anleger (landTeile in plaetze.js). Sonst eine Linie. */
+  const wegeVon=g=>verbindungen.filter(([a,b])=>a===g||b===g).flatMap(([a,b])=>landTeile(wegZwischen(a,b)));
   let verbindungen=[],naechstes=null;
   /* ohne: ein Ding, das gerade angetippt wackelt (Paket 12). Es fehlt im Bild und wird beweglich darüber gezeichnet. */
   function baueGebiet(g,ohne=null){
@@ -143,18 +144,26 @@ export function erstelleKarte(canvas){
       /* Bis zum Waldrand: der Teil des Wegs, der noch in diesem Gebiet liegt */
       const raus=welt2.findIndex(([x,y])=>x<g.gx*KB||y<g.gy*KH||x>=(g.gx+1)*KB||y>=(g.gy+1)*KH),bisRand=raus<0?.5:raus/(welt2.length-1);
       anteil=pfadBau.stufe==null?0:[bisRand*.64,bisRand,bisRand][pfadBau.stufe]}
-    const zuNachbarn=verbindungen.filter(([a,b2])=>(a===g||b2===g)&&b2!==naechstes).map(([a,b2])=>inPixel(wegZwischen(a,b2)));
+    const zuNachbarn=verbindungen.filter(([a,b2])=>(a===g||b2===g)&&b2!==naechstes).flatMap(([a,b2])=>landTeile(wegZwischen(a,b2)).map(inPixel));
     const linien=[...zuNachbarn,...(b.plan.regel3?netzLinien(g,b.plan,inPixel):[])];
-    if(pfadLinie&&pfadBau.stufe!=null)linien.push(teilBis(pfadLinie,anteil));
+    /* Paket 37: der Pfad, der gerade gebaut wird, zeigt im Meer auch nur seine Teile an Land (in Pixeln zurück in die Welt und wieder hin) */
+    const pfadTeile=p=>landTeile(p.map(([x,y])=>[g.gx*KB+x/KACHEL,g.gy*KH+y/KACHEL])).map(inPixel);
+    if(pfadLinie&&pfadBau.stufe!=null)linien.push(...pfadTeile(teilBis(pfadLinie,anteil)));
     const frei=l=>freieEnden(l,linien);
     /* Alle Wege kommen in eine Liste und werden zusammen gezeichnet: so fließen sie an Abzweigungen ohne Kontur ineinander */
     const wege=[],spuren=[];
     if(b.plan.regel3)zeichneNetz(g,gc,b.plan,inPixel,wasserBei,frei,wege,spuren);
     for(const l of zuNachbarn)wege.push({punkte:l,art:'schotter',wasserBei,frei:frei(l)});
     if(pfadHier){const p=pfadLinie;
-      if(pfadBau.stufe!=null){wege.push({punkte:p,anteil,nurSpur:pfadBau.stufe===0,art:'schotter',wasserBei,frei:frei(teilBis(p,anteil))});gezeichnet.baustellen.push(pfadBau.id)}
+      if(pfadBau.stufe!=null){
+        const teile=pfadTeile(teilBis(p,anteil));
+        if(teile.length===1&&teile[0].length===teilBis(p,anteil).length)wege.push({punkte:p,anteil,nurSpur:pfadBau.stufe===0,art:'schotter',wasserBei,frei:frei(teilBis(p,anteil))});
+        else for(const t of teile)wege.push({punkte:t,nurSpur:pfadBau.stufe===0,art:'schotter',wasserBei,frei:frei(t)});
+        gezeichnet.baustellen.push(pfadBau.id)}
       const ende=p[Math.max(4,Math.round((p.length-1)*anteil))];
-      if(pfadBau.inArbeit)arbeit.push({x:ox+ende[0]+10,y:oy+ende[1]+4,figur:true,winter,versatz:g.nr*1.3});
+      /* Paket 37: wer am Pfad arbeitet, steht nicht im offenen Meer */
+      const K2=aktuelleKarte(),imMeer=K2.merkmale==='meer'&&K2.flut>=2&&gelaende(g.gx*KB+ende[0]/KACHEL,g.gy*KH+ende[1]/KACHEL).art==='meer';
+      if(pfadBau.inArbeit&&!imMeer)arbeit.push({x:ox+ende[0]+10,y:oy+ende[1]+4,figur:true,winter,versatz:g.nr*1.3});
     }
     /* Seit Paket 15b: Wo ein Weg durch Wald führt, wird vorher eine Schneise gerodet (rodung.js), dann kommt der Weg darauf */
     const streifen=[...wege.map(w=>({punkte:w.anteil!=null&&w.anteil<1?teilBis(w.punkte,w.anteil):w.punkte,breite:w.nurSpur?SCHNEISE.spur:SCHNEISE[w.art??'schotter']??SCHNEISE.schotter})),
@@ -268,7 +277,7 @@ export function erstelleKarte(canvas){
     const etwasDa=welt.schritteGesamt>0||welt.inArbeit.length>0;
     if(g.nr===0&&etwasDa&&naechstes&&lage[naechstes.von]===g){
       const w=wegZwischen(g,naechstes),raus=w.findIndex(([x,y])=>x<g.gx*KB||y<g.gy*KH||x>=(g.gx+1)*KB||y>=(g.gy+1)*KH);
-      out.push(inPixel(w.slice(0,raus<0?w.length:raus+1)));
+      for(const t of landTeile(w.slice(0,raus<0?w.length:raus+1)))out.push(inPixel(t));
       if(!ersteSpur&&!erstesFertig&&plan.netz[0])out.push(inPixel(plan.netz[0]))}
     return out;
   }
@@ -306,9 +315,9 @@ export function erstelleKarte(canvas){
     const etwasDa=welt.schritteGesamt>0||welt.inArbeit.length>0;
     if(g.nr===0&&etwasDa&&naechstes&&lage[naechstes.von]===g){
       const w=wegZwischen(g,naechstes),raus=w.findIndex(([x,y])=>x<g.gx*KB||y<g.gy*KH||x>=(g.gx+1)*KB||y>=(g.gy+1)*KH);
-      const teil=inPixel(w.slice(0,raus<0?w.length:raus+1));
+      const teile=landTeile(w.slice(0,raus<0?w.length:raus+1)).map(inPixel);
       const erstesFertig=bauten.some(d=>d.fertig&&nummer(d.id)%4===0);
-      if(erstesFertig)wege.push({punkte:teil,art:'trampel',wasserBei,frei:frei(teil)});else spuren.push(teil);
+      for(const teil of teile){if(erstesFertig)wege.push({punkte:teil,art:'trampel',wasserBei,frei:frei(teil)});else spuren.push(teil)}
       gezeichnet.wege.push(erstesFertig?'trampel:waldrand':'spur:waldrand');
       if(!ersteSpur&&!erstesFertig&&plan.netz[0]){spuren.push(inPixel(plan.netz[0]));gezeichnet.wege.push('spur:erstes')}
     }

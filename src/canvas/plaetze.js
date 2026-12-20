@@ -229,6 +229,38 @@ function schlaengle(p){
     return [x-(by-ay)/l*v,y+(bx-ax)/l*v]});
 }
 
+/* ---------- Meer 2 (Paket 37): Inseln brauchen keinen Steg ----------
+   In der Meereswelt ab Meer 2 führt der Weg zwischen zwei Gebieten nicht mehr als langer Steg übers offene Meer
+   (Nutzer, 2026-12-20: "Inseln müssen nicht mit einem Steg verbunden sein"). Gezeichnet und geplant werden nur die Teile
+   an Land. Wo ein Teil ans Meer stößt, ragt er als kurzer Anleger hinaus. Teiche und Flüsse (wasser) quert er wie vorher. */
+const ANLEGER=1.1,LAND_MIN=1.2,STEG_WEIT=5;
+function istMeer2(){const K=aktuelleKarte();return K.merkmale==='meer'&&K.flut>=2}
+function imOffenenMeer(x,y){return gelaende(x,y).art==='meer'}
+/* Nächster Punkt an Land (Mitte einer Kachel im Gebiet, in Kacheln im Gebiet) zu (tx, ty), höchstens weit Kacheln entfernt, oder null */
+function naechstesLand(g,tx,ty,gesperrt,weit){
+  const x0=g.gx*KB,y0=g.gy*KH;let best=null,bd=weit;
+  for(let y=0;y<KH;y++)for(let x=0;x<KB;x++){if(gesperrt(x,y))continue;
+    const s=artenIn(x0+x,y0+y);if(s.has('meer')||s.has('wasser'))continue;
+    const d=Math.hypot(x+.5-tx,y+.5-ty);if(d<bd){bd=d;best=[x+.5,y+.5]}}
+  return best;
+}
+export function landTeile(linie){
+  if(!istMeer2()||linie.length<2)return [linie];
+  const nass=linie.map(([x,y])=>imOffenenMeer(x,y));
+  if(!nass.some(Boolean))return [linie];
+  const laenge=(a,b)=>{let l=0;for(let i=a+1;i<=b;i++)l+=Math.hypot(linie[i][0]-linie[i-1][0],linie[i][1]-linie[i-1][1]);return l};
+  const teile=[];
+  for(let i=0;i<linie.length;){if(nass[i]){i++;continue}
+    let j=i;while(j+1<linie.length&&!nass[j+1])j++;
+    if(laenge(i,j)>=LAND_MIN){let a=i,b=j;
+      /* Anleger: ein Stück ins Meer hinaus, an beiden Enden, die ans Meer stoßen */
+      if(a>0)for(let l=0;a>0&&l<ANLEGER;a--)l+=Math.hypot(linie[a][0]-linie[a-1][0],linie[a][1]-linie[a-1][1]);
+      if(b<linie.length-1)for(let l=0;b<linie.length-1&&l<ANLEGER;b++)l+=Math.hypot(linie[b+1][0]-linie[b][0],linie[b+1][1]-linie[b][1]);
+      teile.push(linie.slice(a,b+1))}
+    i=j+1}
+  return teile;
+}
+
 /* Weg zwischen zwei Gebieten, in Kacheln der Welt. a ist das ältere Gebiet (von), b das neue. Gleiche Rechnung für beide Seiten. */
 const wegMerk=new Map();
 export function wegZwischen(a,b){
@@ -525,7 +557,11 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
 
   /* Wegenetz: von jeder Tür ein Trampelpfad zum nächsten Punkt, der schon zum Netz gehört.
      Am Anfang gehört dazu die Mitte des Gebiets (dort beginnen die Wege in die Nachbargebiete) und diese Wege selbst. */
-  const [mx,my]=mitte(g),ziel=new Set([`${mx-x0},${my-y0}`]);
+  const meer2=istMeer2();
+  let [mx,my]=mitte(g);
+  /* Seit Paket 37: Im Meer (Meer 2) liegt die Mitte manchmal im Wasser. Dann beginnt das Netz am Land, das ihr am nächsten liegt. */
+  if(meer2&&imOffenenMeer(mx+.5,my+.5)){const l=naechstesLand(g,mx-x0+.5,my-y0+.5,()=>false,KB);if(l)[mx,my]=[x0+l[0],y0+l[1]]}
+  const ziel=new Set([`${mx-x0},${my-y0}`]);
   for(const p of wege)for(let i=1;i<p.length;i++){const [ax,ay]=p[i-1],[bx,by]=p[i],n=Math.ceil(Math.hypot(bx-ax,by-ay)*3);
     for(let k=0;k<=n;k++){const tx=Math.floor(ax+(bx-ax)*k/n)-x0,ty=Math.floor(ay+(by-ay)*k/n)-y0;if(tx>=0&&ty>=0&&tx<KB&&ty<KH)ziel.add(`${tx},${ty}`)}}
   const netz=[],netz2=[];
@@ -541,11 +577,23 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
     else if(ex?.v!=null){const cx=x0+bp[0]+.5+ex.v,y=y0+bp[1]-.28;
       netz.push(zumNetz([Math.floor(cx-1.9)-x0,bp[1]],[cx-1.3,y]));
       netz2[netz.length-1]=zumNetz([Math.floor(cx+1.9)-x0,bp[1]],[cx+1.3,y])}
+    else if(meer2&&imOffenenMeer(x0+bp[0]+.5,y0+bp[1]+1.5)){
+      /* Seit Paket 37: Ein Haus im Wasser (Pfahlhaus, Boot, Floß) bekommt einen geraden Steg zum nächsten Land, von dort den
+         Pfad zum Netz. Liegt kein Land nah (draußen auf See), bekommt es keinen Weg. Vorher suchte der Weg seinen Weg durchs
+         Wasser und lief in Bögen am Ufer entlang (Screenshot vom iPhone, 2026-12-20). */
+      const l=naechstesLand(g,bp[0]+.5,bp[1]+1.5,unterHaus,STEG_WEIT);
+      if(!l){netz.push(null);continue}
+      const tuer=[x0+bp[0]+.5,y0+bp[1]+1.5],land=[x0+l[0],y0+l[1]];
+      const [lx,ly]=[Math.floor(l[0]),Math.floor(l[1])],rest=ziel.has(`${lx},${ly}`)?[]:zumNetz([lx,ly]).slice(1);
+      const n=Math.max(1,Math.ceil(Math.hypot(land[0]-tuer[0],land[1]-tuer[1])/.5)),steg=[];
+      for(let k=0;k<=n;k++)steg.push([tuer[0]+(land[0]-tuer[0])*k/n,tuer[1]+(land[1]-tuer[1])*k/n]);
+      steg[0]=[tuer[0],tuer[1]-.35];   // wie in sucheImGebiet: der Weg beginnt an der Tür
+      netz.push([...steg,...rest])}
     else netz.push(zumNetz([bp[0],Math.min(KH-1,bp[1]+1)]));
   }
   /* Abstand zum Weg jetzt mit dem Netz (auch Teile, die noch nicht gebaut sind: so muss später nichts weichen) */
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];
-    for(const p of [...netz,...netz2.filter(Boolean)])k.weg=Math.min(k.weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p))}
+    for(const p of [...netz,...netz2].filter(Boolean))k.weg=Math.min(k.weg,abstandZuLinie(x0+tx+.5,y0+ty+.5,p))}
   /* Paket 26: Wo ein geglätteter Weg doch über eine Kachel des Hofs läuft, bleibt sie leer (hängt nur am Plan, nie am Fortschritt) */
   const wegFrei=(tx,ty)=>kacheln[ty*KB+tx].weg>=.5;
   for(const h of hof){if(!h)continue;
@@ -573,7 +621,7 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
     for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
       if(k.frei||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||k.rand<1.5||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;l.push([tx,ty,r2()])}
     l.sort((a,b)=>a[2]-b[2]);for(const [tx,ty] of l)plaetze.push({tx,ty,...kacheln[ty*KB+tx],reserve:true})}
-  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz,...netz2.filter(Boolean)],netz,netz2,unterHaus,frei,regel3:true,hof};
+  return {g,kacheln,bauplaetze,plaetze,wege:[...wege,...netz,...netz2].filter(Boolean),netz,netz2,unterHaus,frei,regel3:true,hof};
 }
 
 /* Kürzester Weg in einem Gebiet von start (Kachel im Gebiet) zur nächsten Kachel aus ziele ("tx,ty").

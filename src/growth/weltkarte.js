@@ -259,6 +259,14 @@ export function inselFormen2(gx,gy){
   if(formMerk2.size>4000)formMerk2.clear();
   formMerk2.set(k,f);return f;
 }
+/* Seit Paket 37: die Inselformen der acht Nachbarzellen in einer Liste, gemerkt je Zelle (für die Tiefe am Rand) */
+const umMerk2=new Map();
+function formenUm2(gx,gy){
+  const k=gx*65536+gy;let f=umMerk2.get(k);if(f)return f;
+  f=[];for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(ox||oy)f.push(...inselFormen2(gx+ox,gy+oy));
+  if(umMerk2.size>4000)umMerk2.clear();
+  umMerk2.set(k,f);return f;
+}
 /* Tiefe des offenen Wassers (0 flach bis 1 tief), ohne die Nähe zum Land */
 const tiefeDraussen=(X,Y)=>Math.max(0,Math.min(1,.15+vn(X/34+8100,Y/34+8100)*1.15-(vn(X/11+8200,Y/11)-.5)*.25));
 const MEER2={
@@ -288,12 +296,20 @@ const MEER2={
       if(d<.74)return {art:vn(X/4+6150,Y/4)>.66?'wald':'wiese',hoehe:.3,merkmal:'insel'};
       return {art:'strand',hoehe:.3,merkmal:'insel'};
     }
-    /* Wasser: flach am Land, weiter draußen nach dem Rauschen. Am Land liegt ein Riff, im mittleren Wasser Kelp. */
-    const nahLand=Math.min(ds,d);
-    let t=tiefeDraussen(X,Y);
-    if(nahLand<2.2)t=Math.min(t,(nahLand-1)*.45);
-    t=Math.max(.04,t);
-    const m={art:'meer',tiefe:t,hoehe:.2};
+    /* Wasser: flach am Land, weiter draußen nach dem Rauschen. Am Land liegt ein Riff, im mittleren Wasser Kelp.
+       Seit Paket 37: Die Nähe zum Land zählt auch Inseln der Nachbarzellen. Das flache Wasser um eine Insel reicht über die
+       Gebietsgrenze, sonst hörte es dort mit einer geraden Kante auf (Screenshots vom iPhone, 2026-12-20). Die Inseln selbst
+       bleiben in ihrer Zelle. */
+    let dn=d;
+    {for(const f of formenUm2(gx,gy)){const ex=(lx-f.x)/f.rx,ey=(ly-f.y)/f.ry;if(ex>3.6||ex<-3.6||ey>3.6||ey<-3.6)continue;   // weiter weg zählt nicht (Tiefe ab 3,2 wie draußen)
+        const e=Math.hypot(ex,ey)+rand*Math.min(1,2.2/Math.min(f.rx,f.ry));if(e<dn)dn=e}}
+    /* Riff, Kelp und Tiefsee (und damit die Art der Gebiete) bleiben bei der Rechnung nur mit der eigenen Zelle: die Welt wächst
+       wie vorher, nur die Farbe des Wassers (tiefe) folgt jetzt auch den Inseln nebenan. */
+    const nahLand=Math.min(ds,d),nahLandRund=Math.min(ds,Math.max(1,dn));
+    const roh=tiefeDraussen(X,Y),tiefeBei=n=>Math.max(.04,n<2.2?Math.min(roh,(n-1)*.45):roh);
+    const t=tiefeBei(nahLand);
+    /* Für die Farbe ohne die Stufe bei 2,2: sonst sprang die Tiefe an einem Ring um jede Insel */
+    const m={art:'meer',tiefe:Math.max(.04,Math.min(roh,(nahLandRund-1)*.45)),hoehe:.2};
     if(t<.5&&vn(X/9+6300,Y/9+6300)>(nahLand<2.6?.48:.6))return {...m,merkmal:'riff'};
     if(t>.35&&t<.8&&vn(X/16+6500,Y/16+6500)>.6)return {...m,merkmal:'kelp'};
     if(t>.82)return {...m,merkmal:'tiefsee'};
