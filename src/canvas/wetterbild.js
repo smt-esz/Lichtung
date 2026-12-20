@@ -238,19 +238,45 @@ const BOGEN={
   urzeit:['#d8583a','#e89448','#f0c860','#98b858','#5898c8','#7068b8'],
   meer:['#e8705a','#f0a85c','#f0dc78','#88d0a0','#68b0e8','#7880d8','#a888d8']
 };
-let bogenBild=null,bogenSchluessel='';
+/* Seit v150 steht der Regenbogen in der Welt (Wunsch des Nutzers: ein fester Punkt, an dem er beginnt): ein Bogen, dessen Füße
+   auf der Karte stehen (u.bogenOrt aus karte.js: x, y des Bodens in der Mitte, Radius R, kobold). Er zieht beim Verschieben mit.
+   Gezeichnet in halber Auflösung ohne Glätten, damit er wie die Karte aus Pixeln besteht. */
+const bogenBilder=new Map();
+function bogenBild(R,welt){
+  const key=`${Math.round(R)}|${welt}`;let b=bogenBilder.get(key);if(b)return b;
+  const farben=BOGEN[welt]??BOGEN.standard,band=3,r=Math.round(R/2),breit=r*2+2,hoch=r+2;
+  b=document.createElement('canvas');b.width=breit;b.height=hoch;const g=b.getContext('2d');
+  /* Pixel für Pixel: jede Stelle bekommt die Farbe des Bandes, in dem ihr Abstand zur Mitte liegt */
+  const bild=g.createImageData(breit,hoch),d=bild.data,cx=breit/2,cy=hoch-1,aussen=r,innen=r-band*farben.length;
+  for(let y=0;y<hoch;y++)for(let x=0;x<breit;x++){
+    const a=Math.hypot(x+.5-cx,y+.5-cy);if(a>aussen||a<innen)continue;
+    const f=farben[Math.min(farben.length-1,Math.floor((aussen-a)/band))],k=(y*breit+x)*4;
+    /* an den Füßen etwas blasser, oben am kräftigsten */
+    const unten=(y+.5)/hoch,al=255*(1-.45*Math.max(0,(unten-.7)/.3));
+    d[k]=parseInt(f.slice(1,3),16);d[k+1]=parseInt(f.slice(3,5),16);d[k+2]=parseInt(f.slice(5,7),16);d[k+3]=al}
+  g.putImageData(bild,0,0);bogenBilder.set(key,b);return b;
+}
 function regenbogen(u,v){
-  const {c,W,H,welt}=u,F=3,bw=Math.ceil(W/F),bh=Math.ceil(H/F),key=`${bw}x${bh}|${welt}`;
-  if(key!==bogenSchluessel){
-    bogenSchluessel=key;bogenBild??=document.createElement('canvas');bogenBild.width=bw;bogenBild.height=bh;
-    const g=bogenBild.getContext('2d'),farben=BOGEN[welt]??BOGEN.standard,R=Math.max(bw,bh)*.78,cx=bw*.58,cy=bh*1.12,band=Math.max(2,Math.round(R*.014));
-    g.lineWidth=band+.6;
-    farben.forEach((f,i)=>{g.strokeStyle=f;g.beginPath();g.arc(cx,cy,R-i*band,Math.PI,2*Math.PI);g.stroke()});
-    /* zu den Enden hin verblassen */
-    g.globalCompositeOperation='destination-in';const l=g.createLinearGradient(0,0,0,bh);l.addColorStop(0,'rgba(0,0,0,1)');l.addColorStop(.55,'rgba(0,0,0,.8)');l.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=l;g.fillRect(0,0,bw,bh);
-    g.globalCompositeOperation='source-over';
-  }
-  c.globalAlpha=.36*v;c.drawImage(bogenBild,0,0,bw*F,bh*F);c.globalAlpha=1;
+  const {c,s,ox,oy,welt,bogenOrt:o,z}=u;if(!o)return;
+  const b=bogenBild(o.R,welt);
+  c.save();c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=false;
+  c.globalAlpha=.5*v;c.drawImage(b,o.x-b.width,o.y-b.height*2+2,b.width*2,b.height*2);
+  c.globalAlpha=Math.min(1,v*1.6);
+  if(o.kobold)kobold(c,Math.round((o.x+o.R-8)/2)*2,Math.round(o.y/2)*2,z,u.still);
+  c.restore();
+}
+/* Kobold mit Topf Gold am Fuß des Regenbogens, in Einheiten von 2 px. x, y: Mitte des Topfes am Boden. */
+const KOBOLD=[
+  /* Topf */ ['#24232a',[[-4,-1,8,1],[-5,-4,10,3],[-4,-5,8,1]]],['#3a3944',[[-4,-4,2,2]]],
+  /* Gold */ ['#e8b830',[[-4,-6,8,1],[-3,-7,6,1]]],['#fff0a0',[[-2,-7,1,1],[1,-6,1,1]]],
+  /* Kobold rechts daneben: Stiefel, Hose, Rock, Bart, Gesicht, Hut mit Band */
+  ['#4a3020',[[6,-1,2,1],[9,-1,2,1]]],['#2e5a30',[[6,-3,5,2]]],['#3f8a44',[[6,-7,5,4],[5,-6,1,2],[11,-6,1,2]]],
+  ['#d06030',[[7,-8,3,2],[8,-6,1,1]]],['#f0c8a0',[[7,-10,3,2]]],['#2f7a3a',[[6,-11,5,1],[7,-13,3,2],[8,-14,1,1]]],['#e8b830',[[7,-11,3,1]]]
+];
+function kobold(c,x,y,z,still){
+  for(const [f,rs] of KOBOLD){c.fillStyle=f;for(const [a,b,w,h] of rs)c.fillRect(x+a*2,y+b*2,w*2,h*2)}
+  /* das Gold blitzt ab und zu */
+  if(!still){const t=Math.sin(z*1.7);if(t>.6){c.globalAlpha*=(t-.6)/.4;c.fillStyle='#ffffff';c.fillRect(x-2,y-18,2,2);c.fillRect(x-4,y-16,6,2);c.fillRect(x-2,y-14,2,2)}}
 }
 /* Sternschnuppen: in Abschnitten von 6 Sekunden manchmal eine, quer über ein Stück des Himmels */
 function sternschnuppen(u,v){

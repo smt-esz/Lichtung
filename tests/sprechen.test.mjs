@@ -136,3 +136,15 @@ test('Paket 19: Zitate kommen vor, mit Name und Stelle',()=>{
   for(let i=0;i<400;i++){const a=sp.tippe({id:'z'+i,art:'bauwerk',name:'Haus',stufe:3,fertig:true},i*100000);if(a.art==='zitat'){assert.ok(a.quelle.includes(','));z.add(a.text)}}
   assert.equal(z.size,ZITATE.length);
 });
+
+/* Seit v150: bei jedem Start eine andere Reihenfolge, und nach einer Runde neu gemischt */
+test('Sprüche kommen bei jedem Start in anderer Reihenfolge',()=>{
+  const folge=saat=>{const sp=erstelleSprecher('standard',{saat});return Array.from({length:12},(_,i)=>sp.tippe({id:'d'+i,name:'Stein '+i,art:'ueberraschung',stufe:2,fertig:true},i*1e6).text)};
+  assert.notDeepEqual(folge(1),folge(2));
+  assert.deepEqual(folge(5),folge(5));
+});
+test('ein Topf mischt sich nach einer Runde neu',()=>{
+  const sp=erstelleSprecher('standard',{saat:3}),texte=[];
+  for(let i=0;i<400;i++)texte.push(sp.tippe({id:'x'+i,name:'Ding '+i,art:'ueberraschung',stufe:2,fertig:true},i*1e6).text);
+  for(let i=1;i<texte.length;i++)if(texte[i]!=='…')assert.notEqual(texte[i],texte[i-1],`zweimal hintereinander: ${texte[i]}`);
+});

@@ -60,7 +60,7 @@ const BILDABSTAND=1000/30;
 /* Paket 23: Wer sichtbar vor seinem Unterschlupf schläft (Art des Unterschlupfs aus tiere.js), und wie lang ein Schritt ist (Pixel je Bild) */
 /* Paket 35: Wer in einer Herde lebt, bekommt Begleiter. Sie folgen dem führenden Tier mit Abstand (Sekunden je Platz in der Reihe)
    und haben kein eigenes Zuhause. */
-const HERDE_VERZUG=2.6;
+const HERDE_VERZUG=3.4;   /* Sekunden Abstand auf dem Weg, seit Paket 36 etwas mehr */
 function mitHerde(tiere,a){
   tiere.push(a);
   const n=herdeGroesse(a.info.name,a.stufe,a.saat);if(n<2)return;
@@ -519,7 +519,7 @@ export function erstelleKarte(canvas){
     const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;
     /* Paket 36: alles, was das Wetter zum Zeichnen braucht */
-    const wu=wet?{c,W,H,s,ox,oy,sicht,z,still,T,w:wet,welt:welt?.welt??'standard',px:dpr/q,auf:aufJetzt(s,ox,oy,W,H,still)}:null;
+    const wu=wet?{c,W,H,s,ox,oy,sicht,z,still,T,w:wet,welt:welt?.welt??'standard',px:dpr/q,auf:aufJetzt(s,ox,oy,W,H,still),bogenOrt:bogenOrt()}:null;
     /* Tiere */
     const jetzt=Date.now()/1000,S=T.schatten,schatten=S&&S.alpha>.01?scherung(S):null,glanz=glanzVon(T);
     /* Seit 16c: alle Tiere der Karte, nicht nur die der sichtbaren Gebiete, denn sie ziehen umher. Wer schläft, ist im Unterschlupf. */
@@ -790,6 +790,29 @@ export function erstelleKarte(canvas){
     const auf=still?1:Math.min(1,e/AUF_OFFEN),a=auf*auf*(3-2*auf)*(1-Math.max(0,Math.min(1,(e-AUF_BLEIBT)/AUF_ZU)));
     return {cx:aufriss.x*s+ox,cy:aufriss.y*s+oy,r:Math.max(W,H)*.34,a,bogen:aufriss.bogen};
   }
+  /* Wo der Regenbogen steht (Wunsch des Nutzers nach v150: ein fester Punkt, an dem er beginnt, statt vor der Karte).
+     Er steht im neuesten offenen Gebiet, an einer Stelle, die jeden Tag neu gewürfelt wird, mit beiden Füßen auf der Karte.
+     Am rechten Fuß sitzt an etwa jedem dritten Regenbogentag ein Kobold mit einem Topf Gold, nur auf Land.
+     Nach dem Check-in steht er über dem Loch in den Wolken. */
+  let bogenMerk=null,bogenKey='';
+  const R_BOGEN=GEBIET_B*.28;
+  /* In der Werkstatt (festes Wetter, ohne Tag) sitzt der Kobold immer da, damit man ihn sehen kann */
+  const mitKobold=tag=>wet&&wet.tag==null?true:hash(tag,7,521)<.34;
+  function bogenOrt(){
+    if(aufriss)return {x:aufriss.x,y:aufriss.y+70,R:R_BOGEN*.8,kobold:mitKobold(wet?.tag??0)&&!wasserBei(aufriss.x+R_BOGEN*.8,aufriss.y+70)};
+    const key=`${wet?.tag??'w'}|${offen}|${welt?.welt}|${lage.length}`;if(key===bogenKey)return bogenMerk;bogenKey=key;
+    const tag=wet?.tag??0,gs=lage.slice(0,offen).reverse();let wahl=null;
+    for(const g of gs){for(let j=0;j<24&&!wahl;j++){
+      const x=g.gx*GEBIET_B+GEBIET_B*(.3+.4*hash(tag,j+g.nr*11,522)),y=g.gy*GEBIET_H+GEBIET_H*(.45+.4*hash(tag,j+g.nr*11,523));
+      if(frei(x+R_BOGEN,y)&&frei(x-R_BOGEN,y))wahl={x,y,R:R_BOGEN,kobold:mitKobold(tag)}}
+      if(wahl)break}
+    if(!wahl){const g=gs[0]??{gx:0,gy:0};wahl={x:(g.gx+.5)*GEBIET_B,y:(g.gy+.7)*GEBIET_H,R:R_BOGEN,kobold:false}}
+    return bogenMerk=wahl;
+  }
+  function wasserBei(x,y){const a=gelaende(x/KACHEL,y/KACHEL).art;return a==='meer'||a==='wasser'}
+  /* ein Fuß steht auf freiem Boden: nicht im Wasser, nicht im Wald, nicht auf Fels, und in einem offenen Gebiet */
+  const BOGEN_NICHT=new Set(['meer','wasser','wald','fels']);
+  function frei(x,y){return zelle.has(`${Math.floor(x/GEBIET_B)},${Math.floor(y/GEBIET_H)}`)&&!BOGEN_NICHT.has(gelaende(x/KACHEL,y/KACHEL).art)}
   function reisseAuf(){
     /* über der Baustelle, wenn sie zu sehen ist, sonst in der Mitte des Bildes (etwas über der Mitte, unten liegen die Knöpfe) */
     const v=sichtNow,drin=a=>v&&a.x>v.x0+30&&a.x<v.x1-30&&a.y>v.y0+60&&a.y<v.y1-120;
@@ -1116,7 +1139,7 @@ export function erstelleKarte(canvas){
     /* Für Tests und die Werkstatt */
     info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
       return {kamera:{...k},stufen:{...st},grenze:{...grenze},frei:{...FREI},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
-        naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),wetter:wet&&{...wet},aufriss:!!aufriss,ms,fps,leinwand:[canvas.width,canvas.height]}},
+        naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),wetter:wet&&{...wet},aufriss:!!aufriss,bogen:wet?bogenOrt():null,ms,fps,leinwand:[canvas.width,canvas.height]}},
     /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */
     beiTipp(fn){beiTipp=fn},
     beiBewegung(fn){beiBewegung=fn},

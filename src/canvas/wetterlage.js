@@ -175,7 +175,7 @@ export function wetterVon(datum,welt='standard',{aufgerissen=false}={}){
       const gestern=ausTagNr(n-1),alt=verlauf(tageswetter(gestern,w),n-1,w,h+24,gestern),t=glatt(0,1.5,h);
       v=Object.fromEntries(FELDER.map(f=>[f,misch(alt[f],v[f],t)]));
     }
-    erg={art,...v};
+    erg={art,...v,tag:n};
   }
   if(aufgerissen&&!fest){erg.wolken*=.7;erg.regen*=.55;erg.gewitter*=.6;erg.nebel*=.7;erg.sand*=.7}
   return erg;

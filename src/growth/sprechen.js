@@ -343,8 +343,11 @@ export function fundstueck(stand,heute,n=0){
    tippe({id, name, art, stufe, fertig, schlaeft?}, jetzt) gibt {art, text, aufloesung?, gedanke?, quelle?, bewegung} zurück.
    art: stoisch, zitat, satz (Spruch), witz, raetsel, aufloesung, geraeusch, fund, still (drei Punkte), entsteht (keine Blase), zuhause.
    bewegung kommt aus regungVon (src/canvas/regung.js). */
-export function erstelleSprecher(welt='standard',{stand=null,heute=''}={}){
-  const v=SPRECHEN[welt]??STANDARD,gesehen=new Map(),seed=zahl(welt);
+/* Seit v150 (Wunsch des Nutzers: "Die Sprüche sollen wirklich zufällig kommen"): Die Reihenfolge wird bei jedem Start neu gemischt
+   (saat, vorher fest nach der Welt, dann kam nach jedem Öffnen dieselbe Folge), und jeder Topf mischt sich neu, wenn er einmal durch ist.
+   Was aufeinander aufbaut (Rätsel und Witz mit Auflösung, das Fundstück einer Truhe) bleibt zusammen. saat nur für Tests fest setzen. */
+export function erstelleSprecher(welt='standard',{stand=null,heute='',saat=Math.floor(Math.random()*4294967296)}={}){
+  const v=SPRECHEN[welt]??STANDARD,gesehen=new Map(),seed=(zahl(welt)^saat)>>>0;
   const gemischt=(liste,salz)=>liste.map((_,i)=>i).sort((a,b)=>misch(a,seed,salz)-misch(b,seed,salz)).map(i=>liste[i]);
   const topf={
     stoisch:gemischt(STOISCH.map(t=>({art:'stoisch',text:t})),1),
@@ -353,8 +356,15 @@ export function erstelleSprecher(welt='standard',{stand=null,heute=''}={}){
     witz:gemischt(v.witze.map(([f,a])=>({art:'witz',text:f,aufloesung:a})),4),
     raetsel:gemischt(v.raetsel.map(([f,a])=>({art:'raetsel',text:f,aufloesung:a})),5)
   };
-  const zeiger={};const nimm=s=>{const l=topf[s];const i=zeiger[s]=(zeiger[s]??-1)+1;return l[i%l.length]};
-  const folge=gemischt(Object.entries(MISCHUNG).flatMap(([s,n])=>Array(n).fill(s)),6);
+  /* Ist ein Topf einmal durch, wird er neu gemischt. Der letzte Satz kommt dabei nicht gleich als erster wieder. */
+  const runde={};
+  const nimm=s=>{let l=topf[s];const i=zeiger[s]=(zeiger[s]??-1)+1;
+    if(i>0&&i%l.length===0&&l.length>1){const letzt=l.at(-1);runde[s]=(runde[s]??0)+1;l=gemischt(l,100+runde[s]*7+s.length);
+      if(l[0]===letzt)l.push(l.shift());topf[s]=l}
+    return l[i%l.length]};
+  const zeiger={};
+  let folge=gemischt(Object.entries(MISCHUNG).flatMap(([s,n])=>Array(n).fill(s)),6),folgeRunde=0;
+  const naechsteSorte=()=>{const i=n++;if(i>0&&i%folge.length===0)folge=gemischt(folge,200+ ++folgeRunde);return folge[i%folge.length]};
   let n=0,offen=null,funde=0,stoischN=0;
   const eigen=new Map();
   return {
@@ -372,11 +382,11 @@ export function erstelleSprecher(welt='standard',{stand=null,heute=''}={}){
       const mal=(gesehen.get(d.id)??0)+1;gesehen.set(d.id,mal);
       if(offnet&&mal%2===1)return {...fundstueck(stand,heute,funde++),bewegung};
       if(d.art==='tier'&&v.geraeusche[d.name]&&mal%3===1)return {art:'geraeusch',text:v.geraeusche[d.name],bewegung};
-      let sorte=folge[n++%folge.length],e;
+      let sorte=naechsteSorte(),e;
       if(sorte==='still')return {art:'still',text:'…',bewegung};
       if(sorte==='stoisch')e=topf.zitat.length&&stoischN++%3===2?nimm('zitat'):nimm('stoisch');
       else if(sorte==='spruch'){const eig=SPRUECHE[d.name];
-        if(eig){const k=eigen.get(d.name)??0;eigen.set(d.name,k+1);e={art:'satz',text:eig[k%eig.length]};
+        if(eig){const k=eigen.get(d.name)??Math.floor(misch(zahl(d.name),seed,7)*eig.length*2);eigen.set(d.name,k+1);e={art:'satz',text:eig[k%eig.length]};
           /* Nach dem eigenen Spruch einmal ein Satz der Welt, damit es nicht immer dasselbe ist */
           if(k%2===1)e=nimm('satz')}
         else e=nimm('satz')}
