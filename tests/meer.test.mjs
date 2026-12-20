@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {beispielStand} from '../src/data/beispiel.js';
 import {berechneWelt,wachstumFuerWelt,karteVon} from '../src/growth/welt.js';
-import {regel,KATALOGE,REGELN} from '../src/growth/katalog.js';
+import {regel,KATALOGE,REGELN,aktuelleRegelVon} from '../src/growth/katalog.js';
 import {WELTEN,waehlbareWelten} from '../src/welten.js';
 import {mulberry32} from '../src/growth/zufall.js';
 import {setzeKarte,zellenArt,lageDerWelt,waehleStart,gelaende,KB} from '../src/growth/weltkarte.js';
@@ -29,12 +29,12 @@ test('Das Meer wächst aus ihrem eigenen Katalog, auf ihrer Karte und nach dense
   assert.equal(w.welt,'meer');assert.equal(w.startFrei,true);
   assert.equal(w.schritteGesamt,std.schritteGesamt);
   assert.ok(w.gebiete.length>1);
-  const R=regel(1,'meer'),namen=namenVon(R);namen.add(R.pfad.name);
+  const R=regel(aktuelleRegelVon('meer'),'meer'),namen=namenVon(R);namen.add(R.pfad.name);
   for(const d of [...w.fertig,...w.baustellen])assert.ok(namen.has(d.name),`${d.name} gehört zum Meer`);
   const gebietsnamen=new Set(R.gebiete.map(g=>g.name));
   for(const g of w.gebiete)assert.ok(gebietsnamen.has(g.name),g.name);
   assert.deepEqual(berechneWelt(u,'2026-12-09'),w);
-  assert.deepEqual(karteVon(u),{start:s.wachstum.start,felder:false,merkmale:'meer'});
+  assert.deepEqual(karteVon(u),{start:s.wachstum.start,felder:false,merkmale:'meer',flut:2});
 });
 
 test('Meer-Katalog: jede Gebietsart hat ein Thema mit mindestens vier Dingen je Art, keine Doppelten',()=>{
@@ -121,7 +121,7 @@ test('Meer-Karte: Plätze halten Abstand zum Weg und stehen nicht im Meer',()=>{
 test('Das Meer spricht: eigener Vorrat, Geräusche für alle Tiere, Seemannskiste und Jakobsmuschel lassen sich öffnen',()=>{
   assert.ok(vorrat('meer').length>=40);
   assert.notDeepEqual(vorrat('meer'),vorrat('standard'));
-  const tiere=new Set(Object.values(regel(1,'meer').themen).flatMap(t=>t.tier.map(d=>d.name)));
+  const tiere=new Set(Object.values(KATALOGE.meer).flatMap(k=>Object.values(k.themen)).flatMap(t=>t.tier.map(d=>d.name)));   // seit Paket 29 aus allen Regeln
   for(const n of Object.keys(SPRECHEN.meer.geraeusche))assert.ok(tiere.has(n),`Geräusch für ${n}, das es gibt`);
   for(const n of ['Seemannskiste','Jakobsmuschel'])assert.ok(OEFFNEN.has(n));
   assert.equal(Object.keys(SPRECHEN.meer.geraeusche).length,tiere.size);

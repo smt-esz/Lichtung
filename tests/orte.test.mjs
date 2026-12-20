@@ -30,13 +30,14 @@ test('Jedes Bauwerk jeder Welt hat einen Ort, nur bekannte Orte',()=>{
 
 test('Regeln mit Orten: Standard 4, die anderen Welten 2 (seit Paket 34 auch die aktuellen 5 und 3); die alten bleiben wie sie waren',()=>{
   assert.equal(AKTUELLE_REGEL.standard,5);
-  for(const w of ['fantasy','urzeit','meer'])assert.equal(AKTUELLE_REGEL[w],3);
+  for(const w of ['fantasy','urzeit'])assert.equal(AKTUELLE_REGEL[w],3);
+  assert.equal(AKTUELLE_REGEL.meer,4);   // seit Paket 29: Meer wie Urzeit
   for(const w of WELTEN){const o=w==='standard'?4:2;assert.ok(regel(o,w).orte);assert.ok(regel(AKTUELLE_REGEL[w],w).orte);assert.ok(!regel(o-1,w).orte)}
 });
 
 /* Viele Welten: je Welt sechs Starts mit je 14 Gebieten, so wie die Karte sie plant (Wege zu den Nachbarn, Rand zum Unerforschten) */
 function gebieteVon(welt,start,n){
-  const R=regel(AKTUELLE_REGEL[welt],welt);setzeKarte({start,felder:false,merkmale:R.merkmale??null});
+  const R=regel(AKTUELLE_REGEL[welt],welt);setzeKarte({start,felder:false,merkmale:R.merkmale??null,flut:R.flut??1});
   const alle=lageDerWelt(n+1),lage=alle.slice(0,n),nx=alle[n];
   const verb=[...lage.slice(1).map(g=>[lage[g.von],g]),[lage[nx.von],nx]];
   const offen=new Set(lage.map(g=>`${g.gx},${g.gy}`)),sichtbar=(x,y)=>offen.has(`${x},${y}`)||zellenArt(x,y)==null;
@@ -50,7 +51,7 @@ const STARTS=Array.from({length:6},(_,i)=>waehleStart(mulberry32(250+i)));
 
 test('Bauwerke mit hartem Ort entstehen nur, wo es den Ort gibt, und nie mehr, als Platz ist',()=>{
   for(const w of WELTEN)for(const s of STARTS){
-    const R=regel(AKTUELLE_REGEL[w],w);setzeKarte({start:s,felder:false,merkmale:R.merkmale??null});
+    const R=regel(AKTUELLE_REGEL[w],w);setzeKarte({start:s,felder:false,merkmale:R.merkmale??null,flut:R.flut??1});
     for(const g of lageDerWelt(14)){const namen=bauwerkeImGebiet(AKTUELLE_REGEL[w],g.nr,w),o=orteImGebiet(g.gx,g.gy);
       assert.equal(namen.length,3);
       const zahl={};for(const n of namen){const ort=ortVon(n);if(!HART.has(ort))continue;
@@ -91,7 +92,7 @@ test('Kleine Dinge, die ans Wasser gehören, nur in Gebieten mit Wasser',()=>{
   for(const welt of WELTEN)for(const saat of [3,7]){
     const s=beispielStand({tage:300,saat});if(welt!=='standard')s.wachstum=wachstumFuerWelt(s.wachstum,welt);
     const w=berechneWelt(s,'2026-12-09');
-    const R=regel(w.regelVersion,welt);setzeKarte({start:w.start,felder:false,merkmale:R.merkmale??null});
+    const R=regel(w.regelVersion,welt);setzeKarte({start:w.start,felder:false,merkmale:R.merkmale??null,flut:R.flut??1});
     const lage=lageDerWelt(w.gebiete.length+1);
     for(const d of [...w.fertig,...w.baustellen]){if(d.art==='bauwerk'||d.art==='pfad'||d.gebiet==null)continue;
       const g=lage[d.gebiet],nassDing=VORLIEBE[d.name]==='wasser'||WASSERTIER.has(d.name);

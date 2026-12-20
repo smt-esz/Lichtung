@@ -76,10 +76,11 @@ const VORLIEBE_URZEIT=Object.fromEntries(Object.entries(VU).flatMap(([k,l])=>l.m
 const VM={
   wasser:['Mangrove','Riesentang','Seetang','Hirnkoralle','Fächerkoralle','Geweihkoralle','Seeanemone','Lagunenlilie','Queller',
     'Wal','Delfin','Meeresschildkröte','Anemonenfisch','Fischschwarm','Rochen','Qualle','Seekuh','Kugelfisch','Seeotter','Seestern','Hummer',
-    'Seeglas','Sanddollar','Treibholz','Glaskugel vom Netz','Anker im Sand','Schiffsglocke','Spiralmuschel','Jakobsmuschel','Buddelschiff'],
+    'Seeglas','Sanddollar','Treibholz','Glaskugel vom Netz','Anker im Sand','Schiffsglocke','Spiralmuschel','Jakobsmuschel','Buddelschiff',
+    'Buckelwal','Walhai','Schwertwal','Mantarochen','Sardinenschwarm','Gemeiner Krake','Langschnäuziges Seepferdchen','Muräne'],   // seit Paket 29
   waldrand:['Strandkiefer','Dünenrose','Kompass im Sand','Ohia-Baum'],
   feld:['Kokospalme','Schraubenpalme','Strandwinde','Strandnelke','Einsiedlerkrebs','Kaurischnecke','Seemannskiste','Sanderling','Blaufußtölpel'],
-  fels:['Meerkohl','Pelikan','Papageitaucher','Kormoran','Möwenfeder','Fernrohr','Basstölpel','Fregattvogel','Rote Klippenkrabbe','Silberschwert','Lavakaktus','Vulkanglas','Schwefelkristall']
+  fels:['Meerkohl','Pelikan','Papageitaucher','Kormoran','Möwenfeder','Fernrohr','Basstölpel','Fregattvogel','Rote Klippenkrabbe','Silberschwert','Lavakaktus','Vulkanglas','Schwefelkristall','Seehund','Silbermöwe']
 };
 const VORLIEBE_MEER=Object.fromEntries(Object.entries(VM).flatMap(([k,l])=>l.map(n=>[n,k])));
 export const VORLIEBE={...Object.fromEntries(Object.entries(ABLEITUNG).filter(([,[b]])=>VORLIEBE_STANDARD[b]).map(([n,[b]])=>[n,VORLIEBE_STANDARD[b]])),...VORLIEBE_MEER,...VORLIEBE_URZEIT,...VORLIEBE_FANTASY,...VORLIEBE_STANDARD};
@@ -88,6 +89,7 @@ export const SCHWIMMT=new Set(['Ente','Schwan',...Object.entries(ABLEITUNG).filt
 /* Seit 16b: Diese Tiere leben ganz im Wasser (Meer und Urzeit). Ihr Platz rückt vom Ufer ins nächste offene Wasser
    (Meer, See, Fluss), und sie schwimmen nur dort. Strand und Ufer zählen nicht. Ente und Schwan bleiben wie bisher. */
 export const WASSERTIER=new Set(['Wal','Delfin','Meeresschildkröte','Anemonenfisch','Fischschwarm','Rochen','Qualle','Seekuh','Kugelfisch','Seeotter',
+  'Buckelwal','Walhai','Schwertwal','Mantarochen','Sardinenschwarm','Gemeiner Krake','Langschnäuziges Seepferdchen','Muräne',   // seit Paket 29
   'Plesiosaurus','Dunkleosteus','Archelon','Thililua','Hybodus']);
 const NASS=new Set(['wasser','meer']);
 /* Die Mitte der Kachel (drei mal drei Proben, ohne den äußersten Rand) ist Wasser: so passen auch schmale Bäche */
@@ -559,6 +561,14 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
       if(folge.every(f=>Math.hypot(f[0]-e[0],f[1]-e[1])>=ab)){folge.push(e);genommen.add(e)}}
   }
   const plaetze=folge.map(([tx,ty])=>({tx,ty,...kacheln[ty*KB+tx]}));
+  /* Seit Paket 29: Im Meer ab Regel 4 (Meer 2) gibt es Gebiete ganz aus Wasser. Kleine Dinge stehen dort auf dem Wasser:
+     Korallen und Tang wachsen darin, Funde treiben. Diese Plätze kommen nach den Plätzen an Land, mit Abstand zueinander. */
+  {const K2=aktuelleKarte();if(K2.merkmale==='meer'&&K2.flut>=2){const r3=mulberry32(fnv1a(`see|${g.gx}|${g.gy}`)),l=[],f=[];
+    for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
+      if(k.rand<1||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||unterHaus(tx,ty+1)||k.arten.size!==1||!k.arten.has('meer'))continue;l.push([tx,ty,r3()])}
+    l.sort((a,c)=>a[2]-c[2]);
+    for(const ab of [2.4,1.6,0])for(const e of l){if(f.includes(e))continue;if(f.every(q=>Math.hypot(q[0]-e[0],q[1]-e[1])>=ab)&&plaetze.every(q=>Math.hypot(q.tx-e[0],q.ty-e[1])>=1))f.push(e)}
+    for(const [tx,ty] of f)plaetze.push({tx,ty,...kacheln[ty*KB+tx],wasser:true,imMeer:true})}}
   if(plaetze.length<6){const r2=mulberry32(fnv1a(`reserve3|${g.gx}|${g.gy}`)),l=[];
     for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
       if(k.frei||k.weg<ABSTAND_KLEIN||unterHaus(tx,ty)||k.rand<1.5||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;l.push([tx,ty,r2()])}
@@ -603,23 +613,27 @@ export function stelleDinge(plan,dinge,nummer){
   for(const d of dinge){
     if(d.platz==='bauwerk'){const bp=bauplatz[nummer(d.id)%4]??bauplatz[0],[tx,ty]=bp;lage.set(d.id,{x:(tx+.5+(bp[3]?.v??0))*KACHEL,y:(ty+1)*KACHEL-4,ort:bp[3]??null});continue}
     const tier=d.art==='tier',v=VORLIEBE[d.name],min=tier?ABSTAND_TIER:ABSTAND_KLEIN;
-    const offen=plan.plaetze.filter((p,i)=>!belegt.has(i)&&p.weg>=min);
+    /* Seit Paket 29: Plätze draußen im Meer nur für das, was ins Wasser gehört. Möwen, Krebse und Muschelhäuser bleiben an Land. */
+    const insMeer=v==='wasser'||WASSERTIER.has(d.name);
+    const offen=plan.plaetze.filter((p,i)=>!belegt.has(i)&&p.weg>=min&&(insMeer||!p.imMeer));
     /* Wer keine Vorliebe hat, lässt die Plätze am Wasser frei: davon gibt es wenige */
     let wahl=v?offen.find(p=>passt(p,v)&&!p.reserve)??offen.find(p=>!p.reserve)??offen[0]:offen.find(p=>!p.wasser&&!p.reserve)??offen.find(p=>!p.reserve)??offen[0];
-    if(wahl){belegt.add(plan.plaetze.indexOf(wahl));const [x,y]=px(wahl);lage.set(d.id,{x,y,platz:wahl});klein.push(d.id);stellen?.dazu({x,y});continue}
+    if(wahl){belegt.add(plan.plaetze.indexOf(wahl));const [x,y]=px(wahl);lage.set(d.id,{x,y,platz:wahl,...(wahl.imMeer?{imMeer:true}:{})});klein.push(d.id);stellen?.dazu({x,y});continue}
     /* Alle Plätze belegt (seit Paket 34 wachsen in einem Gebiet viel mehr kleine Dinge): das Ding kommt an die Stelle im Gebiet,
        die am weitesten von allem entfernt ist, was schon steht. Stellen gibt es auf halben Kacheln, auch auf Kacheln, die für
        einen eigenen Platz zu knapp waren. Was früher stand, bleibt, wo es war, darum rückt nichts, wenn später etwas dazukommt.
        Vorher landeten die übrigen Dinge als Haufen auf zwei, drei Stellen (Foto vom iPhone, 2026-12-19). */
     let gesetzt=null;
     stellen??=freieStellen(plan,lage);
-    const s=stellen.liste.filter(q=>q.weg>=min).reduce((a,q)=>!a||q.luft>a.luft?q:a,null);
-    if(s&&s.luft>=12){gesetzt={x:s.x,y:s.y}}
+    const s=stellen.liste.filter(q=>q.weg>=min&&(insMeer||!q.meer)).reduce((a,q)=>!a||q.luft>a.luft?q:a,null);
+    if(s&&s.luft>=12){gesetzt={x:s.x,y:s.y,...(s.meer?{imMeer:true}:{})}}
     /* Notfalls ein Platz mit kleinerem Abstand (nur in sehr vollen, engen Gebieten) */
-    if(!gesetzt){const p=plan.plaetze.filter((p,j)=>!belegt.has(j)).sort((a,b)=>b.weg-a.weg)[0];
+    if(!gesetzt){const p=plan.plaetze.filter((p,j)=>!belegt.has(j)&&(insMeer||!p.imMeer)).sort((a,b)=>b.weg-a.weg)[0];
       if(p){belegt.add(plan.plaetze.indexOf(p));const [x,y]=px(p);gesetzt={x,y,platz:p}}}
-    if(!gesetzt&&s)gesetzt={x:s.x,y:s.y};
-    if(!gesetzt){const p=plan.plaetze.slice().sort((a,b)=>b.weg-a.weg)[0],basis=p?{x:(p.tx+.5)*KACHEL,y:(p.ty+.5)*KACHEL}:{x:KB*KACHEL/2,y:KH*KACHEL/2};
+    /* Seit Paket 29: Ist auch die freieste Stelle schon besetzt (kleine Insel, viele Dinge), legt sich die Spirale um diese Stelle,
+       statt alles genau auf einen Punkt zu stellen */
+    if(!gesetzt&&s&&s.luft>=6)gesetzt={x:s.x,y:s.y,...(s.meer?{imMeer:true}:{})};
+    if(!gesetzt){const p=plan.plaetze.slice().sort((a,b)=>b.weg-a.weg)[0],basis=s&&s.weg>=min+1?{x:s.x,y:s.y}:p?{x:(p.tx+.5)*KACHEL,y:(p.ty+.5)*KACHEL}:{x:KB*KACHEL/2,y:KH*KACHEL/2};
       /* Allerletzter Ausweg: in einer Spirale um den Platz, nie genau aufeinander */
       const n=++notfall,w=n*2.4,r=8+5*Math.sqrt(n);gesetzt={x:Math.round(basis.x+Math.cos(w)*r),y:Math.round(basis.y+Math.sin(w)*r*.6)}}
     stellen.dazu(gesetzt);
@@ -633,10 +647,20 @@ export function stelleDinge(plan,dinge,nummer){
 function freieStellen(plan,lage){
   const {kacheln,unterHaus,hof}=plan,imHof=(tx,ty)=>(hof??[]).some(h=>h&&(h.spalten.some(([x,y])=>x===tx&&(ty===y||ty===y-1))||(h.aussen&&h.aussen.some(([x,y])=>x===tx&&y===ty))));
   const liste=[];
+  /* Seit Paket 29: Im Meer 2 sind die Inseln klein. Dort zählen auch Strand und Fels am Wasser, wenn die Stelle selbst Land ist,
+     und Stellen draußen im Meer, die nur nehmen darf, was ins Wasser gehört (meer). */
+  const K2=aktuelleKarte(),flut=K2.merkmale==='meer'&&K2.flut>=2,X0=plan.g.gx*KB,Y0=plan.g.gy*KH;
   for(let ty=1;ty<KH-1;ty++)for(let tx=1;tx<KB-1;tx++){const k=kacheln[ty*KB+tx];
-    if(!FREI_ART.has(k.art)||k.rand<.8||unterHaus(tx,ty)||unterHaus(tx,ty+1)||imHof(tx,ty))continue;
+    if(unterHaus(tx,ty)||unterHaus(tx,ty+1)||imHof(tx,ty))continue;
+    const punkte=[[.25,.3],[.75,.3],[.25,.8],[.75,.8]];
+    if(flut){if(k.arten.has('feld')||k.arten.has('wald'))continue;
+      for(const [a,b] of punkte){const art=gelaende(X0+tx+a,Y0+ty+b).art,meer=k.arten.size===1&&k.arten.has('meer');
+        if(!meer&&!FREI_ART.has(art)&&art!=='fels')continue;
+        const x=(tx+a)*KACHEL,y=(ty+b)*KACHEL,w=wegAbstandPx(plan,x,y);if(w>=ABSTAND_KLEIN)liste.push({x,y,weg:w,luft:Infinity,meer})}
+      continue}
+    if(!FREI_ART.has(k.art)||k.rand<.8)continue;
     if(k.arten.has('feld')||k.arten.has('wasser')||k.arten.has('meer')||k.arten.has('wald'))continue;
-    for(const [a,b] of [[.25,.3],[.75,.3],[.25,.8],[.75,.8]]){const x=(tx+a)*KACHEL,y=(ty+b)*KACHEL;
+    for(const [a,b] of punkte){const x=(tx+a)*KACHEL,y=(ty+b)*KACHEL;
       const w=wegAbstandPx(plan,x,y);if(w>=ABSTAND_KLEIN)liste.push({x,y,weg:w,luft:Infinity})}}
   const dazu=p=>{for(const q of liste){const d=Math.hypot(q.x-p.x,(q.y-p.y)*1.4);if(d<q.luft)q.luft=d}};
   for(const p of lage.values())dazu(p);

@@ -66,7 +66,7 @@ await seite.click('[data-tun=neubeginn]');
 await seite.click('.fach-welt .frage [data-a=ja]');
 await seite.waitForFunction(()=>location.hash==='#ort',null,{timeout:5000});
 const meer=await seite.evaluate(async()=>(await (await import('./src/data/speicher.js')).ladeStand()).wachstum);
-pruefe(meer.welt==='meer'&&meer.regelVersion===3&&Number.isInteger(meer.start?.x),'Neubeginn im Meer bleibt im Meer '+JSON.stringify(meer));
+pruefe(meer.welt==='meer'&&meer.regelVersion===4&&Number.isInteger(meer.start?.x),'Neubeginn im Meer bleibt im Meer '+JSON.stringify(meer));
 
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles ok');

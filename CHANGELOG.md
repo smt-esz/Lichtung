@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 20. Dezember 2026, v148
+- **Meer wie Urzeit (29):** Die Meereswelt ist jetzt vor allem Wasser. Eine kleine Startinsel, nur etwa jedes dritte Gebiet hat eine Insel, sonst Korallenriff, Kelpwald, offene See und Tiefsee. Zehn neue Tiere, darunter Buckelwal, Walhai, Schwertwal und Mantarochen, die großen ziehen als Schatten unter Wasser und tauchen ab und zu auf. Boote, Flöße, Tonnen und ein Feuerschiff liegen draußen auf dem Wasser, der Weg wird zum Steg. Bestehende Meerwelten ordnen sich einmal neu, der Fortschritt bleibt.
+
 ## 19. Dezember 2026, v147
 - **Kein Haufen mehr:** Sind in einem Gebiet alle Plätze für kleine Dinge belegt (seit Paket 34 wachsen viel mehr), kommt jedes weitere an die freie Stelle mit der meisten Luft, statt auf zwei, drei Stellen übereinander. Was schon stand, bleibt, nur bisher gestapelte Dinge rücken auseinander.
 

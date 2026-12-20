@@ -50,6 +50,10 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
   let liste=await s.evaluate(()=>window.lichtungKarte.tippbar());
   /* Etwas mit Abstand zum Rand, damit die Blase Platz hat */
   liste=liste.filter(t=>t.y>140&&t.y<r.height-180&&t.x>40&&t.x<r.width-40);
+  /* Seit Paket 29: Im Meer liegt die Baustelle oft auf offenem Wasser mit wenig Dingen. Dann rückt die Kamera zu einem Ding. */
+  if(!liste.length){const alle=await s.evaluate(()=>window.lichtungKarte.tippbar(true));const z=alle.find(t=>t.art==='bauwerk'&&t.fertig)??alle[0];
+    await s.evaluate(([x,y])=>window.lichtungKarte.setzeKamera({x,y,z:3}),[z.wx,z.wy]);await s.waitForTimeout(400);
+    liste=(await s.evaluate(()=>window.lichtungKarte.tippbar())).filter(t=>t.y>140&&t.y<r.height-180&&t.x>40&&t.x<r.width-40)}
   pruefe(liste.length>0,`${welt}: es gibt sichtbare Dinge zum Antippen (${liste.length})`);
   const ding=liste.find(t=>t.art==='bauwerk'&&t.fertig)??liste.find(t=>t.fertig)??liste[0];
   const vorher=await kamera(s);

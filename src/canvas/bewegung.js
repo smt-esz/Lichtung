@@ -98,7 +98,10 @@ const ART_VON={
   'Einsiedlerkrebs':'strand','Pelikan':'seevogel','Seestern':'strand','Kormoran':'seevogel','Papageitaucher':'seevogel','Hummer':'strand',
   'Sanderling':'strand','Basstölpel':'seevogel','Blaufußtölpel':'seevogel','Fregattvogel':'seevogel','Rote Klippenkrabbe':'strand',
   'Wal':'tief','Delfin':'wasser','Meeresschildkröte':'wasser','Kugelfisch':'wasser','Anemonenfisch':'wasser','Rochen':'wasser','Seekuh':'wasser',
-  'Qualle':'wasser','Seeotter':'wasser','Fischschwarm':'wasser'
+  'Qualle':'wasser','Seeotter':'wasser','Fischschwarm':'wasser',
+  /* Seit Paket 29: Meer wie Urzeit */
+  'Buckelwal':'tief','Walhai':'tief','Schwertwal':'tief','Mantarochen':'wasser','Sardinenschwarm':'wasser','Gemeiner Krake':'wasser',
+  'Langschnäuziges Seepferdchen':'wasser','Muräne':'wasser','Seehund':'robbe','Silbermöwe':'seevogel'
 };
 export function artVon(name){
   if(ART_VON[name])return ART_VON[name];
@@ -276,7 +279,9 @@ const HEIM_TIER={
   'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Pteranodon':[FELS],'Rhamphorhynchus':[UFER,FELS],'Quetzalcoatlus':[FELD,WIESE],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],
   'Meeresschildkröte':[SAND,UFER],'Rochen':[SAND,FLACH],'Seestern':['kante'],'Hummer':['kante'],'Einsiedlerkrebs':[SAND,UFER],'Trilobit':[UFER,SAND],
   'Wal':[MEER],'Qualle':[MEER,FLACH],'Seekuh':[FLACH,'kante'],'Seeotter':[FLACH,'kante'],'Deinosuchus':[UFER],'Beelzebufo':[UFER],'Parasaurolophus':[UFER],
-  'Frosch':[UFER],'Kröte mit Krone':[UFER],'Froschkönig':[UFER],'Storch':[WIESE,FELD]
+  'Frosch':[UFER],'Kröte mit Krone':[UFER],'Froschkönig':[UFER],'Storch':[WIESE,FELD],
+  'Buckelwal':[MEER],'Walhai':[MEER],'Schwertwal':[MEER],'Mantarochen':[MEER,FLACH],'Sardinenschwarm':[MEER,FLACH],'Gemeiner Krake':['kante',MEER],
+  'Langschnäuziges Seepferdchen':['kante',MEER],'Muräne':['kante',MEER],'Seehund':[FELS,SAND],'Silbermöwe':[FELS,SAND,MEER]
 };
 export const heimZiel=name=>HEIM_TIER[name]??HEIM_ART[artVon(name)]??[WIESE];
 /* Der Platz des Unterschlupfs: bleibt, wo er ist, wenn dort der liebste Boden ist. Sonst die beste Kachel bis 12 Kacheln weit, bei ganz unpassendem Boden im ganzen Gebiet (nah und weit vorn in der Liste),

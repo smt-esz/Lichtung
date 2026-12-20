@@ -5,5 +5,6 @@ import {MEER_PFLANZEN} from './meerpflanzen.js';
 import {MEER_TIERE} from './meertiere.js';
 import {MEER_FUNDE} from './meerfunde.js';
 import {VULKAN} from './vulkaninsel.js';
-export const MEER={bauwerk:{...MEER_BAUWERKE,...VULKAN.bauwerk},pflanze:{...MEER_PFLANZEN,...VULKAN.pflanze},
-  tier:{...MEER_TIERE,...VULKAN.tier},ueberraschung:{...MEER_FUNDE,...VULKAN.ueberraschung}};
+import {MEER_TIERE_NEU,MEER_BAUWERKE_NEU} from './meerneu.js';   // seit Paket 29
+export const MEER={bauwerk:{...MEER_BAUWERKE,...VULKAN.bauwerk,...MEER_BAUWERKE_NEU},pflanze:{...MEER_PFLANZEN,...VULKAN.pflanze},
+  tier:{...MEER_TIERE,...VULKAN.tier,...MEER_TIERE_NEU},ueberraschung:{...MEER_FUNDE,...VULKAN.ueberraschung}};

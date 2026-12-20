@@ -51,7 +51,7 @@ test('Tage zwischen zwei Tagen, auch über Monats- und Jahresgrenzen und die Zei
 
 /* Gebiete wie in orte.test.mjs, mit den Namen der Bauwerke (die Karte gibt sie seit Paket 26 mit) */
 function gebieteVon(welt,start,n){
-  const R=regel(AKTUELLE_REGEL[welt],welt);setzeKarte({start,felder:false,merkmale:R.merkmale??null});
+  const R=regel(AKTUELLE_REGEL[welt],welt);setzeKarte({start,felder:false,merkmale:R.merkmale??null,flut:R.flut??1});
   const alle=lageDerWelt(n+1),lage=alle.slice(0,n),nx=alle[n];
   const verb=[...lage.slice(1).map(g=>[lage[g.von],g]),[lage[nx.von],nx]];
   const offen=new Set(lage.map(g=>`${g.gx},${g.gy}`)),sichtbar=(x,y)=>offen.has(`${x},${y}`)||zellenArt(x,y)==null;

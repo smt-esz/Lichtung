@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {leererStand} from '../src/data/modell.js';
 import {beispielStand} from '../src/data/beispiel.js';
 import {berechneWelt,schritteAmTag,quellenVon,wachstumFuerWelt} from '../src/growth/welt.js';
-import {regel,QUELLEN,AKTUELLE_REGEL} from '../src/growth/katalog.js';
+import {regel,QUELLEN,MEER_QUELLEN,AKTUELLE_REGEL} from '../src/growth/katalog.js';
 import {tagPlus} from '../src/growth/tag.js';
 import {mulberry32} from '../src/growth/zufall.js';
 
@@ -36,9 +36,9 @@ test('Je Art ein Schritt: viele Vorhaben zählen einmal, höchstens 3 am Tag',()
 
 test('Jede Art hat ihre Lieblingsrichtung, alles bleibt möglich (auch mit zwei Tierplätzen in der Urzeit)',()=>{
   for(const welt of WELTEN){
-    const R=regel(AKTUELLE_REGEL[welt],welt);
-    assert.equal(R.quellen,QUELLEN);
-    for(const [q,an] of Object.entries(QUELLEN)){
+    const R=regel(AKTUELLE_REGEL[welt],welt),Q=welt==='meer'?MEER_QUELLEN:QUELLEN;   // seit Paket 29: im Meer öfter Tiere
+    assert.equal(R.quellen,Q);
+    for(const [q,an] of Object.entries(Q)){
       const e={vorhaben:{n:1},gedanke:{gedanke:'x'},stimmung:{stimmung:2}}[q], zaehl={};
       for(let i=0;i<20000;i++){const t=tagPlus('2020-01-01',i);for(const p of schritteAmTag(R,t,eintrag(t,e)))zaehl[p.art]=(zaehl[p.art]??0)+1}
       for(const [art,prozent] of Object.entries(an)){
@@ -104,12 +104,14 @@ test('Tempo: typische Tage schneller als vorher, sehr volle etwas langsamer',()=
 });
 
 /* Feste Prüfsummen für Regel 5 und 3. Ändert sich eine, wächst eine Welt anders: bewusst entscheiden und hier eintragen. */
-const SUMMEN={standard:["a6a9a12dba7edfd8","024903424ca42918"],fantasy:["5243ca9f21dbe318","b7e84f05ec6409ad"],urzeit:["96452713cc217ab8","14a79b2c98e695cd"],meer:["75175b4e1e275b5f","55e44e88abd06f3f"]};
+const SUMMEN={standard:["a6a9a12dba7edfd8","024903424ca42918"],fantasy:["5243ca9f21dbe318","b7e84f05ec6409ad"],urzeit:["96452713cc217ab8","14a79b2c98e695cd"],meer:["75175b4e1e275b5f","55e44e88abd06f3f"],meer4:["a20131dbd2915698","cb6b36ec2ae1f3ae"]};
 const pruefsumme=w=>createHash('sha256').update(JSON.stringify({g:w.gebiete,f:w.fertig,b:w.baustellen})).digest('hex').slice(0,16);
 test('Regel 5 und 3 wachsen fest (je Welt zwei Beispielwelten über 240 Tage)',()=>{
   const jetzt={};
   for(const welt of WELTEN)jetzt[welt]=[3,11].map(saat=>{const s=beispielStand({tage:240,saat});
-    s.wachstum=wachstumFuerWelt(s.wachstum,welt);return pruefsumme(berechneWelt(s,'2026-12-09'))});
+    s.wachstum={...wachstumFuerWelt(s.wachstum,welt),...(welt==='meer'?{regelVersion:3}:{})};return pruefsumme(berechneWelt(s,'2026-12-09'))});
+  /* Seit Paket 29: Meer Regel 4 (Meer 2) hat eigene Summen */
+  jetzt.meer4=[3,11].map(saat=>{const s=beispielStand({tage:240,saat});s.wachstum=wachstumFuerWelt(s.wachstum,'meer');return pruefsumme(berechneWelt(s,'2026-12-09'))});
   assert.deepEqual(jetzt,SUMMEN);
 });
 

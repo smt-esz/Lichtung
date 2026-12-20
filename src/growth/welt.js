@@ -160,7 +160,7 @@ export function karteVon(stand){
   const R=regelVon(stand?.wachstum);
   if(!R.startFrei)return {start:null,felder:true};
   const k={start:stand?.wachstum?.start??ERSATZSTART,felder:false};
-  return R.merkmale?{...k,merkmale:R.merkmale}:k;
+  return R.merkmale?{...k,merkmale:R.merkmale,...(R.flut>1?{flut:R.flut}:{})}:k;
 }
 /* Welche Welt ein Stand hat. Fehlt das Feld, gilt die Standardwelt (Paket 11a). */
 export const weltVon=stand=>stand?.wachstum?.welt??STANDARDWELT;

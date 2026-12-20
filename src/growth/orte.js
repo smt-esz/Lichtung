@@ -46,9 +46,11 @@ export const ORT=Object.freeze(Object.fromEntries([
   ...O('tal',['Netzschuppen','Hütte aus Treibholz','Inselhaus']),
   ...O('hoehe',['Muschelturm','Ausguck auf Stelzen','Hütte aus Lavastein','Wetterwarte am Krater']),
   ...O('kueste',['Schiffswrack','Leuchtturm auf der Klippe','Kapelle am Meer','Klippenhaus']),
-  ...O('fels',['Vogelfelsen','Kreidehöhle','Dampfbad an der Quelle'])
+  ...O('fels',['Vogelfelsen','Kreidehöhle','Dampfbad an der Quelle']),
+  /* Meer ab Regel 4 (Paket 29): auf offenem Wasser, auch weit vom Land */
+  ...O('see',['Taucherfloß','Taucherglocke','Fischerboot vor Anker','Fahrwassertonne','Muschelfarm','Feuerschiff'])
 ]));
-export const HART=new Set(['ueber','ufer','kueste','imwasser','teer']);
+export const HART=new Set(['ueber','ufer','kueste','imwasser','teer','see']);
 export const ortVon=name=>ORT[name]??'offen';
 export const istHart=name=>HART.has(ortVon(name));
 
@@ -83,7 +85,9 @@ const PRUEF={
     for(let dy=-1;dy<=2.5;dy+=.5)for(let dx=-2.5;dx<=2.5;dx+=.5)if(land(fx+dx,fy+dy))return true;return false},
   /* Brücke: das Wasser läuft unter der Mitte durch (von oben nach unten), links und rechts liegt Land für die Widerlager.
      Die Brücke ist gut zwei Kacheln breit, das Wasser darf also höchstens zwei Kacheln breit sein. */
-  ueber:(X,Y)=>brueckeBei(X,Y)!=null||querBei(X,Y)!=null
+  ueber:(X,Y)=>brueckeBei(X,Y)!=null||querBei(X,Y)!=null,
+  /* Seit Paket 29: auf offenem Meer. Das ganze Bauwerk (drei Kacheln breit, zwei hoch) und eine halbe Kachel ringsum liegen im Meer. */
+  see:(X,Y)=>{for(let dy=-1.5;dy<=1.5;dy+=.5)for(let dx=-1.5;dx<=2.5;dx+=.5)if(gelaende(X+dx,Y+dy).art!=='meer')return false;return true}
 };
 /* Brücke: das Wasser läuft unter der Mitte durch (von oben nach unten), links und rechts liegt Land für die Widerlager.
    Die Brücke ist gut zwei Kacheln breit, das Wasser darf also höchstens gut zwei Kacheln breit sein. Weil ein Fluss nicht
@@ -131,7 +135,7 @@ export function orteImGebiet(gx,gy){
 }
 /* Das Geschenk aus dem Onboarding steht fest. Gibt es seinen Ort im ersten Gebiet nicht, nimmt es den nächstbesten:
    ein Pfahlhaus ohne flaches Wasser steht am Ufer, ohne Ufer an der Küste, sonst unten im Tal. */
-const ERSATZ={imwasser:['ufer','kueste'],ufer:['kueste','imwasser'],kueste:['ufer'],ueber:['ufer'],teer:['ufer']};
+const ERSATZ={see:['imwasser','ufer'],imwasser:['ufer','kueste'],ufer:['kueste','imwasser'],kueste:['ufer'],ueber:['ufer'],teer:['ufer']};
 export function ortImGebiet(gx,gy,name){const o=ortVon(name);if(!HART.has(o))return o;const r=orteImGebiet(gx,gy);
   if(r[o])return o;for(const e of ERSATZ[o]??[])if(r[e])return e;return 'tal'}
 export const gibtOrt=(gx,gy,name)=>!istHart(name)||orteImGebiet(gx,gy)[ortVon(name)];

@@ -33,6 +33,7 @@ import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,tierBild,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon,grafikVon} from '../sprites/zeichner.js';
 import {VON_VORN,KOPF_UNTEN} from '../sprites/haltung.js';
 import {schattenform,glanzform,stempel} from '../sprites/pinsel.js';
+import {UNTER_WASSER} from '../sprites/meerneu.js';
 import {baumBild} from '../sprites/pflanzen.js';
 import {stufeAusTagen} from '../sprites/krone.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
@@ -161,11 +162,11 @@ export function erstelleKarte(canvas){
        auch wenn später etwas dazukommt. Wo es steht, rechnet plaetze.js (Abstand zum Weg, Vorliebe für Wasser, Waldrand, Feld). */
     const rang=d=>d.platz==='bauwerk'?-1:nummer(d.id)*5+GRUPPEN.indexOf(d.platz);
     const stellen=stelleDinge(b.plan,[...dinge].sort((a,b)=>rang(a)-rang(b)),nummer);
-    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y;if(p.ort)d.ort=p.ort}
+    for(const d of dinge){const p=stellen.get(d.id);d.x=p.x;d.y=p.y;if(p.ort)d.ort=p.ort;if(p.imMeer)d.imMeer=true}
     /* Seit 16c: der Unterschlupf rückt auf den Boden, der zum Tier passt (Biberdamm ins Wasser am Ufer, Höhle an den Waldrand,
        Felsnest auf den Fels). Spuren bleiben, wo sie sind. Gibt es den Boden in der Nähe nicht, bleibt alles am alten Platz. */
     /* Seit Paket 21: kleine Dinge mit Vorliebe Wasser (bringen ihren Wasserfleck mit) rücken ans Ufer, statt mitten auf Land zu stehen */
-    for(const d of dinge){if(d.art!=='pflanze'&&d.art!=='ueberraschung')continue;if(VORLIEBE[d.name]!=='wasser')continue;
+    for(const d of dinge){if(d.art!=='pflanze'&&d.art!=='ueberraschung')continue;if(VORLIEBE[d.name]!=='wasser'||d.imMeer)continue;   // seit Paket 29: was draußen im Meer steht, bleibt dort
       const belegt=dinge.filter(e=>e!==d).map(e=>[e.x,e.y]),h=uferPlatz(b.plan,{x:d.x,y:d.y},d.name,belegt);d.x=h.x;d.y=h.y}
     for(const d of dinge){if(d.art!=='tier'||!d.stufe)continue;
       const belegt=dinge.filter(e=>e!==d).map(e=>[e.x,e.y]),h=heimPlatz(b.plan,{x:d.x,y:d.y},d.name,belegt);d.x=h.x;d.y=h.y}
@@ -526,13 +527,21 @@ export function erstelleKarte(canvas){
       const hal=a.sprite&&!v?haltungJetzt(a,p,z,still):null,h=hal?.h??null,hoch=hal?.hoch??0;
       const regung=p.laeuft||h||p.schlaeft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
       const sp=h?tierBild(a.info,a.stufe,0,h)??a.sprite:a.sprite,ty2=ty-hoch;
+      /* Seit Paket 29: Große Tiere im Meer (Wale, Walhai, Manta) ziehen meist als dunkler Schatten unter der Oberfläche
+         und tauchen ab und zu auf. Wer im Unterschlupf schläft oder angetippt wird, ist ganz zu sehen. */
+      const auf=!sp||v||p.schlaeft||!UNTER_WASSER.has(a.info.name)?1:Math.max(0,Math.min(1,(Math.sin(z*.11+a.phase*1.7)-.72)/.18));
+      if(auf<1){if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
+        c.globalAlpha=.5*(1-auf);c.drawImage(schattenform(sp),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay+2);c.globalAlpha=1;
+        if(dreh)c.restore();
+        if(auf<=0){if(v?.dreh)c.restore();continue}
+        c.globalAlpha=auf}
       if(hal?.flug){c.globalAlpha=.22*Math.max(.3,1-hoch/40);c.fillStyle='#1a1428';const sw=Math.max(4,Math.round(sp.ax*.35));c.fillRect(Math.round(tx)-sw,Math.round(ty)-1,sw*2,2);c.fillRect(Math.round(tx)-sw+2,Math.round(ty)-2,sw*2-4,4);c.globalAlpha=1}
       else if(sp&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
-        c.drawImage(schattenform(sp),-sp.ax,-sp.ay);c.restore()}
+        c.drawImage(schattenform(sp),-sp.ax,-sp.ay);c.restore();if(auf<1)c.globalAlpha=auf}
       if(hal?.welle)zeichneWelle(c,tx,ty,p.schaut,z+a.phase,hal.welle);
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
       zeichneTier(c,tx,ty2,a.info,a.stufe,regung,h);
-      if(sp&&glanz&&!regung&&!v){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
+      if(sp&&glanz&&!regung&&!v&&auf>=1){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
       if(dreh)c.restore();
       if(v?.dreh)c.restore();
       c.globalAlpha=1;

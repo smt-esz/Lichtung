@@ -118,13 +118,21 @@ const LANDSCHAFT={
     imOval(c,RUND,RUND,25,()=>flaeche(c,['#c4a46a','#b8965c','#d2b47a','#a88650'],19),.16);
     welt(c,'Höhle am Hang',{p:['Baumfarn','Palmfarn','Schachtelhalme','Baumfarn','Palmfarn','Schachtelhalme'],d:['Dinosaurier-Ei'],t:['Compsognathus','Ankylosaurus','Triceratops']});
   },
-  /* Das Meer: eine Insel im blauen Wasser, das Pfahlhaus in der Mitte, Delfine im Wasser */
+  /* Das Meer: eine Insel im blauen Wasser, das Pfahlhaus in der Mitte, Delfine im Wasser.
+     Seit Paket 29 ist die Insel kleiner, mehr Wasser drumherum, und unter der Oberfläche zieht der Schatten eines Wals. */
   meer(c){
     flaeche(c,['#3a96b0','#3389a3','#52aec4','#2a7690'],41);
-    c.save();oval(c,RUND,RUND*.9,27,.14);c.lineWidth=10;c.strokeStyle='rgba(232,244,242,.55)';c.stroke();c.restore();   // Schaum am Ufer
-    imOval(c,RUND,RUND*.9,27,()=>flaeche(c,['#e2cf9a','#d3bd84','#efe0b2','#c4ab70'],29),.14);
-    welt(c,'Pfahlhaus',{p:['Kokospalme','Dünenrose','Strandnelke','Kokospalme','Dünenrose','Strandnelke'],d:['Jakobsmuschel'],t:['Einsiedlerkrebs','Delfin','Delfin']},
-      [[-72,-4],[-165,-100],[172,-10]]);
+    /* Der Wal als dunkler Schatten im Wasser */
+    sicher(()=>{const cv=document.createElement('canvas');cv.width=LW;cv.height=LH;const w=cv.getContext('2d');w.imageSmoothingEnabled=false;
+      zeichneTier(w,BAU_X+40,BAU_Y-150,info('Buckelwal'),3);w.globalCompositeOperation='source-in';w.fillStyle='#0c2a30';w.fillRect(0,0,LW,LH);
+      c.save();c.globalAlpha=.5;c.drawImage(cv,0,0);c.restore()});
+    c.save();c.translate(0,34);
+    c.save();oval(c,104,80,27,.14);c.lineWidth=10;c.strokeStyle='rgba(232,244,242,.55)';c.stroke();c.restore();   // Schaum am Ufer
+    imOval(c,104,80,27,()=>flaeche(c,['#e2cf9a','#d3bd84','#efe0b2','#c4ab70'],29),.14);
+    c.restore();
+    setze(c,[['b','Pfahlhaus',0,0],['p','Kokospalme',-62,-28],['p','Dünenrose',58,-22],['p','Strandnelke',70,12],['p','Kokospalme',-74,14],
+      ['p','Dünenrose',-38,48],['p','Strandnelke',34,50],['d','Jakobsmuschel',48,-44],
+      ['t','Einsiedlerkrebs',-46,2],['t','Delfin',-165,-100],['t','Delfin',172,-10]]);
   }
 };
 const cache=new Map();

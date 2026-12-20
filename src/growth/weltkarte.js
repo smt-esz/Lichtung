@@ -24,14 +24,18 @@ const flussBreite=y=>.95+.15*Math.sin(y*.9+1);
 
 /* Was an einem Punkt liegt. Ergebnis: {art, tiefe?} mit art aus
    meer, strand, wasser (Fluss/See), ufer, schnee, fels, huegel, feld, wald, wiese. Dazu hoehe (0..1). */
-let K={ox:0,oy:0,felder:true,frei:false,merkmale:null},kennung=0;
+let K={ox:0,oy:0,felder:true,frei:false,merkmale:null,flut:1},kennung=0,SCHICHT=null;
 /* Welche Karte gerade gilt. start: {x, y} in Kacheln oder null, felder: ob das Gelände Felder hat (nur Regel 1 und 2).
    merkmale (seit Paket 11a): Name einer Welt mit eigener Schicht über dem Gelände (MERKMALE unten), sonst null. */
-export function setzeKarte({start=null,felder=true,merkmale=null}={}){
+/* flut (seit Paket 29): welche Fassung der Schicht. Meer 1 ist das Meer bis Regel 3 (Inseln überall, viel Land am Start),
+   Meer 2 das Meer ab Regel 4 (kleine Startinsel, sonst fast nur Wasser). Die Welt heißt in beiden Fällen 'meer'. */
+export function setzeKarte({start=null,felder=true,merkmale=null,flut=1}={}){
   const ox=start?.x??0,oy=start?.y??0,frei=!felder;
-  if(K.ox===ox&&K.oy===oy&&K.felder===felder&&K.merkmale===merkmale)return;
+  if(K.ox===ox&&K.oy===oy&&K.felder===felder&&K.merkmale===merkmale&&K.flut===flut)return;
   if(merkmale&&!MERKMALE[merkmale])throw new Error(`Die Landschaft der Welt "${merkmale}" kennt diese Version der App nicht.`);
-  K={ox,oy,felder,frei,merkmale};kennung++;artMerk.clear();lageMerk.length=0;
+  const schicht=merkmale==='meer'&&flut>=2?MEER2:merkmale?MERKMALE[merkmale]:null;
+  if(merkmale&&flut>1&&schicht===MERKMALE[merkmale])throw new Error(`Die Landschaft der Welt "${merkmale}" in Fassung ${flut} kennt diese Version der App nicht.`);
+  K={ox,oy,felder,frei,merkmale,flut};SCHICHT=schicht;kennung++;artMerk.clear();lageMerk.length=0;
 }
 /* Ändert sich mit jeder neuen Karte. Wer sich etwas zur Karte merkt (Plätze, Wege, Bilder), vergleicht damit. */
 export const kartenKennung=()=>kennung;
@@ -39,7 +43,7 @@ export const aktuelleKarte=()=>({...K});
 
 export function gelaende(x,y){
   const X=x+K.ox,Y=y+K.oy,g=roh(X,Y,K.felder);
-  return K.merkmale?MERKMALE[K.merkmale].gelaende(g,X,Y):g;
+  return SCHICHT?SCHICHT.gelaende(g,X,Y):g;
 }
 
 /* ---------- Eigene Landschaft einer Welt (Paket 11a) ----------
@@ -224,6 +228,87 @@ const MEER={
     return undefined;
   }
 };
+
+/* ---------- Meer 2 (Paket 29, Nutzer 2026-12-19: "Meer wie Urzeit") ----------
+   Das Meer soll sich wie Meer anfühlen: eine kleine Startinsel, etwa ein Drittel des ersten Gebiets, sonst fast nur Wasser.
+   Etwa jedes dritte Gebiet hat eine Insel (kleiner als in Meer 1, sie bleibt in ihrem Gebiet), die anderen sind ganz aus Wasser:
+   Korallenriff im flachen Wasser, Kelpwald, offene See und Tiefsee. Jedes Gebiet ist ein Gebiet, die Welt bleibt nie stecken.
+   Das Gelände der Standardkarte zählt nur auf der Startinsel (Wiese, Wald, Hügel, Fels als Kreide). Kein Fluss, kein See.
+   Merkmale: startinsel, insel, vulkaninsel, vulkan, lava, kreide (Land), riff, kelp, tiefsee (Wasser). */
+const formMerk2=new Map();
+export function inselFormen2(gx,gy){
+  const k=`${gx},${gy}`;let f=formMerk2.get(k);if(f)return f;
+  const h=s=>hash(gx,gy,s+300),x0=gx*KB,y0=gy*KH,w=h(1);f=[];
+  if(gx===0&&gy===0){}   // das erste Gebiet hat seine Startinsel
+  else if(w<.08){
+    /* Vulkaninsel: Kegel, Krater, ein Lavastrom zum Meer */
+    const rx=5.6+h(2)*1;f.push({x:x0+KB/2+(h(3)-.5)*3,y:y0+KH/2+(h(4)-.5)*2,rx,ry:rx*.78,vulkan:true,strom:(h(5)-.5)*Math.PI*2});
+  }else if(w<.22){
+    /* Eine Insel irgendwo im Gebiet */
+    const rx=3.8+h(6)*2,ry=Math.max(2.8,rx*(.62+h(7)*.25));
+    f.push({x:x0+rx+2+h(8)*Math.max(0,KB-2*rx-4),y:y0+ry+2+h(9)*Math.max(0,KH-2*ry-4),rx,ry});
+  }else if(w<.32){
+    /* Vier bis sechs kleine Inseln als Gruppe */
+    const n=4+Math.floor(h(10)*3),cx=x0+6+h(11)*(KB-12),cy=y0+5+h(12)*(KH-10);
+    for(let i=0;i<n;i++){const r=1.2+hash(gx*31+i,gy,313)*.9,a=hash(gx,gy*17+i,314)*Math.PI*2,e=Math.sqrt(hash(gx*13+i,gy,315));
+      f.push({x:cx+Math.cos(a)*e*4.5,y:cy+Math.sin(a)*e*3.4,rx:r*1.25,ry:r})}
+  }else if(w<.44){
+    /* Ein Felsen im Meer, ohne Strand */
+    f.push({x:x0+4+h(13)*(KB-8),y:y0+3+h(14)*(KH-6),rx:.95,ry:.75,fels:true});
+  }
+  if(formMerk2.size>4000)formMerk2.clear();
+  formMerk2.set(k,f);return f;
+}
+/* Tiefe des offenen Wassers (0 flach bis 1 tief), ohne die Nähe zum Land */
+const tiefeDraussen=(X,Y)=>Math.max(0,Math.min(1,.15+vn(X/34+8100,Y/34+8100)*1.15-(vn(X/11+8200,Y/11)-.5)*.25));
+const MEER2={
+  gelaende(g,X,Y){
+    const lx=X-K.ox,ly=Y-K.oy,rand=(vn(X/3+6700,Y/3+6700)-.5)*.5;
+    /* Startinsel: eine Ellipse um die Mitte des ersten Gebiets, gut ein Drittel davon Land */
+    const ds=Math.hypot((lx-9)/6.4,(ly-7.6)/4.9)+rand*.35;
+    if(ds<.8){
+      if(g.art==='fels'||g.art==='schnee')return {art:'fels',hoehe:g.hoehe,merkmal:'kreide'};
+      if(g.art==='wald'||g.art==='huegel')return {art:g.art,hoehe:g.hoehe,merkmal:'startinsel'};
+      return {art:'wiese',hoehe:Math.min(g.hoehe,.55),merkmal:'startinsel'};
+    }
+    if(ds<1)return {art:'strand',hoehe:.3,merkmal:'startinsel'};
+    /* Inseln der Gebiete. Sie bleiben in ihrem Gebiet, gesucht wird darum nur in der eigenen Zelle. */
+    const gx=Math.floor(lx/KB),gy=Math.floor(ly/KH);
+    let d=9,form=null;
+    for(const f of inselFormen2(gx,gy)){const e=Math.hypot((lx-f.x)/f.rx,(ly-f.y)/f.ry)+rand*Math.min(1,2.2/Math.min(f.rx,f.ry));if(e<d){d=e;form=f}}
+    if(form&&d<1){
+      if(form.fels)return {art:'fels',hoehe:.55,merkmal:'kreide'};
+      if(form.vulkan){const f=form,kx=(lx-f.x)/f.rx,ky=(ly-f.y)/f.ry,r=Math.hypot(kx,ky);
+        if(r<.18)return {art:'fels',hoehe:.8,merkmal:'lava'};
+        const da=Math.abs(((Math.atan2(ky,kx)-f.strom+3*Math.PI)%(2*Math.PI))-Math.PI),strom=da<.16+.05*Math.sin(r*9)&&r<.86;
+        if(strom)return {art:'fels',hoehe:.5,merkmal:'lava'};
+        if(r<.48+rand*.2)return {art:'fels',hoehe:.7,merkmal:'vulkan'};
+        if(d<.8)return {art:vn(X/4+6150,Y/4)>.72?'wald':'wiese',hoehe:.35,merkmal:'vulkaninsel'};
+        return {art:'strand',hoehe:.3,merkmal:'vulkaninsel'}}
+      if(d<.74)return {art:vn(X/4+6150,Y/4)>.66?'wald':'wiese',hoehe:.3,merkmal:'insel'};
+      return {art:'strand',hoehe:.3,merkmal:'insel'};
+    }
+    /* Wasser: flach am Land, weiter draußen nach dem Rauschen. Am Land liegt ein Riff, im mittleren Wasser Kelp. */
+    const nahLand=Math.min(ds,d);
+    let t=tiefeDraussen(X,Y);
+    if(nahLand<2.2)t=Math.min(t,(nahLand-1)*.45);
+    t=Math.max(.04,t);
+    const m={art:'meer',tiefe:t,hoehe:.2};
+    if(t<.5&&vn(X/9+6300,Y/9+6300)>(nahLand<2.6?.48:.6))return {...m,merkmal:'riff'};
+    if(t>.35&&t<.8&&vn(X/16+6500,Y/16+6500)>.6)return {...m,merkmal:'kelp'};
+    if(t>.82)return {...m,merkmal:'tiefsee'};
+    return m;
+  },
+  art(anteil,merkmal){
+    if(merkmal('startinsel')>.05)return 'lichtung';
+    if(merkmal('vulkaninsel')+merkmal('vulkan')+merkmal('lava')>.08)return 'vulkaninsel';
+    if(merkmal('insel')>.04)return 'insel';
+    if(merkmal('riff')>.14)return 'riff';
+    if(merkmal('kelp')>.14)return 'kelpwald';
+    if(merkmal('tiefsee')>.3)return 'tiefsee';
+    return 'hochsee';
+  }
+};
 const MERKMALE={fantasy:FANTASY,urzeit:URZEIT,meer:MEER};
 
 /* Seit Paket 27: die Höhe der großen Karte an einem Punkt (wie in roh), mit dem Verschub der Welt. Nur für die Zeichnung
@@ -276,7 +361,7 @@ export function zellenArt(gx,gy){
       if(g.merkmal)m[g.merkmal]=(m[g.merkmal]??0)+1;
       if(g.art==='wasser'&&!g.merkmal){if(g.fluss)fluss++;else see++}}
     const anteil=k=>(n[k]??0)/(KB*KH),merkmal=k=>(m[k]??0)/(KB*KH);
-    const eigen=K.merkmale?MERKMALE[K.merkmale].art(anteil,merkmal):undefined;
+    const eigen=SCHICHT?SCHICHT.art(anteil,merkmal):undefined;
     if(eigen!==undefined)a=eigen;
     else if(anteil('meer')>.6)a=null;
     else if(anteil('meer')>.08)a='kueste';

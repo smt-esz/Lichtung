@@ -308,14 +308,73 @@ const MEER_1=Object.freeze({
   }
 });
 
+/* Meer, Regel 4 (Paket 29, Nutzer 2026-12-19: "Meer wie Urzeit"). Die Karte ist Meer 2 (weltkarte.js, flut 2): eine kleine Startinsel,
+   sonst fast nur Wasser, etwa jedes dritte Gebiet mit Insel, dazu Korallenriff, Kelpwald, offene See und Tiefsee ganz aus Wasser.
+   Wie in der Urzeit stehen die Tiere im Mittelpunkt: zwei Tierplätze, und die Anteile der Check-ins (MEER_QUELLEN) gehen öfter
+   zu den Tieren als in den anderen Welten (Vorhaben 35 statt 20 Prozent, Gedanke 30 statt 15, Stimmung 45 statt 25).
+   Bauwerke in den Wassergebieten stehen auf offenem Wasser (Ort 'see' in orte.js): Boote vor Anker, Flöße, Tonnen, ein Feuerschiff.
+   Gleich in allen Gebieten mit Land wie Regel 3. Eingefroren, sobald eine Welt damit wächst. */
+export const MEER_QUELLEN=Object.freeze({
+  vorhaben:Object.freeze({bauwerk:45,pflanze:10,tier:35,ueberraschung:10}),
+  gedanke:Object.freeze({bauwerk:10,pflanze:45,tier:30,ueberraschung:15}),
+  stimmung:Object.freeze({bauwerk:5,pflanze:20,tier:45,ueberraschung:30})
+});
+const MEER_STARTINSEL=thema([['Strandhütte',10],['Pfahlhaus',11],['Netzschuppen',10],['Holzsteg ins Meer',10],['Hütte aus Treibholz',11],['Leuchtfeuer am Hafen',12]],
+  ['Kokospalme','Strandwinde','Dünenrose','Strandnelke','Seetang','Strandkiefer'],['Einsiedlerkrebs','Seehund','Silbermöwe','Delfin','Seestern','Pelikan'],
+  ['Jakobsmuschel','Seeglas','Treibholz','Kompass im Sand','Sanddollar','Möwenfeder']);
+const MEER_2=Object.freeze({
+  maxSchritteProTag:3,
+  bauwerkeProGebiet:3,
+  plaetze:[
+    {platz:'bauwerk',art:'bauwerk',gewicht:34},
+    {platz:'pflanze-a',art:'pflanze',gewicht:14},
+    {platz:'tier',art:'tier',gewicht:22},
+    {platz:'tier-b',art:'tier',gewicht:18},
+    {platz:'ueberraschung',art:'ueberraschung',gewicht:12}
+  ],
+  pfad:{name:'Steg übers Wasser',schritte:4,stufen:['Pfähle','Steg','Weite dahinter']},
+  ...MEER_STARTINSEL,
+  erstesGebiet:{art:'lichtung',name:'Kleine Insel'},
+  karte:true,
+  startFrei:true,
+  merkmale:'meer',
+  flut:2,   // Meer 2 (weltkarte.js)
+  orte:true,
+  quellen:MEER_QUELLEN,
+  gebiete:[
+    {art:'lichtung',name:'Kleine Insel'},
+    {art:'insel',name:'Insel'},
+    {art:'vulkaninsel',name:'Vulkaninsel'},
+    {art:'riff',name:'Korallenriff'},
+    {art:'kelpwald',name:'Kelpwald'},
+    {art:'hochsee',name:'Offene See'},
+    {art:'tiefsee',name:'Tiefsee'}
+  ],
+  themen:{
+    lichtung:MEER_STARTINSEL,
+    insel:thema([['Inselhaus',11],['Hängebrücke zur Insel',12],['Leuchtboje',10],['Taucherhütte',11],['Muschelturm',13],['Fischerboot vor Anker',11]],
+      ['Kokospalme','Mangrove','Seetang','Hirnkoralle'],['Meeresschildkröte','Einsiedlerkrebs','Delfin','Seestern','Papageitaucher','Seehund','Silbermöwe'],['Seemannskiste','Buddelschiff','Treibholz','Jakobsmuschel']),
+    vulkaninsel:thema([['Hütte aus Lavastein',11],['Dampfbad an der Quelle',10],['Wetterwarte am Krater',13],['Taucherhütte',11],['Leuchtboje',10]],
+      ['Silberschwert','Ohia-Baum','Lavakaktus','Seetang'],['Blaufußtölpel','Fregattvogel','Rote Klippenkrabbe','Meeresschildkröte','Mantarochen'],['Bimsstein','Vulkanglas','Treibholz','Buddelschiff']),
+    riff:thema([['Taucherfloß',11],['Taucherglocke',12],['Fischerboot vor Anker',11],['Fahrwassertonne',10]],
+      ['Hirnkoralle','Fächerkoralle','Geweihkoralle','Seeanemone'],['Anemonenfisch','Rochen','Kugelfisch','Muräne','Gemeiner Krake','Langschnäuziges Seepferdchen','Mantarochen','Meeresschildkröte'],['Spiralmuschel','Kaurischnecke','Glaskugel vom Netz','Jakobsmuschel']),
+    kelpwald:thema([['Muschelfarm',11],['Fischerboot vor Anker',11],['Taucherfloß',11],['Fahrwassertonne',10]],
+      ['Riesentang','Seetang','Seeanemone','Fächerkoralle'],['Seeotter','Fischschwarm','Sardinenschwarm','Seehund','Langschnäuziges Seepferdchen','Qualle','Gemeiner Krake'],['Glaskugel vom Netz','Treibholz','Schiffsglocke','Buddelschiff']),
+    hochsee:thema([['Feuerschiff',13],['Fischerboot vor Anker',11],['Fahrwassertonne',10],['Muschelfarm',11]],
+      ['Riesentang','Seetang','Seeanemone','Fächerkoralle'],['Delfin','Sardinenschwarm','Schwertwal','Mantarochen','Silbermöwe','Qualle','Meeresschildkröte'],['Treibholz','Glaskugel vom Netz','Buddelschiff','Schiffsglocke']),
+    tiefsee:thema([['Feuerschiff',13],['Taucherglocke',12],['Fahrwassertonne',10],['Fischerboot vor Anker',11]],
+      ['Riesentang','Seeanemone','Seetang','Fächerkoralle'],['Buckelwal','Walhai','Wal','Schwertwal','Qualle','Sardinenschwarm'],['Schiffsglocke','Glaskugel vom Netz','Buddelschiff','Treibholz'])
+  }
+});
+
 /* Kataloge pro Welt (Paket 11a). Jede Welt zählt ihre Regeln selbst ab 1. Die Standardwelt behält 1, 2 und 3 unverändert.
    Ein Stand merkt sich die Welt in wachstum.welt (fehlt es, gilt 'standard') und die Regel in wachstum.regelVersion. */
 export const STANDARDWELT='standard';
 export const KATALOGE=Object.freeze({standard:REGELN,
   fantasy:Object.freeze({1:FANTASY_1,2:mitOrten(FANTASY_1),3:allesZaehlt(mitOrten(FANTASY_1))}),
   urzeit:Object.freeze({1:URZEIT_1,2:mitOrten(URZEIT_1),3:allesZaehlt(mitOrten(URZEIT_1))}),
-  meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1),3:allesZaehlt(mitOrten(MEER_1))})});
-export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:3,urzeit:3,meer:3});
+  meer:Object.freeze({1:MEER_1,2:mitOrten(MEER_1),3:allesZaehlt(mitOrten(MEER_1)),4:MEER_2})});
+export const AKTUELLE_REGEL=Object.freeze({standard:AKTUELLE_REGEL_VERSION,fantasy:3,urzeit:3,meer:4});
 export const aktuelleRegelVon=(welt=STANDARDWELT)=>AKTUELLE_REGEL[welt]??AKTUELLE_REGEL_VERSION;
 
 export function regel(version=AKTUELLE_REGEL_VERSION,welt=STANDARDWELT){

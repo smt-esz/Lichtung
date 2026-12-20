@@ -125,6 +125,12 @@ export const SPRUECHE={
   'Delfin':['Spielen ist auch ernst gemeint.'],
   'Seekuh':['Ich fresse langsam, ich schwimme langsam. Mir fehlt nichts.'],
   'Seeotter':['Halt dich an jemandem fest, wenn die Strömung zieht.'],
+  'Buckelwal':['Ich singe lange Lieder. Wer zuhört, muss nicht antworten.'],
+  'Walhai':['Ich bin riesig und esse nur ganz Kleines. Groß sein heißt nicht, viel zu brauchen.'],
+  'Mantarochen':['Ich fliege unter Wasser. Langsam reicht.'],
+  'Gemeiner Krake':['Acht Arme, und trotzdem mache ich eine Sache nach der anderen.'],
+  'Langschnäuziges Seepferdchen':['Ich halte mich am Seegras fest, wenn es zieht. Das ist klug, nicht schwach.'],
+  'Seehund':['Erst auf dem warmen Stein liegen. Dann weitersehen.'],
   'Einsiedlerkrebs':['Wird das Haus zu klein, zieht man um. Ganz ohne Drama.'],
   'Seestern':['Ich bewege mich kaum und komme trotzdem an.'],
   'Qualle':['Ich lasse mich treiben. Das ist kein Aufgeben.'],
@@ -288,7 +294,10 @@ const MEER={
     'Einsiedlerkrebs':'Klack klack. Neues Haus.','Hummer':'Klapp. Klapp.','Pelikan':'Schlupp. Fisch im Beutel.',
     'Papageitaucher':'Örr örr.','Kormoran':'Grock. Flügel trocknen.',
     'Sanderling':'Tripp tripp tripp, vor der Welle weg.','Basstölpel':'Arr. Und dann kopfüber ins Meer.',
-    'Blaufußtölpel':'Pfiff. Schau mal, meine Füße.','Fregattvogel':'Brrrr. Der rote Sack ist für dich.','Rote Klippenkrabbe':'Tick tick, quer über den Stein.'
+    'Blaufußtölpel':'Pfiff. Schau mal, meine Füße.','Fregattvogel':'Brrrr. Der rote Sack ist für dich.','Rote Klippenkrabbe':'Tick tick, quer über den Stein.',
+    'Buckelwal':'Ooooo uuuuh, ein langes Lied.','Walhai':'Schlürf. Ganz viel Wasser, ganz wenig drin.','Schwertwal':'Klick klick. Pfiff.',
+    'Mantarochen':'Wuuusch, ein großer Flügelschlag.','Sardinenschwarm':'Flirr. Alle gleichzeitig umdrehen.','Gemeiner Krake':'Blubb. Und weg in die Ritze.',
+    'Langschnäuziges Seepferdchen':'Klick. Schwanz am Halm.','Muräne':'Maul auf, Maul zu. Ich atme nur.','Seehund':'Ouh. Ouh.','Silbermöwe':'Kjau kjau, ha ha ha.'
   }
 };
 

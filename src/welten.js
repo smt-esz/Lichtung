@@ -44,10 +44,10 @@ export const WELTEN=Object.freeze([
     id:'meer',
     name:'Das Meer',
     imName:'im Meer',insName:'ins Meer',          // für Sätze: "Zuletzt warst du im Meer", "Zurück ins Meer"
-    erzaehlung:'Salz in der Luft und Wasser bis zum Horizont. Zwischen den Inseln stehen Pfahlhäuser, und unter der türkisen Lagune schimmert ein altes Riff.',
-    zeigen:[['bauwerk','Pfahlhaus'],['bauwerk','Leuchtturm auf der Klippe','Leuchtturm'],['pflanze','Kokospalme'],['tier','Delfin'],['tier','Seestern'],['bauwerk','Schiffswrack']],
-    gebiete:['Dünenlichtung','Inseln','Türkise Lagune','Korallenriff','Kelpwald','Weite Küste','Flussmündung','Dünenhügel','Kreideklippen','Vulkaninsel','Salzsee','Strandwiese'],
-    besonderes:'Auf den Kreideklippen wächst ein Leuchtturm, im Kelpwald liegt ein altes Schiffswrack, und auf mancher Insel raucht ein Vulkan. Im Riff leben Anemonenfische und Schildkröten, und der Winter bleibt hier mild.',
+    erzaehlung:'Eine kleine Insel und Wasser bis zum Horizont. Draußen ankern Boote über dem Riff, und unter der Oberfläche zieht ab und zu ein großer Schatten vorbei.',
+    zeigen:[['bauwerk','Pfahlhaus'],['bauwerk','Feuerschiff'],['pflanze','Hirnkoralle'],['tier','Delfin'],['tier','Buckelwal'],['tier','Sardinenschwarm','Sardinen']],
+    gebiete:['Kleine Insel','Insel','Vulkaninsel','Korallenriff','Kelpwald','Offene See','Tiefsee'],
+    besonderes:'Land gibt es wenig, dafür viel Leben im Wasser: Schwärme, Kraken, Seepferdchen, Wale und Walhaie. Auf offener See ankern Boote und ein Feuerschiff, und der Winter bleibt hier mild.',
     stimmung:['stürmisch','grau','ruhig','glitzernd','strahlend']
   }
 ]);

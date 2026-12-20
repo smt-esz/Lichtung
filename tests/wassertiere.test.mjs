@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {mulberry32} from '../src/growth/zufall.js';
 import {setzeKarte,zellenArt,lageDerWelt,waehleStart,gelaende,KB,KH} from '../src/growth/weltkarte.js';
 import {planeGebiet,stelleDinge,wegZwischen,wasserPlatz,WASSERTIER,SCHWIMMT} from '../src/canvas/plaetze.js';
-import {regel} from '../src/growth/katalog.js';
+import {regel,KATALOGE} from '../src/growth/katalog.js';
 
 const NASS=new Set(['wasser','meer']);
 /* Eine Kachel, in der ein Wassertier Platz hätte: ihre Mitte ist Wasser (wie in plaetze.js) */
@@ -43,7 +43,7 @@ function pruefeWelt(merkmale,saat){
 }
 
 test('Wassertiere sind keine Enten: die Liste kennt nur Namen, die es im Meer oder in der Urzeit gibt',()=>{
-  const alle=new Set(['meer','urzeit'].flatMap(w=>Object.values(regel(1,w).themen).flatMap(t=>t.tier.map(d=>d.name))));
+  const alle=new Set(['meer','urzeit'].flatMap(w=>Object.values(KATALOGE[w]).flatMap(k=>Object.values(k.themen)).flatMap(t=>t.tier.map(d=>d.name))));   // seit Paket 29 aus allen Regeln
   for(const n of WASSERTIER){assert.ok(alle.has(n),n);assert.ok(!SCHWIMMT.has(n),n)}
 });
 for(const [welt,saat] of [['meer',1300],['urzeit',1400]])test(`${welt}: scheue Wassertiere zeigen sich im Wasser, wo es im Gebiet welches gibt`,()=>{
