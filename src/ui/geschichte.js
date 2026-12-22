@@ -39,7 +39,9 @@ function boden(breite,hoehe=H){
 const sicher=f=>{try{f()}catch(e){console.warn('Szene:',e.message)}};
 const bau=(c,stufe,name,x,y)=>sicher(()=>ZEICHNER.bauwerk[stufe]?.(c,x,y,info(name)));
 const pflanze=(c,stufe,name,x,y)=>sicher(()=>ZEICHNER.pflanze[stufe]?.(c,x,y,info(name)));
-const tier=(c,name,x,y,regung=0)=>sicher(()=>zeichneTier(c,x,y,info(name),3,regung));
+const tier=(c,name,x,y,regung=0,h=null)=>sicher(()=>zeichneTier(c,x,y,info(name),3,regung,h));
+/* Ein stehendes Reh schaut die meiste Zeit und äst ab und zu in Ruhe: gut vier Sekunden Kopf oben, gut zwei unten */
+const aest=t=>t%6.6>4.2?1:0;
 const ding=(c,name,x,y)=>sicher(()=>ZEICHNER.ueberraschung[1]?.(c,x,y,info(name)));
 
 /* Nacht über allem, mit warmem Licht aus den Fenstern */
@@ -104,8 +106,11 @@ const wachseHuette=(c,alt,neu,f)=>wachse(c,'bauwerk',HUETTE,HX,HY,alt,neu,f,96);
    nach rechts wird gespiegelt. weg(t, von, bis, x0, x1): wo ein Tier zur Zeit t auf seinem Weg ist. */
 const weg=(t,a,b,x0,x1)=>x0+(x1-x0)*klemme((t-a)/(b-a));
 function laeufer(c,name,x,y,t,{rechts=false,geht=true}={}){
-  const schritt=geht?Math.floor(t/.16)%2:Math.floor(t/.9)%2,rx=Math.round(x),ry=Math.round(y)-(geht?schritt:0);
-  c.save();if(rechts){c.translate(rx*2,0);c.scale(-1,1)}tier(c,name,rx,ry,schritt);c.restore();
+  /* Beim Reh ist das zweite Bild "Kopf unten": es läuft mit den Beinschritten der Karte und hält den Kopf oben */
+  const reh=name==='Reh',schritt=geht?Math.floor(t/.16)%2:Math.floor(t/.9)%2,rx=Math.round(x),ry=Math.round(y)-(geht&&!reh?schritt:0);
+  c.save();if(rechts){c.translate(rx*2,0);c.scale(-1,1)}
+  if(reh)tier(c,name,rx,ry,0,geht?{art:'gehen',bild:Math.floor(t/.18)%4}:null);else tier(c,name,rx,ry,schritt);
+  c.restore();
 }
 const wachsePflanze=(c,name,x,y,alt,neu,f)=>wachse(c,'pflanze',name,x,y,alt,neu,f,34);
 /* Für den Zoom: die Lichtung von oben aus src/ui/planeten.js. Der Zoom endet genau bei dem Bild, das die Weltwahl als Planeten zeigt. */
@@ -122,7 +127,7 @@ const SZENEN={
   nebel:{standbild:4,bild(c,t){
     c.drawImage(boden(W),0,0);
     pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
-    tier(c,'Reh',206,140,Math.floor(t/.7)%2);
+    tier(c,'Reh',206,140,aest(t));
     const offen=klemme((t-.4)/2.8);                  // der Nebel lichtet sich und bleibt weg
     if(offen<1)for(let i=0;i<54;i++){const x=hash(i,1,3)*W,y=hash(i,2,3)*H,r=24+hash(i,3,3)*30;
       const a=(1-offen)*(.55+.35*hash(i,4,3)),dx=Math.sin(t*.4+i)*4+offen*(x<W/2?-40:40);
@@ -137,7 +142,7 @@ const SZENEN={
     c.drawImage(boden(W),0,0);
     pflanze(c,2,'Holunder',42,86);pflanze(c,1,'Lavendel',196,104);pflanze(c,1,'Farn',30,140);
     const rehX=weg(t,1.8,3.6,206,272);                // das Reh schaut sich die Baustelle an und zieht weiter
-    if(rehX<268)t<1.8?tier(c,'Reh',206,140,Math.floor(t/.7)%2):laeufer(c,'Reh',rehX,140,t,{rechts:true});
+    if(rehX<268)t<1.8?tier(c,'Reh',206,140):laeufer(c,'Reh',rehX,140,t,{rechts:true});
     if(t<2.6)wachseHuette(c,null,0,(t-1)/1.2);      // erst das Fundament, dann wächst das Gerüst darauf
     else wachseHuette(c,0,1,(t-2.6)/1.6);
     for(const [ab,dauer] of [[1,1.2],[2.6,1.6]])if(t>=ab+dauer&&t<ab+dauer+1)funkeln(c,t,MITTE[0],ab>2?MITTE[1]:HY-14,ab>2?40:26,1-(t-ab-dauer));
@@ -178,7 +183,7 @@ const SZENEN={
     huette(c,3);huettenRauch(c,t);
     const hopp=takt>1&&takt<1.6?Math.sin((takt-1)/.6*Math.PI)*7:0;
     if(t<da)laeufer(c,'Reh',weg(t,0,da-.2,-26,52),128,t,{rechts:true,geht:t<da-.2});
-    else tier(c,'Reh',52,128-hopp,Math.floor(t/.7)%2);
+    else tier(c,'Reh',52,128-hopp,takt>5.6?1:0);   // angetippt schaut es auf, erst danach äst es kurz
     pflanze(c,2,'Farn',30,140);
     if(takt>.6&&takt<1.3){const f=(takt-.6)/.7;c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=1;c.beginPath();c.ellipse(46,112,8+f*18,5+f*11,0,0,7);c.stroke()}
     teile.sage(takt>1.1&&takt<5.6,46/W,84/H,131/H,51.5/W);   // das Schild mittig unter den Beinen (38 bis 64), die Blase beim Kopf
