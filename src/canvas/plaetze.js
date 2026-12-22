@@ -22,14 +22,14 @@ import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {gelaende,rohHoehe,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {ABLEITUNG} from '../sprites/fantasyliste.js';
-import {passtOrt,brueckeBei,querBei,fuss,HART} from '../growth/orte.js';
+import {meidetFels,passtOrt,brueckeBei,querBei,fuss,HART} from '../growth/orte.js';
 
 export const PLATZIERUNG=1;
 /* Regel 3 (Paket 10d) hat eine eigene Platzierung: Bauplätze mit Platz für ein Feld, ein Wegenetz im Gebiet, lockere Verteilung.
    Welten nach Regel 1 und 2 bleiben bei PLATZIERUNG 1. */
 export const PLATZIERUNG_3=1;
 /* Paket 25: Mit Orten (Regel 4 der Standardwelt, Regel 2 der anderen Welten) suchen Bauwerke ihren Platz nach ihrem Ort (growth/orte.js) */
-export const PLATZIERUNG_ORTE=1;
+export const PLATZIERUNG_ORTE=2;   // 2 seit v159: Häuser meiden Fels
 /* Diese Bauwerke bringen ihr Feld mit (Regel 3). Das Feld liegt links oder rechts daneben, 3 x 2 Kacheln, und wächst mit den Stufen. */
 export const FELD_AN=Object.freeze({'Scheune':'korn','Kornspeicher':'korn','Bienenhaus':'blumen'});
 export const ABSTAND_KLEIN=1.25, ABSTAND_TIER=1.9;
@@ -477,8 +477,17 @@ function hartePlaetze(g,kacheln,ort,minRand,wegF=1){
   }
   return l;
 }
-function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke,r){
+function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke,r,namen=null){
   const x0=g.gx*KB,y0=g.gy*KH;
+  /* Seit v159: wie viel Fels unter Haus, Tür und dem Streifen davor liegt (Zahl der Proben). Fels hinter dem Dach stört nicht. */
+  const felsMerk=new Map();
+  const felsUnter=b=>{const s=b[0]+','+b[1];let n=felsMerk.get(s);if(n!=null)return n;n=0;
+    for(let y=-.65;y<1.45;y+=.19)for(let x=-.7;x<=1.71;x+=.2)if(gelaende(x0+b[0]+x,y0+b[1]+y).art==='fels')n++;
+    felsMerk.set(s,n);return n};
+  const meidet=i=>namen?.[i]?meidetFels(namen[i]):orte[i]!=='fels'&&orte[i]!=='ueber';
+  /* Beste Stelle aus einer Liste: die erste ohne Fels. Nur wenn es keine gibt (streng: dann gar keine), die mit dem wenigsten. */
+  const suche=(i,liste,passt,streng)=>{if(!meidet(i))return liste.find(passt);
+    let best;for(const k of liste){if(!passt(k))continue;const n=felsUnter(k);if(!n)return k;if(!streng&&(!best||n<felsUnter(best)))best=k}return best};
   const hoehe=b=>gelaende(...fuss(x0+b[0],y0+b[1])).hoehe;
   const naeheZu=(b,pruef)=>{let m=9;for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const tx=b[0]+x,ty=b[1]+y;
     if(pruef(artenIn(x0+tx,y0+ty),tx,ty))m=Math.min(m,Math.hypot(x,y))}return m};
@@ -499,11 +508,13 @@ function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke
   const folge=orte.map((o,i)=>i).sort((a,c)=>{const ha=HART.has(orte[a]),hc=HART.has(orte[c]);
     if(ha!==hc)return ha?-1:1;if(ha)return kandFuer(a,3).length-kandFuer(c,3).length||a-c;return (feldNoetig[c]?1:0)-(feldNoetig[a]?1:0)||a-c});
   let bauplaetze=[],fehlt=[];
-  for(const [stufe,[abstand,frei2]] of [[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]].map((x,i)=>[i<3?1:i<5?2:3,x])){bauplaetze=[];fehlt=[];
+  /* Zwei Durchgänge: erst streng ohne Fels unter Häusern, auch mit weniger Abstand, dann mit so wenig Fels wie möglich */
+  const STUFEN=[[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]].map((x,i)=>[i<3?1:i<5?2:3,x]);
+  for(const [streng,stufe,[abstand,frei2]] of [...STUFEN.slice(0,6).map(x=>[true,...x]),...STUFEN.map(x=>[false,...x])]){bauplaetze=[];fehlt=[];
     const gewaehlt=()=>bauplaetze.filter(Boolean);
     for(const i of folge){const passt=k=>gewaehlt().every(b=>Math.hypot(k[0]-b[0],k[1]-b[1])>=abstand&&luecke(k,b)>=frei2);
-      let wahl=kandFuer(i,stufe).find(passt);
-      if(!wahl&&frei2<1&&!HART.has(orte[i]))wahl=kandNot.find(passt)?.slice(0,3).concat([{ort:orte[i]}]);
+      let wahl=suche(i,kandFuer(i,stufe),passt,streng);
+      if(!wahl&&frei2<1&&!HART.has(orte[i]))wahl=suche(i,kandNot,passt,streng)?.slice(0,3).concat([{ort:orte[i]}]);
       if(wahl)bauplaetze[i]=wahl;else fehlt.push(i)}
     if(!fehlt.length&&bauplaetze.every((b,i)=>!feldNoetig[i]||b[2]))break}
   /* Was keinen Platz nach seinem Ort fand. Ein harter Ort sucht noch einmal, dicht am Weg (ein Steg darf neben dem Pfad stehen).
@@ -518,7 +529,7 @@ function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke
     const reihen=l=>l.length<2?[l]:l.flatMap((x,j)=>reihen([...l.slice(0,j),...l.slice(j+1)]).map(r=>[x,...r]));
     let beste=null;
     for(const reihe of reihen(hartI)){const da=new Map();
-      for(const i of reihe){const k=stellen.get(i).find(k=>[...da.values()].every(b=>!stoert(k,b)));if(k)da.set(i,k)}
+      for(const i of reihe){const k=suche(i,stellen.get(i),k=>[...da.values()].every(b=>!stoert(k,b)));if(k)da.set(i,k)}
       if(!beste||da.size>beste.size)beste=da;if(da.size===hartI.length)break}
     for(const i of hartI)bauplaetze[i]=beste.get(i);
     /* Weiche Orte, die jetzt im Weg stehen, suchen neu */
@@ -527,7 +538,7 @@ function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke
     for(const i of hartI)if(!bauplaetze[i])weich.push(i);   // sehr selten: Wege nehmen alle Stellen, dann wie vor Paket 25
   }
   for(const i of [...fehlt.filter(i=>!HART.has(orte[i])&&!bauplaetze[i]),...weich]){
-    const wahl=(feldNoetig[i]?kandFeld.find(passt):null)??kandHaus.find(passt)??kandNot.find(passt);
+    const wahl=(feldNoetig[i]?suche(i,kandFeld,passt):null)??suche(i,kandHaus,passt)??suche(i,kandNot,passt);
     const ex=HART.has(orte[i])?{ort:orte[i],ohneOrt:true}:{ort:orte[i]};
     bauplaetze[i]=wahl?[wahl[0],wahl[1],wahl[2],ex]:[[5,6,0],[8,10,0],[12,5,0],[10,8,0]][i].concat([ex])}
   return bauplaetze;
@@ -591,7 +602,7 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
   const kasten=b=>{const [tx,ty,sd]=b;if(!sd)return [tx-1,ty-1,tx+2,ty+2];const f=feldVon(b);return [Math.min(tx-1,f.x0),ty-1,Math.max(tx+2,f.x0+3),ty+2]};
   const luecke=(a,b)=>{const [a0,a1,a2,a3]=kasten(a),[b0,b1,b2,b3]=kasten(b);return Math.max(0,a0-b2,b0-a2)+Math.max(0,a1-b3,b1-a3)};
   let bauplaetze=[];
-  if(orte)bauplaetze=platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke,r);
+  if(orte)bauplaetze=platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke,r,namen);
   else{
     /* Erst mit viel Abstand, dann enger. Zuletzt dürfen Häuser aneinanderstoßen (enge Gebiete in Bergen und an der Küste). */
     for(const [abstand,frei2] of [[7,1],[6,1],[5,1],[4,1],[3.2,1],[3,0],[2,-1]]){bauplaetze=[];

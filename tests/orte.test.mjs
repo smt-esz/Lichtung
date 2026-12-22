@@ -13,7 +13,7 @@ import {regel,AKTUELLE_REGEL} from '../src/growth/katalog.js';
 import {setzeKarte,waehleStart,lageDerWelt,zellenArt,gelaende} from '../src/growth/weltkarte.js';
 import {mulberry32} from '../src/growth/zufall.js';
 import {planeGebiet,wegZwischen,FELD_AN,VORLIEBE,WASSERTIER} from '../src/canvas/plaetze.js';
-import {ORT,HART,ortVon,ortImGebiet,orteImGebiet,passtOrt,brueckeBei,querBei,amWasser,fuss} from '../src/growth/orte.js';
+import {ORT,HART,ortVon,ortImGebiet,orteImGebiet,passtOrt,brueckeBei,querBei,amWasser,fuss,meidetFels} from '../src/growth/orte.js';
 
 const WELTEN=['standard','fantasy','urzeit','meer'];
 const alleNamen=R=>{const n=new Set();for(const t of Object.values(R.themen))for(const b of t.bauwerk)n.add(b.name);return n};
@@ -46,7 +46,7 @@ function gebieteVon(welt,start,n){
     const namen=bauwerkeImGebiet(AKTUELLE_REGEL[welt],g.nr,welt);
     const alleN=g.nr===0?[...namen,GESCHENK[welt]]:namen;
     const orte=alleN.map((n,i)=>i<3?ortVon(n):ortImGebiet(g.gx,g.gy,n));
-    return {g,namen:alleN,orte,plan:planeGebiet(g,{sichtbar,wege,regel3:true,feldNoetig:namen.map(x=>!!FELD_AN[x]),geschenk:g.nr===0,orte})}});
+    return {g,namen:alleN,orte,plan:planeGebiet(g,{sichtbar,wege,regel3:true,feldNoetig:namen.map(x=>!!FELD_AN[x]),geschenk:g.nr===0,orte,namen:alleN})}});
 }
 const STARTS=Array.from({length:6},(_,i)=>waehleStart(mulberry32(250+i)));
 
@@ -111,6 +111,17 @@ test('Alte Welten wachsen weiter: Regel 3 wird die aktuelle, Regel 1 der Meeresw
   /* Eine Sicherung mit Regel 3 liest sich wie vorher */
   const {stand}=leseSicherung(sicherungAlsText(s));assert.equal(stand.wachstum.regelVersion,3);assert.equal(FORMAT_VERSION,2);
   assert.deepEqual(berechneWelt(stand,'2026-12-09'),alt);
+});
+
+/* v159, Bild vom iPhone (2026-12-22): ein Kornspeicher halb auf Fels. Häuser suchen Boden ohne Fels unter Haus und Tür. */
+test('Häuser stehen nicht auf Fels, Höhlen und Eiswall dürfen',()=>{
+  assert.ok(meidetFels('Kornspeicher')&&meidetFels('Berghütte')&&meidetFels('Wassermühle'));
+  assert.ok(!meidetFels('Schatzhöhle')&&!meidetFels('Höhle am Hang')&&!meidetFels('Holzbrücke')&&!meidetFels('Triceratops'));
+  for(const w of ['standard','fantasy']){let n=0,auf=0;
+    for(const s of STARTS)for(const {g,namen,plan} of gebieteVon(w,s,14))plan.bauplaetze.forEach(([tx,ty],i)=>{if(!meidetFels(namen[i]))return;n++;
+      let f=0,z=0;for(let y=-.65;y<1.45;y+=.15)for(let x=-.7;x<=1.7;x+=.15){z++;if(gelaende(g.gx*18+tx+x,g.gy*15+ty+y).art==='fels')f++}
+      if(f/z>.1)auf++});
+    assert.ok(n>150&&auf<=n*.015,`${w}: ${auf} von ${n} Häusern auf Fels`)}
 });
 
 /* Feste Prüfsummen für Regel 4 und 2 (Paket 25), Regel 5 und 3 in alleszaehlt.test.mjs. Ändert sich eine, wächst eine Welt anders: bewusst entscheiden und hier eintragen. */

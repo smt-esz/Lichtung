@@ -50,6 +50,11 @@ export const ORT=Object.freeze(Object.fromEntries([
   /* Meer ab Regel 4 (Paket 29): auf offenem Wasser, auch weit vom Land */
   ...O('see',['Taucherfloß','Taucherglocke','Fischerboot vor Anker','Fahrwassertonne','Muschelfarm','Feuerschiff'])
 ]));
+/* Seit v159: Häuser meiden Fels ("Das ist ein Haus auf dem Fels, das ergibt keinen Sinn", Nutzer, 2026-12-22). Auf Fels stehen
+   darf, was selbst aus Fels ist oder dorthin gehört. Tiere auf einem Bauplatz (Herden) haben keinen Ort und laufen, wo sie wollen. */
+const AUF_FELS=new Set(['Höhle am Hang','Steinmal','Felsnadel mit Zeichen','Ausguck der Flugsaurier','Vulkankegel','Höhle unter Wurzeln','Felsenturm im Farn',
+  'Moosgrotte','Sumpfgrotte','Höhle hinter dem Wasserfall','Felsenhöhle am See','Nistfelsen','Klippenhöhle','Felsentor am Meer','Felsen der Meerjungfrau','Wetterwarte am Krater']);
+export const meidetFels=name=>!!ORT[name]&&ORT[name]!=='fels'&&ORT[name]!=='ueber'&&!AUF_FELS.has(name);
 export const HART=new Set(['ueber','ufer','kueste','imwasser','teer','see']);
 export const ortVon=name=>ORT[name]??'offen';
 export const istHart=name=>HART.has(ortVon(name));

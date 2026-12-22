@@ -786,7 +786,7 @@ body.schreibt .tabs{visibility:hidden}   /* v130: am iPhone wanderte die Reiterl
 
 /* ---------- v158 ---------- */
 /* Herkunft auf dem Schild */
-#ort .schild .sh{font:500 11px/1.15 var(--body);opacity:.88;margin-top:1px;white-space:nowrap}
+#ort .schild .sh{font:500 9.5px/1.15 var(--body);opacity:.88;margin-top:1px;white-space:nowrap}
 #ort .schild .sh:empty{display:none}
 /* Menü neben "Heute" */
 #ort .ortreihe{position:relative;display:flex;gap:10px}

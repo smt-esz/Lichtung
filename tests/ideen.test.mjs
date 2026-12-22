@@ -77,3 +77,10 @@ test('Ausbau: Lichter und Rauch rücken mit dem neuen Stockwerk hoch',()=>{
   assert.deepEqual(rauchAusbau([10,-47],'Hütte mit Kamin',2),[10,-60]);
   assert.ok(lichterAusbau([[9,-8,8]],'Hütte mit Kamin',3).length>=4);
 });
+
+test('Eigene Gedanken von früher nennen den Wochentag kurz',async()=>{
+  const {gedankenSatz}=await import('../src/growth/herkunft.js'),{fundstueck}=await import('../src/growth/sprechen.js');
+  assert.equal(gedankenSatz({datum:'2026-12-17',text:'x'},'2026-12-22'),'Am Do. 17.12. schriebst du:');
+  assert.equal(gedankenSatz({datum:'2025-12-17',text:'x'},'2026-12-22'),'Am Mi. 17.12.2025 schriebst du:');
+  assert.equal(fundstueck({eintraege:{'2026-12-17':{datum:'2026-12-17',gedanke:'x'}}},'2026-12-22').text,'Ein Zettel von dir, vom Do. 17.12.');
+});

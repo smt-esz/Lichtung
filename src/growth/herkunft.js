@@ -1,6 +1,6 @@
 /* Woher ein Ding kommt (Idee vom 10. Dezember, gebaut mit v158). Reine Rechnung ohne DOM, in Node testbar.
    Beim Antippen steht auf dem Schild, wann etwas begonnen hat und fertig wurde. Ab und zu kommt dazu der eigene Gedanke von diesem Tag. */
-import {tagText,spanneText} from '../ui/datum.js';
+import {tagText,tagKnapp,spanneText} from '../ui/datum.js';
 
 /* id: wie auf der Karte ("tier-3", ein Zuhause heißt "tier-3~heim", Tiere einer Herde "tier-3~h2"). null, wenn es nichts zu sagen gibt */
 export function herkunftVon(welt,id){
@@ -35,4 +35,4 @@ export function zeigtGedanken(id,mal){
   let h=2166136261;for(const c of `${id}|${mal}`){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
   h^=h>>>13;h=Math.imul(h,1274126177);return ((h^h>>>16)>>>0)/4294967296<ANTEIL;
 }
-export const gedankenSatz=(g,heute)=>`Am ${tagText(g.datum,heute)} schriebst du:`;
+export const gedankenSatz=(g,heute)=>`Am ${tagKnapp(g.datum,heute)} schriebst du:`;

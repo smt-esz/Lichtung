@@ -24,7 +24,7 @@ import {stimmungen,stimmungsZeichen} from '../ui/mond.js';
 import {wuensche} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {zahlAus} from '../growth/zufall.js';
-import {spanneText,wochentagKurz,wochentagLang,tagZahl,tagText} from '../ui/datum.js';
+import {spanneText,wochentagKurz,wochentagLang,tagZahl,tagText,tagMitWochentag} from '../ui/datum.js';
 
 const MONATSNAMEN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const alsDatum=k=>{const [j,m,t]=k.split('-').map(Number);return new Date(j,m-1,t,12)};
@@ -233,7 +233,7 @@ export function erstelleRueckblick(){
     const ek=erinnerungsKarte(stand,h),kEl=q('.erinnerung');
     kEl.hidden=!ek;
     if(ek){
-      kEl.dataset.log=ek.datum;kEl.replaceChildren(el_('span','ekopf',ek.label),el_('span','edatum',tagText(ek.datum,h)),...(ek.frage?[el_('span','efrage',ek.frage)]:[]),el_('span','etext',ek.text));
+      kEl.dataset.log=ek.datum;kEl.replaceChildren(el_('span','ekopf',ek.label),el_('span','edatum',tagMitWochentag(ek.datum,h)),...(ek.frage?[el_('span','efrage',ek.frage)]:[]),el_('span','etext',ek.text));
       kEl.setAttribute('aria-label',`${ek.label}, ${datumKurz(ek.datum,h)}. ${ek.text}. Antippen zum Öffnen.`);
     }
     /* Gedankenblasen */
@@ -245,7 +245,7 @@ export function erstelleRueckblick(){
       const z=el_('button','blase glas');z.type='button';z.dataset.log=b.datum;
       z.style.setProperty('--rot',((zahlAus('rot|'+b.datum)-.5)*3).toFixed(2)+'deg');
       z.style.setProperty('--verz',(zahlAus('verz|'+b.datum)*-6).toFixed(2)+'s');
-      z.append(el_('span','bdatum',tagText(b.datum,h)),...(b.frage?[el_('span','bfrage',b.frage)]:[]),el_('span','btext',b.text));
+      z.append(el_('span','bdatum',tagMitWochentag(b.datum,h)),...(b.frage?[el_('span','bfrage',b.frage)]:[]),el_('span','btext',b.text));
       z.setAttribute('aria-label',`${datumKurz(b.datum,h)}. ${b.text}. Antippen zum Öffnen.`);
       box.append(z);
     });

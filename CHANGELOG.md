@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 22. Dezember 2026, v159
+- **Häuser neben dem Fels:** Bauwerke suchen sich festen Boden, Höhlen und Eiswall dürfen am Fels bleiben. Einzelne Häuser ziehen dadurch einmal um.
+- **Eigene Gedanken von früher** nennen den Wochentag, etwa "Do. 17.12.". Die Zeile mit der Herkunft ist kleiner.
+
 ## 22. Dezember 2026, v158
 - **Bauwerke wachsen weiter:** Nach etwa sechs Wochen, vier und acht Monaten kommt etwas dazu: Gauben, ein Stockwerk mit Balkon, ein Anbau, ein Turm. Felsen und Höhlen werden größer. Brücken bleiben, wie sie sind.
 - **Herkunft:** Beim Antippen steht auf dem Schild, wann etwas entstanden ist. Manchmal erscheint der eigene Gedanke von diesem Tag.
