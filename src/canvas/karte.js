@@ -33,6 +33,7 @@ import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,tierBild,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon,grafikVon} from '../sprites/zeichner.js';
 import {VON_VORN,KOPF_UNTEN} from '../sprites/haltung.js';
 import {schattenform,glanzform,stempel} from '../sprites/pinsel.js';
+import {wasserLage} from '../sprites/haltung.js';
 import {UNTER_WASSER} from '../sprites/meerneu.js';
 import {baumBild} from '../sprites/pflanzen.js';
 import {stufeAusTagen} from '../sprites/krone.js';
@@ -73,7 +74,7 @@ const schrittVon=name=>{const a=artVon(name);return a==='riese'?6:a==='strand'?2
 export function erstelleKarte(canvas){
   const c=canvas.getContext('2d',{alpha:false});
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
-  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldMitNebel=null,meerRoh=null,wellenRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
+  let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldMitNebel=null,meerRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
   /* Seit Paket 13: Welten ohne Winter (Urzeit, Meer). Die Jahreszeit bleibt, Schnee und fallendes Laub fallen weg. */
   /* Welten ohne Winter (seit Paket 13): kein Schnee, kein fallendes Laub, die Pflanzen bleiben das ganze Jahr grün */
   const IMMERGRUEN=Object.freeze({frisch:0,bluete:0,trocken:0,herbst:0,kahl:0,matt:0,fallend:0});
@@ -543,7 +544,7 @@ export function erstelleKarte(canvas){
       for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++){const a=ahnung(gx,gy);if(a)zeichneAhnung(c,a,gx*GEBIET_B,gy*GEBIET_H)}
     /* Paket 37: Wellen über dem Wasser des Unerforschten. Wo Land liegt, deckt der Nebel sie fast zu. */
     if(istMeer2())for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
-      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++)if(!zelle.has(`${gx},${gy}`))c.drawImage(wellenRoh??=erzeugeWellen(),gx*GEBIET_B,gy*GEBIET_H);
+      for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++){const a=ahnung(gx,gy);if(a)c.drawImage(a.wellen??=erzeugeWellen(gx,gy),gx*GEBIET_B,gy*GEBIET_H)}
     /* 2. Gebiete (am Rand durchsichtig) und Meer jenseits der Küsten */
     for(let gy=Math.floor(sicht.y0/GEBIET_H)-1;gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
       for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
@@ -572,25 +573,29 @@ export function erstelleKarte(canvas){
       if(v&&v.sicht<1)c.globalAlpha=v.sicht;
       if(v?.dreh){c.save();c.translate(tx,ty);c.rotate(v.dreh*(dreh?-1:1));c.translate(-tx,-ty)}
       /* Paket 23: Haltung (gehen, fliegen, schwimmen, fressen, liegen) und Höhe über dem Boden */
-      const hal=a.sprite&&!v?haltungJetzt(a,p,z,still):null,h=hal?.h??null,hoch=hal?.hoch??0;
+      const hal=!v&&(a.sprite||tauchtGerade(a,p))?haltungJetzt(a,p,z,still):null,imNass=hal?.h?.art==='wasser',h=hal?.h??null,hoch=hal?.hoch??0;
       const regung=p.laeuft||h||p.schlaeft?0:(!still&&Math.sin(z*.9+a.phase)>.55?1:0);   // beim Laufen kein Kopfnicken, nur in der Rast
-      const sp=h?tierBild(a.info,a.stufe,0,h)??a.sprite:a.sprite,ty2=ty-hoch;
+      const sp=h?tierBild(a.info,imNass?3:a.stufe,0,h)??a.sprite:a.sprite,ty2=ty-hoch;
       /* Seit Paket 29: Große Tiere im Meer (Wale, Walhai, Manta) ziehen meist als dunkler Schatten unter der Oberfläche
          und tauchen ab und zu auf. Wer im Unterschlupf schläft oder angetippt wird, ist ganz zu sehen. */
-      const auf=!sp||v||p.schlaeft||!UNTER_WASSER.has(a.info.name)?1:Math.max(0,Math.min(1,(Math.sin(z*.11+a.phase*1.7)-.72)/.18));
+      const auf=!sp||v||imNass||p.schlaeft||!UNTER_WASSER.has(a.info.name)?1:Math.max(0,Math.min(1,(Math.sin(z*.11+a.phase*1.7)-.72)/.18));
       if(auf<1){if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
         c.globalAlpha=.5*(1-auf);c.drawImage(schattenform(sp),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay+2);c.globalAlpha=1;
         if(dreh)c.restore();
         if(auf<=0){if(v?.dreh)c.restore();continue}
         c.globalAlpha=auf}
       if(hal?.flug){c.globalAlpha=.22*Math.max(.3,1-hoch/40);c.fillStyle='#1a1428';const sw=Math.max(4,Math.round(sp.ax*.35));c.fillRect(Math.round(tx)-sw,Math.round(ty)-1,sw*2,2);c.fillRect(Math.round(tx)-sw+2,Math.round(ty)-2,sw*2-4,4);c.globalAlpha=1}
-      else if(sp&&schatten){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
+      else if(sp&&schatten&&!imNass){c.save();c.globalAlpha=S.alpha;c.transform(1,0,schatten[0],schatten[1],tx,ty);if(dreh)c.scale(-1,1);
         c.drawImage(schattenform(sp),-sp.ax,-sp.ay);c.restore();if(auf<1)c.globalAlpha=auf}
       if(hal?.welle)zeichneWelle(c,tx,ty,p.schaut,z+a.phase,hal.welle);
       if(hal?.ring)zeichneRing(c,tx,ty,z+a.phase,hal.ring);
       if(dreh){c.save();c.translate(tx*2,0);c.scale(-1,1)}
-      zeichneTier(c,tx,ty2,a.info,a.stufe,regung,h);
-      if(sp&&glanz&&!regung&&!v&&auf>=1){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
+      if(hal?.dreh){c.save();c.translate(Math.round(tx),Math.round(ty2)-8);c.rotate(hal.dreh);c.translate(-Math.round(tx),8-Math.round(ty2))}
+      zeichneTier(c,tx,ty2,a.info,imNass?3:a.stufe,regung,h);
+      if(hal?.dreh)c.restore();
+      if(sp&&glanz&&!regung&&!v&&auf>=1&&!imNass){c.globalAlpha=glanz.alpha;c.drawImage(glanzform(sp,dreh?-glanz.seite:glanz.seite,glanz.warm),Math.round(tx)-sp.ax,Math.round(ty2)-sp.ay);c.globalAlpha=v&&v.sicht<1?v.sicht:1}
+      if(hal?.blas!=null)zeichneBlas(c,tx-hal.halb*.55,ty-hal.ueber,hal.blas);
+      if(hal?.platsch!=null)zeichnePlatsch(c,tx+hal.platschX,ty,hal.platsch);
       if(dreh)c.restore();
       if(v?.dreh)c.restore();
       c.globalAlpha=1;
@@ -1018,7 +1023,7 @@ export function erstelleKarte(canvas){
   /* Paket 23: Haltung eines Tiers jetzt. h für tierBild, hoch: Pixel über dem Boden, flug: Schatten am Boden statt Sonnenschatten.
      Beim Gehen wechselt das Bild nach dem Weg, nicht nach der Zeit, damit die Füße nicht rutschen. */
   /* Steht das Tier gerade im Wasser (flach oder Meer)? */
-  function schwimmtGerade(p){const c=raster?.klasse(Math.floor(p.x/KACHEL),Math.floor(p.y/KACHEL));return c===9||c===10}
+  function schwimmtGerade(p){const c=raster?.klasse(Math.floor(p.x/KACHEL),Math.floor(p.y/KACHEL));return c===9||c===10||(c===12&&istMeer2())}   // im Meer 2 führt keine Brücke übers Wasser, dort fährt das Ruderboot
   /* Bugwelle (Paket 23): zwei helle Linien, die schräg nach hinten auseinanderlaufen, dazu ein Kräuseln am Bug */
   function zeichneWelle(c,x,y,schaut,t,breit){
     const hin=schaut===1?-1:1,ph=(t*1.6)%1;c.fillStyle='#e8f6ff';
@@ -1033,11 +1038,28 @@ export function erstelleKarte(canvas){
       c.fillRect(Math.round(x)-w-2,Math.round(y),3,1);c.fillRect(Math.round(x)+w,Math.round(y),3,1)}
     c.globalAlpha=1;
   }
+  /* Seit v155: ein Tier, das im Wasser lebt oder gerade darin schwimmt (Robben), taucht mit Wasserlinie auf und ab (wasserLage in haltung.js) */
+  function tauchtGerade(a,p){const art=artVon(a.info.name);return (art==='wasser'||art==='tief'||art==='robbe'||(art==='seevogel'&&!p.laeuft))&&schwimmtGerade(p)&&!!grafikVon('tier',a.info.name)}
+  /* Blas eines Wals: feine Tropfen steigen als Büschel auf, werden breiter und fallen zurück. q: 0 bis 1 */
+  function zeichneBlas(c,x,y,q){
+    x=Math.round(x);y=Math.round(y);c.fillStyle='#eef8fd';
+    for(let i=0;i<54;i++){const los=hash(i,1,97)*.45,t=(q-los)/.55;if(t<0||t>1)continue;
+      const seit=(hash(i,2,97)-.5)*2,kraft=.6+hash(i,3,97)*.4,dx=seit*(1.5+t*13*(1.3-kraft*.5)),dy=-(140*kraft)*t*(1-t*.86);if(dy>0)continue;
+      c.globalAlpha=(1-t*t)*.85;const g=t<.45&&Math.abs(seit)<.6?2:1;c.fillRect(x+Math.round(dx),y+Math.round(dy*.62),g,g)}
+    c.globalAlpha=1}
+  /* Spritzer beim Eintauchen. q: 0 bis 1 */
+  function zeichnePlatsch(c,x,y,q){
+    x=Math.round(x);y=Math.round(y);c.fillStyle='#eef8fd';c.globalAlpha=.9*(1-q);
+    for(let i=0;i<8;i++){const s=(i-3.5)/3.5;c.fillRect(x+Math.round(s*(5+q*13)),y-Math.round(Math.sin(Math.PI*Math.min(1,q*1.2))*(11-7*Math.abs(s))),2,2)}
+    c.globalAlpha=.6*(1-q);const w=Math.round(6+q*12);c.fillRect(x-w,y,4,1);c.fillRect(x+w-3,y,4,1);c.globalAlpha=1}
   function haltungJetzt(a,p,z,still){
     const name=a.info.name;
+    if(tauchtGerade(a,p)){
+      const r=rahmen(spriteVon('tier',3,a.info)),halb=Math.max(5,Math.round((r.x1-r.x0)/2)),l=wasserLage(name,artVon(name),still?0:z,a.phase,{scheu:a.stufe===2,schlaeft:p.schlaeft,laeuft:p.laeuft,still});
+      const ueber=Math.round((r.y1-r.y0)*(l.h.sicht??0)/6);
+      return {h:l.h,halb,ueber,hoch:l.hoch??0,dreh:l.dreh??0,blas:l.blas,platsch:l.platsch,platschX:(l.platschX??0)*halb,
+        welle:p.laeuft&&l.h.sicht>=2&&!l.h.frei?halb:0,ring:!still&&!p.laeuft&&l.h.sicht>=1&&!l.h.frei?Math.round(halb*(l.h.kopf?.6:.9)):0}}
     if(p.schlaeft)return {h:{art:'liegen'}};
-    /* Seit Paket 36: Ein Seevogel, der auf dem Wasser rastet, sitzt dort ohne Beine und schaukelt leicht, mit Kräuseln ringsum */
-    if(artVon(name)==='seevogel'&&schwimmtGerade(p)&&!p.laeuft){const r=rahmen(a.sprite);return {h:{art:'liegen'},hoch:Math.round(still?0:Math.sin(z*1.3+a.phase)*.6),ring:Math.max(4,Math.round((r.x1-r.x0)/2))}}
     if(still)return null;
     const zyk=(v)=>((Math.floor(v)%4)+4)%4;
     if(p.laeuft){const g=gangVon(name,p.laenge);

@@ -326,6 +326,8 @@ function meerFarbe(G,e,UX,UY,r=0){
 }
 /* Wellenkämme des offenen Meers, nahtlos je Gebiet (x, y: Einheit im Gebiet) */
 const wellenkamm=(x,y)=>{const a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;return Math.sin(y*.9+Math.sin(a*3)*2+Math.cos(b*2)*3)>.93&&hash(x>>2,y,91)>.45};
+/* Wie deutlich ein Kamm zu sehen ist: im flachen Wasser gar nicht, nach draußen hin langsam mehr */
+const kammTon=e=>Math.min(1,(e-.2)/.25)*(.1+e*.44);
 /* Abstand jeder Einheit zur nächsten Einheit, für die ziel() nicht gilt (zwei Durchgänge, gerade 1, schräg 1,4), höchstens 30 */
 function abstandFeld(nass,W,H,innen){
   const d=new Float32Array(W*H);for(let i=0;i<d.length;i++)d[i]=innen(nass[i])?30:0;
@@ -585,7 +587,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       const t=e*5.4+(bay(UX,UY)-.5)*.3;let k=Math.max(0,Math.min(5,Math.floor(t)));
       if(e>.18&&vn(UX/14+UY/40,UY/2.6)>.8)k=Math.max(0,k-1);   // lange, ruhige Lichtstreifen statt einzelner Punkte
       col=R[k];
-      if(G.riff!=null){col=meerFarbe(G,e,UX,UY,bay(UX,UY)-.5);if(e>.3&&wellenkamm(ux,uy))col=mix(col,PAL.meer[2],.16+e*.4)}
+      if(G.riff!=null){col=meerFarbe(G,e,UX,UY,bay(UX,UY)-.5);if(e>.2&&wellenkamm(ux,uy))col=mix(col,PAL.meer[2],kammTon(e))}
       /* Gischt: ein schmaler Saum vor dem Strand */
       if(a==='meer'&&dl<=1.5&&(n<.6||dl<1))col=PAL.meer[3];
       if(n2<.02&&rand>schwelle)wasser.push([ux*2,uy*2])}
@@ -625,9 +627,10 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       else if(!ba&&(a==='huegel'||a==='wiese')&&!(typ[uy*UB+ux]&&BESATZ[typ[uy*UB+ux]].rampe)){const L=B.licht[ke]*glatt(.5,.62,B.hg[ke]);if(Math.abs(L)>.02)col=heller(col,Math.max(-.22,Math.min(.22,L*.25)),true)}}
     if(G.merkmal){const k=glut(G.merkmal,col);if(k>0){emit??=new Uint8Array(UB*UH*3);const j=(uy*UB+ux)*3;emit[j]=col[0]*k;emit[j+1]=col[1]*k;emit[j+2]=col[2]*k}}
     /* Zum Unentdeckten hin: weich durchsichtig, davor ein Saum aus Baumkronen und etwas Nebel */
-    const durch=rand<schwelle;
+    /* Seit v155: im Meer 2 endet jede Insel in ihrem Gebiet, ihr Land bleibt darum bis zuletzt scharf. Vorher lag am Gebietsrand ein brauner Schleier auf der Küste. */
+    const festland=meer2&&(a!=='meer'||bisLand[ke]<=1.5),durch=!festland&&rand<schwelle;
     /* Weicher Übergang zum Wald dahinter: über knapp zwei Kacheln wird der Boden langsam deckend */
-    const ueber=Math.min(1,(rand-schwelle)/1.8);
+    const ueber=festland?1:Math.min(1,(rand-schwelle)/1.8);
     const fk=0;   // seit Paket 5 kein Schleier mehr im Gebiet, der Nebel darüber blendet weich aus
     const i=(uy*UB+ux)*4;d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=durch?0:Math.round(255*ueber*ueber*(3-2*ueber));
     {let f=col;if(a==='wald'){const hoch=G.hoehe>.68&&!ohneWinter,q=vn(X*2.2+5,Y*2.2);
@@ -852,11 +855,15 @@ export function erzeugeMeer(){
 }
 
 /* Seit Paket 37 (Meer 2): nur die Wellenkämme und ein paar Schaumpunkte, durchsichtig, über dem Wasser des Unerforschten */
-export function erzeugeWellen(){
+export function erzeugeWellen(gx,gy){
+  /* Seit v155 nach der Tiefe wie im offenen Gebiet (kammTon), sonst begannen die Striche an der Gebietsgrenze auf
+     einer senkrechten Linie. Die Tiefe wird je Kachel einmal gerechnet und dazwischen weich gemischt. */
+  const TW=KB+1,TT=new Float32Array(TW*(KH+1));for(let y=0;y<=KH;y++)for(let x=0;x<TW;x++)TT[y*TW+x]=meerBild(gx*KB+x,gy*KH+y).tiefe;
+  const tiefe=(x,y)=>{const X=x/16,Y=y/16,i=Math.floor(X),j=Math.floor(Y),u=X-i,v=Y-j,k=j*TW+i;return (TT[k]*(1-u)+TT[k+1]*u)*(1-v)+(TT[k+TW]*(1-u)+TT[k+TW+1]*u)*v};
   const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data;
   for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const i=(y*UB+x)*4;
-    if(hash(x,y,92)>.9985){d[i]=216;d[i+1]=240;d[i+2]=251;d[i+3]=200}
-    else if(wellenkamm(x,y)){d[i]=150;d[i+1]=206;d[i+2]=226;d[i+3]=60}}
+    if(!wellenkamm(x,y))continue;const e=tiefe(x,y);if(e<=.2)continue;
+    const P=PAL.meer[2];d[i]=P[0];d[i+1]=P[1];d[i+2]=P[2];d[i+3]=Math.round(kammTon(e)*255)}
   c.putImageData(img,0,0);return alsBild(cv);
 }
 

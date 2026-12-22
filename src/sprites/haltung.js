@@ -5,6 +5,7 @@
    So bekommt jedes Tier aller Welten die Haltungen, auch die älteren Zeichnungen. Ohne DOM, in Node prüfbar.
    Tiere schauen nach links: vorn ist links (kleineres x). */
 
+import {hash} from '../canvas/rauschen.js';
 const r2=v=>Math.round(v*2);
 const HEX=/^#[0-9a-f]{6}$/i;
 const deckt=f=>typeof f==='string'&&(HEX.test(f)||/^#[0-9a-f]{3}$/i.test(f)||/^rgb\(/.test(f));
@@ -125,12 +126,80 @@ export function schlaengeln(zellen,bild){
 function hell(f){const n=parseInt(f.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000}
 function mische(f,k){const n=parseInt(f.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(k<0?v*(1+k):v+(255-v)*k));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')}
 
+/* ---------- Im Wasser (seit v155, Nutzer: "Die Tiere liegen immer noch auf dem Wasser") ---------- */
+/* Eine Wasserlinie schneidet das Tier: was darüber liegt, ist ganz zu sehen, was darunter liegt, nur als dunkler Schimmer, der nach unten
+   vergeht. An der Linie liegt etwas Schaum. sicht: wie viel herausschaut, in Sechsteln der Höhe (0: ganz getaucht, nur ein Schatten).
+   kopf 1: nur der Kopf schaut heraus, 2: nur die Schwanzflosse. unter: ein Fisch, ganz unter der Oberfläche. frei: in der Luft (Sprung). */
+export const WASSERLINIE=-2;
+export function imWasser(zellen,{sicht=4,kopf=0,bild=0,unter=false,frei=false,starr=false}={}){
+  zellen=zellen.filter(z=>z.f||z.ue.some(u=>!/^rgba\((232,246,252|120,170,200|216,240,251)/.test(u)));   // die alte Wasserlinie aus der Zeichnung fällt weg
+  const voll=zellen.filter(z=>z.f);if(!voll.length)return zellen;
+  if(frei)return zellen;
+  /* Halbdurchsichtige Zugaben (Glanz, Schatten) fallen weg, außer das Tier besteht daraus (Qualle), die wird blasser */
+  if(unter){const glas=voll.length<zellen.length*.5;
+    return schlaengeln(glas?zellen:voll,bild).map(z=>({...z,f:null,ue:z.f?HEX.test(z.f)?[truebe(z.f)]:[]:z.ue.slice(-1).map(u=>u.replace(/,\s*[\d.]+\)$/,',.55)'))}))}
+  const lauf=kopf||starr?zellen:schlaengeln(zellen,bild);
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const z of voll){x0=Math.min(x0,z.x);x1=Math.max(x1,z.x);y0=Math.min(y0,z.y);y1=Math.max(y1,z.y)}
+  const w=x1-x0+1,h=y1-y0+1,W=WASSERLINIE,teil=z=>kopf===1?z.x<x0+w*.3:z.x>x1-w*.22;
+  let ky=y0,kh=h;if(kopf){const T=voll.filter(teil);if(T.length){ky=Math.min(...T.map(z=>z.y));kh=Math.max(...T.map(z=>z.y))-ky+1}}
+  /* Schaut nur ein Ende heraus, fällt der Körper dahinter schräg ins Wasser ab. Ganz getaucht liegt der Schatten so tief, wie das Bild Platz hat. */
+  const dyK=sicht?W-(ky+Math.round(kh*sicht/6)):7-y1,knick=kopf===1?x0+w*.2:x1-w*.14;
+  const fall=z=>!kopf||!sicht?0:Math.round(Math.max(0,kopf===1?z.x-knick:knick-z.x)*(kopf===1?.75:.95));
+  const nass=[],trocken=[],saum=new Set();
+  for(const z of lauf){const y=z.y+dyK+fall(z);
+    if(y<W&&sicht){trocken.push({...z,y});if(z.f&&y>=W-2)saum.add(z.x);continue}
+    if(!z.f)continue;const t=sicht?Math.max(0,y-W)/11:.25;if(t<1)nass.push({x:z.x,y,f:null,ue:[`rgba(14,52,78,${(.42*(1-t)).toFixed(2)})`]})}
+  const m=new Map();for(const z of nass)m.set(z.x+','+z.y,z);
+  /* Schaum an der Wasserlinie, läuft mit dem Bild mit */
+  const mal=(x,y,f)=>{const k=x+','+y,a=m.get(k);m.set(k,{x,y,f:null,ue:[...(a?.ue??[]),f]})};
+  if(saum.size){const a=Math.min(...saum),b=Math.max(...saum);
+    for(let x=a-3;x<=b+3;x++){const auf=saum.has(x),r=(((x+bild*2)%6)+6)%6;
+      if(auf)mal(x,W,r<4?'rgba(238,249,255,.85)':'rgba(238,249,255,.4)');else if(r<3)mal(x,W,'rgba(238,249,255,.5)');
+      if(auf&&r===1)mal(x,W+1,'rgba(238,249,255,.4)')}}
+  return [...m.values(),...trocken];
+}
+/* Farbe eines Fischs unter Wasser: zum Blau gezogen und durchscheinend, ohne harten Umriss */
+function truebe(f){const n=parseInt(f.slice(1),16),c=[[n>>16,40],[(n>>8)&255,116],[n&255,150]].map(([v,w])=>Math.round(v+(w-v)*.34));return `rgba(${c.join(',')},.6)`}
+
+/* Was ein Tier im Wasser gerade zeigt. Alle paar Sekunden wechselt die Ansicht, dazwischen taucht es kurz ab. */
+const LAGE={schwimmt:{sicht:4},treibt:{sicht:5},finne:{sicht:2},hoheFinne:{sicht:3},ruecken:{sicht:2},kopf:{sicht:5,kopf:1},fluke:{sicht:6,kopf:2},blas:{sicht:2,blas:true},blasHoch:{sicht:4,blas:true},tauch:{sicht:0},sprung:{sicht:2,sprung:true}};
+const FISCH=new Set(['Anemonenfisch','Fischschwarm','Rochen','Qualle','Kugelfisch','Sardinenschwarm','Gemeiner Krake','Langschnäuziges Seepferdchen','Muräne','Mantarochen','Walhai',
+  'Leuchtfische','Seepferdchen','Dunkleosteus']);
+const LAGEN={
+  'Delfin':['finne','schwimmt','sprung','finne','tauch','schwimmt','sprung'],
+  'Schwertwal':['schwimmt','hoheFinne','tauch','treibt','blasHoch','hoheFinne','tauch'],
+  'Wal':['tauch','blas','ruecken','fluke','tauch'],'Buckelwal':['tauch','blas','ruecken','fluke','tauch'],
+  'Seehund':['kopf','schwimmt','kopf','tauch','ruecken'],'Robbe':['kopf','schwimmt','kopf','tauch','ruecken'],
+  'Seekuh':['ruecken','kopf','tauch','ruecken'],'Seeotter':['treibt'],'Meeresschildkröte':['schwimmt','kopf','treibt','tauch'],
+  'Archelon':['schwimmt','kopf','treibt','tauch'],'Hybodus':['finne','tauch','finne'],'Pinguine':['schwimmt'],'Meerjungfrau':['schwimmt']
+};
+const DAUER=7,WECHSEL=.6,SPRUNG=1.5;
+export function wasserLage(name,art,t,phase,{scheu=false,schlaeft=false,laeuft=false,still=false}={}){
+  const zyk=v=>((Math.floor(v)%4)+4)%4,bild=still?0:zyk(t*(laeuft?5:2)+phase);
+  /* Ein Seevogel sitzt auf dem Wasser (seit Paket 36), die Füße sind darunter, und er schaukelt leicht */
+  if(art==='seevogel')return {h:{art:'wasser',sicht:4,starr:true,bild:still?0:zyk(t*.8+phase)},hoch:Math.round(still?0:Math.sin(t*1.3+phase)*.6)};
+  if(FISCH.has(name))return {h:{art:'wasser',unter:true,sicht:0,bild}};
+  if(schlaeft)return {h:{art:'wasser',sicht:3,bild:still?0:zyk(t*.7+phase)}};
+  /* Wer noch scheu ist, zeigt nur Kopf, Rücken oder seinen Schatten */
+  const liste=scheu?['tauch','kopf','tauch','ruecken']:LAGEN[name]??['schwimmt','kopf','schwimmt','tauch'];
+  const u=t/DAUER+phase*3.7,n=Math.floor(u),f=(u-n)*DAUER,ab=Math.floor(hash(Math.round(phase*1000),7,311)*liste.length),wahl=i=>liste[(((i+ab)%liste.length)+liste.length)%liste.length];   // der Reihe nach, jedes Tier fängt woanders an
+  const jetzt=wahl(n),L=LAGE[jetzt];
+  if(still)return {h:{art:'wasser',sicht:L.sicht,kopf:L.kopf??0,bild:0}};
+  const ein=wahl(n-1)===jetzt?1:Math.min(1,f/WECHSEL),aus=wahl(n+1)===jetzt?1:Math.min(1,(DAUER-f)/WECHSEL),sicht=Math.round(L.sicht*Math.min(ein,aus));
+  const out={h:{art:'wasser',sicht,kopf:sicht?L.kopf??0:0,bild:sicht&&!L.kopf?bild:bild&1}};
+  if(L.blas&&f>1&&f<5.4){const q=((f-1)%2.2)/1.5;if(q<1)out.blas=q}
+  if(L.sprung){const q=(f-2.4)/SPRUNG;
+    if(q>=0&&q<1){out.h={art:'wasser',frei:true,sicht:6,bild:0};out.hoch=Math.round(Math.sin(q*Math.PI)*24-3);out.dreh=(.5-q)*1.5}
+    const p=q<.35?q/.35:(q-.92)/.45;if(p>=0&&p<1){out.platsch=p;out.platschX=q<.35?.5:-.5}}
+  return out;
+}
+
 /* Haltung anwenden: zeichne(o) malt das Tier, h ist {art, bild}. art: gehen, liegen, kopf, fliegen, schwimmen, steht */
 export function haltung(o,zeichne,h){
   if(!h||h.art==='steht'){zeichne(o);return}
   const z=fange(o,zeichne);
   const neu=h.art==='gehen'?gehen(z,h.bild):h.art==='liegen'?liegen(z):h.art==='kopf'?kopfRunter(z)
-    :h.art==='fliegen'?fliegen(z,h.bild,{fluegel:h.fluegel!==false,ohne:h.ohne}):h.art==='schwimmen'?schlaengeln(z,h.bild):z;
+    :h.art==='fliegen'?fliegen(z,h.bild,{fluegel:h.fluegel!==false,ohne:h.ohne}):h.art==='schwimmen'?schlaengeln(z,h.bild):h.art==='wasser'?imWasser(z,h):z;
   male(o,neu);
 }
 

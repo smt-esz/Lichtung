@@ -40,7 +40,8 @@ async function neuLaden(s){await s.reload();await s.waitForSelector('#ort[data-b
 /* 1. Erster Start: Onboarding, Später. Danach ein eigener Start, der Wald wird einmal gelichtet. */
 const s=await neueSeite({onboarding:true});
 await s.getByRole('button',{name:'Später',exact:true}).click();
-await s.waitForTimeout(400);
+/* Es beginnt 290 bis 430 ms nach dem Tipp (gemessen), je nach Last. Bis v154 schaute der Test starr nach 400 ms und wackelte. */
+for(let q=0;q<60&&!(await lichtet(s));q++)await s.waitForTimeout(50);
 pruefe(await lichtet(s),'nach dem Onboarding wird der Wald gelichtet');
 let {stand,meta}=await lade(s);
 pruefe(stand.wachstum.regelVersion===5&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 5 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
