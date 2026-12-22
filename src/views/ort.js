@@ -24,6 +24,12 @@ import {erstelleSprecher} from '../growth/sprechen.js';
 import {weltVon} from '../growth/welt.js';
 import {tagesgruss,GRUSS} from '../growth/gruss.js';
 import {schriftDa} from '../ui/schrift.js';
+import {herkunftVon,herkunftText,gedankeZu,zeigtGedanken,gedankenSatz} from '../growth/herkunft.js';
+import {spanneVon} from '../growth/zurueck.js';
+import {erstelleZurueck} from '../ui/zurueckspulen.js';
+import {oeffnePostkarte} from '../ui/postkarte.js';
+import {erstelleTon,pegelVon} from '../ui/ton.js';
+import {tagText} from '../ui/datum.js';
 
 /* Ort: die Karte füllt den Bildschirm, darüber Datum und der Knopf zum Eintragen als Glas.
    Die Welt wird bei jedem Zeigen aus den Einträgen neu berechnet (dauert wenige Millisekunden). */
@@ -32,10 +38,15 @@ export function erstelleOrt(){
   const el=document.createElement('section');
   el.id='ort';el.className='view';el.setAttribute('aria-label','Karte');
   el.innerHTML=`
-    <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick. Einmal tippen, und Dinge und Tiere sagen etwas."></canvas><div class="blase" role="status" aria-live="polite" hidden></div><div class="schild" aria-hidden="true" hidden><span class="sn"></span><span class="se">entsteht noch</span></div></div>
+    <div class="scene"><canvas role="img" aria-label="Karte der Lichtung von oben. Mit einem Finger verschieben, mit zwei Fingern zoomen, doppelt tippen für den Überblick. Einmal tippen, und Dinge und Tiere sagen etwas."></canvas><div class="blase" role="status" aria-live="polite" hidden></div><div class="schild" aria-hidden="true" hidden><span class="sn"></span><span class="se">entsteht noch</span><span class="sh"></span></div></div>
     <header class="top"><p class="date glas"><span class="slot"></span><span class="txt"></span></p><p class="gruss glas" role="status" hidden></p></header>
     ${werkstatt?`<p class="messung" aria-hidden="true"></p>${ZEIT_FACH}`:''}
-    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><div class="vknoepfe"></div></div><div class="leerhinweis glas" hidden><p>Deine Welt wächst vor allem durch Vorhaben. Du kannst sie jederzeit anlegen.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div><a class="primary glasknopf" href="#eintragen">Heute</a></div>`;
+    <div class="ortbody"><div class="vorschlag glas" hidden><span class="vsym" aria-hidden="true"></span><p class="vsatz passe"></p><div class="vknoepfe"></div></div><div class="leerhinweis glas" hidden><p>Deine Welt wächst vor allem durch Vorhaben. Du kannst sie jederzeit anlegen.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div><div class="ortreihe"><a class="primary glasknopf" href="#eintragen">Heute</a>
+      <button type="button" class="glas mehrknopf" aria-label="Mehr zur Karte" aria-expanded="false" aria-controls="ortmenue"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg></button>
+      <div class="ortmenue" id="ortmenue" role="group" aria-label="Mehr zur Karte" hidden>
+        <button type="button" data-spulen>Zurückspulen<small></small></button><button type="button" data-postkarte>Postkarte</button>
+        <button type="button" data-ton role="switch" aria-checked="false">Ton<span class="tonstand" aria-hidden="true">aus</span></button></div></div>
+      <div class="zurueckspulen glas" role="group" aria-label="Zurückspulen" hidden></div></div>`;
   el.querySelector('[data-einrichten]').addEventListener('click',()=>oeffneOnboarding());
   const vorschlagEl=el.querySelector('.vorschlag');
   /* Knöpfe des Vorschlags. Bei einer Aktivität zwei Wörter (Ja, Heute nicht). Bei einer Erinnerung seit v114 (Wunsch des Nutzers)
@@ -182,6 +193,13 @@ export function erstelleOrt(){
     /* Seit Paket 18: in der Urzeit steht darunter, was es war und aus welchem Zeitalter */
     const zeit=a.art!=='entsteht'&&ding.art!=='heim'?zeitalterVon(ding.name):null;
     schild.querySelector('.se').textContent=a.art==='entsteht'?'entsteht noch':zeit??'';
+    /* Seit v158: wann es begonnen hat und fertig wurde. Etwa bei jedem dritten Tipp steht in der Blase der eigene Gedanke von diesem Tag. */
+    const tagHeute=logischerTag(),her=herkunftVon(letzte.welt,ding.id);
+    schild.querySelector('.sh').textContent=herkunftText(her,tagHeute);
+    if(['satz','stoisch','zitat','still'].includes(a.art)&&!a.offen&&!a.gedanke){
+      const g=gedankeZu(letzte.stand,her),mal=(gedankenMal.get(ding.id)??0)+1;
+      if(g){gedankenMal.set(ding.id,mal);if(zeigtGedanken(ding.id,mal))Object.assign(a,{art:'gedanke',text:gedankenSatz(g,tagHeute),gedanke:g.text,quelle:undefined})}
+    }
     schild.classList.toggle('neu',a.art==='entsteht');schild.classList.toggle('zeit',!!zeit);
     schild.hidden=false;
     anker={...(ding.anker??{}),unten_:false,zuletzt:''};
@@ -216,6 +234,52 @@ export function erstelleOrt(){
       await speichereWachstum({...neu,start:waehleStart(zufallDesGeraets)});welt()})}
   if(werkstatt)window.lichtungKarte=karte;
   let messUhr=null,letzteWelt='';
+  /* v158: die zuletzt gezeigte Welt und ihr Stand, für Herkunft und Zurückspulen */
+  const letzte={stand:null,welt:null},gedankenMal=new Map();
+  /* ---------- Menü neben "Heute" (v158): Zurückspulen, Postkarte, Ton ---------- */
+  const mehr=el.querySelector('.mehrknopf'),menue=el.querySelector('.ortmenue');
+  const menueZu=()=>{menue.hidden=true;mehr.setAttribute('aria-expanded','false')};
+  mehr.addEventListener('click',()=>{
+    if(!menue.hidden){menueZu();return}
+    const sp=letzte.stand&&spanneVon(letzte.stand,logischerTag()),b=menue.querySelector('[data-spulen]');
+    b.disabled=!sp;b.querySelector('small').textContent=sp?'':'Nach deinem ersten Tag';
+    menue.hidden=false;mehr.setAttribute('aria-expanded','true');blaseWeg()});
+  document.addEventListener('pointerdown',e=>{if(!menue.hidden&&!e.target.closest?.('.ortreihe'))menueZu()},true);
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!menue.hidden){menueZu();mehr.focus()}else spule.zu()}});
+
+  /* Zurückspulen: die Karte zeigt die Welt eines früheren Tages, mittags und bei klarem Himmel. Gespeichert wird dabei nichts. */
+  const spule=erstelleZurueck(el.querySelector('.zurueckspulen'),{
+    zeige(tag){
+      const heute=logischerTag(),w=tag>=heute?letzte.welt:berechneWelt(letzte.stand,tag),[j,m,t]=tag.split('-').map(Number);
+      const z=lichtZustand(new Date(j,m-1,t,12),breitengrad());
+      el.querySelector('.txt').textContent=tagText(tag)+' '+j;
+      karte.setWetter({art:'klar',wolken:0,regen:0,schnee:0,nebel:0,gewitter:0,nachRegen:0,wind:0,sand:0,sternschnuppen:0,tag:0});
+      karte.setWelt({...w,heute:tag},{rueck:true,tod:z});
+    },
+    schliesse(){el.classList.remove('spult');letzteWelt='';bleibt=true;letztesZeichen='';aktualisieren();welt()}
+  });
+  let bleibt=false;
+  menue.querySelector('[data-spulen]').addEventListener('click',async()=>{
+    menueZu();const sp=letzte.stand&&spanneVon(letzte.stand,logischerTag());if(!sp)return;
+    blaseWeg();el.classList.add('spult');el.querySelector('.slot').replaceChildren(himmelsZeichen('tag',0));
+    karte.ueberblick();await spule.auf(sp)});
+
+  menue.querySelector('[data-postkarte]').addEventListener('click',()=>{
+    menueZu();blaseWeg();const tag=logischerTag();
+    karte.nachBild(()=>oeffnePostkarte(el.querySelector('.scene canvas'),`${tagText(tag)} ${tag.slice(0,4)}`,`lichtung-${tag}.png`).catch(f=>console.warn('Postkarte:',f.message)))});
+
+  /* Ton: gemerkt auf diesem Gerät. Browser erlauben ihn erst nach einer Berührung, darum beginnt er nach dem Öffnen mit dem ersten Tipp. */
+  const ton=erstelleTon(),tonKnopf=menue.querySelector('[data-ton]');let tonAn=false,tonUhr=null,sichtbar=false;
+  if(!ton.moeglich)tonKnopf.hidden=true;
+  const zeigeTon=()=>{tonKnopf.setAttribute('aria-checked',String(tonAn));tonKnopf.querySelector('.tonstand').textContent=tonAn?'an':'aus'};
+  const stimme=()=>ton.setze(pegelVon({wetter:wetterVon(jetzt(),wetterWelt,{aufgerissen}),licht:lichtZustand(jetzt(),breitengrad()),welt:wetterWelt,wasser:karte.wasserImBild()}));
+  function tonLos(){if(!tonAn||!sichtbar||ton.istAn()&&ton.laeuft())return;stimme();ton.start();clearInterval(tonUhr);tonUhr=setInterval(stimme,1500)}
+  function tonStill(){clearInterval(tonUhr);ton.stop()}
+  document.addEventListener('pointerup',tonLos);
+  tonKnopf.addEventListener('click',async()=>{tonAn=!tonAn;zeigeTon();if(tonAn)tonLos();else tonStill();
+    try{await setzeMeta({ton:tonAn})}catch(f){console.warn('Ton:',f.message)}});
+  ladeMeta().then(m=>{tonAn=!!m?.ton;zeigeTon()}).catch(()=>{});
+  if(werkstatt){window.lichtungTon=ton;window.lichtungSpule=spule}
   /* Paket 36: Welt fürs Wetter, und ob heute schon eingecheckt wurde (dann ist der Tag etwas heller) */
   let wetterWelt='standard',aufgerissen=false;
   /* Seit Paket 33 (ruhiger Start): Karte, Datum, Knopf und Hinweise erscheinen zusammen und weich, sobald das erste Bild der Karte
@@ -223,6 +287,7 @@ export function erstelleOrt(){
   const einblenden=()=>{if(el.classList.contains('sichtbar'))return;el.classList.add('sichtbar');document.documentElement.classList.add('gestartet')};
   setTimeout(einblenden,8000);   // falls etwas hängt, steht die Oberfläche trotzdem
   async function welt(){
+    if(spule.istAuf())return;
     try{
       const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);
       const neu=hebeRegelAn(stand,logischerTag(),zufallDesGeraets);
@@ -242,7 +307,8 @@ export function erstelleOrt(){
       /* Seit Paket 33: Die Karte wird nur neu aufgebaut, wenn sich die Welt geändert hat. Vorher geschah das bei jeder Rückkehr
          (Reiter, Home-Bildschirm): die Karte stockte kurz und sprang zurück zur Baustelle, auch wenn man sie verschoben hatte. */
       const kennung=`${logischerTag()}|${weltVon(stand)}|${JSON.stringify(gezeigt)}`;
-      if(kennung!==letzteWelt){letzteWelt=kennung;karte.setWelt(gezeigt);blaseWeg()}
+      if(kennung!==letzteWelt){letzteWelt=kennung;if(spule.istAuf())return;karte.setWelt(gezeigt,{bleibt});bleibt=false;blaseWeg()}
+      letzte.stand=stand;letzte.welt=gezeigt;
       {const wn=weltVon(stand);if(wn!==sprecherWelt){sprecher=erstelleSprecher(wn);sprecherWelt=wn}sprecher.setzeStand(stand,logischerTag())}
       el.dataset.bereit='1';
       /* Paket 36: Nach dem ersten Check-in des Tages reißen die Wolken über der Baustelle auf, einmal am Tag (Merker wetterAuf).
@@ -269,6 +335,7 @@ export function erstelleOrt(){
      der Gerätezeit, denn es gehört zu den Einträgen, nicht zum Licht. */
   let letztesZeichen='';
   function aktualisieren(){
+    if(spule.istAuf())return;
     const z=lichtZustand(jetzt(),breitengrad());
     el.querySelector('.txt').textContent=logischesDatumText();
     const zeichen=z.zeichen+(z.zeichen==='nacht'?Math.round(z.mond.phase*16)%16:'');
@@ -286,9 +353,9 @@ export function erstelleOrt(){
   const takt=()=>{clearInterval(lichtUhr);lichtUhr=setInterval(aktualisieren,zeitraffer()?120:20000)};
   beiAenderung(()=>{aktualisieren();takt()});
   return {el,karte,
-    zeigen(){letztesZeichen='';aktualisieren();takt();karte.start();welt();
+    zeigen(){letztesZeichen='';sichtbar=true;if(navigator.userActivation?.hasBeenActive)tonLos();aktualisieren();takt();karte.start();welt();
       if(werkstatt){clearInterval(messUhr);messUhr=setInterval(()=>{const i=karte.info();el.querySelector('.messung').textContent=`${Math.round(i.fps)} Bilder/s · ${i.ms.toFixed(1)} ms · Zoom ${+i.kamera.z.toFixed(2)}`},1000)}},
-    verbergen(){blaseWeg();karte.stop();clearInterval(messUhr);clearInterval(lichtUhr)}};
+    verbergen(){sichtbar=false;tonStill();menueZu();spule.zu();blaseWeg();karte.stop();clearInterval(messUhr);clearInterval(lichtUhr)}};
 }
 
 /* ---------- Werkstatt: Datum, Uhrzeit, Zeitraffer und Breitengrad zum Ausprobieren (Paket 9) ---------- */

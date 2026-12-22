@@ -4,6 +4,7 @@
    Stimmung, Aktivitäten, und der Gedanke, den man dort ergänzen oder ändern kann (wird sofort gespeichert).
    Aktivitäten ändern geht über Eintragen. Darunter das Logbuch. Kein Balken, keine Serie, kein Ziel:
    eine leere Woche ist einfach eine Woche mit blassen Punkten. "Sichern" liegt als eingeklapptes Fach ganz unten. */
+import {VIELE} from '../growth/viele.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {istWerkstatt} from '../data/testhaken.js';
 import {erstelleSichern} from '../ui/sichern.js';
@@ -47,6 +48,7 @@ function symbole(liste){
 const namen=liste=>liste.map(a=>a.name).join(', ');
 const el_=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
 
+const HINWEIS='Tipp auf einen Tag, um ihn zu öffnen.';
 export function erstelleRueckblick(){
   const el=document.createElement('section');
   el.id='rueckblick';el.className='view';el.setAttribute('aria-label','Rückblick');
@@ -57,7 +59,7 @@ export function erstelleRueckblick(){
       <button type="button" class="rund" data-w="1" aria-label="Eine Woche vor">›</button>
     </div>
     <div class="raster glas" role="group" aria-label="Woche im Überblick"></div>
-    <p class="rasterhinweis">Tipp auf einen Tag, um ihn zu öffnen.</p>
+    <p class="rasterhinweis" role="status">${HINWEIS}</p>
     <div class="tagfenster glas" hidden></div>
     <section class="rueckschau" aria-label="Rückschau"><h3>Rückschau</h3>
       <button type="button" class="erinnerung glas" hidden></button>
@@ -156,8 +158,11 @@ export function erstelleRueckblick(){
     for(const t of w.tage)box.append(zelle(t,mondOderLeer(t.stimmung),'mondzelle'));
     box.append(el_('span','summe'));
     /* eine Zeile je Aktivität */
+    /* v158: ab VIELE Zeilen nur das Symbol. Ein Tipp darauf schreibt den Namen unter das Raster. */
+    const dicht=w.zeilen.length>=VIELE;box.classList.toggle('dicht',dicht);
     for(const z of w.zeilen){
-      const n=el_('span','name');n.append(symbolMitName(z),el_('span','text passe',z.name));
+      const n=el_(dicht?'button':'span','name');n.append(symbolMitName(z));
+      if(dicht){n.type='button';n.dataset.name=z.name;n.setAttribute('aria-label',z.name)}else n.append(el_('span','text passe',z.name));
       box.append(n);
       w.tage.forEach((t,i)=>{
         const p=el_('i','punkt'+(z.tage[i]?' an':''));
@@ -297,7 +302,7 @@ export function erstelleRueckblick(){
     q('[data-w="1"]').disabled=start>=aktuell;
     q('[data-diese]').hidden=start===aktuell;
     zeichneRaster(w,h);
-    q('.rasterhinweis').hidden=!!gewaehlt;
+    {const h=q('.rasterhinweis');h.textContent=HINWEIS;h.classList.remove('name');h.hidden=!!gewaehlt}
     zeichneTagesfenster(h);
     zeichneRueckschau();
   }
@@ -320,6 +325,7 @@ export function erstelleRueckblick(){
     const t=e.target.closest('button');if(!t||t.closest('.fach')||!stand)return;
     if(t.dataset.w){sichereGedanke();start=tagPlus(start,7*+t.dataset.w);gewaehlt=null;zeichne();return}
     if('diese' in t.dataset){sichereGedanke();start=wochenStart(heute());gewaehlt=null;zeichne();return}
+    if(t.dataset.name){const h=q('.rasterhinweis');h.textContent=t.dataset.name;h.classList.add('name');h.hidden=false;return}
     if(t.dataset.monat){monat=monatPlus(monat,+t.dataset.monat);zeichneMosaik(heute());return}
     if('mischen' in t.dataset){salz++;zeichneRueckschau();return}
     if(t.dataset.oeffne){sichereGedanke();wuensche(t.dataset.oeffne);location.hash='#eintragen';return}

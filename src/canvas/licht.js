@@ -73,6 +73,10 @@ export const mittaghell=L=>L.offen.every(v=>v>.985)&&L.deck.every(v=>v>.97)&&L.l
 /* rand: Seiten, an denen Unerforschtes anschließt ({o,u,l,r}), aussen: Licht dort (0 bis 1 je Farbe).
    Zu diesen Seiten läuft die Karte weich in das Licht draußen aus, sonst gibt es an der Gebietsgrenze eine Kante. */
 const AUSLAUF=14;
+/* Seit v158 (Bruch im Nebel, Zauberland, Zoom 6): Wo unter dem Nebel die Ahnung der Landschaft liegt (Zauberland, Urzeit, Meer), ist es
+   draußen hell wie freies Land. Reichte dunkler Wald bis an den Rand des Gebiets, brach das Licht dort auf 28 Kartenpixeln ab, als Rechteck
+   im Nebel. Dort läuft das Licht jetzt über gut drei Kacheln aus, so weit wie der Boden selbst durchsichtig wird. */
+export const AUSLAUF_AHNUNG=56;
 /* Seit 21c (nach dem Blick am iPhone): wie fein das Licht ist. fein 1: ein Lichtpunkt je Kunstpixel (2 x 2 Kartenpixel),
    fein 2: ein Lichtpunkt je Kartenpixel wie Fassung B im Stiltest. raster: Stufen mit Bayer-Rasterung, sonst Stufen ohne Raster. */
 export const LICHTART={fein:1,raster:false,stufen:40,weich:true};   // entschieden 2026-12-10: fein und fast weich in allen Welten (Fassung 4)
@@ -92,7 +96,7 @@ function fein(b,F){
     if(E)for(let k=0;k<3;k++)E[i*3+k]=Math.round(Math.min(1.2,zwischen(b.emitW,UB,UH,sx,sy,k,3))*200)}}
   b.feinF=F;b.fein={D,E,dk:1/255,ek:1/200};return b.fein;
 }
-export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
+export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null,auslauf=AUSLAUF){
   bereite(b);
   const F=LICHTART.fein,BW=UB*F,BH=UH*F,BN=BW*BH,P=2/F;   // P: Kartenpixel je Lichtpunkt
   const passt=cv=>cv&&cv.width===BW&&cv.height===BH?cv:null;
@@ -103,7 +107,7 @@ export function lichtKarte(b,lampen,L,alt=null,rand=null,aussen=null){
   for(let i=0;i<BN;i++){const w=D?D[i]*dk:0;
     acc[i*3]=or+(dr-or)*w;acc[i*3+1]=og+(dg-og)*w;acc[i*3+2]=ob+(db-ob)*w;
     if(E){acc[i*3]+=E[i*3]*g;acc[i*3+1]+=E[i*3+1]*g;acc[i*3+2]+=E[i*3+2]*g}}
-  const AL=AUSLAUF*F;
+  const AL=auslauf*F;
   if(rand&&aussen&&(rand.o||rand.u||rand.l||rand.r))for(let v=0;v<BH;v++)for(let u=0;u<BW;u++){
     const d=Math.min(rand.l?u:1e9,rand.r?BW-1-u:1e9,rand.o?v:1e9,rand.u?BH-1-v:1e9);if(d>=AL)continue;
     const t=1-(d+.5)/AL,w=t*t*(3-2*t),i=(v*BW+u)*3;

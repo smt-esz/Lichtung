@@ -74,7 +74,7 @@ export function kuppel(o,cx,y0,rx,ry,f){for(let yy=y0-ry;yy<y0;yy+=.5){const dy=
 /* ---------- Bauplan zu Stufen ---------- */
 const schatten=(u,b)=>u.E(1,0,b+3,3.5,SCHATTEN);
 /* Alles oberhalb von y (Einheiten) wieder löschen. Jede Grafik hat ihre eigene Zeichenfläche, darum geht das. */
-function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2))}
+function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2*(o.k??1)))}
 function geruest(o,x1,x2,y){
   for(const x of [x1,x2]){o.R(x,y,1,-y,H.post);o.R(x,y,.5,-y,H.postL)}
   o.R(x1-1,y,x2-x1+3,1,H.plank);o.R(x1-1,y,x2-x1+3,.5,H.plankL);

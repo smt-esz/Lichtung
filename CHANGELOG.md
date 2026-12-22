@@ -2,6 +2,15 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 22. Dezember 2026, v158
+- **Bauwerke wachsen weiter:** Nach etwa sechs Wochen, vier und acht Monaten kommt etwas dazu: Gauben, ein Stockwerk mit Balkon, ein Anbau, ein Turm. Felsen und Höhlen werden größer. Brücken bleiben, wie sie sind.
+- **Herkunft:** Beim Antippen steht auf dem Schild, wann etwas entstanden ist. Manchmal erscheint der eigene Gedanke von diesem Tag.
+- **Zurückspulen:** Ein Regler zeigt die Welt von der leeren Lichtung bis heute.
+- **Postkarte:** Der Kartenausschnitt mit Datum als Bild.
+- **Ton, von Haus aus aus:** Regen, Wind, Wellen und Grillen, passend zu Wetter und Ort.
+- **Viele Vorhaben:** Ab zehn drei Spalten mit Symbolen, der Name steht beim Antippen darunter.
+- **Nebel:** Kein Sprung mehr am Rand eines Gebiets.
+
 ## 22. Dezember 2026, v156
 - **Onboarding als Pflicht (31):** Beim ersten Öffnen führt der Weg durch Geschichte, Weltwahl und Stimmung. Nur die Vorhaben dürfen warten. Eine Sicherung lässt sich schon auf dem ersten Bild einspielen.
 - **Wege:** Felsen werden umgangen, wo es ohne großen Umweg geht. Stege zu Häusern im Wasser gehen gerade seitlich ans Ufer.

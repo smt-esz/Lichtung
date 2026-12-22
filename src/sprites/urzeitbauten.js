@@ -15,7 +15,7 @@ const OCKER='#c8602a',OCKERL='#e0904a',KOHLE='#2a2220';
 const FEUER=[[0,-3,7,'255,170,90']];
 
 const schatten=(u,b)=>u.E(1,0,b+3,3.5,SCHATTEN);
-function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2))}
+function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2*(o.k??1)))}
 function steine(o,breite){for(let i=0;i<6;i++){const x=-breite+3+i*(breite*2-6)/5,y=-1-(i%2)*.6;o.E(x,y,1.8,1.1,S.d);o.E(x-.3,y-.4,1.3,.7,S.m);o.P(x-.6,y-.8,S.ll)}}
 function spuren(o,breite){for(let i=0;i<4;i++){const x=-breite*.6+i*breite*.4,y=1+(i%2)*.8;o.L(x,y,x-.8,y-1,'#5a4a32',.4);o.L(x,y,x,y-1.2,'#5a4a32',.4);o.L(x,y,x+.8,y-1,'#5a4a32',.4)}}
 /* Bauplan ohne Gerüst: koerper(o,u,stufe) zeichnet den fertigen Fels, zier(o,licht) das, was fertig dazukommt */
@@ -88,7 +88,7 @@ function bogen({P,breite=16,hoehe=22,innen=7,zier,wasser}){
   return {...g,stufen:g.stufen.map(f=>(o,u,i)=>{wasser(u);f(o,u,i)})};
 }
 /* Bogen mit Öffnung: die Öffnung wird nach dem Zeichnen ausgeschnitten */
-function mitLoch(g,innen,hoehe){return {...g,stufen:g.stufen.map((f,k)=>k===0?f:(o,u,i)=>{f(o,u,i);const c=o.flaeche,s=2;
+function mitLoch(g,innen,hoehe){return {...g,stufen:g.stufen.map((f,k)=>k===0?f:(o,u,i)=>{f(o,u,i);const c=o.flaeche,s=2*(o.k??1);
   c.save();c.globalCompositeOperation='destination-out';c.beginPath();c.ellipse(o.fx,o.fy-(hoehe-5)*s,innen*s,5*s,0,Math.PI,0);c.rect(o.fx-innen*s,o.fy-(hoehe-5)*s,innen*2*s,(hoehe-5)*s);c.fill();c.restore()})}}
 const STEINBOGEN=mitLoch(bogen({P:SANDSTEIN,zier:o=>{for(const x of [-12,11])o.D(x,-1,1.5,'#6a9a3a')}}),7,22);
 const FELSENTOR_MEER=mitLoch(bogen({P:KALK,breite:17,hoehe:24,wasser:u=>{u.E(0,-1,16,3.2,Wa.m);u.E(0,-1.2,12,2,Wa.d);u.R(-12,-1.5,3,.5,Wa.l);u.R(8,-.5,3,.5,Wa.ll)},

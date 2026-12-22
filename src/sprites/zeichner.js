@@ -13,6 +13,7 @@ import {URZEIT} from './urzeit.js';
 import {MEER} from './meer.js';
 import {querStufe} from './bruecken.js';
 import {ABLEITUNG} from './fantasyliste.js';
+import {massAusbau,maleAusbau,ausbauLicht,baueAus,lichterAusbau,rauchAusbau,platzAusbau} from './ausbau.js';
 import {haltung,fange,male,imWasser,KOPF_UNTEN,EIGENE_FLUEGEL,AST} from './haltung.js';
 
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
@@ -20,6 +21,7 @@ const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:
 const FANTASY=fantasyGrafiken(STANDARD);
 /* Seit Paket 13: Grafiken der Urzeit. Namen sind über alle Welten eindeutig (Test in urzeit.test.mjs), Standard geht vor. */
 const GRAFIK=Object.fromEntries(Object.keys(STANDARD).map(a=>[a,{...MEER[a],...URZEIT[a],...FANTASY[a],...STANDARD[a]}]));
+const istZauber=name=>!STANDARD.bauwerk[name]&&!!FANTASY.bauwerk?.[name];
 const MASS={bauwerk:{b:64,h:56,fuss:8},pflanze:{b:32,h:32,fuss:4},tier:{b:32,h:32,fuss:4},ueberraschung:{b:32,h:32,fuss:4}};
 
 export const grafikVon=(art,name)=>GRAFIK[art]?.[name]??null;
@@ -49,7 +51,12 @@ function bild(art,stufe,info){
      imWasser, wenn das Ding selbst im Wasser steht: dann fällt die untere Ebene (mitgebrachtes Wasser mit Ufer, Schatten) weg,
      sonst schwämme ein kleiner Teich mit sandigem Rand im Meer. */
   const trocken=!!info.trocken,nass=!!info.imWasser;
-  return spriteBild(`${art}|${info.name}|${stufe}|${winter?1:0}${trocken?'|t':''}${nass?'|w':''}`,(o,u)=>{setzeTrocken(trocken);try{g.stufen[stufe](o,nass?LEER:trocken&&art==='bauwerk'?ohneWasser(u):u,info)}finally{setzeTrocken(false)}},g.mass??MASS[art]);
+  /* Seit v158: ein fertiges Bauwerk wächst weiter (ausbau.js), größer über den Maßstab und mit Kleinigkeiten am Fuß */
+  const a=art==='bauwerk'&&stufe===3?info.ausbau??0:0,m=g.mass??MASS[art],w=massAusbau(info.name,a),dazu=platzAusbau(info.name,a);
+  return spriteBild(`${art}|${info.name}|${stufe}|${winter?1:0}${trocken?'|t':''}${nass?'|w':''}${a?`|a${a}`:''}`,(o,u)=>{setzeTrocken(trocken);try{g.stufen[stufe](o,nass?LEER:trocken&&art==='bauwerk'?ohneWasser(u):u,info)}finally{setzeTrocken(false)}
+    if(a){baueAus(o,info.name,a,v=>g.stufen[stufe](v,LEER,info))}
+    if(a&&!nass)maleAusbau(o,info.name,a,(g.breite??13)*w,{zauber:istZauber(info.name)})},
+    a?{...m,b:Math.ceil(m.b*w/2)*2+dazu.b,h:Math.ceil(m.h*w)+dazu.h,k:(m.k??1)*w}:m);
 }
 
 export const ZEICHNER=Object.fromEntries(Object.entries(PH.ZEICHNER).map(([art,liste])=>[art,
@@ -90,16 +97,19 @@ export const TIERNAMEN=()=>Object.keys(GRAFIK.tier);
 export const breiteVon=(art,name)=>(grafikVon(art,name)?.breite??13)*2;
 
 /* Was nachts leuchtet. Liste von {x, y, r, farbe, flackern} in Pixeln */
-export function lichterVon(art,stufe,name,x,y,letzte){
+/* ausbau (seit v158): Stufe des Weiterwachsens, 0 bis 3. Lichter und Rauch rücken mit der Größe mit, die Laterne am Fuß leuchtet auch. */
+export function lichterVon(art,stufe,name,x,y,letzte,ausbau=0){
   const g=grafikVon(art,name);
   if(!g)return PH.lichterVon(art,stufe,name,x,y,letzte);
   if(stufe!==letzte)return [];
-  if(g.licht){const [lx,ly,r,farbe='255,214,140']=g.licht;return [{x:x+lx*2,y:y+ly*2,r:r*2,farbe,flackern:.3}]}
-  return (g.lichter??[]).map(([lx,ly,r,farbe='255,205,130'])=>({x:x+lx*2,y:y+ly*2,r:r*2,farbe,flackern:.12}));
+  const w=massAusbau(name,ausbau),dazu=ausbau?ausbauLicht(name,ausbau,(g.breite??13)*w,{zauber:istZauber(name)}):null;
+  const eigene=g.licht?[[...g.licht.slice(0,3),g.licht[3]??'255,214,140',.3]]:(g.lichter??[]).map(([lx,ly,r,farbe='255,205,130'])=>[lx,ly,r,farbe,.12]);
+  return [...(ausbau?lichterAusbau(eigene,name,ausbau):eigene),...(dazu?[dazu]:[])].map(([lx,ly,r,farbe,flackern])=>({x:x+lx*2,y:y+ly*2,r:r*2,farbe,flackern}));
 }
 
 /* Wo fertig Rauch aufsteigt: {x, y} in Pixeln oder null */
-export function rauchVon(art,stufe,name,x,y,letzte){
+export function rauchVon(art,stufe,name,x,y,letzte,ausbau=0){
   const g=grafikVon(art,name);
-  return g?.rauch&&stufe===letzte?{x:x+g.rauch[0]*2,y:y+g.rauch[1]*2}:null;
+  if(!g?.rauch||stufe!==letzte)return null;
+  const [rx,ry]=ausbau?rauchAusbau(g.rauch,name,ausbau):g.rauch;return {x:x+rx*2,y:y+ry*2};
 }

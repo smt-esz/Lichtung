@@ -20,7 +20,7 @@ export function pinsel(c,x0,y0,k=1){
   const L=(xa,ya,xb,yb,f,w=1)=>{c.fillStyle=f;let a=p(xa),b=p(ya);const e=p(xb),g=p(yb),s=Math.max(1,p(w)),dx=Math.abs(e-a),dy=-Math.abs(g-b),sx=a<e?1:-1,sy=b<g?1:-1;let err=dx+dy;
     for(let n=0;n<600;n++){c.fillRect(x0+a,y0+b,s,s);if(a===e&&b===g)break;const e2=2*err;if(e2>=dy){err+=dy;a+=sx}if(e2<=dx){err+=dx;b+=sy}}};
   /* Seit Paket 11b: Zeichenfläche und Fußpunkt, damit ein Zusatz die Oberkante einer fertigen Grafik findet (fantasy.js) */
-  return {R,P,E,D,L,flaeche:c,fx:x0,fy:y0};
+  return {R,P,E,D,L,flaeche:c,fx:x0,fy:y0,k};
 }
 
 /* Seit Paket 21e: trocken, solange ein Bauwerk fern vom Wasser gezeichnet wird (zeichner.js setzt es). Boote liegen dann auf Böcken. */

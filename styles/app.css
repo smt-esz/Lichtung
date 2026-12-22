@@ -783,3 +783,53 @@ body.schreibt .tabs{visibility:hidden}   /* v130: am iPhone wanderte die Reiterl
 #eintragen .gedanke.bewegt .feld textarea{transition:padding .45s ease}
 #eintragen .gedanke.bewegt .feld>.stift{transition:opacity .3s,visibility .3s}
 #eintragen .gedanke.bewegt .feld .innen{transition:top .45s ease,right .45s ease,transform .45s ease,background .45s,box-shadow .45s}
+
+/* ---------- v158 ---------- */
+/* Herkunft auf dem Schild */
+#ort .schild .sh{font:500 11px/1.15 var(--body);opacity:.88;margin-top:1px;white-space:nowrap}
+#ort .schild .sh:empty{display:none}
+/* Menü neben "Heute" */
+#ort .ortreihe{position:relative;display:flex;gap:10px}
+#ort .ortreihe .primary{flex:1;width:auto;min-width:0}
+#ort .mehrknopf{flex:none;display:grid;place-items:center;width:54px;min-height:54px;padding:0;border:0;border-radius:var(--rp);color:var(--ink);pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#ort .ortmenue{position:absolute;right:0;bottom:calc(100% + 10px);z-index:4;min-width:214px;padding:6px;border-radius:var(--r);background:linear-gradient(150deg,var(--bg2),var(--bg3));box-shadow:var(--edge),0 10px 30px rgba(0,0,0,.4);pointer-events:auto}
+#ort .ortmenue[hidden]{display:none}
+#ort .ortmenue button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:calc(var(--r) - 6px);background:transparent;color:var(--ink);font:600 16px var(--body);text-align:left;-webkit-tap-highlight-color:transparent}
+#ort .ortmenue button[hidden]{display:none}
+#ort .ortmenue button:active{background:rgba(var(--perl),.14)}
+#ort .ortmenue button:disabled{opacity:.55}
+#ort .ortmenue small{font:500 12px var(--body);color:var(--mute)}
+#ort .tonstand{padding:3px 11px;border-radius:999px;font-size:13px;color:var(--mute);box-shadow:inset 0 0 0 1px rgba(var(--perl),.35)}
+#ort [data-ton][aria-checked=true] .tonstand{background:var(--acc);color:var(--accInk);box-shadow:none}
+/* Zurückspulen: nur der Regler und das Datum, die Karte bleibt frei */
+#ort.spult .vorschlag,#ort.spult .leerhinweis,#ort.spult .ortreihe,#ort.spult .gruss{display:none}
+#ort .zurueckspulen{padding:10px 12px 8px;border-radius:var(--r);pointer-events:auto}
+#ort .zurueckspulen[hidden]{display:none}
+#ort .zregler{display:flex;align-items:center;gap:8px}
+#ort .zregler .klein-rund{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--acc);color:var(--accInk)}
+#ort .zregler input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--acc);touch-action:none}
+#ort .zregler .leise{flex:none;padding:0 12px;font-size:14px;white-space:nowrap}
+#ort .zurueckspulen .zenden{display:flex;justify-content:space-between;margin:0;padding:0 4px;font-size:13px;color:var(--ink)}
+/* Postkarte */
+.postkarte{position:fixed;inset:0;z-index:56;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(var(--schwarz),.88)}
+.postkarte .pkinnen{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(420px,100%);max-height:100%}
+.postkarte img{display:block;min-height:0;max-width:100%;max-height:calc(100dvh - 170px);border-radius:4px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.postkarte .pkstatus{margin:0;font-size:14px;color:var(--ink);text-align:center}
+.postkarte .pkstatus:empty{display:none}
+.postkarte .pkknoepfe{display:flex;gap:10px;width:100%}
+.postkarte .pkknoepfe button{flex:1;width:auto;min-height:50px;padding:0 10px;font-size:15px}
+.postkarte .leise{background:rgba(var(--schwarz),.4)}
+/* Viele Vorhaben */
+.chips.dicht{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips.dicht .chip{justify-content:center;gap:12px;padding:6px 8px}
+.chips.dicht .chip .name{display:none}
+.chips.dicht .chip .symbol{width:28px;height:28px;opacity:1}
+.dichtzeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:6px}
+.dichtzeile[hidden]{display:none}
+.dichtname{margin:0;min-width:0;font:600 16px/1.2 var(--body);color:var(--ink)}
+.dichtzeile .leise{flex:none;margin-left:auto}
+.raster.dicht{grid-template-columns:44px repeat(7,minmax(0,1fr)) 42px}
+.raster.dicht .stimmungsname{font-size:0;padding:0}
+.raster button.name{justify-content:center;padding:0;border:0;background:transparent;-webkit-tap-highlight-color:transparent}
+.raster.dicht .name .symbol{width:24px;height:24px}
+.rasterhinweis.name{color:var(--ink);font-weight:600;font-size:16px}

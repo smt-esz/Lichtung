@@ -22,7 +22,7 @@ const FELSG={m:'#8a857c',d:'#66625a',l:'#a8a398',ll:'#c4bfb2'};
 const LICHT_GELB=[0,0,0,'255,214,140'];
 
 const schatten=(u,b)=>u.E(1,0,b+3,3.5,SCHATTEN);
-function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2))}
+function schneide(o,y){const c=o.flaeche;c.clearRect(0,0,c.canvas.width,o.fy+Math.round(y*2*(o.k??1)))}
 /* Flaches türkises Wasser unter dem Bauwerk */
 /* Seit Paket 21: Steht ein Bauwerk, das sein Wasser mitbringt, auf trockenem Land, zeichnet es statt des Wassers nur dunkleren Sand.
    Die Karte setzt das über info.trocken, zeichner.js schaltet es um das Zeichnen herum ein. */

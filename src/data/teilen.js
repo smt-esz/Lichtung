@@ -14,12 +14,24 @@ export async function gibDateiHeraus(text,name){
       }
     }
   }
-  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  lade(new Blob([text],{type:'application/json'}),name);
+  return 'heruntergeladen';
+}
+function lade(blob,name){
+  const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;a.download=name;a.rel='noopener';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
-  return 'heruntergeladen';
+}
+
+/* Seit v158: ein Bild (Postkarte) teilen oder herunterladen, gleiche Rückgabe. blob muss fertig sein, das Teilen braucht eine frische Berührung. */
+export async function gibBildHeraus(blob,name){
+  let datei=null;try{datei=new File([blob],name,{type:blob.type})}catch{}
+  if(datei&&navigator.canShare?.({files:[datei]})){
+    try{await navigator.share({files:[datei]});return 'geteilt'}catch(f){if(f?.name==='AbortError')return 'abgebrochen'}
+  }
+  lade(blob,name);return 'heruntergeladen';
 }
 
 /* Datei vom Gerät wählen lassen und als Text lesen. Gibt null zurück, wenn nichts gewählt wurde.

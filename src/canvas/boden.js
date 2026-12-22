@@ -803,8 +803,11 @@ const AHNUNG_MEER={...AHNUNG,wiese:[132,160,96],wald:[94,130,76],insel:null,vulk
 /* 0 an der Schwelle des Hexenmoors, 1 gut eine Kachel weiter drinnen (Schwelle wie in weltkarte.js) */
 function moorKante(X,Y){const {ox,oy}=aktuelleKarte(),v=vn((X+ox)/40+2500,(Y+oy)/40+2500);return Math.max(0,Math.min(1,(v-.67)/.035))}
 
+/* Seit v158 mit AHNUNG_RAND Bildpunkten aus den Nachbarzellen ringsum: beim weichen Hochziehen klemmte das Bild sonst an seinem Rand,
+   das gab an jeder Zellgrenze einen feinen senkrechten oder waagrechten Sprung (Bruch im Nebel bei Zoom 6). */
+export const AHNUNG_RAND=2;
 export function erzeugeAhnung(gx,gy,welt='urzeit'){
-  const N=4,w=KB*N,h=KH*N,M=3,W=w+2*M,H=h+2*M,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const N=4,w=KB*N+2*AHNUNG_RAND,h=KH*N+2*AHNUNG_RAND,U=3,M=U+AHNUNG_RAND,W=KB*N+2*M,H=KH*N+2*M,cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data,meer=welt==='meer',T=meer?AHNUNG_MEER:welt==='fantasy'?AHNUNG_FANTASY:AHNUNG;
   /* Seit Paket 21 mit Rand (M) und danach leicht verwischt: so laufen auch harte Grenzen im Gelände weich aus, über die Gebietsgrenzen hinweg gleich. */
   const F=new Float32Array(W*H*4),meer2=istMeer2();
@@ -828,10 +831,10 @@ export function erzeugeAhnung(gx,gy,welt='urzeit'){
         const i=(yy*W+xx)*4,a=A[i+3];s0+=A[i]*a;s1+=A[i+1]*a;s2+=A[i+2]*a;sa+=a;n++}}
       const o=(y*W+x)*4;if(sa>0){B[o]=s0/sa;B[o+1]=s1/sa;B[o+2]=s2/sa}B[o+3]=sa/n}
     A=B}
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+M)*W+x+M)*4,o=(y*w+x)*4;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+U)*W+x+U)*4,o=(y*w+x)*4;
     d[o]=A[i];d[o+1]=A[i+1];d[o+2]=A[i+2];d[o+3]=Math.round(A[i+3]*255)}
   c.putImageData(img,0,0);
-  return cv;   // klein (72 x 60), die Karte zeichnet es weich auf Gebietsgröße
+  return cv;   // klein (72 x 60 und der Rand), die Karte zeichnet es weich auf Gebietsgröße
 }
 
 /* Seit Paket 14: In der Meereswelt liegt unter der ganzen Karte offenes Meer statt Wald. Nahtlos kachelbar,

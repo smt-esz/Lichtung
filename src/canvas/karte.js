@@ -16,7 +16,7 @@
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
-import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeWellen,erzeugeNebel,erzeugeWolke,erzeugeAhnung,wegZwischen,landTeile,wegTeile,bootStellen} from './boden.js';
+import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeWellen,erzeugeNebel,erzeugeWolke,erzeugeAhnung,AHNUNG_RAND,wegZwischen,landTeile,wegTeile,bootStellen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
 import {baueRaster,bahnFuer,festesTier,tierOrt as ortDerBahn,heimPlatz,uferPlatz,tierStelle,meerestier,gangVon,artVon,herdeGroesse,herdeVersatz} from './bewegung.js';
 import {jetzt as uhrJetzt,breitengrad} from './uhr.js';
@@ -28,6 +28,7 @@ import {drachenFlug,zeichneDrachenschatten} from './drache.js';
 import {zeichneFeld} from '../sprites/feld.js';
 import {drumherumBild,zeichneZaun} from '../sprites/drumherum.js';
 import {drumherumVon,tageZwischen} from '../growth/drumherum.js';
+import {ausbauStufe} from '../sprites/ausbau.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
 import {ZEICHNER,zeichneTier,tierBild,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon,grafikVon} from '../sprites/zeichner.js';
@@ -40,7 +41,7 @@ import {stufeAusTagen} from '../sprites/krone.js';
 import {faerbeBoden,faerbeLaub,jahreszeitSchluessel} from './jahreszeitfarben.js';
 import {mondBild} from '../sprites/himmel.js';
 import {zeichneArbeit} from '../sprites/arbeit.js';
-import {TAGESZEIT,zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
+import {AUSLAUF_AHNUNG,TAGESZEIT,zustandVon,lichtVon,lichtKarte,LICHTART,lampenNah,lampenSchluessel,lichtSchluessel,mittaghell,flackern,kerne} from './licht.js';
 import {verbindeGesten} from './gesten.js';
 import {hash,vn} from './rauschen.js';
 import {schleierBaender,wetterTeilchen,WETTER_TON} from './wetter.js';
@@ -82,12 +83,14 @@ export function erstelleKarte(canvas){
   let schattenTemp=null;
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
+  /* Zurückspulen (v158): Mittag des gezeigten Tages in ms, sonst 0. rueckBoden: Böden, die nur dafür gemalt wurden, rueckMerk: Gebiete vom letzten Schritt */
+  let rueck=0,rueckBoden=[],rueckMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let sichtNow=null,loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
   /* Paket 36: Wetter (wetterlage.js) und das Aufreißen nach dem Check-in: {x, y} in der Welt, t0, bogen (0 oder 1) */
   let wet=null,aufriss=null;
   let laeuft=false,raf=0,letztesBild=0,anim=null,schwung=null,fokusPunkt=null,anfassen=false,bitte=false;
-  let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};
+  let gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[],ausbau:[]};
   const mess={bilder:[],fps:0,ms:0};
 
   const groesse=()=>{const r=canvas.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1;return {vw:Math.max(1,Math.round(r.width*dpr)),vh:Math.max(1,Math.round(r.height*dpr)),dpr}};
@@ -103,6 +106,8 @@ export function erstelleKarte(canvas){
     let ab=tagMs(welt.gebiete?.[nr]?.geoeffnetAm);
     if(nr===0||isNaN(ab)){ab=Infinity;for(const d of [...(welt.fertig??[]),...(welt.baustellen??[])]){const t=tagMs(d.begonnenAm??d.fertigAm);if(t<ab)ab=t}}
     if(!isFinite(ab))return 0;
+    /* Beim Zurückspulen (v158) zählt der gezeigte Tag, in Schritten von 16 Wochen, sonst würde der Boden bei jedem Schritt neu gemalt */
+    if(rueck)return Math.max(0,Math.floor((rueck-ab)/864e5/112)*16);
     return Math.max(0,Math.floor((uhrJetzt().getTime()-ab)/864e5/7));
   }
   /* Boden einer Zelle: hängt nur an der Lage, den sichtbaren Nachbarn und den Wegen dort, deshalb gemerkt */
@@ -117,7 +122,8 @@ export function erstelleKarte(canvas){
     let b=bodenMerk.get(schluessel);
     if(!b){const namen=regel3?bauwerkeImGebiet(welt.regelVersion,g.nr,welt.welt):[],feldNoetig=regel3?namen.map(n=>!!FELD_AN[n]):undefined;
       const orte=orteAn?[...namen.map(ortVon),...(geschenk?[ortImGebiet(g.gx,g.gy,GESCHENK[welt.welt??'standard'])]:[])]:null;
-      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,orte,namen:regel3?[...namen,...(geschenk?[GESCHENK[welt.welt??'standard']]:[])]:null,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b)}
+      b=erzeugeBoden(g,{sichtbar:sichtbarZelle,wege,regel3,feldNoetig,geschenk,orte,namen:regel3?[...namen,...(geschenk?[GESCHENK[welt.welt??'standard']]:[])]:null,alterBei:(gx,gy)=>alterWochen(gx,gy)*7});bodenMerk.set(schluessel,b);
+      if(rueck){rueckBoden.push(schluessel);while(rueckBoden.length>Math.max(24,2*(lage.length+meerZellen.size)))bodenMerk.delete(rueckBoden.shift())}}
     return b;
   }
   /* Wege, die eine Zelle berühren: zu allen offenen Nachbarn, mit denen sie verbunden ist, und der geplante zum nächsten Gebiet */
@@ -126,7 +132,7 @@ export function erstelleKarte(canvas){
   let verbindungen=[],naechstes=null;
   /* ohne: ein Ding, das gerade angetippt wackelt (Paket 12). Es fehlt im Bild und wird beweglich darüber gezeichnet. */
   function baueGebiet(g,ohne=null){
-    const merk=ohne!=null?gezeichnet:null;if(merk)gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};
+    const merk=ohne!=null?gezeichnet:null;if(merk)gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[],ausbau:[]};
     const b=boden(g,wegeVon(g));
     const leer=()=>{const cv=document.createElement('canvas');cv.width=GEBIET_B;cv.height=GEBIET_H;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;return [cv,x]};
     /* gc: Boden mit Wegen, bc: die Dinge darauf (getrennt, damit die Schatten dazwischen liegen) */
@@ -227,6 +233,8 @@ export function erstelleKarte(canvas){
       if(d.inArbeit)arbeit.push(d.art==='bauwerk'?{x:ox+d.x+breiteVon('bauwerk',d.name)+4,y:oy+d.y+2,figur:true,winter,versatz:g.nr*.7}:{x:ox+d.x,y:oy+d.y-10});
       const info={name:d.name,gebietArt:g.art,farbe:farbeVon(d.name)};
       /* Paket 25: Eine Brücke steht über dem Wasser, ihr Bild bringt keins mit. Quer: sie führt nach oben über einen Fluss, der seitwärts läuft. */
+      /* Seit v158: ein fertiges Bauwerk wird mit der Zeit größer (ausbau.js) */
+      if(d.art==='bauwerk'&&d.fertig&&d.ort?.quer==null){const a=ausbauStufe(d.name,alterVon(g,d));if(a){info.ausbau=a;gezeichnet.ausbau.push(`${a}:${d.id}`)}}
       if(d.art==='bauwerk'&&d.ort?.ort==='ueber'){info.imWasser=true;if(d.ort.quer!=null)info.quer=d.ort.quer}
       else if(d.art==='bauwerk'&&!(welt.orte?amWasser((ox+d.x)/KACHEL,(oy+d.y)/KACHEL):nassBei(ox+d.x,oy+d.y)))info.trocken=true;   // Paket 21, seit 21e für jedes Bauwerk: kein Wasser mitten auf Land, Boote auf Böcken
       else if((d.art!=='tier'||meerestier(d.name))&&imWasser(ox+d.x,oy+d.y))info.imWasser=true;   // Paket 21: kein eigener Teich mitten im Wasser
@@ -249,8 +257,8 @@ export function erstelleKarte(canvas){
       if(d.art==='tier'&&d.stufe>=2)mitHerde(tiere,{id:d.id,x:ox+d.x,y:oy+d.y,ox,oy,info,stufe:d.stufe,phase:hash(nummer(d.id),g.nr,9)*6,
         laeuft,bahn:undefined,saat:nummer(d.id)*131+g.nr*7+3,sprite:laeuft?spriteVon('tier',3,info):null});
       else{tippbar.push({id:d.id,art:d.art,name:d.name,stufe:d.stufe,fertig:!!d.fertig,x:ox+d.x,y:oy+d.y,info});if(!weg)ZEICHNER[d.art]?.[d.stufe]?.(bc,d.x,d.y,info)}
-      for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]))lichter.push({...l,x:ox+l.x,y:oy+l.y});
-      const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art]);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
+      for(const l of lichterVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art],info.ausbau))lichter.push({...l,x:ox+l.x,y:oy+l.y});
+      const rp=rauchVon(d.art,d.stufe,d.name,d.x,d.y,LETZTE[d.art],info.ausbau);if(rp)rauch.push({x:ox+rp.x,y:oy+rp.y,p:hash(nummer(d.id),g.nr,5)*6});
     }
     /* Feinheiten in Kartenkoordinaten */
     const glitzern=b.wasser.filter((_,i)=>i%Math.max(1,Math.ceil(b.wasser.length/50))===0).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,3)*6}));
@@ -293,8 +301,8 @@ export function erstelleKarte(canvas){
   /* Paket 26: was um ein fertiges Bauwerk schon steht. Tage seit es fertig ist (das Geschenk: so alt wie sein Gebiet). */
   function drumherumHier(g,plan,d,i){
     if(!d.fertig||!plan.hof?.[i])return [];
-    const tage=d.fertigAm?tageZwischen(d.fertigAm,welt.heute):alterWochen(g.gx,g.gy)*7;
-    return drumherumVon(d.name,tage)}
+    return drumherumVon(d.name,alterVon(g,d))}
+  const alterVon=(g,d)=>d.fertigAm?tageZwischen(d.fertigAm,welt.heute):alterWochen(g.gx,g.gy)*7;
   function zeichneNetz(g,gc,plan,inPixel,wasserBei,frei,wege,spuren){
     const fertigeBauten=welt.fertig.filter(f=>f.art==='bauwerk'&&f.aufbau==null).map(f=>f.id);
     const bauten=[...welt.fertig.filter(f=>f.gebiet===g.nr&&f.art==='bauwerk').map(alsFertig),
@@ -402,7 +410,11 @@ export function erstelleKarte(canvas){
   function zeichneAhnung(c,a,x,y){
     if(!a.klein){c.drawImage(a,x,y);return}
     const vor=c.imageSmoothingEnabled;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    c.drawImage(a,x-1,y-1,GEBIET_B+2,GEBIET_H+2);c.imageSmoothingEnabled=vor}
+    /* Seit v158: mit dem Rand aus den Nachbarn gezeichnet und auf die Zelle zugeschnitten. Beim Verkleinern ein Bildpunkt Überstand gegen Fugen. */
+    const u=c.getTransform().a<1?1:0;
+    c.save();c.beginPath();c.rect(x-u,y-u,GEBIET_B+2*u,GEBIET_H+2*u);c.clip();ahnungMalen(c,a,x,y);c.restore();c.imageSmoothingEnabled=vor}
+  function ahnungMalen(c,a,x,y){const rx=AHNUNG_RAND*GEBIET_B/(a.width-2*AHNUNG_RAND),ry=AHNUNG_RAND*GEBIET_H/(a.height-2*AHNUNG_RAND);
+    c.drawImage(a,x-rx,y-ry,GEBIET_B+2*rx,GEBIET_H+2*ry)}
   function ahnung(gx,gy){
     const imMeer=welt?.welt==='meer',schl=`${kartenKennung()}|${waldKey}`;
     if(schl!==ahnungSchluessel){ahnungMerk.clear();ahnungSchluessel=schl}
@@ -424,7 +436,15 @@ export function erstelleKarte(canvas){
   }
 
   /* ---------- Welt übernehmen ---------- */
-  function setWelt(w){
+  /* Zurückspulen (v158), rueck: die Karte zeigt die Welt eines früheren Tages. Kamera, Grenze und Zoom bleiben, wie sie sind, nichts wird gemerkt
+     und nichts gerodet, und Gebiete, an denen sich seit dem letzten Schritt nichts geändert hat, werden wiederverwendet.
+     tod: das Licht dieses Tages, gleich beim Bauen, sonst würde alles zweimal eingefärbt. bleibt: Kamera nicht zur Baustelle bewegen. */
+  function setWelt(w,{rueck:zurueck=false,tod:licht=null,bleibt=false}={}){
+    const war=rueck;rueck=zurueck?tagMs(w.heute):0;
+    if(licht)tod={...licht,jahreszeit:jzRoh};   // die Jahreszeit bleibt die von heute: alles umzufärben dauert auf jeder Stufe länger als der Rest zusammen
+    if(war&&!rueck){for(const s of rueckBoden)bodenMerk.delete(s);rueckBoden=[];rueckMerk=new Map()}
+    if(rueck){lichten=null;roden_=null;aufriss=null}
+    const offenVorher=offen,weltVorher=welt?.welt;
     welt=w;offen=w.gebiete.length;jz=wirk(jzRoh);
     /* Lage aus der festen Weltkarte, dazu das nächste Gebiet (dorthin führt der Pfad) */
     const alle=lageDerWelt(offen+1);lage=alle.slice(0,offen);naechstes=alle[offen];
@@ -436,18 +456,30 @@ export function erstelleKarte(canvas){
     verbindungen=[...lage.slice(1).map(g=>[lage[g.von],g]),...(naechstes?[[lage[naechstes.von],naechstes]]:[])];
     for(const [key,m] of meerZellen)meerZellen.set(key,{...m,bild:null});
     for(const m of meerZellen.values())m.bild=boden(m,[]).bild;
-    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[]};wackel=null;
+    gezeichnet={fertig:[],baustellen:[],arbeit:[],wege:[],felder:[],drumherum:[],ausbau:[]};wackel=null;
     /* Seit 16c: Boden der ganzen offenen Karte in Klassen, darüber ziehen die Tiere (bewegung.js) */
     raster=baueRaster([...lage.slice(0,offen).map(g=>({g,plan:boden(g,wegeVon(g)).plan})),...[...meerZellen.values()].map(m=>({g:m,meer:true}))]);
     /* Seit Paket 17 vor den Gebieten: ein Meerestier ohne Wasser im eigenen Gebiet sucht es auf der ganzen offenen Karte */
-    gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,baueGebiet(g)]));
+    gebiete=new Map(lage.slice(0,offen).map(g=>[g.nr,rueck?baueRueck(g):baueGebiet(g)]));
     for(const x of gebiete.values())gezeichnet.arbeit.push(...x.arbeit);
     tiereVerteilen();
-    pruefeRodung();
+    if(!rueck)pruefeRodung();
     waldAnwenden();{const nw=welt?.welt??'standard',ton={fantasy:[214,198,244],urzeit:[224,182,150],meer:[214,230,236]}[nw];if(!nebelBild||nebelWelt!==nw){nebelBild=ton?erzeugeNebel(ton):erzeugeNebel();nebelWelt=nw;wolkenTon=ton??null}}
-    loch=nebelLoch();
+    if(!loch||!rueck||offen!==offenVorher||weltVorher!==welt.welt)loch=nebelLoch();
+    if(rueck){for(const x of gebiete.values())zusammensetzen(x);bitteZeichnen();return}
     grenze=flaeche(lage,offen,RAND);ohneRand=flaeche(lage,offen,0);
-    neuVermessen();zumFokus();
+    neuVermessen();if(!bleibt)zumFokus();else bitteZeichnen();
+  }
+  /* Ein Gebiet beim Zurückspulen: neu gebaut nur, wenn sich dort etwas geändert hat. Der Schlüssel nennt alles, wovon das Bild abhängt:
+     Boden (Nachbarn, Wege, Alter), was darauf steht, wie alt Hof und Bauwerk sind, der Rang für den Schotterweg, der Weg nach draußen. */
+  function baueRueck(g){
+    const b=boden(g,wegeVon(g)),bauten=welt.fertig.filter(f=>f.art==='bauwerk'),hier=welt.fertig.filter(f=>f.gebiet===g.nr);
+    const key=JSON.stringify([hier.map(f=>f.id+f.name+(f.art==='bauwerk'?[Math.min(2,bauten.length-1-bauten.indexOf(f)),drumherumVon(f.name,alterVon(g,f)).length,ausbauStufe(f.name,alterVon(g,f))]:'')),
+      welt.baustellen.filter(x=>x.gebiet===g.nr).map(x=>[x.id,x.name,x.stufe,x.inArbeit]),verbindungen.map(([a,c])=>a===g||c===g?[a.nr,c.nr,c===naechstes]:0).filter(Boolean),g.nr===0&&(welt.schritteGesamt>0||welt.inArbeit.length>0),
+      hier.some(f=>f.art==='tier')||welt.baustellen.some(x=>x.gebiet===g.nr&&x.art==='tier')?offen:0]);
+    const alt=rueckMerk.get(g.nr);
+    if(alt&&alt.key===key&&alt.x.boden===b){const x=alt.x;x.g=g;jahreszeitAnwenden(x);for(const a of x.tiere)a.bahn=undefined;return x}
+    const x=baueGebiet(g);rueckMerk.set(g.nr,{key,x});return x;
   }
 
   /* Paket 37: Tiere weichen einander aus. Dafür müssen alle bekannt sein, bevor das erste läuft, immer in derselben Reihenfolge
@@ -745,7 +777,7 @@ export function erstelleKarte(canvas){
     for(const x of sichtbar){const {gx,gy}=x.g,ox=gx*GEBIET_B,oy=gy*GEBIET_H,lampen=lampenNah(alle,ox,oy);
       const rand={o:!zelle.has(`${gx},${gy-1}`),u:!zelle.has(`${gx},${gy+1}`),l:!zelle.has(`${gx-1},${gy}`),r:!zelle.has(`${gx+1},${gy}`)};
       const key=lk+'|'+lampenSchluessel(lampen)+'|'+(rand.o?1:0)+(rand.u?1:0)+(rand.l?1:0)+(rand.r?1:0);
-      if(x.lichtKey!==key&&(frei>0||!x.licht)){frei--;x.licht=lichtKarte(x.boden,lampen,L,x.licht,rand,aussen);x.lichtKey=key}
+      if(x.lichtKey!==key&&(frei>0||!x.licht)){frei--;x.licht=lichtKarte(x.boden,lampen,L,x.licht,rand,aussen,w?undefined:AUSLAUF_AHNUNG);x.lichtKey=key}
       /* ein halber Kunstpixel Überstand, damit beim Verkleinern keine Fuge zum Nachbarn bleibt */
       f.drawImage(x.licht.mul,ox-.5,oy-.5,GEBIET_B+1,GEBIET_H+1)}
     if(frei<=0)bitteZeichnen();
@@ -897,7 +929,7 @@ export function erstelleKarte(canvas){
       L.maske.getContext('2d').putImageData(L.img,0,0);
       const sc=L.schicht.getContext('2d');sc.globalCompositeOperation='source-over';sc.clearRect(0,0,GEBIET_B,GEBIET_H);
       sc.imageSmoothingEnabled=false;if(decke.klein){sc.imageSmoothingEnabled=true;sc.drawImage(decke,0,0,GEBIET_B,GEBIET_H)}else sc.drawImage(decke,0,0);
-      if(an){sc.imageSmoothingEnabled=!!an.klein;sc.drawImage(an,0,0,GEBIET_B,GEBIET_H)}
+      if(an){sc.imageSmoothingEnabled=!!an.klein;if(an.klein)ahnungMalen(sc,an,0,0);else sc.drawImage(an,0,0,GEBIET_B,GEBIET_H)}
       sc.globalCompositeOperation='destination-in';sc.imageSmoothingEnabled=true;sc.drawImage(L.maske,0,0,GEBIET_B,GEBIET_H);
       sc.globalCompositeOperation='source-over';
       c.drawImage(L.schicht,ox,oy);
@@ -1176,6 +1208,12 @@ export function erstelleKarte(canvas){
 
   return {
     setWelt,zumFokus,ueberblick,
+    spultZurueck:()=>!!rueck,
+    /* Für den Ton (v158): wie viel vom Bild offenes Meer und wie viel See oder Fluss ist, je 0 bis 1. Ein grobes Raster reicht. */
+    wasserImBild(){
+      if(!sichtNow||!welt)return {meer:0,wasser:0};let m=0,s=0,n=0;
+      for(let j=0;j<9;j++)for(let i=0;i<7;i++){const a=gelaende((sichtNow.x0+(i+.5)/7*(sichtNow.x1-sichtNow.x0))/KACHEL,(sichtNow.y0+(j+.5)/9*(sichtNow.y1-sichtNow.y0))/KACHEL).art;n++;if(a==='meer')m++;else if(a==='wasser')s++}
+      return {meer:m/n,wasser:s/n}},
     /* Wald über dem ersten Gebiet lichten (einmal nach dem Onboarding). Gibt false zurück, wenn es nichts zu lichten gibt. */
     lichte(dauer,wie){return starteLichten(dauer,wie)},
     lichtetGerade:()=>!!lichten,
@@ -1207,7 +1245,7 @@ export function erstelleKarte(canvas){
     nachBild(f){nachBildWarte.push(f);bitteZeichnen()},
     stop(){laeuft=false;if(raf)cancelAnimationFrame(raf);raf=0},
     /* Für Tests und die Werkstatt */
-    info(){const b=mess.bilder,ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
+    info(){const t9=mess.bilder.at(-1)?.[0]??0,b=mess.bilder.filter(x=>x[0]>t9-3000),ms=b.length?b.reduce((s,x)=>s+x[1],0)/b.length:0,fps=b.length>1?(b.length-1)*1000/(b.at(-1)[0]-b[0][0]):0;
       return {kamera:{...k},stufen:{...st},grenze:{...grenze},frei:{...FREI},flaeche:{...ohneRand},gebiete:lage.slice(0,offen).map(g=>({nr:g.nr,art:g.art,gx:g.gx,gy:g.gy})),
         naechstes:naechstes&&{art:naechstes.art,gx:naechstes.gx,gy:naechstes.gy},licht:{jahreszeit:jahreszeitSchluessel(jz),schatten:schattenSchluessel(),werfer:[...gebiete.values()].reduce((n,x)=>n+x.werfer.length,0)},gezeichnet:structuredClone(gezeichnet),wetter:wet&&{...wet},aufriss:!!aufriss,bogen:wet?bogenOrt():null,ms,fps,leinwand:[canvas.width,canvas.height]}},
     /* Paket 12: Antippen. fn bekommt {id,art,name,stufe,fertig,schirm:{x,y}} oder null (daneben) und gibt {bewegung} zurück. */

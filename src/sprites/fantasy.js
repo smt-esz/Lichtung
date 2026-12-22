@@ -69,7 +69,7 @@ function oberkante(o){
   if(hilfe.canvas.width<W||hilfe.canvas.height<H){hilfe.canvas.width=Math.max(W,hilfe.canvas.width);hilfe.canvas.height=Math.max(H,hilfe.canvas.height)}
   hilfe.clearRect(0,0,W,H);hilfe.drawImage(c.canvas,0,0);const d=hilfe.getImageData(0,0,W,H).data;
   for(let y=0;y<H;y++){let s=0,n=0;for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>160){s+=x;n++}
-    if(n)return {x:(s/n-o.fx)/2,y:(y-o.fy)/2}}
+    if(n)return {x:(s/n-o.fx)/2/(o.k??1),y:(y-o.fy)/2/(o.k??1)}}
   return {x:0,y:-8};
 }
 const GOLD='#f2c94c',GOLDD='#b8862a',FUNKE='#fff6c8';

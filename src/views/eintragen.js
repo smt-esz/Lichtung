@@ -5,7 +5,8 @@
    Kein Zähler, keine Serie, kein "noch nicht eingetragen". */
 import {datumText} from '../ui/datum.js';
 import {passeSpaeter} from '../ui/passeein.js';
-import {ladeStand,speichereEintrag,aendereTagesplan} from '../data/speicher.js';
+import {VIELE} from '../growth/viele.js';
+import {ladeMeta,setzeMeta,ladeStand,speichereEintrag,aendereTagesplan} from '../data/speicher.js';
 import {geplant,planAn,mitGeplant,planbar,PLAN_VORAUS} from '../growth/tagesplan.js';
 import {neuerEintrag,istTagesSchluessel} from '../data/modell.js';
 import {logischerTag,tagPlus} from '../growth/tag.js';
@@ -56,7 +57,7 @@ export function erstelleEintragen(){
     </div>
     <div class="block stimmungsblock"><h3>Stimmung${keim('stimmung')}</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
     <div class="block leerhinweis glas" hidden><p>Deine Welt wächst vor allem durch Vorhaben. Du kannst sie jederzeit anlegen.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
-    <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast${keim('vorhaben')}</h3><div class="chips"></div></div>
+    <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast${keim('vorhaben')}</h3><div class="chips"></div><div class="dichtzeile" hidden><p class="dichtname" role="status"></p><button type="button" class="leise klein" data-namen></button></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute<span class="stiftoben" aria-hidden="true">${STIFT.replace(' class="stift"','')}</span>${keim('gedanke')}</h3>
       <div class="anlass" hidden><p aria-live="polite"></p><button type="button" class="klein-rund" data-anlass aria-label="Andere Frage">${MISCHEN}</button><button type="button" class="klein-rund" data-ohne aria-label="Ohne Frage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
@@ -141,6 +142,7 @@ export function erstelleEintragen(){
   /* Paket 30: An künftigen Tagen wird nur vorgemerkt. Heute mit Modus ist ein Vorhaben zweigeteilt, Kreis und Text (stufenHeute). */
   const amPlanen=()=>tag>heute();
   const stufenHeute=blk=>modus()&&tag===heute()&&blk?.dataset.bereich==='aktivitaet';
+  let mitNamen=false;ladeMeta().then(m=>{if(m?.vorhabenNamen){mitNamen=true;if(stand)aktivitaetenListe()}}).catch(()=>{});
   function aktivitaetenListe(){
     const plant=amPlanen();
     vorIds=geplant(stand.tagesplan,tag);
@@ -149,8 +151,14 @@ export function erstelleEintragen(){
       const box=blk.querySelector('.chips');box.replaceChildren();
       const liste=stand.aktivitaeten.filter(a=>a.bereich===blk.dataset.bereich&&(a.aktiv||!plant&&eintrag.erledigt.includes(a.id)));
       blk.hidden=!liste.length||plant&&blk.dataset.bereich!=='aktivitaet';   // vornehmen nur bei den Vorhaben
+      /* v158: ab VIELE Vorhaben drei Spalten, nur mit Symbol. Den Namen zeigt die Zeile darunter, sobald man eins antippt, oder "Namen zeigen" für alle. */
+      if(blk.dataset.bereich==='aktivitaet'){
+        const viele=liste.length>=VIELE,dicht=viele&&!mitNamen;box.classList.toggle('dicht',dicht);
+        const z=blk.querySelector('.dichtzeile');z.hidden=!viele;z.querySelector('[data-namen]').textContent=mitNamen?'Nur Symbole':'Namen zeigen';
+        if(mitNamen||!liste.some(a=>a.name===z.querySelector('.dichtname').textContent))z.querySelector('.dichtname').textContent='';
+      }
       for(const a of liste){
-        const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.id=a.id;
+        const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',a.name);b.title=a.name;b.className='chip';b.dataset.id=a.id;
         const an=plant?vorIds.includes(a.id):eintrag.erledigt.includes(a.id);
         b.setAttribute('aria-pressed',an);
         if(vorIds.includes(a.id)&&(plant||!an&&tag===heute()))b.classList.add('vor');
@@ -222,6 +230,8 @@ export function erstelleEintragen(){
       if(eintrag.stimmung!=null){t.classList.remove('leuchtet');void t.offsetWidth;t.classList.add('leuchtet');funken(t,3)}
       return;
     }
+    if('namen' in t.dataset){mitNamen=!mitNamen;aktivitaetenListe();setzeMeta({vorhabenNamen:mitNamen}).catch(f=>console.warn('Vorhaben:',f.message));return}
+    if(t.closest('.chips.dicht'))q('.dichtname').textContent=t.getAttribute('aria-label');
     if(t.classList.contains('chip')&&amPlanen()){
       /* Vormerken an einem künftigen Tag: nur der Schimmer, kein Haken. Die Welt merkt davon nichts. */
       const id=t.dataset.id, an=!vorIds.includes(id);
