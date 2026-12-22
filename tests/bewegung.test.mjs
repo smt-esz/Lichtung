@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import {mulberry32} from '../src/growth/zufall.js';
 import {setzeKarte,zellenArt,lageDerWelt,waehleStart,KB,KH} from '../src/growth/weltkarte.js';
 import {planeGebiet,stelleDinge,wegZwischen} from '../src/canvas/plaetze.js';
-import {baueRaster,bahnFuer,tierOrt,ARTEN,artVon,wachVon,schlaeftBei,BODEN,ABSCHNITT,heimPlatz,heimZiel,bodenKlasse} from '../src/canvas/bewegung.js';
+import {luftZu,baueRaster,bahnFuer,tierOrt,ARTEN,artVon,wachVon,schlaeftBei,BODEN,ABSCHNITT,heimPlatz,heimZiel,bodenKlasse} from '../src/canvas/bewegung.js';
 import {regel,KATALOGE} from '../src/growth/katalog.js';
 import {sonnenstand} from '../src/canvas/sonne.js';
 
 const nummer=id=>+id.slice(id.lastIndexOf('-')+1),KACHEL=32;
 /* Eine Welt mit acht offenen Gebieten, wie die Karte sie baut: Pläne der Gebiete und das sichtbare Meer daneben */
-function welt(merkmale,saat){
-  setzeKarte({start:waehleStart(mulberry32(saat)),felder:false,merkmale});
+function welt(merkmale,saat,flut){
+  setzeKarte({start:waehleStart(mulberry32(saat)),felder:false,merkmale,flut});
   const alle=lageDerWelt(9),lage=alle.slice(0,8),verb=[...lage.slice(1).map(g=>[lage[g.von],g]),[lage[alle[8].von],alle[8]]];
   const offen=new Set(lage.map(g=>`${g.gx},${g.gy}`)),sichtbar=(x,y)=>offen.has(`${x},${y}`)||zellenArt(x,y)==null;
   const plaene=lage.map(g=>planeGebiet(g,{sichtbar,wege:verb.filter(([a,b])=>a===g||b===g).map(([a,b])=>wegZwischen(a,b)),regel3:true,feldNoetig:[false,false,false]}));
@@ -110,4 +110,24 @@ test('Ziele: Biber und Riffstein im Wasser am Land, Eisvogel am Ufer, Steinbock 
   assert.deepEqual(heimZiel('Biber'),['kante']);assert.deepEqual(heimZiel('Eisvogel'),[BODEN.UFER]);
   assert.ok(heimZiel('Steinbock').includes(BODEN.FELS));assert.deepEqual(heimZiel('Reh'),[BODEN.WALDRAND]);
   assert.ok(heimZiel('Delfin').includes('kante'));assert.deepEqual(heimZiel('Wal'),[BODEN.MEER]);
+});
+
+/* ---------- Paket 37: Platz zueinander und freies Meer ---------- */
+const WELTEN=[['standard',3,undefined,1300],['fantasy',1,'fantasy',1310],['urzeit',1,'urzeit',1320],['meer',1,'meer',1330,2]];
+test('Tiere rasten nicht auf einem Haufen',()=>{
+  for(const [name,rv,merkmale,saat,flut] of WELTEN){
+    const W=welt(merkmale,saat,flut),B=tiereIn(W,regel(rv,name)).map(t=>bahnFuer(W.R,t.name,t.heim,t.saat)).filter(Boolean);let eng=0,n=0;
+    for(let i=0;i<20;i++){const s=START+10*3600+i*ABSCHNITT,orte=B.map((b,j)=>({...tierOrt(W.R,b,s),r:B[j].radius})).filter(o=>!o.laeuft&&!o.schlaeft);
+      for(let a=0;a<orte.length;a++){n++;if(orte.some((C,c)=>c!==a&&luftZu(orte[a].x/KACHEL,orte[a].y/KACHEL,orte[a].r,C.x/KACHEL,C.y/KACHEL,C.r)<.35))eng++}}
+    assert.ok(n>100,`${name}: nur ${n} Proben`);assert.ok(eng/n<.06,`${name}: ${eng} von ${n} rastenden Tieren zu eng`)}
+});
+test('Fische und Wale ziehen durch das ganze offene Meer und springen dabei nie',()=>{
+  const W=welt('meer',1330,2),T=tiereIn(W,regel(1,'meer')).filter(t=>['wasser','tief'].includes(artVon(t.name)));assert.ok(T.length>3);
+  let weit=0,alle=0,sprung=0;
+  for(const x of T){const b=bahnFuer(W.R,x.name,x.heim,x.saat);if(!b)continue;alle++;const G=new Set();let vor=null;
+    for(let i=0;i<3000;i++){const o=tierOrt(W.R,b,START+8*3600+i*3);G.add(`${Math.floor(o.x/576)},${Math.floor(o.y/480)}`);
+      if(vor)sprung=Math.max(sprung,Math.hypot(o.x-vor.x,o.y-vor.y));vor=o}
+    if(G.size>=4)weit++}
+  assert.ok(weit>=alle*.7,`nur ${weit} von ${alle} besuchen vier Gebiete`);
+  assert.ok(sprung<130,`Sprung von ${Math.round(sprung)} Pixeln in drei Sekunden`);
 });

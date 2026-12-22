@@ -58,7 +58,7 @@ export function baueRaster(teile){
       if(c)m.set(schl(X,Y),c)}}
   const kacheln=[];for(const [s,c] of m){const X=Math.floor(s/80000)-40000,Y=s%80000-40000;kacheln.push([X,Y,c])}
   kacheln.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
-  return {klasse:(X,Y)=>m.get(schl(X,Y))??0,kacheln,groesse:m.size,merk:new Map()};
+  return {klasse:(X,Y)=>m.get(schl(X,Y))??0,kacheln,groesse:m.size,merk:new Map(),tiere:[],fest:[]};
 }
 
 /* ---------- Arten von Tieren ---------- */
@@ -69,13 +69,15 @@ export const ARTEN={
   berg:   {geht:[...LAND,FELS,SCHNEE],rast:[FELS,HUEGEL,SCHNEE,WIESE],mag:[FELS,SCHNEE],weit:[3,9,30]},
   ufer:   {geht:[WIESE,WALDRAND,WEG,BRUECKE,SAND,UFER,FLACH],rast:[UFER,FLACH,SAND,WIESE],mag:[UFER,FLACH],weit:[3,8,24]},
   strand: {geht:[SAND,UFER,FLACH,WEG,BRUECKE,WIESE,FELS],rast:[SAND,UFER,FLACH,FELS],mag:[SAND,UFER],weit:[3,8,20]},
-  robbe:  {geht:[SAND,UFER,FLACH,MEER,FELS,BRUECKE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[3,9,30]},
+  robbe:  {geht:[SAND,UFER,FLACH,MEER,FELS,BRUECKE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[4,14,40],frei:[.4,.75]},
   schwimmt:{geht:[FLACH,UFER,BRUECKE],rast:[FLACH],mag:[FLACH],weit:[3,9,30]},
-  wasser: {geht:[FLACH,MEER,BRUECKE],rast:[FLACH,MEER],mag:[MEER,FLACH],weit:[3,10,34]},
-  tief:   {geht:[MEER],rast:[MEER],mag:[MEER],weit:[4,12,40]},
+  /* Seit Paket 37 (Nutzer: "Fische etc. können durch alle Meeresgebiete schwimmen"): das ganze zusammenhängende Wasser ist ihr Revier.
+     frei: wie oft sie nah, weiter und irgendwo rasten (sonst .58, .28, .14) */
+  wasser: {geht:[FLACH,MEER,BRUECKE],rast:[FLACH,MEER],mag:[MEER,FLACH],weit:[5,16,90],frei:[.2,.55]},
+  tief:   {geht:[MEER],rast:[MEER],mag:[MEER],weit:[6,20,90],frei:[.15,.5]},
   flug:   {geht:[...LAND,FELS,SCHNEE,FLACH,MEER],rast:[WIESE,WALDRAND,FELD,HUEGEL,FELS,SAND,UFER],mag:[WALDRAND,UFER],weit:[4,11,34]},
   /* Rastet ein Seevogel auf dem Wasser, sitzt er dort und schwimmt (seit Paket 36, haltungJetzt in karte.js) */
-  seevogel:{geht:[SAND,UFER,FELS,FLACH,MEER,WEG,BRUECKE,WIESE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[4,11,34]},
+  seevogel:{geht:[SAND,UFER,FELS,FLACH,MEER,WEG,BRUECKE,WIESE],rast:[SAND,FELS,UFER,FLACH,MEER],mag:[FELS,SAND],weit:[5,16,50],frei:[.4,.75]},
   /* Seit Paket 18: die großen Sauropoden stapfen weit, auch durch flaches Wasser, und queren oft die halbe Karte */
   riese:  {geht:[...LAND,FLACH],rast:[WIESE,FELD,WALDRAND,UFER],mag:[FELD,WIESE],weit:[6,18,60]},
   haus:   {geht:LAND,rast:[WIESE,FELD,WALDRAND],mag:[WIESE,FELD],weit:[2,5,5]}
@@ -159,11 +161,14 @@ function suche(R,geht,a,b,max=9000){
 /* Gerade Stücke: von jedem Punkt so weit wie möglich geradeaus, solange jede Probe auf erlaubtem Boden liegt */
 function glaette(R,geht,p){
   if(p.length<3)return p;
-  const frei=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*3);for(let i=1;i<n;i++){const x=a[0]+(b[0]-a[0])*i/n+.5,y=a[1]+(b[1]-a[1])*i/n+.5;
-    if(!darf(R,geht,Math.floor(x),Math.floor(y))||!darf(R,geht,Math.floor(x+.3),Math.floor(y))||!darf(R,geht,Math.floor(x-.3),Math.floor(y))||!darf(R,geht,Math.floor(x),Math.floor(y+.3))||!darf(R,geht,Math.floor(x),Math.floor(y-.3)))return false}return true};
   const aus=[p[0]];let i=0;
-  while(i<p.length-1){let j=p.length-1;while(j>i+1&&!frei(p[i],p[j]))j--;aus.push(p[j]);i=j}
+  while(i<p.length-1){let j=p.length-1;while(j>i+1&&!freieBahn(R,geht,p[i],p[j]))j--;aus.push(p[j]);i=j}
   return aus;
+}
+/* Liegt die gerade Linie zwischen zwei Kacheln ganz auf erlaubtem Boden? */
+function freieBahn(R,geht,a,b){
+  const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*3);for(let i=1;i<n;i++){const x=a[0]+(b[0]-a[0])*i/n+.5,y=a[1]+(b[1]-a[1])*i/n+.5;
+    if(!darf(R,geht,Math.floor(x),Math.floor(y))||!darf(R,geht,Math.floor(x+.3),Math.floor(y))||!darf(R,geht,Math.floor(x-.3),Math.floor(y))||!darf(R,geht,Math.floor(x),Math.floor(y+.3))||!darf(R,geht,Math.floor(x),Math.floor(y-.3)))return false}return true;
 }
 
 /* ---------- Ein Tier ---------- */
@@ -173,13 +178,17 @@ const punkt=(X,Y,saat)=>({x:(X+.5+(hash(X,Y,saat+81)-.5)*.5)*KACHEL,y:(Y+.6+(has
 
 /* Bahn eines Tiers. heim: Platz des Unterschlupfs in Kartenpixeln der Welt. Gibt null zurück, wenn das Tier nirgends rasten kann
    (dann bleibt es wie bisher an seinem Platz stehen). */
-export function bahnFuer(R,name,heim,saat){
+export function bahnFuer(R,name,heim,saat,breit=null){
   const k=`${name}|${Math.round(heim.x)}|${Math.round(heim.y)}|${saat}`;if(R.merk.has(k))return R.merk.get(k);
   const art=ARTEN[artVon(name)],geht=new Set(art.geht),rast=new Set(art.rast),mag=new Set(art.mag);
   /* Zuhause: die nächste Kachel, auf der das Tier rasten kann und von der aus es gehen darf */
   const HX=Math.floor(heim.x/KACHEL),HY=Math.floor(heim.y/KACHEL);
   let haus=null,beste=Infinity;
-  for(const [X,Y,c] of R.kacheln){if(!rast.has(c))continue;const d=(X-HX)**2+(Y-HY)**2;if(d<beste){beste=d;haus=[X,Y]}}
+  const radius=radiusVon(name,3,saat,breit);
+  /* Seit Paket 37: nicht genau dort, wo schon ein anderes Tier wohnt. Eng heißt bis zu acht Kacheln Umweg. */
+  for(const [X,Y,c] of R.kacheln){if(!rast.has(c))continue;let d=Math.hypot(X-HX,Y-HY);if(d>=beste)continue;
+    let luft=1;for(const o of R.tiere??[])luft=Math.min(luft,luftZu(X,Y,radius,o.haus[0],o.haus[1],o.radius));
+    d+=(1-luft)*8;if(d<beste){beste=d;haus=[X,Y]}}
   if(!haus){R.merk.set(k,null);return null}
   /* Orte nach Abstand vom Zuhause, in drei Ringen; Lieblingsboden und Kacheln neben dem Lieblingsboden zählen dreifach */
   const d=abstaende(R,geht,haus,art.weit[2]);
@@ -187,27 +196,52 @@ export function bahnFuer(R,name,heim,saat){
   for(const [s,w] of d){const X=Math.floor(s/80000)-40000,Y=s%80000-40000,c=R.klasse(X,Y);if(!rast.has(c))continue;
     const r=w<=art.weit[0]?0:w<=art.weit[1]?1:2;
     let g=mag.has(c)?3:1;if(g===1)for(const [dx,dy] of NB.slice(0,4))if(mag.has(R.klasse(X+dx,Y+dy))){g=2;break}
+    /* Seit Paket 37: am Gebietsrand liegt schon der Nebel, dort rastet kaum ein Tier (zwei Kacheln weiter ist nichts Offenes mehr) */
+    if(NB.slice(0,4).some(([dx,dy])=>!R.klasse(X+dx*2,Y+dy*2)))g*=.12;
     ringe[r].push([X,Y,g])}
   for(const r of ringe)r.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
   const summen=ringe.map(r=>{let s=0;return r.map(x=>s+=x[2])});
-  const b={name,art:artVon(name),wach:wachVon(name),geht,haus,ringe,summen,saat,versatz:hash(saat,3,83)*ABSCHNITT,wege:new Map()};
-  R.merk.set(k,b);return b;
+  const b={name,art:artVon(name),wach:wachVon(name),geht,haus,ringe,summen,saat,versatz:hash(saat,3,83)*ABSCHNITT*.45,wege:new Map(),radius,frei:art.frei,R,nr:R.tiere?.length??0,orte:new Map()};
+  R.tiere?.push(b);R.merk.set(k,b);return b;
 }
-/* Ort eines Abschnitts: [X, Y] in Kacheln */
-function ortVon(b,n,schlaeft){
+/* ---------- Platz zueinander (Paket 37, Nutzer: "viele Tiere immer wieder auf einem Haufen") ---------- */
+/* Wie viel Platz ein Tier oder eine Herde braucht: halbe Breite in Kacheln */
+const GROSS=new Set(['tief','riese']);
+export function radiusVon(name,stufe,saat,breit=null){if(breit){const n=herdeGroesse(name,stufe,saat);return Math.max(.7,breit/KACHEL*[.55,.55,1.1,1.6,1.7][n])}
+  const n=herdeGroesse(name,stufe,saat),g=GROSS.has(artVon(name));return n>1?(g?2.9:1.7)+.3*(n-2):g?1.7:.85}
+/* 1: genug Platz zwischen zwei Tieren, 0: am selben Fleck. Nach oben und unten reicht weniger, die Bilder sind flacher als breit. */
+export const luftZu=(x,y,r,x2,y2,r2)=>Math.min(1,Math.hypot((x-x2)/(r+r2),(y-y2)/((r+r2)*.62)));
+/* Ein scheues Tier (Stufe 2) steht an seinem Platz (Kartenpixel der Welt) */
+export function festesTier(R,name,p,stufe,saat,breit=null){R.fest?.push([p.x/KACHEL-.5,p.y/KACHEL-.6,radiusVon(name,stufe,saat,breit)])}
+/* Ort eines Abschnitts: [X, Y] in Kacheln. Ein Tier würfelt mehrmals und nimmt den ersten Ort, an dem genug Platz ist zu allen, die vor
+   ihm dran sind (nr kleiner, derselbe Abschnitt), sonst den mit der meisten Luft. Hängt nur an Uhr und Reihenfolge: nach dem Neuladen gleich. */
+const VERSUCHE=14;
+function ortVon(b,n,schlaeft,breite=51){
   if(schlaeft)return b.haus;
-  const z=hash(b.saat,n,84);
-  if(z<.14)return b.haus;                                    // dösen zu Hause
-  let r=z<.58?0:z<.86?1:2;                                   // meist nah, manchmal weiter, selten quer über die Karte
+  const da=b.orte?.get(n);if(da)return da;
+  const andere=[];
+  if(b.R){for(let i=0;i<b.nr;i++){const o=b.R.tiere[i],s=schlaeftBei(o.wach,(n+.5)*ABSCHNITT-o.versatz,breite),[x,y]=ortVon(o,n,s,breite);andere.push([x,y,o.radius])}
+    andere.push(...b.R.fest)}
+  let best=b.haus,bl=-1;
+  for(let v=0;v<VERSUCHE&&bl<1;v++){const p=wuerfle(b,n,v);let l=1;for(const [x,y,r] of andere){l=Math.min(l,luftZu(p[0],p[1],b.radius,x,y,r));if(l<=bl)break}
+    if(l>bl){bl=l;best=p}}
+  if(b.orte){if(b.orte.size>12)b.orte.clear();b.orte.set(n,best)}
+  return best;
+}
+function wuerfle(b,n,v){
+  const z=hash(b.saat,n,84+v*20),[nah,mittel]=b.frei??[.58,.86];
+  if(z<(b.frei?.05:.14))return b.haus;                       // dösen zu Hause
+  let r=z<nah?0:z<mittel?1:2;                                // meist nah, manchmal weiter, selten quer über die Karte
+  if(v>7&&r<1)r=1;                                           // nah ist alles voll
   while(r>0&&!b.ringe[r].length)r--;
   const ring=b.ringe[r];if(!ring.length)return b.haus;
-  const s=b.summen[r],w=hash(b.saat,n,85)*s[s.length-1];
+  const s=b.summen[r],w=hash(b.saat,n,85+v*20)*s[s.length-1];
   let lo=0,hi=s.length-1;while(lo<hi){const m=(lo+hi)>>1;if(s[m]>w)hi=m;else lo=m+1}
   return ring[lo];
 }
 function wegVon(R,b,a,z){
   const key=`${a[0]},${a[1]}>${z[0]},${z[1]}`;let w=b.wege.get(key);if(w)return w;
-  const roh=(a[0]===z[0]&&a[1]===z[1])?[a]:suche(R,b.geht,a,z)??[a];
+  const roh=(a[0]===z[0]&&a[1]===z[1])?[a]:freieBahn(R,b.geht,a,z)?[a,z]:suche(R,b.geht,a,z)??[a];
   /* Ein Weg, der nicht ans Ziel kommt, endet dort, wo er ist: dann bleibt das Tier stehen */
   const ende=roh[roh.length-1];
   /* Vom Rastpunkt erst zur Mitte der eigenen Kachel, dann über die geglätteten Ecken, am Ende von der Mitte zum Rastpunkt.
@@ -224,11 +258,11 @@ function wegVon(R,b,a,z){
 export function tierOrt(R,b,s,breite=51){
   const t=s+b.versatz,n=Math.floor(t/ABSCHNITT),f=t-n*ABSCHNITT;
   const s0=n*ABSCHNITT-b.versatz,sch0=schlaeftBei(b.wach,s0+ABSCHNITT/2,breite),sch1=schlaeftBei(b.wach,s0+ABSCHNITT*1.5,breite);
-  const a=ortVon(b,n,sch0),z=ortVon(b,n+1,sch1),pa=punkt(a[0],a[1],b.saat);
+  const a=ortVon(b,n,sch0,breite),z=ortVon(b,n+1,sch1,breite),pa=punkt(a[0],a[1],b.saat);
   const blick=hash(b.saat,n,86)<.5?-1:1;
   if(sch0&&sch1)return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:true,tut:'schlaeft'};
   const w=wegVon(R,b,a,z);
-  const rast=(sch0?4:10)+hash(b.saat,n,87)*(sch0?10:40),dauer=Math.max(w.laenge/(TEMPO*3),Math.min(w.laenge/TEMPO,ABSCHNITT-rast-6));
+  const rast=(sch0?4:10)+hash(b.saat,n,87)*(sch0?10:40),dauer=Math.min(ABSCHNITT-rast-2,Math.max(w.laenge/(TEMPO*3),Math.min(w.laenge/TEMPO,ABSCHNITT-rast-6)));   // nie länger als der Abschnitt, sonst spränge es
   if(f<rast||w.laenge<1){const daheim=sch0&&f<rast;
     return {x:pa.x,y:pa.y,schaut:blick,laeuft:false,schlaeft:daheim,tut:daheim?'schlaeft':tunVon(R,b,n,a,f,w.laenge<1?ABSCHNITT:rast)}}
   if(f<rast+dauer){
@@ -336,16 +370,21 @@ export function herdeGroesse(name,stufe,saat){
   const h=HERDE[name];if(!h||stufe<2)return 1;
   return stufe===2?2:h[0]+Math.floor(hash(saat,7,95)*(h[1]-h[0]+1));
 }
-/* Wohin ein Tier der Herde neben das führende rückt (Pixel): abwechselnd links und rechts, mal davor, mal dahinter.
-   Liegt der Platz auf Boden, den das Tier nicht betreten darf, versucht es die anderen Seiten, sonst steht es dicht dahinter. */
+/* Wohin ein Tier der Herde neben das führende rückt (Pixel): abwechselnd links und rechts, mal davor, mal dahinter. Seit Paket 37 nimmt
+   es den ersten Platz auf erlaubtem Boden, an dem weder das führende noch ein früheres Tier der Herde steht. Reicht der Boden nicht
+   (schmaler Strand), rückt es enger, zuletzt dicht dahinter. breit: Breite des Bilds. */
 export function herdeVersatz(R,name,k,breit,x,y){
-  const s=k%2?-1:1,dx=Math.round(breit*(.8+.4*Math.floor((k-1)/2))),dy=[0,9,-8,16,-14][k]??k*4;
-  const geht=new Set(ARTEN[artVon(name)].geht);
-  /* Seit Paket 36 weiter auseinander: in Urzeit und Meer standen die Herden zu dicht auf einem Fleck */
-  for(const [vx,vy] of [[s*dx,dy],[-s*dx,dy],[s*Math.round(dx/2),-dy],[0,dy+2]]){
-    if(!R)return [vx,vy];
-    if(geht.has(R.klasse(Math.floor((x+vx)/KACHEL),Math.floor((y+vy)/KACHEL))))return [vx,vy]}
-  return [0,2];
+  const geht=new Set(ARTEN[artVon(name)].geht),da=[[0,0]],hoch=Math.max(16,breit*.62);
+  const darf=([vx,vy])=>!R||geht.has(R.klasse(Math.floor((x+vx)/KACHEL),Math.floor((y+vy)/KACHEL)));
+  let v=[0,2];
+  for(let j=1;j<=k;j++){const s=j%2?-1:1,d=breit*1.08,h=(j%4<2?1:-1)*breit*.22;v=null;
+    for(const eng of [1,.75,.5]){
+      for(const [a,b] of [[s*d,h],[-s*d,-h],[s*d*.55,hoch],[-s*d*.55,-hoch],[-s*d*.55,hoch],[s*d*.55,-hoch],[s*d*1.6,-h],[-s*d*1.6,h],[0,hoch*1.3],[0,-hoch*1.3],[s*d*2.1,h],[-s*d*2.1,-h]]){
+        const q=[Math.round(a*eng),Math.round(b*eng)];
+        if(darf(q)&&!da.some(([ux,uy])=>Math.abs(ux-q[0])<breit*.92*eng&&Math.abs(uy-q[1])<hoch*.92*eng)){v=q;break}}
+      if(v)break}
+    v??=[0,2];da.push(v)}
+  return v;
 }
 
 /* ---------- Meerestiere nie an Land (Paket 17) ---------- */

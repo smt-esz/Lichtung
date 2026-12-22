@@ -259,21 +259,41 @@ export function inselFormen2(gx,gy){
   if(formMerk2.size>4000)formMerk2.clear();
   formMerk2.set(k,f);return f;
 }
-/* Seit Paket 37: die Inselformen der acht Nachbarzellen in einer Liste, gemerkt je Zelle (für die Tiefe am Rand) */
+/* Seit Paket 37: die Inselformen der eigenen und der acht Nachbarzellen samt Startinsel, gemerkt je Zelle (für die Farbe des Wassers) */
+const START2={x:9,y:7.6,rx:6.4,ry:4.9};
 const umMerk2=new Map();
 function formenUm2(gx,gy){
   const k=gx*65536+gy;let f=umMerk2.get(k);if(f)return f;
-  f=[];for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(ox||oy)f.push(...inselFormen2(gx+ox,gy+oy));
+  f=[];for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){f.push(...inselFormen2(gx+ox,gy+oy));if(gx+ox===0&&gy+oy===0)f.push(START2)}
   if(umMerk2.size>4000)umMerk2.clear();
   umMerk2.set(k,f);return f;
 }
+const weich=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+/* Wie das Wasser aussieht (Paket 37). Jede Insel macht das Wasser um sich flach, je weiter weg, desto weniger. Die Wirkungen werden
+   multipliziert: zwischen zwei nahen Inseln fließt das Flachwasser zusammen, ohne Naht in der Mitte. Der Schelf ist mal breiter,
+   mal schmaler. riff und kelp (0 bis 1) laufen weich aus. Hängt nur am Ort, nie an der Gebietsgrenze. */
+export function meerBild(x,y){
+  const X=x+K.ox,Y=y+K.oy,lx=x,ly=y,gx=Math.floor(x/KB),gy=Math.floor(y/KH),stoerung=stoerungBei(X,Y);
+  const breite=2.6+vn(X/8+8400,Y/8+8400)*3.2;let rest=1;
+  for(const f of formenUm2(gx,gy)){const dx=lx-f.x,dy=ly-f.y,l=Math.hypot(dx,dy);
+    if(l>f.rx+15)continue;
+    const e=Math.hypot(dx/f.rx,dy/f.ry)+stoerung*Math.min(1,2.2/Math.min(f.rx,f.ry)),weg=e<=1?0:l*(1-1/e),b=f.fels?breite*.5:breite;
+    rest*=1-Math.exp(-(weg*weg)/(b*b))}
+  const tiefe=Math.max(.04,tiefeDraussen(X,Y)*rest),flach=1-rest;
+  const riff=weich(.58,.4,tiefe)*weich(-.04,.1,vn(X/9+6300,Y/9+6300)-(.6-.12*flach));
+  const kelp=weich(.3,.42,tiefe)*weich(.86,.74,tiefe)*weich(.57,.7,vn(X/16+6500,Y/16+6500));
+  return {tiefe,riff,kelp};
+}
 /* Tiefe des offenen Wassers (0 flach bis 1 tief), ohne die Nähe zum Land */
 const tiefeDraussen=(X,Y)=>Math.max(0,Math.min(1,.15+vn(X/34+8100,Y/34+8100)*1.15-(vn(X/11+8200,Y/11)-.5)*.25));
+/* Buchten und Landzungen (Paket 37), vorher waren die Inseln glatte Ovale */
+const randBei=(X,Y)=>(vn(X/3+6700,Y/3+6700)-.5)*.5,buchtBei=(X,Y)=>(vn(X/5+6800,Y/5+6800)-.5)*.62+.02;
+const stoerungBei=(X,Y)=>randBei(X,Y)*.8+buchtBei(X,Y);
 const MEER2={
   gelaende(g,X,Y){
-    const lx=X-K.ox,ly=Y-K.oy,rand=(vn(X/3+6700,Y/3+6700)-.5)*.5;
+    const lx=X-K.ox,ly=Y-K.oy,rand=randBei(X,Y),bucht=buchtBei(X,Y),stoerung=rand*.8+bucht;
     /* Startinsel: eine Ellipse um die Mitte des ersten Gebiets, gut ein Drittel davon Land */
-    const ds=Math.hypot((lx-9)/6.4,(ly-7.6)/4.9)+rand*.35;
+    const ds=Math.hypot((lx-9)/6.4,(ly-7.6)/4.9)+rand*.35+bucht*.75;
     if(ds<.8){
       if(g.art==='fels'||g.art==='schnee')return {art:'fels',hoehe:g.hoehe,merkmal:'kreide'};
       if(g.art==='wald'||g.art==='huegel')return {art:g.art,hoehe:g.hoehe,merkmal:'startinsel'};
@@ -283,33 +303,25 @@ const MEER2={
     /* Inseln der Gebiete. Sie bleiben in ihrem Gebiet, gesucht wird darum nur in der eigenen Zelle. */
     const gx=Math.floor(lx/KB),gy=Math.floor(ly/KH);
     let d=9,form=null;
-    for(const f of inselFormen2(gx,gy)){const e=Math.hypot((lx-f.x)/f.rx,(ly-f.y)/f.ry)+rand*Math.min(1,2.2/Math.min(f.rx,f.ry));if(e<d){d=e;form=f}}
+    /* Am Rand der Zelle weicht das Land zurück, sonst wäre eine Bucht dort gerade abgeschnitten */
+    const zuRand=Math.min(lx-gx*KB,(gx+1)*KB-lx,ly-gy*KH,(gy+1)*KH-ly),zurueck=zuRand<1.6?(1.6-zuRand)*.5:0;
+    for(const f of inselFormen2(gx,gy)){const e=Math.hypot((lx-f.x)/f.rx,(ly-f.y)/f.ry)+stoerung*Math.min(1,2.2/Math.min(f.rx,f.ry))+zurueck;if(e<d){d=e;form=f}}
     if(form&&d<1){
       if(form.fels)return {art:'fels',hoehe:.55,merkmal:'kreide'};
       if(form.vulkan){const f=form,kx=(lx-f.x)/f.rx,ky=(ly-f.y)/f.ry,r=Math.hypot(kx,ky);
         if(r<.18)return {art:'fels',hoehe:.8,merkmal:'lava'};
         const da=Math.abs(((Math.atan2(ky,kx)-f.strom+3*Math.PI)%(2*Math.PI))-Math.PI),strom=da<.16+.05*Math.sin(r*9)&&r<.86;
         if(strom)return {art:'fels',hoehe:.5,merkmal:'lava'};
-        if(r<.48+rand*.2)return {art:'fels',hoehe:.7,merkmal:'vulkan'};
+        if(r<.48+rand*.2-bucht*.3)return {art:'fels',hoehe:.7,merkmal:'vulkan'};
         if(d<.8)return {art:vn(X/4+6150,Y/4)>.72?'wald':'wiese',hoehe:.35,merkmal:'vulkaninsel'};
         return {art:'strand',hoehe:.3,merkmal:'vulkaninsel'}}
       if(d<.74)return {art:vn(X/4+6150,Y/4)>.66?'wald':'wiese',hoehe:.3,merkmal:'insel'};
       return {art:'strand',hoehe:.3,merkmal:'insel'};
     }
-    /* Wasser: flach am Land, weiter draußen nach dem Rauschen. Am Land liegt ein Riff, im mittleren Wasser Kelp.
-       Seit Paket 37: Die Nähe zum Land zählt auch Inseln der Nachbarzellen. Das flache Wasser um eine Insel reicht über die
-       Gebietsgrenze, sonst hörte es dort mit einer geraden Kante auf (Screenshots vom iPhone, 2026-12-20). Die Inseln selbst
-       bleiben in ihrer Zelle. */
-    let dn=d;
-    {for(const f of formenUm2(gx,gy)){const ex=(lx-f.x)/f.rx,ey=(ly-f.y)/f.ry;if(ex>3.6||ex<-3.6||ey>3.6||ey<-3.6)continue;   // weiter weg zählt nicht (Tiefe ab 3,2 wie draußen)
-        const e=Math.hypot(ex,ey)+rand*Math.min(1,2.2/Math.min(f.rx,f.ry));if(e<dn)dn=e}}
-    /* Riff, Kelp und Tiefsee (und damit die Art der Gebiete) bleiben bei der Rechnung nur mit der eigenen Zelle: die Welt wächst
-       wie vorher, nur die Farbe des Wassers (tiefe) folgt jetzt auch den Inseln nebenan. */
-    const nahLand=Math.min(ds,d),nahLandRund=Math.min(ds,Math.max(1,dn));
-    const roh=tiefeDraussen(X,Y),tiefeBei=n=>Math.max(.04,n<2.2?Math.min(roh,(n-1)*.45):roh);
-    const t=tiefeBei(nahLand);
-    /* Für die Farbe ohne die Stufe bei 2,2: sonst sprang die Tiefe an einem Ring um jede Insel */
-    const m={art:'meer',tiefe:Math.max(.04,Math.min(roh,(nahLandRund-1)*.45)),hoehe:.2};
+    /* Wasser: Das Merkmal (Riff, Kelp, Tiefsee, danach richtet sich die Art der Gebiete) kommt aus der Nähe zum Land der eigenen Zelle.
+       Wie es aussieht, rechnet seit Paket 37 meerBild (nur beim Zeichnen), über alle Gebietsgrenzen hinweg gleich. */
+    const nahLand=Math.min(ds,d),roh=tiefeDraussen(X,Y),t=Math.max(.04,nahLand<2.2?Math.min(roh,(nahLand-1)*.45):roh);
+    const m={art:'meer',tiefe:t,hoehe:.2};
     if(t<.5&&vn(X/9+6300,Y/9+6300)>(nahLand<2.6?.48:.6))return {...m,merkmal:'riff'};
     if(t>.35&&t<.8&&vn(X/16+6500,Y/16+6500)>.6)return {...m,merkmal:'kelp'};
     if(t>.82)return {...m,merkmal:'tiefsee'};

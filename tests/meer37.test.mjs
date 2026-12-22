@@ -1,11 +1,11 @@
 /* Tests für Paket 37 (Meerwelt: Wege und Gebietsränder). Aufruf: node --test tests/meer37.test.mjs
-   Das flache Wasser um eine Insel hört nicht an der Gebietsgrenze auf. Zwischen Inseln liegt kein Steg übers offene Meer,
-   nur ein kurzer Anleger. Ein Haus im Wasser bekommt einen geraden Steg zum nächsten Land oder gar keinen Weg. */
+   Das flache Wasser um eine Insel hört nicht an der Gebietsgrenze auf. Zwischen Inseln liegt kein Steg: der Weg endet am Strand,
+   davor liegt ein Ruderboot. Ein Haus im Wasser bekommt einen geraden Steg zum nächsten Land oder gar keinen Weg. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mulberry32} from '../src/growth/zufall.js';
-import {setzeKarte,waehleStart,lageDerWelt,zellenArt,gelaende,KB,KH} from '../src/growth/weltkarte.js';
-import {planeGebiet,wegZwischen,landTeile} from '../src/canvas/plaetze.js';
+import {setzeKarte,waehleStart,lageDerWelt,zellenArt,gelaende,meerBild,KB,KH} from '../src/growth/weltkarte.js';
+import {planeGebiet,wegZwischen,landTeile,wegTeile,bootStellen} from '../src/canvas/plaetze.js';
 
 const STARTS=Array.from({length:10},(_,i)=>waehleStart(mulberry32(900+i)));
 const karte=s=>setzeKarte({start:s,felder:false,merkmale:'meer',flut:2});
@@ -16,15 +16,15 @@ test('Die Tiefe des Wassers springt nicht an der Gebietsgrenze',()=>{
   for(const s of STARTS){karte(s);
     for(let gx=-3;gx<=3;gx++)for(let gy=-3;gy<=3;gy++){
       /* senkrechte Grenze links der Zelle und waagerechte oben */
-      for(let k=0;k<KH;k+=.25){const x=gx*KB,y=gy*KH+k,a=gelaende(x-.02,y),b=gelaende(x+.02,y);
-        if(a.art!=='meer'||b.art!=='meer')continue;n++;if(Math.abs(a.tiefe-b.tiefe)>.03)gross++}
-      for(let k=0;k<KB;k+=.25){const x=gx*KB+k,y=gy*KH,a=gelaende(x,y-.02),b=gelaende(x,y+.02);
-        if(a.art!=='meer'||b.art!=='meer')continue;n++;if(Math.abs(a.tiefe-b.tiefe)>.03)gross++}}}
+      for(let k=0;k<KH;k+=.25){const x=gx*KB,y=gy*KH+k,a=gelaende(x-.02,y),b=gelaende(x+.02,y),A=meerBild(x-.02,y),B=meerBild(x+.02,y);
+        if(a.art!=='meer'||b.art!=='meer')continue;n++;if(Math.abs(A.tiefe-B.tiefe)>.03)gross++}
+      for(let k=0;k<KB;k+=.25){const x=gx*KB+k,y=gy*KH,a=gelaende(x,y-.02),b=gelaende(x,y+.02),A=meerBild(x,y-.02),B=meerBild(x,y+.02);
+        if(a.art!=='meer'||b.art!=='meer')continue;n++;if(Math.abs(A.tiefe-B.tiefe)>.03)gross++}}}
   assert.ok(n>5000,`nur ${n} Proben`);
   assert.equal(gross,0,`${gross} von ${n} Stellen mit Sprung`);
 });
 
-test('Wege zwischen Gebieten: kein Steg übers offene Meer, nur ein kurzer Anleger',()=>{
+test('Der Platz für Weg und Boot reicht höchstens gut eine Kachel ins Meer',()=>{
   let geteilt=0;
   for(const s of STARTS){karte(s);
     const alle=lageDerWelt(13),lage=alle.slice(0,12);
@@ -57,4 +57,28 @@ test('Ein Haus im Wasser bekommt einen geraden Steg zum Land oder keinen Weg',()
         for(let j=1;j<=k;j++){const [px,py]=l[j],q=Math.abs((bx-ax)*(ay-py)-(ax-px)*(by-ay))/(lang||1);assert.ok(q<.05,'Steg macht einen Bogen')}})}}
   assert.ok(steg>5,`nur ${steg} Häuser mit Steg`);
   assert.ok(ohne>0,'kein Haus draußen ohne Weg');
+});
+
+test('Wege enden am Strand, davor liegt ein Boot im Wasser',()=>{
+  let boote=0,enden=0;
+  for(const s of STARTS){karte(s);
+    const lage=lageDerWelt(12);
+    for(const g of lage.slice(1)){const linie=wegZwischen(lage[g.von],g);
+      for(const t of wegTeile(linie)){assert.ok(!t.some(([x,y])=>meer(x,y)),'ein Weg liegt im Meer');
+        for(const e of [t[0],t.at(-1)])if(Math.min(...[linie[0],linie.at(-1)].map(p=>Math.hypot(p[0]-e[0],p[1]-e[1])))>.2)enden++}
+      for(const [x,y] of bootStellen(linie)){boote++;for(const dx of [-.8,0,.8])assert.ok(meer(x+dx,y),'ein Boot liegt an Land')}}}
+  assert.ok(boote>10,`nur ${boote} Boote`);assert.ok(boote>=enden*.7,`${boote} Boote für ${enden} Enden`);
+});
+
+test('Tiefe, Riff und Kelp ändern sich überall nur allmählich (keine Kante im Wasser)',()=>{
+  for(const s of STARTS.slice(0,4)){karte(s);
+    for(let y=-40;y<40;y+=.7)for(let x=-40;x<40;x+=.7){const a=meerBild(x,y),b=meerBild(x+.005,y);
+      for(const k of ['tiefe','riff','kelp'])assert.ok(Math.abs(a[k]-b[k])<.03,`${k} springt bei ${x.toFixed(1)},${y.toFixed(1)}: ${a[k]} ${b[k]}`)}}
+});
+
+test('Inseln werden am Rand ihrer Zelle nicht gerade abgeschnitten',()=>{
+  let n=0,ab=0;
+  for(const s of STARTS.slice(0,3)){karte(s);
+    for(let gx=-6;gx<=6;gx++)for(let gy=-6;gy<=6;gy++)for(let k=0;k<KH;k+=.25){n++;if(!meer(gx*KB+.02,gy*KH+k)!==!meer(gx*KB-.02,gy*KH+k))ab++}}
+  assert.ok(ab/n<.002,`${ab} von ${n} Stellen`);
 });

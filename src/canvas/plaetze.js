@@ -147,6 +147,7 @@ function kosten(X,Y){
   if(s.has('feld'))return 400;
   let k=1;
   if(s.has('wasser'))k=9;else if(s.has('wald'))k=5;else if(s.has('fels'))k=6;else if(s.has('ufer'))k=2;
+  if(istMeer2()&&gelaende(X+.5,Y+.5).merkmal==='lava')k+=60;   // Paket 37: nicht über den Lavastrom, wenn es außen herum geht
   k+=stufen(X,Y,s).spanne*STUFE_KOSTEN;   // seit Paket 23: Wege gehen um Felsstufen herum
   return k+hash(X,Y,41)*.7;   // ein wenig Zufall, damit der Weg natürlich schlängelt
 }
@@ -201,7 +202,7 @@ function sucheWeg(a,b){
   const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%W+.5,y0+((i/W)|0)+.5]);
   pfad.reverse();
   if(pfad.length<2||pfad[0][0]!==sx+.5||pfad[0][1]!==sy+.5)return [[sx+.5,sy+.5],[zx+.5,zy+.5]];   // kein Weg gefunden (sollte nie sein)
-  return schlaengle(glaette(pfad));
+  return schwung(schlaengle(glaette(pfad)),(tx,ty)=>kosten(tx,ty));
 }
 /* Ecken weich machen (Chaikin, einmal). Bleibt in den Kacheln des Pfads. */
 function glaette(p){
@@ -214,6 +215,16 @@ function glaette(p){
    entlang des Wegs (bis etwa 0,17 Kacheln, 5 px). An beiden Enden läuft die Verschiebung über eine Kachel auf null aus:
    Anfang und Ende bleiben, wo sie waren, so treffen sich Wege weiter an Türen, Abzweigungen und der Gebietsgrenze.
    Das Rauschen hängt nur vom Anfang des Wegs ab, beide Gebiete rechnen also dieselbe Linie. */
+/* Seit Paket 37 (Meer 2): Wege laufen in einem Schwung statt im rechten Winkel um die kleinen Inseln. Jeder Punkt rückt schrittweise
+   zur Mitte seiner Nachbarn, aber nie auf Boden, der teurer ist als der, auf dem er schon liegt (Wasser, Fels, Wald, Haus). Die Enden bleiben. */
+function schwung(p,preis){
+  if(!istMeer2()||p.length<6)return p;
+  const q=p.map(([x,y])=>[x,y]),grenze=p.map(([x,y])=>preis(Math.floor(x),Math.floor(y))+.75);
+  for(let r=0;r<60;r++)for(let i=1;i<q.length-1;i++){
+    const x=q[i][0]*.5+(q[i-1][0]+q[i+1][0])*.25,y=q[i][1]*.5+(q[i-1][1]+q[i+1][1])*.25;
+    if(preis(Math.floor(x),Math.floor(y))<=grenze[i])q[i]=[x,y]}
+  return q;
+}
 const SCHLANGE=.17,SCHRITT=.2;
 function schlaengle(p){
   if(p.length<2)return p;
@@ -259,6 +270,30 @@ export function landTeile(linie){
       teile.push(linie.slice(a,b+1))}
     i=j+1}
   return teile;
+}
+
+/* Was davon gezeichnet wird: nur bis kurz vor das Wasser, ohne Steg. Vor dem Ende liegt ein Ruderboot (bootStellen), damit klar ist,
+   wie es weitergeht (Nutzer, 2026-12-22: "komisch mit den Stegen die ins nichts gehen"). landTeile oben bleibt länger: es hält den Platz
+   des Boots frei. */
+function kueste(linie){
+  const p=[];for(let i=1;i<linie.length;i++){const [ax,ay]=linie[i-1],[bx,by]=linie[i],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/.1));
+    for(let k=0;k<n;k++)p.push([ax+(bx-ax)*k/n,ay+(by-ay)*k/n])}
+  p.push(linie.at(-1));const nass=p.map(([x,y])=>imOffenenMeer(x,y)),stuecke=[];
+  for(let i=0;i<p.length;){if(nass[i]){i++;continue}let j=i;while(j+1<p.length&&!nass[j+1])j++;if(j-i>=LAND_MIN*10)stuecke.push([i,j]);i=j+1}
+  return {p,stuecke};
+}
+export function wegTeile(linie){
+  if(!istMeer2()||linie.length<2||!linie.some(([x,y])=>imOffenenMeer(x,y)))return [linie];
+  const {p,stuecke}=kueste(linie);
+  return stuecke.map(([i,j])=>p.slice(i>0?i+5:i,(j<p.length-1?j-5:j)+1)).filter(t=>t.length>4);
+}
+/* Wo an einem Weg ein Boot liegt: gut eine halbe Kachel vor der Küste, nur wo ringsum Meer ist. [x, y] in Kacheln der Welt */
+export function bootStellen(linie){
+  if(!istMeer2()||linie.length<2)return [];
+  const {p,stuecke}=kueste(linie),out=[];
+  const frei=([x,y])=>[[-.8,0],[.8,0],[0,-.3],[0,.2]].every(([dx,dy])=>imOffenenMeer(x+dx,y+dy));
+  for(const [i,j] of stuecke)for(const [ab,s] of [[i,-1],[j,1]])for(let k=5;k<=13;k++){const q=p[ab+k*s];if(!q)break;if(frei(q)){out.push(q);break}}
+  return out;
 }
 
 /* Weg zwischen zwei Gebieten, in Kacheln der Welt. a ist das ältere Gebiet (von), b das neue. Gleiche Rechnung für beide Seiten. */
@@ -568,6 +603,10 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
   const kostenNetz=(tx,ty)=>unterHaus(tx,ty)?Infinity:kosten(x0+tx,y0+ty)+(kacheln[ty*KB+tx].rand<1?20:0);
   const zumNetz=(start,anfang)=>{const st=[Math.max(0,Math.min(KB-1,start[0])),Math.max(0,Math.min(KH-1,start[1]))],linie=sucheImGebiet(g,st,ziel,kostenNetz);
     if(anfang)linie[0]=anfang;
+    /* Paket 37: das Ende trifft den Weg, an den es anschließt, genau (die Wege liegen nicht mehr auf der Mitte der Kacheln) */
+    if(meer2&&linie.length>1){const [ex,ey]=linie.at(-1);let best=null,bd=1.1;
+      for(const l of [...wege,...netz,...netz2])if(l)for(const [x,y] of l){const d=Math.hypot(x-ex,y-ey);if(d<bd){bd=d;best=[x,y]}}
+      if(best)linie.push(best)}
     for(const [x,y] of linie)ziel.add(`${Math.floor(x)-x0},${Math.floor(y)-y0}`);return linie};
   for(const bp of bauplaetze){const ex=bp[3];
     /* Paket 25: Eine Brücke hat zwei Enden, beide bekommen einen Weg zum Netz. Er beginnt am Widerlager, nicht an einer Tür. */
@@ -646,7 +685,7 @@ function sucheImGebiet(g,[sx,sy],ziele,kostenBei){
   pfad.reverse();
   /* An der Tür beginnt der Pfad ein Stück höher, damit er am Haus ankommt */
   pfad[0]=[pfad[0][0],pfad[0][1]-.35];
-  return pfad.length<3?pfad:schlaengle(glaette(pfad));
+  return pfad.length<3?pfad:schwung(schlaengle(glaette(pfad)),(tx,ty)=>tx<x0||ty<y0||tx>=x0+KB||ty>=y0+KH?Infinity:kostenBei(tx-x0,ty-y0));
 }
 
 /* ---------- Dinge auf die Plätze stellen ---------- */

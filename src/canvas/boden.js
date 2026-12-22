@@ -8,9 +8,9 @@
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
 import {GEBIET_B,GEBIET_H,KACHELN_B,KACHELN_H,KACHEL} from './lage.js';
-import {gelaende,KB,KH,aktuelleKarte,rohHoehe,felsig} from '../growth/weltkarte.js';
+import {gelaende,KB,KH,aktuelleKarte,meerBild,rohHoehe,felsig} from '../growth/weltkarte.js';
 const OHNE_WINTER=new Set(['urzeit','meer']);
-import {wegZwischen,landTeile,planeGebiet,bodenArt,abstandZuLinie,feldVon} from './plaetze.js';
+import {wegZwischen,landTeile,wegTeile,bootStellen,planeGebiet,bodenArt,abstandZuLinie,feldVon} from './plaetze.js';
 import {baum as baumZeichnen,groesseVon,stufeAusTagen,REIHE} from '../sprites/krone.js';
 
 const UB=GEBIET_B/2, UH=GEBIET_H/2;
@@ -237,14 +237,15 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
     case 'riff':{
       if(a!=='meer'&&a!=='wasser')return col;
       const k=muster(UX,UY,5,81,.16);
-      if(k){const {dx,dy,h}=k,f=h<.33?[232,112,138]:h<.66?[240,160,80]:[168,104,200];
+      if(k&&(G.riff==null||k.h*3%1<G.riff*1.1)){const {dx,dy,h}=k,f=h<.33?[232,112,138]:h<.66?[240,160,80]:[168,104,200];
         if(Math.abs(dx)+Math.abs(dy)<=1)return dy===-1?mix(f,[255,255,255],.3):f}
       if(n2>.993)return [224,246,252];
-      return mix(col,[60,170,190],.45);
+      return G.riff!=null?col:mix(col,[60,170,190],.45);   // Meer 2: die Farbe steckt schon in meerFarbe
     }
     case 'kelp':{
       if(a!=='meer'&&a!=='wasser')return col;
       const band=Math.sin(UX*.5+vn(UX/10+4600,UY/10+4600)*5);
+      if(G.kelp!=null){const s=band>.55?.55:band>.35?.3:0;return s?mix(col,[44,100,60],s*G.kelp):col}
       if(band>.55)return mix(col,[40,96,52],.55);
       if(band>.35)return mix(col,[70,120,60],.35);
       return mix(col,[20,60,70],.2);
@@ -313,6 +314,18 @@ const OHNE_KRONE=new Set(['meer','wasser','strand']);
 const WASSER_REIHE={
   wasser:['#8ccac8','#64b0b0','#46949a','#327a88','#256276','#1b4c62'].map(hx),
   meer:['#92d2dc','#64b6cc','#4498b8','#327ca2','#26648a','#1c5076'].map(hx)};
+const istMeer2=()=>{const K=aktuelleKarte();return K.merkmale==='meer'&&K.flut>=2};
+/* Seit Paket 37 (Meer 2): die Farbe des Meers an einem Punkt, für offene Gebiete und für das Unerforschte dieselbe. Drei Zwischenstufen je
+   Farbe und eine leicht verwackelte Grenze, statt breiter gerasterter Bänder. e: Tiefe 0 bis 1, r: Raster -.5 bis .5 (0 ohne Raster). */
+function meerFarbe(G,e,UX,UY,r=0){
+  const R=WASSER_REIHE.meer,t=Math.max(0,Math.min(4.999,Math.floor((e*5.2+(vn(UX/9+8600,UY/6+8600)-.5)*.3)*3+r*.7+.5)/3)),k=Math.floor(t);
+  let col=mix(R[k],R[k+1],t-k);
+  if(G.riff)col=mix(col,[60,170,190],.4*G.riff);
+  if(G.kelp)col=mix(col,[24,78,72],.3*G.kelp);
+  return col;
+}
+/* Wellenkämme des offenen Meers, nahtlos je Gebiet (x, y: Einheit im Gebiet) */
+const wellenkamm=(x,y)=>{const a=x/UB*Math.PI*2,b=y/UH*Math.PI*2;return Math.sin(y*.9+Math.sin(a*3)*2+Math.cos(b*2)*3)>.93&&hash(x>>2,y,91)>.45};
 /* Abstand jeder Einheit zur nächsten Einheit, für die ziel() nicht gilt (zwei Durchgänge, gerade 1, schräg 1,4), höchstens 30 */
 function abstandFeld(nass,W,H,innen){
   const d=new Float32Array(W*H);for(let i=0;i<d.length;i++)d[i]=innen(nass[i])?30:0;
@@ -519,7 +532,7 @@ function felsWand(B,k,G,welt,UX,UY,j){
   return P[ton5(t,UX,UY)];
 }
 /* Wege und Plätze rechnet seit Paket 10c plaetze.js (ohne Zeichnen, in Node testbar) */
-export {wegZwischen,landTeile};
+export {wegZwischen,landTeile,wegTeile,bootStellen};
 
 /* g: {gx, gy}. sichtbar(gx, gy): ob ein Nachbar offen (oder sichtbares Meer) ist. wege: Linien in Kacheln der Welt, die hier freizuhalten sind.
    Ergebnis: {bild, plan, wasser, gras, fluege} (Pixel im Gebiet). plan: Bauplätze und kleine Plätze aus plaetze.js */
@@ -546,9 +559,10 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   const urzeit=aktuelleKarte().merkmale==='urzeit';              // seit Paket 18: trockener Waldboden, Büsche statt Kronen am Saum
   /* Seit Paket 21e: das Gelände jeder Einheit einmal vorab, mit Rand. Daraus kommen der Abstand des Wassers zum Land
      (Farbreihe nach Tiefe) und die Uferkante (uferKante), auch über die Gebietsgrenze hinweg gleich. */
+  const meer2=istMeer2();
   const EW=UB+RANDU*2,EH=UH+RANDU*2,GE=new Array(EW*EH),nass=new Uint8Array(EW*EH);
   for(let uy=-RANDU;uy<UH+RANDU;uy++)for(let ux=-RANDU;ux<UB+RANDU;ux++){const X=x0+ux/16,Y=y0+uy/16,innen=ux>=0&&uy>=0&&ux<UB&&uy<UH,k=(uy+RANDU)*EW+ux+RANDU;
-    const G=innen?bodenArt(X,Y,wege):gelaende(X,Y);GE[k]=G;nass[k]=G.art==='wasser'||G.art==='meer'?1:G.merkmal==='teer'?2:0}
+    const G=innen?bodenArt(X,Y,wege):gelaende(X,Y);GE[k]=innen&&meer2&&G.art==='meer'?{...G,...meerBild(X,Y)}:G;nass[k]=G.art==='wasser'||G.art==='meer'?1:G.merkmal==='teer'?2:0}
   const bisLand=abstandFeld(nass,EW,EH,v=>v===1),bisWasser=abstandFeld(nass,EW,EH,v=>v!==1);
   /* Seit 21e: Sand am See (nicht am Meer) wird Ufer, so bekommt auch der See eine Kante aus Steinen. Nur Zeichnung, das Gelände bleibt. */
   {const meer=new Uint8Array(EW*EH);for(let k=0;k<meer.length;k++)meer[k]=GE[k].art==='meer'?1:0;
@@ -571,6 +585,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
       const t=e*5.4+(bay(UX,UY)-.5)*.3;let k=Math.max(0,Math.min(5,Math.floor(t)));
       if(e>.18&&vn(UX/14+UY/40,UY/2.6)>.8)k=Math.max(0,k-1);   // lange, ruhige Lichtstreifen statt einzelner Punkte
       col=R[k];
+      if(G.riff!=null){col=meerFarbe(G,e,UX,UY,bay(UX,UY)-.5);if(e>.3&&wellenkamm(ux,uy))col=mix(col,PAL.meer[2],.16+e*.4)}
       /* Gischt: ein schmaler Saum vor dem Strand */
       if(a==='meer'&&dl<=1.5&&(n<.6||dl<1))col=PAL.meer[3];
       if(n2<.02&&rand>schwelle)wasser.push([ux*2,uy*2])}
@@ -596,7 +611,9 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
         if(n2>.9985)gras.push([ux*2,uy*2])}
       else{if(n<.03)col=grund[3];else if(n2>.996)col=[255,255,255];else if(n2<.004)col=[159,192,210]}
       frei=true}
-    if(G.merkmal){const roh=col;col=B?.art[ke]===1?felsDeko(col,G,n,n2,UX,UY):faerbeMerkmal(col,G,a,n,n2,UX,UY);
+    if(G.riff!=null){   // Meer 2 (Paket 37): Korallen und Kelp nach ihrer Stärke, nicht nach dem Merkmal, das an einer Schwelle endet
+      if(G.riff>.05)col=faerbeMerkmal(col,{...G,merkmal:'riff'},a,n,n2,UX,UY);if(G.kelp>.05)col=faerbeMerkmal(col,{...G,merkmal:'kelp'},a,n,n2,UX,UY)}
+    else if(G.merkmal){const roh=col;col=B?.art[ke]===1?felsDeko(col,G,n,n2,UX,UY):faerbeMerkmal(col,G,a,n,n2,UX,UY);
       /* Seit Paket 21: das Hexenmoor beginnt weich. Vorher wurde der Boden an der Schwelle sofort dunkel, das gab gerade Kanten. */
       if(G.merkmal==='moor'&&a!=='wasser'){const t=moorKante(X,Y);if(t<1&&n>t)col=mix(roh,col,t*.6)}}
     /* Paket 27: Hang auf Böden ohne Farbreihe (Steppe), Felswände unter höheren Stufen, Schatten darunter, dunkler Fuß am Fels */
@@ -787,9 +804,12 @@ export function erzeugeAhnung(gx,gy,welt='urzeit'){
   const N=4,w=KB*N,h=KH*N,M=3,W=w+2*M,H=h+2*M,cv=document.createElement('canvas');cv.width=w;cv.height=h;
   const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data,meer=welt==='meer',T=meer?AHNUNG_MEER:welt==='fantasy'?AHNUNG_FANTASY:AHNUNG;
   /* Seit Paket 21 mit Rand (M) und danach leicht verwischt: so laufen auch harte Grenzen im Gelände weich aus, über die Gebietsgrenzen hinweg gleich. */
-  const F=new Float32Array(W*H*4);
+  const F=new Float32Array(W*H*4),meer2=istMeer2();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const X=gx*KB+(x-M+.5)/N,Y=gy*KH+(y-M+.5)/N,G=gelaende(X,Y),i=(y*W+x)*4;
+    /* Seit Paket 37 (Meer 2): auch das Unerforschte zeigt sein Wasser, flach hell und tief dunkel. Vorher lag jedes offene Gebiet als
+       helles Rechteck im dunklen Meer. Die Wellen legt die Karte darüber (erzeugeWellen). */
+    if(G.art==='meer'&&meer2){const M=meerBild(X,Y);let f=meerFarbe(M,M.tiefe,X*16,Y*16);if(M.kelp)f=mix(f,[44,100,60],.2*M.kelp);for(let q=0;q<3;q++)F[i+q]=f[q];F[i+3]=1;continue}
     if(G.art==='meer')continue;   // seit Paket 21 in allen Welten: das Meer bleibt durchsichtig, darunter liegt offenes Meer wie an der Küste
     let f=(G.merkmal&&T[G.merkmal]&&!(G.merkmal==='sumpf'&&G.art==='wasser'))?T[G.merkmal]:T[G.art]??T.steppe;
     if(G.art==='wasser'&&G.merkmal==='sumpf')f=[70,92,70];
@@ -829,6 +849,15 @@ export function erzeugeMeer(){
     nebel[y*UB+x]=.12+vn(Math.cos(a)*2+5,Math.sin(a)*2+Math.cos(b)*2)*.08}
   vernebeln(c,nebel);
   return alsBild(cv);
+}
+
+/* Seit Paket 37 (Meer 2): nur die Wellenkämme und ein paar Schaumpunkte, durchsichtig, über dem Wasser des Unerforschten */
+export function erzeugeWellen(){
+  const cv=document.createElement('canvas');cv.width=UB;cv.height=UH;const c=cv.getContext('2d'),img=c.createImageData(UB,UH),d=img.data;
+  for(let y=0;y<UH;y++)for(let x=0;x<UB;x++){const i=(y*UB+x)*4;
+    if(hash(x,y,92)>.9985){d[i]=216;d[i+1]=240;d[i+2]=251;d[i+3]=200}
+    else if(wellenkamm(x,y)){d[i]=150;d[i+1]=206;d[i+2]=226;d[i+3]=60}}
+  c.putImageData(img,0,0);return alsBild(cv);
 }
 
 /* Nebelschicht für die ganze Karte: weiche Schwaden, nahtlos kachelbar, mit Deckkraft. Wird langsam darübergeschoben. */
