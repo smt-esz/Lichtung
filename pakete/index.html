@@ -75,7 +75,7 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 20. Dezember 2026, App v152, Wetter in allen Welten, als Nächstes 31 Onboarding als Pflicht oder 37 Meerwelt';
+const STAND='Stand 22. Dezember 2026, App v155, Tiere schwimmen in der Meerwelt, als Nächstes 31 Onboarding als Pflicht';
 const BANK=[
  {titel:'31 Onboarding als Pflicht',worum:'Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später, mit einem ruhigen Hinweis. Damit die zweite Person im Haushalt ohne Hilfe startet.',tags:['vor der 1.0','klein'],modell:'Sonnet 5.5'}
 ];
@@ -84,13 +84,13 @@ const IPHONE=[
  {titel:'Ruhiger Start (33)',punkte:['Home-App frisch öffnen: dunkler Grund mit Reiterleiste, dann Karte, Datum und Knopf zusammen und weich, nichts springt.','Aus dem Hintergrund zurück: die Karte bleibt, wo du sie verlassen hast, und stockt nicht.','Vor Häusern und Feldern steht kein Baum mehr, dessen Krone abgeschnitten oder verdeckt ist.']},
  {titel:'Bewegung und Wege (23)',punkte:['Tiere ansehen: sie gehen, hoppeln, fliegen, fressen mit gesenktem Kopf, liegen und schlafen nachts neben ihrem Zuhause. Im Wasser eine kleine Bugwelle.','Wege in Bergen: sie gehen um Fels herum, wo nicht, liegt eine Treppe. Wege schlängeln sich leicht.']},
  {titel:'Neuer Grafikstil (28)',punkte:['Alle vier Welten ansehen: Häuser, Tiere, Pflanzen und Funde haben Licht von oben links.','Besonders Einhorn, Wölfe und die Felsen der Urzeit. Bäume, Palme und Bauphasen haben noch den alten Stil.']},
- {titel:'Meer wie Urzeit (29)',punkte:['Meerwelt öffnen: kleine Startinsel, drumherum viel Wasser, der Weg geht als Steg übers Meer.','Eine Weile in die Tiefsee oder offene See schauen: Wale, Walhai und Manta ziehen als Schatten und tauchen ab und zu auf.','Bildrate in der Tiefsee, dort sind die meisten Tiere.']},
+ {titel:'Meer wie Urzeit (29)',punkte:['Meerwelt öffnen: kleine Startinsel, drumherum viel Wasser, zwischen den Inseln liegen Ruderboote.','Eine Weile in die Tiefsee oder offene See schauen: Wale, Walhai und Manta ziehen als Schatten und tauchen ab und zu auf.','Bildrate in der Tiefsee, dort sind die meisten Tiere.']},
  {titel:'Herden (35)',punkte:['Urzeit öffnen: je Gebiet ein Bauwerk und zwei Herden, dann ein Wildwechsel ins nächste Gebiet.','Herden ansehen, in allen Welten: Kühe, Rehe, Dinosaurier, Delfine ziehen zu zweit bis viert, die Begleiter folgen und stehen in der Rast daneben.','Bildrate in der Urzeit im Überblick, dort sind jetzt die meisten Tiere.']},
  {titel:'Wetter (36)',punkte:['Auf der Karte das Fach Zeit und Jahreszeit öffnen (nur im Arbeitsstand) und die Wetterarten durchgehen, auch in den anderen Welten.','Ersten Eintrag des Tages machen: über der Baustelle reißt der Himmel auf, bei Regen kommt ein Regenbogen, manchmal mit Kobold.','Bei Gewitter auf den Blitz warten, Bildrate bei Regen ansehen. Herden in Urzeit und Meer: stehen sie locker genug? Möwe auf dem Wasser sitzt.']},
+ {titel:'Meer schwimmt (37)',punkte:['Meerwelt nah zoomen und zusehen: Robbe mit Kopf, Delfin springt, Wal bläst, manchmal nur Finne oder Schatten.','Küste am Gebietsrand: scharf, ohne braunen Schleier. Wege enden am Strand.','Alle Welten: stehen die Tiere noch auf einem Haufen? Bildrate im Meer ansehen.']},
  {titel:'Prüfliste zum Abhaken',punkte:['Alles Offene steht in der Prüfliste (Artefakt "Lichtung iPhone-Prüfliste"), Stand v135.','Dazu Bäume, Ufer, Nebel, die Erinnerung mit drei Zeichen und Sichern mit Einspielen.']}
 ];
 const PAKETE=[
- {nr:'37',modell:'Opus 5.5',titel:'Meerwelt: Wege und Gebietsränder',worum:'Wege zu Häusern und Bauten auf dem Meer gehen direkt hin. Der Übergang zwischen zwei Gebieten wirkt im Meer komisch, die Stelle bestimmen wir vor dem Bau zusammen.',tags:['vor der 1.0','klein']},
  {nr:'32',modell:'Opus 5.5',titel:'1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer. Danach ordnen sich bestehende Welten nicht mehr um (Vorschlag).',tags:['vor der 1.0','klein']},
  {nr:'24',modell:'Opus 5.5',titel:'Umzug als Vorgang',worum:'Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug, die kurz einbricht.',tags:['nach der 1.0','klein']}
 ];
@@ -103,8 +103,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 31 Onboarding als Pflicht (36 Wetter, 35 Herden, 29 Meer, 27 Berge, 28 Grafikstil mit Glanz und 23 Bewegung sind fertig), dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 31 Onboarding als Pflicht (37 Meerwelt, 36 Wetter, 35 Herden, 29 Meer, 27 Berge, 28 Grafikstil mit Glanz und 23 Bewegung sind fertig), dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['37','Meerwelt, v153 bis v155: keine Kante am Gebietsrand, Wege enden am Strand, Ruderboote zwischen den Inseln. Tiere schwimmen mit Wasserlinie, Delfine springen, Wale blasen. In allen Welten halten Tiere Abstand'],
  ['36','Wetter, v150 bis v152: eigenes Wetter je Tag, Jahreszeit und Welt, Aufreißen beim ersten Eintrag, Regenbogen mit festem Fuß und manchmal Kobold, Blitz bei Gewitter. Dazu Sprüche zufällig, Seevögel sitzen auf dem Wasser, Herden lockerer'],
  ['35','Urzeit passend zur Welt und Herden, v149: in der Urzeit öffnen ein Bauwerk und zwei Herden das nächste Gebiet, im Meer zwei Bauten und eine Herde, in allen Welten ziehen Herdentiere zu zweit bis viert'],
  ['29','Meer wie Urzeit, v148: kleine Startinsel, etwa jedes dritte Gebiet mit Land, zehn neue Meerestiere, große als Schatten unter Wasser, Boote, Flöße und Feuerschiff draußen auf dem Wasser, der Weg als Steg'],

@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 22. Dezember 2026, v153 bis v155
+- **Meerwelt (37):** Das Meer läuft ohne Kante über die Gebietsränder, Küsten haben Buchten und bleiben rundum scharf. Wege enden am Strand, zwischen den Inseln liegen Ruderboote. Tiere schwimmen jetzt mit Wasserlinie und zeigen sich verschieden: Robben strecken den Kopf raus, Delfine springen, Wale blasen oder zeigen die Schwanzflosse, manchmal ist nur die Finne zu sehen oder ein Schatten. Fische bleiben unter der Oberfläche und ziehen durch alle Meeresgebiete.
+- **Kein Tierhaufen mehr:** In allen Welten suchen sich Tiere Rastplätze mit Abstand zueinander.
+
 ## 20. Dezember 2026, v150 bis v152
 - **Wetter (36):** Jede Welt hat eigenes Wetter, das sich jeden Tag neu würfelt und zur Jahreszeit passt: Wolkenschatten, Schauer, Landregen auch mal den ganzen Tag, Gewitter mit Blitz, Nebel am Morgen, Schnee. Im Zauberland Funkelregen und Sternschnuppen, in der Urzeit Sandsturm, im Meer Böen und Regenvorhänge. Beim ersten Eintrag des Tages reißt der Himmel über der Baustelle auf, bei Regen kommt ein Regenbogen, und der Tag bleibt danach etwas heller. Der Regenbogen steht mit festem Fuß in der Welt, manchmal sitzt dort ein Kobold mit Goldtopf.
 - **Kleinkram:** Sprüche beim Antippen kommen in zufälliger Reihenfolge, ohne direkte Wiederholung. Möwen und andere Seevögel sitzen auf dem Wasser, statt darauf zu stehen. Herden stehen und gehen weiter auseinander.
