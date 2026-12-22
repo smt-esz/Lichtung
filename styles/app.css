@@ -527,6 +527,9 @@ div.zelle{cursor:default}
 .sichern .vonvorn .hinweis{margin:0 0 8px}
 .textknopf{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .obsicherung{margin-top:14px;color:var(--mute)}
+.obfrueh{text-align:center;font-size:14px}
+.obfrueh .textknopf{min-height:44px;color:var(--mute)}
+.onboarding.obruhe .obfrueh{visibility:hidden}
 .wfblatt{width:100%;max-width:440px;height:min(440px,90dvh);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;color:var(--ink);
   background:linear-gradient(160deg,rgba(var(--dunkel2),.9),rgba(var(--tiefgrund),.94));-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(var(--nebel),.16),0 -10px 40px rgba(0,0,0,.4)}
 .wfkopf{display:flex;align-items:center;gap:12px}

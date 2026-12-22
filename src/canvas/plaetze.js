@@ -179,10 +179,22 @@ export function mitte(g){
 }
 
 /* Kürzester Weg über die Kacheln zweier benachbarter Gebiete (Dijkstra, feste Reihenfolge bei Gleichstand) */
+/* Fels wird umgangen (Nutzer, 2026-12-22: "Der kann doch umgangen werden"). Gesucht wird erst ganz ohne Fels. Nur wenn es so
+   keinen Weg gibt oder der Umweg viel länger wäre als der Weg darüber, gilt der Weg über den Fels (dort liegt dann die Treppe). */
+const umweg=(ohne,mit)=>ohne<=Math.max(mit*UMWEG_MAL,mit+UMWEG_PLUS);
+const UMWEG_MAL=2,UMWEG_PLUS=8,FELS_SPERRE=1000;   // nicht Infinity: ein Ziel darf selbst im Fels liegen
+const lang=p=>{let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l};
 function sucheWeg(a,b){
+  const mit=sucheWegMit(a,b,false),ohne=sucheWegMit(a,b,true);
+  const w=ohne&&umweg(lang(ohne),lang(mit))?ohne:mit;
+  const preis=w===ohne?(X,Y)=>kosten(X,Y)+(artenIn(X,Y).has('fels')?FELS_SPERRE:0):kosten;
+  return schwung(schlaengle(glaette(w)),preis);
+}
+function sucheWegMit(a,b,ohneFels){
   const x0=Math.min(a.gx,b.gx)*KB,y0=Math.min(a.gy,b.gy)*KH,W=(Math.abs(a.gx-b.gx)+1)*KB,H=(Math.abs(a.gy-b.gy)+1)*KH;
   const K=new Float64Array(W*H),S=new Int8Array(W*H);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){K[y*W+x]=kosten(x0+x,y0+y);S[y*W+x]=stufen(x0+x,y0+y,artenIn(x0+x,y0+y)).mitte}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const arten=artenIn(x0+x,y0+y);
+    K[y*W+x]=kosten(x0+x,y0+y)+(ohneFels&&arten.has('fels')?FELS_SPERRE:0);S[y*W+x]=stufen(x0+x,y0+y,arten).mitte}
   const [sx,sy]=mitte(a),[zx,zy]=mitte(b),s=(sy-y0)*W+(sx-x0),z=(zy-y0)*W+(zx-x0);
   const dist=new Float64Array(W*H).fill(Infinity),vor=new Int32Array(W*H).fill(-1);
   const heap=[];const push=(d,i)=>{heap.push([d,i]);let j=heap.length-1;while(j>0){const p=(j-1)>>1;if(kl(heap[p],heap[j]))break;[heap[p],heap[j]]=[heap[j],heap[p]];j=p}};
@@ -201,8 +213,8 @@ function sucheWeg(a,b){
       if(nd<dist[j]){dist[j]=nd;vor[j]=i;push(nd,j)}}}
   const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%W+.5,y0+((i/W)|0)+.5]);
   pfad.reverse();
-  if(pfad.length<2||pfad[0][0]!==sx+.5||pfad[0][1]!==sy+.5)return [[sx+.5,sy+.5],[zx+.5,zy+.5]];   // kein Weg gefunden (sollte nie sein)
-  return schwung(schlaengle(glaette(pfad)),(tx,ty)=>kosten(tx,ty));
+  if(pfad.length<2||pfad[0][0]!==sx+.5||pfad[0][1]!==sy+.5)return ohneFels?null:[[sx+.5,sy+.5],[zx+.5,zy+.5]];   // kein Weg gefunden
+  return pfad;
 }
 /* Ecken weich machen (Chaikin, einmal). Bleibt in den Kacheln des Pfads. */
 function glaette(p){
@@ -253,6 +265,19 @@ function naechstesLand(g,tx,ty,gesperrt,weit){
   for(let y=0;y<KH;y++)for(let x=0;x<KB;x++){if(gesperrt(x,y))continue;
     const s=artenIn(x0+x,y0+y);if(s.has('meer')||s.has('wasser'))continue;
     const d=Math.hypot(x+.5-tx,y+.5-ty);if(d<bd){bd=d;best=[x+.5,y+.5]}}
+  return best;
+}
+/* Das nächste Ufer seitlich von einem Haus im Wasser: waagerecht oder leicht schräg, höchstens STEG_WEIT Kacheln. Ein kurzes Stück
+   über den Strand hinaus, damit der Steg auf festem Boden endet. */
+const STEG_HOEHE=.6,NEIGUNG=[0,.25,-.25,.5,-.5,.8];
+function ufer([ax,ay]){
+  let best=null,bw=Infinity;
+  for(const m of NEIGUNG)for(const s of [-1,1])for(let d=.8;d<=STEG_WEIT;d+=.2){
+    const l=Math.hypot(d,m*d),x=ax+s*d,y=ay+m*d;
+    if(l>STEG_WEIT||imOffenenMeer(x,y))continue;
+    const e=[ax+s*(d+.3),ay+m*(d+.3)],wert=l+Math.abs(m)*2;
+    if(!imOffenenMeer(...e)&&wert<bw){bw=wert;best=e}
+    break}
   return best;
 }
 export function landTeile(linie){
@@ -616,19 +641,26 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
     else if(ex?.v!=null){const cx=x0+bp[0]+.5+ex.v,y=y0+bp[1]-.28;
       netz.push(zumNetz([Math.floor(cx-1.9)-x0,bp[1]],[cx-1.3,y]));
       netz2[netz.length-1]=zumNetz([Math.floor(cx+1.9)-x0,bp[1]],[cx+1.3,y])}
-    else if(meer2&&imOffenenMeer(x0+bp[0]+.5,y0+bp[1]+1.5)){
-      /* Seit Paket 37: Ein Haus im Wasser (Pfahlhaus, Boot, Floß) bekommt einen geraden Steg zum nächsten Land, von dort den
-         Pfad zum Netz. Liegt kein Land nah (draußen auf See), bekommt es keinen Weg. Vorher suchte der Weg seinen Weg durchs
-         Wasser und lief in Bögen am Ufer entlang (Screenshot vom iPhone, 2026-12-20). */
-      const l=naechstesLand(g,bp[0]+.5,bp[1]+1.5,unterHaus,STEG_WEIT);
-      if(!l){netz.push(null);continue}
-      const tuer=[x0+bp[0]+.5,y0+bp[1]+1.5],land=[x0+l[0],y0+l[1]];
-      const [lx,ly]=[Math.floor(l[0]),Math.floor(l[1])],rest=ziel.has(`${lx},${ly}`)?[]:zumNetz([lx,ly]).slice(1);
-      const n=Math.max(1,Math.ceil(Math.hypot(land[0]-tuer[0],land[1]-tuer[1])/.5)),steg=[];
-      for(let k=0;k<=n;k++)steg.push([tuer[0]+(land[0]-tuer[0])*k/n,tuer[1]+(land[1]-tuer[1])*k/n]);
-      steg[0]=[tuer[0],tuer[1]-.35];   // wie in sucheImGebiet: der Weg beginnt an der Tür
+    else{
+      const vorher=new Set(ziel),tuerNass=meer2&&imOffenenMeer(x0+bp[0]+.5,y0+bp[1]+1.5);
+      const linie=tuerNass?null:zumNetz([bp[0],Math.min(KH-1,bp[1]+1)]);
+      if(!meer2||(linie&&!linie.some(([x,y])=>imOffenenMeer(x,y)))){netz.push(linie);continue}
+      /* Ein Haus am oder im Wasser (Pfahlhaus, Boot, Floß) bekommt einen geraden Steg seitlich auf Höhe der Plattform ans Ufer, von
+         dort den Pfad zum Netz. Vorher begann der Steg unter der Tür und lief von dort wieder hoch zum Strand, er sah aus wie ein U
+         (Screenshot vom iPhone, 2026-12-22). Er beginnt unter dem Haus, dort deckt ihn das Bild ab. Liegt seitlich kein Ufer nah
+         (draußen auf See), bekommt das Haus keinen Weg. */
+      ziel.clear();for(const z of vorher)ziel.add(z);   // der verworfene Weg gehört nicht zum Netz
+      const von=[x0+bp[0]+.5,y0+bp[1]+STEG_HOEHE],land=ufer(von);
+      if(!land){netz.push(null);continue}
+      const [lx,ly]=[Math.floor(land[0])-x0,Math.floor(land[1])-y0];
+      let rest=[];
+      if(!ziel.has(`${lx},${ly}`)){const davor=new Set(ziel),weiter=zumNetz([lx,ly]);
+        if(!weiter.some(([x,y])=>imOffenenMeer(x,y)))rest=weiter.slice(1);
+        else{ziel.clear();for(const z of davor)ziel.add(z)}}     // über Land nicht erreichbar: der Steg endet am Strand
+      const n=Math.max(1,Math.ceil(Math.hypot(land[0]-von[0],land[1]-von[1])/.5)),steg=[];
+      for(let k=0;k<=n;k++)steg.push([von[0]+(land[0]-von[0])*k/n,von[1]+(land[1]-von[1])*k/n]);
+      for(const [x,y] of steg)ziel.add(`${Math.floor(x)-x0},${Math.floor(y)-y0}`);
       netz.push([...steg,...rest])}
-    else netz.push(zumNetz([bp[0],Math.min(KH-1,bp[1]+1)]));
   }
   /* Abstand zum Weg jetzt mit dem Netz (auch Teile, die noch nicht gebaut sind: so muss später nichts weichen) */
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){const k=kacheln[ty*KB+tx];
@@ -665,7 +697,16 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
 
 /* Kürzester Weg in einem Gebiet von start (Kachel im Gebiet) zur nächsten Kachel aus ziele ("tx,ty").
    kostenBei(tx, ty): Kosten einer Kachel, Infinity heißt gesperrt (nur der Start darf gesperrt sein). Ergebnis: Linie in Kacheln der Welt. */
-function sucheImGebiet(g,[sx,sy],ziele,kostenBei){
+function sucheImGebiet(g,start,ziele,kostenBei){
+  const x0=g.gx*KB,y0=g.gy*KH,ohneFels=(tx,ty)=>kostenBei(tx,ty)+(artenIn(x0+tx,y0+ty).has('fels')?FELS_SPERRE:0);
+  const mit=sucheImGebietMit(g,start,ziele,kostenBei),ohne=sucheImGebietMit(g,start,ziele,ohneFels);
+  const [pfad,preis]=ohne&&(!mit||umweg(lang(ohne),lang(mit)))?[ohne,ohneFels]:[mit,kostenBei];
+  if(!pfad){const [zx,zy]=[...ziele][0].split(',').map(Number);return [[x0+start[0]+.5,y0+start[1]+.5],[x0+zx+.5,y0+zy+.5]]}
+  /* An der Tür beginnt der Pfad ein Stück höher, damit er am Haus ankommt */
+  pfad[0]=[pfad[0][0],pfad[0][1]-.35];
+  return pfad.length<3?pfad:schwung(schlaengle(glaette(pfad)),(tx,ty)=>tx<x0||ty<y0||tx>=x0+KB||ty>=y0+KH?Infinity:preis(tx-x0,ty-y0));
+}
+function sucheImGebietMit(g,[sx,sy],ziele,kostenBei){
   const x0=g.gx*KB,y0=g.gy*KH,N=KB*KH,K=new Float64Array(N);
   const S=new Int8Array(N);
   for(let ty=0;ty<KH;ty++)for(let tx=0;tx<KB;tx++){K[ty*KB+tx]=kostenBei(tx,ty);S[ty*KB+tx]=stufen(x0+tx,y0+ty,artenIn(x0+tx,y0+ty)).mitte}
@@ -680,12 +721,9 @@ function sucheImGebiet(g,[sx,sy],ziele,kostenBei){
       if(!isFinite(K[j])||fertig[j])continue;
       if(dx&&dy&&(K[y*KB+nx]>=2||K[ny*KB+x]>=2||K[j]>=2))continue;
       const nd=m+(K[i]+K[j])/2*(dx&&dy?Math.SQRT2:1)+Math.abs(S[i]-S[j])*STUFE_KOSTEN;if(nd<dist[j]){dist[j]=nd;vor[j]=i}}}
-  if(z<0){const [zx,zy]=[...ziele][0].split(',').map(Number);return [[x0+sx+.5,y0+sy+.5],[x0+zx+.5,y0+zy+.5]]}
+  if(z<0)return null;
   const pfad=[];for(let i=z;i!==-1;i=vor[i])pfad.push([x0+i%KB+.5,y0+((i/KB)|0)+.5]);
-  pfad.reverse();
-  /* An der Tür beginnt der Pfad ein Stück höher, damit er am Haus ankommt */
-  pfad[0]=[pfad[0][0],pfad[0][1]-.35];
-  return pfad.length<3?pfad:schwung(schlaengle(glaette(pfad)),(tx,ty)=>tx<x0||ty<y0||tx>=x0+KB||ty>=y0+KH?Infinity:kostenBei(tx-x0,ty-y0));
+  return pfad.reverse();
 }
 
 /* ---------- Dinge auf die Plätze stellen ---------- */

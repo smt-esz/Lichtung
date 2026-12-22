@@ -183,18 +183,35 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   await k.close();
 }
 
-/* ---------- 3. Später ---------- */
+/* ---------- 3. Pflicht beim ersten Start (Paket 31), Vorhaben später ---------- */
 {
   const {k,s}=await neu();
-  await s.goto(basis);await s.waitForSelector('.onboarding');
-  await s.click('[data-spaeter]');
-  await s.waitForSelector('.onboarding',{state:'detached'});
-  pruefe((await aktiv(s)).length===0,'"Später" lässt die Liste leer');
-  pruefe((await meta(s)).onboardingFertig===true,'"Später" setzt den Merker');
+  await s.goto(basis);await s.waitForSelector('.onboarding[data-schritt]');
+  pruefe(await s.isHidden('[data-spaeter]'),'In der Story gibt es beim ersten Start kein "Später"');
+  pruefe(await s.isVisible('[data-ob-sicherung-frueh]'),'Auf dem ersten Bild steht "Sicherung einspielen"');
+  await s.click('[data-weiter]');
+  pruefe(await s.isHidden('[data-ob-sicherung-frueh]'),'Ab dem zweiten Bild nicht mehr');
+  await durchStory(s);
+  pruefe(await s.isHidden('[data-spaeter]'),'In der Weltwahl gibt es kein "Später"');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Stimmung');
+  pruefe(await s.isHidden('[data-spaeter]'),'Bei der Stimmung gibt es kein "Später"');
+  await s.click('[data-weiter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Deine Vorhaben');
+  pruefe((await s.textContent('[data-spaeter]'))==='Vorhaben später'&&await s.isVisible('[data-spaeter]'),'Bei den Vorhaben heißt der Knopf "Vorhaben später"');
+  await s.fill('.obname','Lesen');await s.click('[data-hinzu]');
+  pruefe(await s.isHidden('[data-spaeter]'),'Steht ein Vorhaben drin, gibt es nur noch "Weiter"');
+  await s.click('.zielzeile .entfernen');
+  await s.click('[data-spaeter]');await s.waitForFunction(()=>document.querySelector('.onboarding h2')?.textContent==='Fertig');
+  pruefe(/vor allem durch Vorhaben/.test(await s.textContent('.obinhalt')),'"Fertig" sagt ruhig, dass die Welt Vorhaben braucht');
+  await s.click('[data-weiter]');await s.waitForSelector('.onboarding',{state:'detached'});
+  pruefe((await aktiv(s)).length===0,'Die Liste bleibt leer');
+  pruefe((await meta(s)).onboardingFertig===true,'Der Merker steht');
   await s.waitForSelector('#ort .leerhinweis:not([hidden])');
-  pruefe(/Noch keine Vorhaben/.test(await s.textContent('#ort .leerhinweis')),'Die Karte zeigt einen ruhigen Hinweis');
+  pruefe(/vor allem durch Vorhaben/.test(await s.textContent('#ort .leerhinweis')),'Die Karte zeigt den ruhigen Hinweis');
   await s.goto(basis+'#eintragen');await s.waitForSelector('#eintragen .leerhinweis:not([hidden])');
   pruefe(await s.locator('#eintragen .chip').count()===0,'Eintragen zeigt keine Tippflächen, nur den Hinweis');
+  await s.click('#eintragen [data-einrichten]');await s.waitForSelector('.onboarding[data-schritt]');
+  pruefe((await s.textContent('[data-spaeter]'))==='Später'&&await s.isVisible('[data-spaeter]'),'Aus der App geöffnet, kommt man mit "Später" wieder hinaus');
+  await s.click('[data-spaeter]');await s.waitForSelector('.onboarding',{state:'detached'});
   await s.click('#eintragen [data-einrichten]');
   await s.waitForSelector('.onboarding');
   pruefe(true,'Der Hinweis führt zurück zum Onboarding');

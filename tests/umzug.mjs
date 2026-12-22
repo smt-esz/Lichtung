@@ -17,6 +17,11 @@ const basis=`http://localhost:${server.address().port}/Lichtung/`;
 const BILD=process.env.BILD_ORDNER;
 let fehler=0;
 const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
+/* Seit Paket 31 führt beim ersten Start nur der Weg durch. Ohne Vorhaben bis zur Karte. */
+const ohneVorhaben=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
+  for(let i=0;i<20;i++){const schritt=await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt);if(!schritt)break;
+    await s.click(schritt==='ziele'?'[data-spaeter]':'[data-weiter]',{timeout:20000});await s.waitForTimeout(500)}   // Speichern läuft, der Schritt wechselt etwas später
+  await s.waitForSelector('.onboarding',{state:'detached'})};
 const browser=await chromium.launch();
 const neu=async(extra={})=>{const k=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:BILD?2:1,serviceWorkers:'block',...extra});const s=await k.newPage();s.setDefaultTimeout(10000);
   s.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});return {k,s}};
@@ -62,8 +67,8 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   await s.click('.weltfenster [data-weltja=urzeit]');await s.waitForSelector('.weltfenster',{state:'detached'});
   pruefe(await s.getAttribute('.onboarding .weltkachel[data-weltwahl=urzeit]','aria-pressed')==='true','Urzeit gewählt, Tippen daneben hat nichts gewählt');
   if(BILD)await s.screenshot({path:BILD+'/4-urzeit-gewaehlt.png'});
-  await s.click('[data-spaeter]');await s.waitForSelector('.onboarding',{state:'detached'});
-  pruefe((await stand(s)).wachstum.welt==='urzeit','Auch "Später" behält die gewählte Welt');
+  await ohneVorhaben(s);
+  pruefe((await stand(s)).wachstum.welt==='urzeit','Auch ohne Vorhaben bleibt die gewählte Welt');
   await k.close();
 }
 

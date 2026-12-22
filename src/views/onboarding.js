@@ -74,11 +74,13 @@ const ohneOnboarding=()=>{try{return localStorage.getItem('lichtung-ohne-onboard
 export async function pruefeErststart(){
   const [stand,meta]=await Promise.all([ladeStand(),ladeMeta()]);
   if(brauchtMerker(stand,meta)){await setzeMeta({onboardingFertig:true});return false}
-  if(brauchtOnboarding(stand,meta)&&!ohneOnboarding()){oeffneOnboarding();return true}
+  if(brauchtOnboarding(stand,meta)&&!ohneOnboarding()){oeffneOnboarding({pflicht:true});return true}
   return false;
 }
 
-export function oeffneOnboarding({wurzel=document.getElementById('app')||document.body}={}){
+/* pflicht (Paket 31): beim ersten Start. Story, Welt und Stimmung lassen sich nicht überspringen, nur die Vorhaben dürfen warten.
+   Wer das Onboarding später aus der App öffnet, kommt mit "Später" jederzeit wieder hinaus. */
+export function oeffneOnboarding({wurzel=document.getElementById('app')||document.body,pflicht=false}={}){
   if(wurzel.querySelector(':scope>.onboarding'))return;
   const z={ziele:[],weg:'hand',schritt:0,teil:0,welt:null,gespeicherteWelt:null,set:null};
   const el=el_('section','onboarding');
@@ -137,6 +139,13 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         buehne.addEventListener('lichtung-name',()=>this.zeigeName());
         buehne.addEventListener('lichtung-satzweg',()=>this.satzWeg());
         kasten.append(buehne,texte);inhalt.append(kasten);
+        /* Beim ersten Start führt kein "Später" mehr vorbei: wer eine Sicherung hat, spielt sie gleich auf dem ersten Bild ein */
+        if(pflicht&&z.weltWaehlbar){
+          const sich=el_('div','obfrueh'),sk=el_('button','textknopf','Sicherung einspielen'),meld=el_('p','obmeldung');
+          sk.type='button';sk.dataset.obSicherungFrueh='';meld.setAttribute('aria-live','polite');
+          sk.addEventListener('click',()=>waehleSicherung(meld));
+          sich.append(sk,meld);kasten.append(sich);
+        }
         this.wechsle(true);
       },
       /* Mitten im Zoom zerfällt der letzte Satz (Wunsch des Nutzers nach v100), damit die Fläche frei ist, wenn der Planet steht */
@@ -163,6 +172,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       wechsle(erst=false){
         const liste=this.teile(),teil=liste[z.teil];
         el.dataset.teil=teil.id;
+        const frueh=inhalt.querySelector('.obfrueh');if(frueh)frueh.style.visibility=z.teil>0?'hidden':'';   // bleibt an seinem Platz, sonst springt das Bild
         const buehne=inhalt.querySelector('.obbuehne'),still=ruhig();
         for(const a of inhalt.querySelectorAll('.obteil')){
           const neu=a.dataset.teil===teil.id,war=a.classList.contains('da');
@@ -237,13 +247,13 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
       const sich=el_('p','obtext klein obsicherung','Du hast schon eine Sicherung? ');
       const sk=el_('button','textknopf','Sicherung einspielen');sk.type='button';sk.dataset.obSicherung='';
       const skMeld=el_('p','obmeldung');skMeld.setAttribute('aria-live','polite');
-      sk.addEventListener('click',async()=>{const t=await waehleDatei();if(t==null)return;skMeld.classList.remove('fehler');skMeld.textContent='';
-        await mitSicherung(t).catch(f=>{skMeld.textContent=f.message;skMeld.classList.add('fehler')})});
+      sk.addEventListener('click',()=>waehleSicherung(skMeld));
       sich.append(sk);inhalt.append(sich,skMeld);
     }},
     {id:'fertig',weiter:'Zur Lichtung',zeige(){
       inhalt.append(el_('h2',null,'Fertig'),
         el_('p','obtext','Es gibt keine Pflicht. Heute etwas antippen reicht, und auch das nur, wenn du magst.'));
+      if(pflicht&&!z.ziele.length)inhalt.append(el_('p','obtext obhinweis','Deine Welt wächst vor allem durch Vorhaben. Du kannst sie jederzeit anlegen.'));
     }}
   ];
 
@@ -266,7 +276,7 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     }
     el.dataset.schritt=s.id;
     knopf.zurueck.hidden=z.schritt===0&&!s.kannZurueck?.();
-    knopf.spaeter.hidden=z.schritt===SCHRITTE.length-1;
+    knopf.spaeter.textContent=pflicht?'Vorhaben später':'Später';
     knopf.weiter.textContent=s.weiter;
     aktualisiereKnoepfe();
     if(!bleibt)inhalt.scrollTop=0;
@@ -310,8 +320,10 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     },dauer);
   }
   function aktualisiereKnoepfe(){
-    const s=sichtbar()[z.schritt];
+    const liste=sichtbar(),s=liste[z.schritt];
     knopf.weiter.disabled=!!s.erlaubt&&!s.erlaubt();
+    /* Beim ersten Start gibt es "Vorhaben später" nur bei den Vorhaben, und nur solange noch keins drin ist */
+    knopf.spaeter.hidden=pflicht?s.id!=='ziele'||z.ziele.length>0:z.schritt===liste.length-1;
   }
   function schliesse(){
     for(const c of hintergrund)c.inert=false;
@@ -335,6 +347,11 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     await speichereAktivitaeten(aktivitaeten);
     await setzeMeta({onboardingFertig:true});
     schliesse();
+  }
+  async function waehleSicherung(meld){
+    const t=await waehleDatei();if(t==null)return;
+    meld.classList.remove('fehler');meld.textContent='';
+    await mitSicherung(t).catch(f=>{meld.textContent=f.message;meld.classList.add('fehler')});
   }
   /* v110: Sicherung einspielen aus dem Onboarding: das Fenster fragt nach der Welt, danach ist das Onboarding vorbei */
   async function mitSicherung(text){
@@ -366,7 +383,10 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
     if(s.zurueck?.()){zeige();return}
     if(z.schritt>0){z.schritt--;zeige()}
   });
-  knopf.spaeter.addEventListener('click',()=>{spaeter().catch(()=>{})});
+  knopf.spaeter.addEventListener('click',()=>{
+    if(pflicht){z.schritt++;zeige();return}      // nur die Vorhaben warten, "Fertig" sagt den Hinweis
+    spaeter().catch(()=>{});
+  });
 
   for(const c of hintergrund)c.inert=true;
   wurzel.append(el);

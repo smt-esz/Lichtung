@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 22. Dezember 2026, v156
+- **Onboarding als Pflicht (31):** Beim ersten Öffnen führt der Weg durch Geschichte, Weltwahl und Stimmung. Nur die Vorhaben dürfen warten. Eine Sicherung lässt sich schon auf dem ersten Bild einspielen.
+- **Wege:** Felsen werden umgangen, wo es ohne großen Umweg geht. Stege zu Häusern im Wasser gehen gerade seitlich ans Ufer.
+
 ## 22. Dezember 2026, v153 bis v155
 - **Meerwelt (37):** Das Meer läuft ohne Kante über die Gebietsränder, Küsten haben Buchten und bleiben rundum scharf. Wege enden am Strand, zwischen den Inseln liegen Ruderboote. Tiere schwimmen jetzt mit Wasserlinie und zeigen sich verschieden: Robben strecken den Kopf raus, Delfine springen, Wale blasen oder zeigen die Schwanzflosse, manchmal ist nur die Finne zu sehen oder ein Schatten. Fische bleiben unter der Oberfläche und ziehen durch alle Meeresgebiete.
 - **Kein Tierhaufen mehr:** In allen Welten suchen sich Tiere Rastplätze mit Abstand zueinander.

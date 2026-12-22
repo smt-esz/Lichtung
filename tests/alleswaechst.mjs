@@ -37,9 +37,15 @@ const info=s=>s.evaluate(()=>window.lichtungKarte.info());
 const lichtet=s=>s.evaluate(()=>window.lichtungKarte.lichtetGerade());
 async function neuLaden(s){await s.reload();await s.waitForSelector('#ort[data-bereit="1"]');await s.waitForTimeout(250)}
 
-/* 1. Erster Start: Onboarding, Später. Danach ein eigener Start, der Wald wird einmal gelichtet. */
+/* Seit Paket 31 führt beim ersten Start nur der Weg durch. Ohne Vorhaben bis zur Karte. */
+const ohneVorhaben=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
+  for(let i=0;i<20;i++){const schritt=await s.evaluate(()=>document.querySelector('.onboarding')?.dataset.schritt);if(!schritt)break;
+    await s.click(schritt==='ziele'?'[data-spaeter]':'[data-weiter]',{timeout:20000});await s.waitForTimeout(500)}   // Speichern läuft, der Schritt wechselt etwas später
+  await s.waitForSelector('.onboarding',{state:'detached'})};
+
+/* 1. Erster Start: Onboarding, Vorhaben später. Danach ein eigener Start, der Wald wird einmal gelichtet. */
 const s=await neueSeite({onboarding:true});
-await s.getByRole('button',{name:'Später',exact:true}).click();
+await ohneVorhaben(s);
 /* Es beginnt 290 bis 430 ms nach dem Tipp (gemessen), je nach Last. Bis v154 schaute der Test starr nach 400 ms und wackelte. */
 for(let q=0;q<60&&!(await lichtet(s));q++)await s.waitForTimeout(50);
 pruefe(await lichtet(s),'nach dem Onboarding wird der Wald gelichtet');
@@ -69,13 +75,13 @@ pruefe(i.gezeichnet.arbeit.length>0,'erster Eintrag: heute wird gearbeitet');
 
 /* 3. Ein anderer Mensch bekommt einen anderen Start */
 const s2=await neueSeite({onboarding:true});
-await s2.getByRole('button',{name:'Später',exact:true}).click();await s2.waitForTimeout(300);
+await ohneVorhaben(s2);await s2.waitForTimeout(300);
 const start2=(await lade(s2)).stand.wachstum.start;
 pruefe(JSON.stringify(start2)!==JSON.stringify(start),`zweite Person, eigener Start (${JSON.stringify(start)} / ${JSON.stringify(start2)})`);
 
 /* 4. Reduzierte Bewegung: keine Animation, die Wiese ist einfach da, der Merker trotzdem gesetzt */
 const s3=await neueSeite({onboarding:true,ruhig:true});
-await s3.getByRole('button',{name:'Später',exact:true}).click();await s3.waitForTimeout(400);
+await ohneVorhaben(s3);await s3.waitForTimeout(400);
 pruefe(!(await lichtet(s3))&&(await lade(s3)).meta.waldGelichtet===true,'reduzierte Bewegung: kein Lichten, Merker gesetzt');
 
 /* 5. Beispieldaten nach Regel 3: Wege und Felder entstehen aus Einträgen */

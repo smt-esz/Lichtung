@@ -55,7 +55,7 @@ export function erstelleEintragen(){
       <button type="button" class="rund" data-tag="1" aria-label="Einen Tag vor">›</button>
     </div>
     <div class="block stimmungsblock"><h3>Stimmung${keim('stimmung')}</h3><div class="monde" role="group" aria-label="Stimmung"></div></div>
-    <div class="block leerhinweis glas" hidden><p>Noch keine Vorhaben. Wenn du magst, richtest du sie jetzt ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
+    <div class="block leerhinweis glas" hidden><p>Deine Welt wächst vor allem durch Vorhaben. Du kannst sie jederzeit anlegen.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
     <div class="block" data-bereich="aktivitaet"><h3 class="aktkopf">Was du getan hast${keim('vorhaben')}</h3><div class="chips"></div></div>
     <div class="block" data-bereich="nicht-vergessen"><h3>Nicht vergessen</h3><div class="chips"></div></div>
     <div class="block gedanke"><h3 class="gedankekopf">Ein Gedanke für heute<span class="stiftoben" aria-hidden="true">${STIFT.replace(' class="stift"','')}</span>${keim('gedanke')}</h3>
