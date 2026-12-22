@@ -75,6 +75,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - **Neu (Nutzer, 2026-12-20):** 35 Urzeit passend zur Welt und Herden kam vor 31 ("Jetzt"), fertig mit v149, in `main` am 2026-12-20.
 - **Neu (Nutzer, 2026-12-20):** 36 Wetter kam vor 31 ("Wetter kommt jetzt"), fertig mit v152, in `main` am 2026-12-20.
 - **Neu (Nutzer, 2026-12-22):** 37 Meerwelt kam vor 31, fertig mit v155, in `main` am 2026-12-22.
+- **Neu (Nutzer, 2026-12-22):** 38 Ans Sichern erinnern kommt nach 31 und vor 32. Nach der 1.0 zuerst "Dinge erzählen, woher sie kommen", später Zurückspulen und Ton (siehe Ideen).
 - **Nach der 1.0:** Verschönerung. 24 Umzug als Vorgang, Bauwerke wachsen weiter. Herden (35) und Wetter (36) kamen schon vorher.
 - **Vorschlag, noch nicht entschieden:** Ab der 1.0 ordnen sich bestehende Welten nicht mehr neu. Eine neue Regel gilt dann nur so, dass Bauwerke, Wege und Tiere an ihrem Platz bleiben.
 - **Was ein Update mit einem Bauwerk macht:** Ein Bauwerk ist ein nummerierter Platz (`bauwerk-N`), der Fortschritt gehört zum Platz. Mit einer neuen Regel wird die Welt beim nächsten Start neu berechnet (`hebeRegelAn`). Ein Steg ohne Wasser im Gebiet wird ein Bauwerk, das auf Land passt, gleich weit gebaut. Am iPhone bestätigt: Das Steghaus wurde ein Kornspeicher.
@@ -83,6 +84,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 | Nr. | Paket | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|---|
 | 31 | Onboarding als Pflicht | Beim ersten Öffnen nicht überspringbar, nur die Vorhaben dürfen auf später, mit Hinweis, dass die Welt Vorhaben braucht. Bis dahin bleibt "Später" in allen Schritten | Sonnet 5.5 | eine zweite Person die App ohne Hilfe einrichtet |
+| 38 | Ans Sichern erinnern | Ein ruhiger Hinweis auf der Karte, höchstens einmal im Monat, wenn seit der letzten Sicherung Tage dazugekommen sind. Führt direkt ins Fach Sichern. Zählt als die eine Frage des Tages. Bisher steht das Datum der letzten Sicherung nur im Fach | Sonnet 5.5 | der Hinweis kommt, sich wegtippen lässt und nach einer Sicherung einen Monat still ist |
 | 32 | 1.0 einfrieren | Sichern, Einspielen und Update am iPhone ganz durch, Prüfliste leer, Regel für bestehende Welten festhalten | Opus 5.5 | die zweite Person die App eine Woche benutzt hat |
 | 24 | Umzug als Vorgang | Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug (2 Bilder pro Sekunde, vermutlich weil alle Böden und Lichtkarten auf einmal gebaut werden) | Opus 5.5 | der Umzug sich wie ein Vorgang anfühlt und nicht ruckelt |
 
@@ -109,6 +111,10 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 - Name bleibt Lichtung. Marke und Domain ungeprüft.
 
 ## Ideen, noch keinem Paket zugeordnet
+- **Dinge erzählen, woher sie kommen** (2026-12-22, nach der 1.0 zuerst): Antippen zeigt, wann etwas begonnen und fertig wurde, dazu manchmal der Gedanke von diesem Tag. `begonnenAm` und `fertigAm` gibt es bei Bauwerken schon, für andere Dinge vor dem Bau prüfen.
+- **Zurückspulen** (2026-12-22, nach der 1.0): ein Regler, der die Welt von der leeren Lichtung bis heute wachsen lässt. Die Welt wird aus den Einträgen berechnet, schwierig ist die Bildrate.
+- **Ton** (2026-12-22, nach der 1.0): leiser Regen, Wellen, Grillen, von Haus aus aus. Vorher Lizenzen und das Verhalten von Ton in der Home-App am iPhone klären.
+- **Postkarte** (2026-12-22): Kartenausschnitt mit Datum als Bild sichern oder verschicken.
 - **Bauwerke wachsen weiter:** über lange Zeit größer werden, Ausbaustufen. Für die Zeit nach der 1.0.
 - **Viele Vorhaben:** ab etwa zehn in drei Spalten, dann nur mit Symbol. Vorher klären, wie man den Namen erfährt und was im Raster passiert.
 - **Weitere Landschaftsarten** wie Vulkan in der Standardwelt. Brauchen eine neue Regelversion.
