@@ -55,6 +55,10 @@ for(const welt of ['standard','fantasy','urzeit','meer']){
     await s.evaluate(([x,y])=>window.lichtungKarte.setzeKamera({x,y,z:3}),[z.wx,z.wy]);await s.waitForTimeout(400);
     liste=(await s.evaluate(()=>window.lichtungKarte.tippbar())).filter(t=>t.y>140&&t.y<r.height-180&&t.x>40&&t.x<r.width-40)}
   pruefe(liste.length>0,`${welt}: es gibt sichtbare Dinge zum Antippen (${liste.length})`);
+  /* Seit Paket 37: Tiere ziehen weiter umher und schwimmen auch hinter die Karte mit dem Vorschlag. Angetippt wird nur, was frei liegt. */
+  const frei=await s.evaluate(([l,x0,y0])=>l.map(t=>document.elementFromPoint(x0+t.x,y0+t.y)?.tagName==='CANVAS'),[liste,r.x,r.y]);
+  liste=liste.filter((t,j)=>frei[j]);
+  pruefe(liste.length>0,`${welt}: etwas davon liegt frei (${liste.length})`);
   const ding=liste.find(t=>t.art==='bauwerk'&&t.fertig)??liste.find(t=>t.fertig)??liste[0];
   const vorher=await kamera(s);
   await s.touchscreen.tap(r.x+ding.x,r.y+ding.y);
