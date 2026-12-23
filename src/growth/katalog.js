@@ -5,7 +5,7 @@
    Neue Dinge kommen deshalb in eine neue Regelversion (REGELN[2] = ...), und AKTUELLE_REGEL_VERSION wird erhöht.
    Ein Stand merkt sich in wachstum.regelVersion, nach welcher Regel seine Welt wächst. */
 
-export const AKTUELLE_REGEL_VERSION=5;
+export const AKTUELLE_REGEL_VERSION=6;
 
 const BAU_STUFEN=['Grund','Wände','Dach','fertig'];
 const PFLANZEN_STUFEN=['Keim','jung','blüht'];
@@ -132,7 +132,23 @@ export const QUELLEN=Object.freeze({
 });
 const allesZaehlt=R=>Object.freeze({...R,quellen:QUELLEN});
 const REGEL_5=allesZaehlt(REGEL_4);
-export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3,4:REGEL_4,5:REGEL_5});
+/* Regel 6 (v161, Nutzer 2026-12-23): vier neue Landschaften in der Standardwelt, jede mit eigenen Bauwerken, Pflanzen, Tieren und Funden.
+   lande: die Karte legt sie über das Gelände (LANDE in weltkarte.js), nur in Gebieten, die nach dem Wechsel freigelegt werden.
+   Alles andere wie Regel 5. Die neuen Themen stehen am Ende, damit der Ersatz für fehlende Orte (dreiMitOrt) gleich bleibt. */
+const REGEL_6=Object.freeze({...REGEL_5,lande:true,
+  gebiete:[...REGEL_5.gebiete,{art:'feuerberg',name:'Vulkan'},{art:'heide',name:'Heide'},{art:'herbstwald',name:'Herbstwald'},{art:'canyon',name:'Roter Canyon'}],
+  themen:{...REGEL_5.themen,
+    feuerberg:thema([['Badehaus an der Quelle',13],['Haus aus schwarzem Stein',12],['Vulkanwarte',13],['Schmiede',12]],
+      ['Weidenröschen','Rentierflechte','Hauswurz','Feuerlilie'],['Islandpferd','Feuersalamander','Kolkrabe','Turmfalke'],['Geysir','Basaltsäulen','Achat','Warme Steine']),
+    heide:thema([['Moorkate',11],['Heidehof',13],['Bohlensteg im Moor',10],['Schafstall in der Heide',11]],
+      ['Heidekraut','Wollgras','Sonnentau','Wacholder','Birke'],['Heidschnucken','Kranich','Birkhuhn','Moorfrosch'],['Findling','Torfstapel','Honigkorb','Wegweiser im Moor']),
+    herbstwald:thema([['Forsthaus',13],['Hochsitz',10],['Köhlerhütte',11],['Waldschänke',12]],
+      ['Steinpilze','Hagebutte','Ahorn','Brombeeren'],['Hirsch','Eichhörnchen','Wildschwein','Specht'],['Kastanien','Laubhaufen','Holzstoß','Pilzkorb']),
+    canyon:thema([['Lehmhaus',12],['Haus in der Felswand',13],['Windrad am Brunnen',11],['Handelsposten',12]],
+      ['Säulenkaktus','Feigenkaktus','Agave','Dattelpalme'],['Wüstenfuchs','Dromedar','Gürteltier','Wegekuckuck'],['Felsbogen','Tonkrug','Wagenrad','Lagerfeuer'])
+  }
+});
+export const REGELN=Object.freeze({1:REGEL_1,2:REGEL_2,3:REGEL_3,4:REGEL_4,5:REGEL_5,6:REGEL_6});
 
 /* Fantasy, Regel 1 (Paket 11a): wächst wie die Standardwelt nach Regel 3 (eigener Start, keine Felder im Gelände,
    erstes Gebiet aus dem Gelände), nur mit eigenen Namen und Dingen. Die Gebietsarten sind dieselben Schlüssel wie in der

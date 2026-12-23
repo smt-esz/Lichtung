@@ -4,12 +4,12 @@
 import {artVon} from './bewegung.js';
 
 /* Große, schwere Tiere stampfen. Wer hoppelt, hoppelt. */
-const SCHWER=new Set(['Kuh','Yeti','Brachiosaurus','Argentinosaurus','Lessemsaurus','Triceratops','Stegosaurus','Tyrannosaurus','Ankylosaurus','Parasaurolophus','Drache','Eisdrache','Eisriese','Baumtroll',
+const SCHWER=new Set(['Islandpferd','Hirsch','Wildschwein','Dromedar','Heidschnucken','Kuh','Yeti','Brachiosaurus','Argentinosaurus','Lessemsaurus','Triceratops','Stegosaurus','Tyrannosaurus','Ankylosaurus','Parasaurolophus','Drache','Eisdrache','Eisriese','Baumtroll',
   'Riesenschildkröte','Deinosuchus','Steinbock','Elfenhirsch','Einhorn','Wasserpferd','Reh','Goldschaf','Schafe','Ziege']);
-const HOPPELT=new Set(['Hase','Feldhase','Schneehase','Mondhase','Frosch','Beelzebufo','Froschkönig','Kröte mit Krone','Kobold','Murmeltier','Compsognathus']);
+const HOPPELT=new Set(['Eichhörnchen','Moorfrosch','Hase','Feldhase','Schneehase','Mondhase','Frosch','Beelzebufo','Froschkönig','Kröte mit Krone','Kobold','Murmeltier','Compsognathus']);
 const SPRINGT=new Set(['Delfin']);
 /* Hühner, Störche und Reiher flattern kurz auf, obwohl sie meist laufen */
-const FLATTERT=new Set(['Hühner','Storch','Reiher','Pelikan','Ente','Schwan']);
+const FLATTERT=new Set(['Birkhuhn','Wegekuckuck','Kranich','Hühner','Storch','Reiher','Pelikan','Ente','Schwan']);
 const BLAEST=new Set(['Wal']);
 
 /* Dauer einer Bewegung in Millisekunden */

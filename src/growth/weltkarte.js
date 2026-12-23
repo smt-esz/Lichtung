@@ -24,18 +24,26 @@ const flussBreite=y=>.95+.15*Math.sin(y*.9+1);
 
 /* Was an einem Punkt liegt. Ergebnis: {art, tiefe?} mit art aus
    meer, strand, wasser (Fluss/See), ufer, schnee, fels, huegel, feld, wald, wiese. Dazu hoehe (0..1). */
-let K={ox:0,oy:0,felder:true,frei:false,merkmale:null,flut:1},kennung=0,SCHICHT=null;
+let K={ox:0,oy:0,felder:true,frei:false,merkmale:null,flut:1,lande:false,alt:0},kennung=0,SCHICHT=null;
 /* Welche Karte gerade gilt. start: {x, y} in Kacheln oder null, felder: ob das Gelände Felder hat (nur Regel 1 und 2).
    merkmale (seit Paket 11a): Name einer Welt mit eigener Schicht über dem Gelände (MERKMALE unten), sonst null. */
 /* flut (seit Paket 29): welche Fassung der Schicht. Meer 1 ist das Meer bis Regel 3 (Inseln überall, viel Land am Start),
    Meer 2 das Meer ab Regel 4 (kleine Startinsel, sonst fast nur Wasser). Die Welt heißt in beiden Fällen 'meer'. */
-export function setzeKarte({start=null,felder=true,merkmale=null,flut=1}={}){
+/* lande (seit v161): die Standardwelt mit Vulkan, Heide, Herbstwald und Canyon (Regel 6). merkmale bleibt null, es ist weiter die Standardwelt.
+   alt: so viele Gebiete ab dem ersten bleiben ohne die neuen Landschaften, Zeichen für Zeichen wie in Regel 5. */
+export function setzeKarte({start=null,felder=true,merkmale=null,flut=1,lande=false,alt=0}={}){
   const ox=start?.x??0,oy=start?.y??0,frei=!felder;
-  if(K.ox===ox&&K.oy===oy&&K.felder===felder&&K.merkmale===merkmale&&K.flut===flut)return;
+  if(K.ox===ox&&K.oy===oy&&K.felder===felder&&K.merkmale===merkmale&&K.flut===flut&&K.lande===lande&&K.alt===alt)return;
   if(merkmale&&!MERKMALE[merkmale])throw new Error(`Die Landschaft der Welt "${merkmale}" kennt diese Version der App nicht.`);
   const schicht=merkmale==='meer'&&flut>=2?MEER2:merkmale?MERKMALE[merkmale]:null;
   if(merkmale&&flut>1&&schicht===MERKMALE[merkmale])throw new Error(`Die Landschaft der Welt "${merkmale}" in Fassung ${flut} kennt diese Version der App nicht.`);
-  K={ox,oy,felder,frei,merkmale,flut};SCHICHT=schicht;kennung++;artMerk.clear();lageMerk.length=0;
+  K={ox,oy,felder,frei,merkmale,flut,lande,alt};SCHICHT=schicht;kennung++;artMerk.clear();lageMerk.length=0;
+  ALT.clear();altNah.clear();vulkanMerk.clear();kernMerk.clear();
+  if(lande){
+    /* Erst ohne Schicht rechnen, wo die alten Gebiete liegen, dann die Schicht darüberlegen. Die Lage hängt nur vom Meer ab,
+       und das ändert die Schicht nie: darum liegen auch danach alle Gebiete, wo sie lagen. */
+    for(const g of lageDerWelt(alt))ALT.add(zellKey(g.gx,g.gy));
+    SCHICHT=LANDE;artMerk.clear();lageMerk.length=0}
 }
 /* Ändert sich mit jeder neuen Karte. Wer sich etwas zur Karte merkt (Plätze, Wege, Bilder), vergleicht damit. */
 export const kartenKennung=()=>kennung;
@@ -50,7 +58,7 @@ export function gelaende(x,y){
    Eine Welt legt eine Schicht über das Gelände der Standardwelt. Das meiste bleibt gleich (Flüsse, Seen, Hügel, Berge),
    dazu kommen Merkmale, die es nur dort gibt. Ein Merkmal ändert die Art meist nicht (darauf baut die Platzierung),
    es steht als merkmal am Punkt und färbt den Boden. Inseln und Tümpel ändern die Art (Meer wird Land, Wiese wird Wasser).
-   Die Standardwelt hat keine Schicht, ihr Gelände ist Zeichen für Zeichen wie vorher.
+   Die Standardwelt hat hier keine Schicht. Seit v161 legt sie in neuen Gebieten vier Landschaften über das Gelände (LANDE weiter unten).
    Achtung: Wie jede Karte ist auch diese Schicht eingefroren, sobald eine Welt damit wächst. Für Fantasy gilt das ab Paket 11b. */
 const FANTASY={
   gelaende(g,x,y){
@@ -337,6 +345,160 @@ const MEER2={
     return 'hochsee';
   }
 };
+
+/* ---------- Neue Landschaften der Standardwelt (v161, Nutzer 2026-12-23) ----------
+   Vulkan, Heide mit Moor, Herbstwald und roter Canyon. Sie liegen über dem Gelände der Standardkarte und ändern nie das Meer.
+   Was der Nutzer schon freigelegt hat (die ersten alt Gebiete, mindestens das erste), bleibt, wie es ist: dort und in einem
+   Streifen von knapp drei Kacheln darum gibt es keine Schicht, danach läuft sie über zwei Kacheln an.
+   Merkmale: vulkan, lava (Kegel), asche (schwarze Erde), quelle (warmes Wasser), heide, torf (Tümpel und Rand), herbst,
+   rotfels, rotsand, oase. */
+const ALT=new Set(),altNah=new Map(),vulkanMerk=new Map();
+const zellKey=(gx,gy)=>(gx+30000)*65536+gy+30000;
+function alteUm(gx,gy){
+  const k=zellKey(gx,gy);let l=altNah.get(k);if(l!==undefined)return l;
+  l=null;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(ALT.has(zellKey(gx+dx,gy+dy)))(l??=[]).push([gx+dx,gy+dy]);
+  altNah.set(k,l);return l;
+}
+/* Wie viel von der Schicht an einem Punkt gilt: 0 in alten Gebieten, 1 ab knapp fünf Kacheln davon entfernt. lx, ly: Kacheln ab dem Start. */
+function neuland(lx,ly){
+  const gx=Math.floor(lx/KB),gy=Math.floor(ly/KH),l=alteUm(gx,gy);if(!l)return 1;
+  let m=9;for(const [ax,ay] of l){const dx=Math.max(ax*KB-lx,0,lx-(ax+1)*KB),dy=Math.max(ay*KH-ly,0,ly-(ay+1)*KH);m=Math.min(m,Math.hypot(dx,dy))}
+  return m<=2.8?0:Math.min(1,(m-2.8)/2);   // 2,8 Kacheln: so weit ragen Baumkronen und die Suche nach Plätzen über die Grenze
+}
+/* Der Vulkan eines Gebiets oder null. Er steht, wo sonst Schneeberge wären, etwa bei jedem zweiten Berggebiet, ganz in seiner Zelle. */
+function vulkanVon(gx,gy){
+  const k=zellKey(gx,gy);let f=vulkanMerk.get(k);if(f!==undefined)return f;
+  f=null;const h=s=>hash(gx*KB+K.ox,gy*KH+K.oy,s);
+  if(!ALT.has(k)&&h(901)<.55){
+    let berg=0,meer=0,n=0;for(let ty=1;ty<KH;ty+=2)for(let tx=1;tx<KB;tx+=2){const a=roh(gx*KB+tx+K.ox,gy*KH+ty+K.oy,false).art;n++;if(a==='fels'||a==='schnee')berg++;else if(a==='meer')meer++}
+    if(berg/n>.3&&!meer){
+      const seite=h(902)<.5?-1:1;
+      f={x:gx*KB+KB/2+seite*(1.2+h(903)*1.4),y:gy*KH+KH/2-.9+(h(904)-.5)*1.4,rx:5.1+h(905)*.8,ry:4.3+h(906)*.5,
+        strom:Math.PI/2+seite*(.25+h(907)*.6),quellen:[]};
+      /* Neben einem alten Gebiet rückt er so weit weg, dass der Streifen ohne Schicht ihn nicht abschneidet */
+      const alt=(dx,dy)=>ALT.has(zellKey(gx+dx,gy+dy)),L=gx*KB+f.rx+3.4,O=gy*KH+f.ry+3.4,U=(gy+1)*KH-f.ry-3.4;
+      if(alt(-1,0))f.x=Math.max(f.x,L);if(alt(1,0))f.x=Math.min(f.x,(gx+1)*KB-f.rx-3.4);
+      if(alt(0,-1))f.y=Math.max(f.y,O);if(alt(0,1))f.y=Math.min(f.y,U);
+      /* zwei warme Quellen auf der Seite, zu der mehr Platz ist */
+      f.quellen.push({x:gx*KB+KB/2-seite*6.3,y:gy*KH+4+h(908)*1.5,r:1.05},{x:gx*KB+KB/2-seite*(3.2+h(909)*2),y:gy*KH+KH-3.8,r:1});
+    }}
+  vulkanMerk.set(k,f);return f;
+}
+/* Lage auf dem Kegel. Man sieht ihn schräg von vorn: der Krater sitzt höher als die Mitte, der Hang nach unten ist darum länger.
+   r: Abstand zur Mitte (1 ist der Fuß), d: Abstand zum Krater, a: Richtung vom Krater aus, s: wie weit den Hang hinunter (0 Krater, 1 Fuß) */
+const KRATER=.42;
+function kegelLage(f,lx,ly){
+  const kx=(lx-f.x)/f.rx,ky=(ly-f.y)/f.ry,vy=ky+KRATER,d=Math.hypot(kx,vy),a=Math.atan2(vy,kx),cu=-KRATER*(d?vy/d:1);
+  return {kx,ky,r:Math.hypot(kx,ky),d,a,s:d/(-cu+Math.sqrt(cu*cu+1-KRATER*KRATER))};
+}
+const LAVASEE=.17;
+function imStrom(f,{d,a,s}){
+  if(d<LAVASEE||s>1.24)return false;
+  const mitte=f.strom+.3*Math.sin(s*4.4+f.x)*Math.min(1,s*2),da=Math.abs(((a-mitte+3*Math.PI)%(2*Math.PI))-Math.PI);
+  return da*d<.05+.035*s+.015*Math.sin(s*17+f.y);
+}
+/* Für die Zeichnung (canvas/boden.js): die Lage eines Punkts auf dem Vulkan seines Gebiets, oder null */
+export function vulkanBei(x,y){
+  if(!K.lande)return null;
+  const f=vulkanVon(Math.floor(x/KB),Math.floor(y/KH));return f?kegelLage(f,x,y):null;
+}
+/* Die warmen Quellen am Fuß eines Vulkans [{x, y, r}] in Kacheln der Welt */
+export const quellenVon=(gx,gy)=>(K.lande?vulkanVon(gx,gy):null)?.quellen??[];
+/* Wo der Rauch und die Funken eines Vulkans aufsteigen (Mitte des Kraters, Kacheln der Welt), oder null */
+export function kraterVon(gx,gy){const f=K.lande?vulkanVon(gx,gy):null;return f?{x:f.x,y:f.y-KRATER*f.ry,r:f.rx*LAVASEE}:null}
+/* Höhe, die Vulkan und Canyon zur Zeichnung beitragen (Licht, Stufen und Wände in canvas/boden.js), oder null */
+function landeHoehe(X,Y){
+  const lx=X-K.ox,ly=Y-K.oy,w=neuland(lx,ly);if(w<=0)return null;   // alte Gebiete und ihr Rand bleiben
+  const f=vulkanVon(Math.floor(lx/KB),Math.floor(ly/KH));
+  if(f){const {r}=kegelLage(f,lx,ly);
+    if(r<1.1)return .62}   // der Kegel hat sein eigenes Licht (vulkanTon in canvas/boden.js), keine Stufen
+  const l=landeWert(X,Y,w);if(l?.i===2&&l.m>.012){const t=tafel(X,Y);if(t>TAFEL)return .67+Math.min(.26,(t-TAFEL)*1.15)}
+  return null;
+}
+/* Heide, Herbstwald und Canyon: Jedes zweite geeignete Gebiet (genug Wiese, Wald, Hügel) ist eins davon. Welches, sagt ein festes Muster,
+   in dem direkte Nachbarn nie dieselbe Art haben, sonst lagen in manchen Welten vier Canyons mit denselben Häusern hintereinander.
+   kernVon: 0 Heide, 1 Herbstwald, 2 Canyon, null keins */
+const kernMerk=new Map(),ANTEIL=.66;
+function kernVon(gx,gy){
+  const k=zellKey(gx,gy);let e=kernMerk.get(k);if(e!==undefined)return e;
+  e=null;
+  if(!ALT.has(k)&&hash(gx*KB+K.ox,gy*KH+K.oy,921)<ANTEIL&&!vulkanVon(gx,gy)){
+    let n=0,gut=0,meer=0;for(let y=1.5;y<KH;y+=3)for(let x=1.5;x<KB;x+=3){const g=roh(gx*KB+x+K.ox,gy*KH+y+K.oy,false);n++;if(traegt(g))gut++;else if(g.art==='meer')meer++}
+    if(gut/n>.74&&meer/n<.1)e=(((gx+2*gy+Math.floor(hash(K.ox,K.oy,922)*3))%3)+3)%3;
+  }
+  kernMerk.set(k,e);return e;
+}
+const traegt=g=>g.art==='wiese'||g.art==='wald'||g.art==='huegel'||g.art==='ufer'||(g.art==='fels'&&g.hoehe<=.7);
+/* Wie deutlich die Landschaft an einem Punkt gilt (über 0), dazu welche. Zum Rand des Gebiets hin läuft sie unregelmäßig aus, so passt sie zu den Nachbarn. */
+function landeWert(X,Y,w){
+  const lx=X-K.ox,ly=Y-K.oy,gx=Math.floor(lx/KB),gy=Math.floor(ly/KH),i=kernVon(gx,gy);if(i==null)return null;
+  const r=Math.min(lx-gx*KB,(gx+1)*KB-lx,ly-gy*KH,(gy+1)*KH-ly)-vn(X/2.3+9850,Y/2.3)*1.3,t=Math.max(0,Math.min(1,r/1.3));
+  return {i,m:.2*w*t*t*(3-2*t)-.04+(vn(X/9+9100,Y/9+9100)-.5)*.05};
+}
+/* Für die Wege (canvas/plaetze.js): gehört diese Stelle zu einem Gebiet, das eine der drei Landschaften ausfüllt? */
+export const imKern=(x,y)=>K.lande&&kernVon(Math.floor(x/KB),Math.floor(y/KH))!=null;
+/* Tafelberge im Canyon: wo der Wert über TAFEL liegt, steht Fels, je höher, desto mehr Stufen */
+const TAFEL=.57,tafel=(X,Y)=>{
+  /* Am Fluss fallen sie ab: dort bleibt ein Streifen Sand, auf dem ein Weg Platz hat */
+  const ufer=Math.min(Math.abs(X-hauptfluss(Y))-flussBreite(Y),Math.abs(vn(X/26+900,Y/26+900)-.5)*26-.7);
+  return vn(X/7.5+9600,Y/6+9600)*.8+vn(X/2.6+9650,Y/2.6)*.2-Math.max(0,3.4-ufer)*.16};
+const LAND_ART=new Set(['wiese','wald','huegel','ufer','fels','schnee']);
+const LANDE={
+  gelaende(g,X,Y){
+    if(g.art==='meer')return g;
+    const lx=X-K.ox,ly=Y-K.oy,w=neuland(lx,ly);if(w<=0)return g;
+    const f=vulkanVon(Math.floor(lx/KB),Math.floor(ly/KH));
+    if(f){
+      const lage=kegelLage(f,lx,ly),{r}=lage,rau=(vn(X/2.6+9700,Y/2.6+9700)-.5),rand=r+rau*.16;
+      if(lage.d<LAVASEE||imStrom(f,lage))return {art:'fels',hoehe:.9,merkmal:'lava'};
+      if(rand<1)return {art:'fels',hoehe:.8,merkmal:'vulkan'};
+      if(g.art!=='wasser')for(const q of f.quellen){const d=Math.hypot((lx-q.x)/1.25,ly-q.y)/q.r+rau*.35;
+        if(d<1)return {art:'wasser',tiefe:Math.min(1,(1-d)*.8),hoehe:.6,merkmal:'quelle'}}
+      /* Schwarze Erde rund um den Kegel, zum Rand des Gebiets hin läuft sie aus */
+      if(LAND_ART.has(g.art)&&w+(vn(X/1.8+9760,Y/1.8)-.5)*.9>.45){
+        const zuRand=Math.min(lx-Math.floor(lx/KB)*KB,KB-(lx-Math.floor(lx/KB)*KB),ly-Math.floor(ly/KH)*KH,KH-(ly-Math.floor(ly/KH)*KH));
+        if(zuRand+(vn(X/3.2+9720,Y/3.2)-.5)*2.2+(vn(X/.7+9725,Y/.7)-.5)*1.3>.7){
+          if(g.art==='fels'&&vn(X/2.4+9730,Y/2.4)>.72)return {art:'fels',hoehe:.6,merkmal:'vulkan'};
+          return {art:g.art==='wald'&&vn(X/5+9740,Y/5)>.6?'wald':'wiese',hoehe:.6,merkmal:'asche'}}}
+      return g;
+    }
+    if(!traegt(g)&&g.art!=='schnee')return g;
+    const l=landeWert(X,Y,w);if(!l||l.m<=0)return g;
+    if(g.art==='schnee')g={art:'huegel',hoehe:g.hoehe};   // kein Schneefleck mitten im Canyon
+    const {i,m}=l;
+    const kraft=Math.min(1,m/.035);
+    if(i===2){
+      const t=tafel(X,Y);
+      if(g.art==='ufer')return {...g,merkmal:'rotsand',kraft};
+      if(t>TAFEL&&m>.012)return {art:'fels',hoehe:.66,merkmal:'rotfels',kraft};
+      /* Oase: ein stilles Wasser mit Grün darum, tief zwischen den Felsen */
+      const o=vn(X/8+9800,Y/8+9800)+(vn(X/1.3+9830,Y/1.3)-.5)*.06;
+      if(o>.8&&m>.03&&t<TAFEL-.04)return {art:'wasser',tiefe:Math.min(1,(o-.8)*7),hoehe:.4,merkmal:'oase'};
+      if(o>.72&&m>.02)return {art:o<.75&&vn(X/1.6+9820,Y/1.6)>.72?'wald':'wiese',hoehe:.42,merkmal:'oase',kraft:1};
+      return {art:'wiese',hoehe:.45,merkmal:'rotsand',kraft};
+    }
+    if(i===0){
+      const t=vn(X/3.6+9200,Y/3.1+9200);
+      if(g.art==='ufer')return {...g,merkmal:'torf',kraft};
+      if(m>.02&&t>.77)return {art:'wasser',tiefe:Math.min(.9,.3+(t-.77)*5),hoehe:g.hoehe,merkmal:'torf'};
+      if(m>.012&&t>.69)return {art:'wiese',hoehe:g.hoehe,merkmal:'torf',kraft};
+      /* Vom Wald bleiben nur kleine Birkengruppen */
+      if(g.art==='wald'&&!(vn(X/3+9230,Y/3+9230)>.66))return {art:'wiese',hoehe:g.hoehe,merkmal:'heide',kraft};
+      return {art:g.art==='fels'?'huegel':g.art,hoehe:g.hoehe,merkmal:'heide',kraft};
+    }
+    if(g.art==='ufer')return g;
+    /* Herbstwald: dichter als sonst, mit Lichtungen dazwischen */
+    if(g.art!=='wald'&&vn(X/4.6+9400,Y/4.6+9400)>.66)return {art:'wald',hoehe:g.hoehe,merkmal:'herbst',kraft};
+    return {art:g.art==='fels'?'huegel':g.art,hoehe:g.hoehe,merkmal:'herbst',kraft};
+  },
+  art(anteil,merkmal){
+    if(anteil('meer')>.12)return undefined;
+    if(merkmal('vulkan')+merkmal('lava')+merkmal('asche')>.3)return 'feuerberg';
+    const heide=merkmal('heide')+merkmal('torf'),herbst=merkmal('herbst'),rot=merkmal('rotfels')+merkmal('rotsand')+merkmal('oase');
+    const m=Math.max(heide,herbst,rot);if(m<.36)return undefined;
+    return m===rot?'canyon':m===heide?'heide':'herbstwald';
+  }
+};
 const MERKMALE={fantasy:FANTASY,urzeit:URZEIT,meer:MEER};
 
 /* Seit Paket 27: die Höhe der großen Karte an einem Punkt (wie in roh), mit dem Verschub der Welt. Nur für die Zeichnung
@@ -344,6 +506,7 @@ const MERKMALE={fantasy:FANTASY,urzeit:URZEIT,meer:MEER};
    roh in den Bergen zwischen Fels und Schnee und auf den Hügeln zwischen Fels und Gras entscheidet. */
 export function rohHoehe(x,y){
   const X=x+K.ox,Y=y+K.oy,nahStart=Math.max(0,1-Math.hypot(X-9,Y-7.5)/45);
+  if(K.lande){const h=landeHoehe(X,Y);if(h!=null)return h}
   return Math.min(1,vn(X/40+100,Y/40+100)*.72+vn(X/13+20,Y/13)*.28-nahStart*.25);
 }
 export const felsig=(x,y)=>{const X=x+K.ox,Y=y+K.oy;return {berg:vn(X/2.5,Y/2.5),huegel:vn(X/2.2+5,Y/2.2)}};

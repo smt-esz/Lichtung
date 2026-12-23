@@ -42,9 +42,9 @@ const FUCHS_SCHWANZ=[[
 'FFFff',
 'Ffff',
 'ff']];
-export function fuchsNeu(o,b){
-  if(b)pixel(o,4.5,-10,FUCHS_SCHWANZ[1],FUCHS_PAL);else pixel(o,5,-6.5,FUCHS_SCHWANZ[0],FUCHS_PAL);
-  pixel(o,-11,-10.5,FUCHS,FUCHS_PAL);
+export function fuchsNeu(o,b,pal=FUCHS_PAL){
+  if(b)pixel(o,4.5,-10,FUCHS_SCHWANZ[1],pal);else pixel(o,5,-6.5,FUCHS_SCHWANZ[0],pal);
+  pixel(o,-11,-10.5,FUCHS,pal);
 }
 const REH_PAL={B:'#b56a38',b:'#8a4c28',L:'#d08a52',C:'#e3bb90',W:'#f2ece2',D:'#3a2a20',E:'#1a1410',H:'#f2ece2',N:'#1a1410',i:'#e3a080'};
 const REH_KOERPER=[
@@ -315,7 +315,7 @@ const SCHAF=[
 '.....K.K...K.K...'];
 const SCHAF_GRAST=verschiebe(SCHAF,0,3,4);
 const SCHAF_PAL={W:'#f0ece0',w:'#dcd6c6',K:'#3a3430',E:'#e8e0d0'};
-export function schafeNeu(o,b){stelle(o,!b?SCHAF_GRAST:SCHAF,SCHAF_PAL,4,-.5);stelle(o,b?SCHAF_GRAST:SCHAF,SCHAF_PAL,-1.5,.5)}
+export function schafeNeu(o,b,pal=SCHAF_PAL){stelle(o,!b?SCHAF_GRAST:SCHAF,pal,4,-.5);stelle(o,b?SCHAF_GRAST:SCHAF,pal,-1.5,.5)}
 
 /* Kuh: Körper und Kopf getrennt, damit sie grasen kann */
 const KUH_L=[
@@ -386,7 +386,7 @@ export const eisvogelNeu=(o,b)=>stelle(o,b?verschiebe(EISVOGEL,0,3,1):EISVOGEL,E
 
 /* Frosch, von vorn */
 const FROSCH=['.gGG..GGg.','.GEG..GEG.','GGGGGGGGGG','GGGmmmmGGG','GCCCCCCCCG','GGCCCCCCGG','gG.GGGG.Gg','gg......gg'];
-export const froschNeu=(o,b)=>stelle(o,FROSCH,{G:'#5aa040',g:'#3f7a2a',m:'#3f7a2a',C:b?'#d8e8a0':'#8cc05a',E:'#1a1410'});
+export const froschNeu=(o,b,pal={})=>stelle(o,FROSCH,{G:'#5aa040',g:'#3f7a2a',m:'#3f7a2a',C:b?'#d8e8a0':'#8cc05a',E:'#1a1410',...pal});
 
 /* Libellen über dem Schilf */
 const LIBELLE=['.ww.ww...','.wwwww...','HBBBBBBBB','.wwwww...','.ww.ww...'];

@@ -181,6 +181,9 @@ export function karteVon(stand){
   const R=regelVon(stand?.wachstum);
   if(!R.startFrei)return {start:null,felder:true};
   const k={start:stand?.wachstum?.start??ERSATZSTART,felder:false};
+  /* Seit v161 (Regel 6): die Gebiete, die beim Wechsel schon offen waren, bleiben ohne die neuen Landschaften. Das erste Gebiet immer:
+     dort muss Platz für die ersten Häuser sein, und jede Welt beginnt vertraut. */
+  if(R.lande)return {...k,lande:true,alt:Math.max(1,stand?.wachstum?.altGebiete??1)};
   return R.merkmale?{...k,merkmale:R.merkmale,...(R.flut>1?{flut:R.flut}:{})}:k;
 }
 /* Welche Welt ein Stand hat. Fehlt das Feld, gilt die Standardwelt (Paket 11a). */
@@ -247,13 +250,20 @@ export function hebeRegelAn(stand,heute=logischerTag(),zufall=null){
   const neu=hebeRegelAnOhneFruehere(stand,heute,zufall),frueher=stand?.wachstum?.frueher;
   return mitGeschenk(neu&&frueher?{...neu,frueher}:neu,stand?.wachstum);   // die gemerkten anderen Welten (Paket 16) und das Geschenk bleiben
 }
+/* Seit v161 (Nutzer 2026-12-23: "Nur neue Gebiete"): kommt eine Standardwelt zu den neuen Landschaften, merkt sie sich, wie viele Gebiete
+   schon offen sind. Die sehen danach genauso aus wie vorher. Eins ist immer alt, das steht darum nicht im Speicher. */
+function altGebieteVon(stand,heute,alt,neu){
+  if(!neu.lande)return {};
+  const n=alt.lande?stand.wachstum.altGebiete??1:berechneWelt(stand,heute).gebiete.length;
+  return n>1?{altGebiete:n}:{};
+}
 function hebeRegelAnOhneFruehere(stand,heute,zufall){
   const welt=weltVon(stand), AKTUELL=aktuelleRegelVon(welt), v=stand?.wachstum?.regelVersion??AKTUELL;
   /* Andere Welten (Paket 11a) beginnen schon mit eigenem Start. Es fehlt höchstens der Start. Die Welt bleibt im Ergebnis stehen. */
   /* Paket 25 (Beta): Eine Welt mit eigenem Start wächst ab jetzt nach der neuesten Regel derselben Art (Sinn der Orte).
      Start und Welt bleiben, die Dinge ordnen sich neu. */
   if(v<AKTUELL&&stand?.wachstum?.start&&regel(v,welt).startFrei&&regel(AKTUELL,welt).startFrei)
-    return welt===STANDARDWELT?{regelVersion:AKTUELL,start:{...stand.wachstum.start}}:{welt,regelVersion:AKTUELL,start:{...stand.wachstum.start}};
+    return welt===STANDARDWELT?{regelVersion:AKTUELL,start:{...stand.wachstum.start},...altGebieteVon(stand,heute,regel(v,welt),regel(AKTUELL,welt))}:{welt,regelVersion:AKTUELL,start:{...stand.wachstum.start}};
   if(welt!==STANDARDWELT){
     if(stand?.wachstum?.start||!zufall||!regel(v,welt).startFrei)return null;
     return {welt,regelVersion:regel(AKTUELL,welt).startFrei?Math.max(AKTUELL,v):v,start:waehleStart(zufall)};
@@ -300,7 +310,7 @@ export function umzug(wachstum,ziel,zufall){
   regel(aktuelleRegelVon(ziel),ziel);                  // unbekannte Welt: Fehler
   if(von===ziel)return wachstum;
   const {frueher={},welt:_w,geschenk:_g,...jetzt}=wachstum??{};
-  const gemerkt={...frueher,[von]:{regelVersion:jetzt.regelVersion??aktuelleRegelVon(von),...(jetzt.start?{start:{...jetzt.start}}:{})}};
+  const gemerkt={...frueher,[von]:{regelVersion:jetzt.regelVersion??aktuelleRegelVon(von),...(jetzt.start?{start:{...jetzt.start}}:{}),...(jetzt.altGebiete?{altGebiete:jetzt.altGebiete}:{})}};
   const alt=gemerkt[ziel];delete gemerkt[ziel];
   const basis=alt?(ziel===STANDARDWELT?{...alt}:{welt:ziel,...alt}):wachstumFuerWelt({start:waehleStart(zufall)},ziel);
   return mitGeschenk({...basis,frueher:gemerkt},wachstum);

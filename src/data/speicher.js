@@ -115,7 +115,7 @@ export async function aendereTagesplan(f){
    vorher (freiwillig, seit Paket 10d): nur schreiben, wenn im Speicher noch dieser Wert steht (oder gar keiner).
    Prüfen und Schreiben in einem Schritt. So überschreibt der beim ersten Öffnen gezogene Start keine Sicherung,
    die währenddessen eingespielt wurde. Gibt zurück, ob geschrieben wurde. */
-const gleichesWachstum=(a,b)=>a==null||(a.regelVersion===b.regelVersion&&(a.welt??null)===(b.welt??null)&&JSON.stringify(a.start??null)===JSON.stringify(b.start??null));
+const gleichesWachstum=(a,b)=>a==null||(a.regelVersion===b.regelVersion&&(a.welt??null)===(b.welt??null)&&(a.altGebiete??1)===(b.altGebiete??1)&&JSON.stringify(a.start??null)===JSON.stringify(b.start??null));
 export async function speichereWachstum(w,vorher=null){
   const neu=pruefeWachstum(w);
   const db=await oeffne();

@@ -24,6 +24,9 @@ const P={
   rotholz:{dach:'#3a5a94',wand:'#b04438',holz:'#c09058',stein:'#8a8884',glas:'#ffe0a0',fahne:'#f4efe4'},
   treib:{dach:'#a89878',wand:'#b8aa90',holz:'#a08a68',stein:'#8a8074',glas:'#ffe0a0',fahne:'#e05a3a'},
   lava:{dach:'#6a7a3c',wand:'#5a5660',holz:'#a77947',stein:'#5a5660',glas:'#ffd98a'},
+  basalt:{dach:'#6f8f3e',wand:'#5e575c',holz:'#a77947',stein:'#5e575c',glas:'#ffd98a'},
+  reet:{dach:'#a89058',wand:'#f0ece2',holz:'#a77947',stein:'#8d887d',glas:'#f2d488'},
+  lehm:{dach:'#b8643c',wand:'#d49a68',holz:'#a77947',stein:'#b86c42',glas:'#ffd98a',fahne:'#3a8a8c'},
   leucht:{dach:'#a83a34',wand:'#ece8de',holz:'#4a4650',stein:'#a09a90',glas:'#ffe6a0',fahne:'#e05a3a'},
   fels:{dach:'#7a5a3c',wand:'#a08a70',holz:'#8a6238',stein:'#8d887d',glas:'#ffcf70'}
 };
@@ -60,6 +63,24 @@ export const AUSBAUPLAN=Object.freeze({
   'Muschelhaus':B({...P.fee,wand:'#f0d4c8',dach:'#e0a494'},[['girlande',-9,9,-18,2]],[['zwilling',13,.7]],[['zwilling',-13,.6],['fahne',0,-22]],{mass:true}),
   'Brunnen':B('rot',[['girlande',-8,8,-20,2]],[['dachreiter',0,-33]],[],{mass:true}),
   'Seilbrücke':B('rot',[['girlande',-16,16,-24,3]],[['fahne',-17,-23]],[['fahne',16,-23]]),
+
+  /* ---------- Neue Landschaften (v161) ---------- */
+  'Haus aus schwarzem Stein':B('basalt',[['gaube',-5,-17]],[stock(-13,-2,{leer:[[11.9,18]]}),['balkon',-4.5,-13,9]],[['gaube',-5,-28],['anbau',-11,-1,7,9]]),
+  'Schmiede':B({...P.basalt,dach:'#5a4a40'},[['anbau',-13,-1,8,9]],[['gaube',-4,-15,6]],[['kamin',-10,-21,7]]),
+  'Vulkanwarte':B({...P.basalt,dach:'#4a8a80'},[stock(-22,-12)],[['anbau',8,1,9,9]],[['ring',0,-17.5,18]]),
+  'Badehaus an der Quelle':B({...P.blau,wand:'#7a5236',dach:'#3e6a8a'},[['gaube',-5,-15]],[['anbau',-11,-1,8,10]],[['gaube',5,-15],['dachreiter',0,-22]]),
+  'Moorkate':B('reet',[['gaube',-5,-14]],[['anbau',-12,-1,7,8]],[['gaube',6,-13.5,6]]),
+  'Heidehof':B({...P.reet,wand:'#a8583e'},[['gaube',-9,-17],['gaube',9,-17]],[['anbau',15,1,8,10]],[['anbau',-15,-1,8,10],['gaube',0,-17,8]]),
+  'Bohlensteg im Moor':steg('reet',0,-4),
+  'Schafstall in der Heide':B({...P.reet,wand:'#7a5236'},[['gaube',0,-13,7]],[['anbau',-15,-1,8,8]],[['dachreiter',0,-27]]),
+  'Forsthaus':B({...P.gruen,dach:'#4f7a5a'},[['gaube',-7,-18,6]],[stock(-14,-2,{leer:[[13.9,24]]}),['balkon',-6.2,-14,9]],[['anbau',-13,-1,7,10]]),
+  'Hochsitz':B('braun',[stock(-22,-14)],[['ring',0,-14,13]],[['fahne',0,-46]]),
+  'Köhlerhütte':B('braun',[],[['zwilling',-11,.6]],[],{mass:true}),
+  'Waldschänke':B('rot',[['gaube',-7,-18]],[stock(-14,-2,{leer:[[-26,-15.9],[15.9,23]]}),['balkon',-1,-14,8]],[['gaube',2.5,-30,6]]),
+  'Lehmhaus':B('lehm',[['haeuschen',8.5,-13.5,8,6]],[stock(-20.5,-12.5,nur(-13.8,1.4))],[['anbau',-13,-1,8,9]]),
+  'Haus in der Felswand':B('lehm',[],[['zwilling',15,.7]],[],{mass:true}),
+  'Windrad am Brunnen':B('rot',[],[['zwilling',14,.6]],[],{mass:true}),
+  'Handelsposten':B({...P.rot,wand:'#a8744a'},[['girlande',-14,14,-12.5,1.2]],[['anbau',13,1,9,11]],[['anbau',-13,-1,9,11],['fahne',0,-31]]),
 
   /* ---------- Zauberland ---------- */
   'Baumhaus der Elfen':B('fee',[['girlande',-1,12,-24,2]],[['haeuschen',8,-19,7,7]],[['balkon',6,-35.5,11],['fahne',8,-30]]),

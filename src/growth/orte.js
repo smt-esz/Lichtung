@@ -21,6 +21,13 @@ export const ORT=Object.freeze(Object.fromEntries([
   ...O('ueber',['Holzbrücke']),
   ...O('kueste',['Leuchtturm','Hafensteg','Muschelhaus']),
   ...O('fels',['Seilbrücke']),
+  /* Standardwelt, neue Landschaften (v161) */
+  ...O('ufer',['Badehaus an der Quelle','Bohlensteg im Moor']),
+  ...O('hoehe',['Vulkanwarte','Haus aus schwarzem Stein']),
+  ...O('tal',['Schmiede','Heidehof','Waldschänke','Handelsposten','Windrad am Brunnen']),
+  ...O('offen',['Moorkate','Schafstall in der Heide','Lehmhaus']),
+  ...O('wald',['Forsthaus','Hochsitz','Köhlerhütte']),
+  ...O('fels',['Haus in der Felswand']),
   /* Zauberland */
   ...O('wald',['Baumhaus der Elfen','Pilzhaus','Baumschloss','Elfentor','Turm im Efeu','Lichterlaube','Hexenhaus','Kräuterhütte']),
   ...O('hoehe',['Hügelhaus mit runder Tür','Feenturm','Turm der Hexe','Inselturm','Burg','Drachenreiter-Festung','Zauberturm','Eispalast','Wachturm am Eiswall','Sternwarte der Magier']),

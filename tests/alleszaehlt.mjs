@@ -71,7 +71,7 @@ const gespeichert=await seite.evaluate(async()=>{const sp=await import('./src/da
   return berechneWelt(await sp.ladeStand(),'2026-12-11').schritteGesamt});
 pruefe(gespeichert===2,`Morgen zählen Stimmung und Gedanke als zwei Schritte (${gespeichert})`);
 
-/* 2. Aufbau: eine Welt nach Regel 4 wird beim Öffnen auf Regel 5 gehoben. Was dazukommt, entsteht nacheinander. */
+/* 2. Aufbau: eine Welt nach Regel 4 wird beim Öffnen auf Regel 6 gehoben. Was dazukommt, entsteht nacheinander. */
 await seite.evaluate(async()=>{const sp=await import('./src/data/speicher.js'),b=await import('./src/data/beispiel.js');
   const st=b.beispielStand({tage:150,bis:new Date(2026,11,9)});st.wachstum={regelVersion:4,start:st.wachstum.start};
   await sp.ersetzeStand(st)});
@@ -81,7 +81,7 @@ const lage=()=>seite.evaluate(async()=>{const sp=await import('./src/data/speich
   return {regel:st.wachstum.regelVersion,soll:welt.fertig.filter(f=>f.art!=='pfad').length,fertig:i.gezeichnet.fertig.length,baust:i.gezeichnet.baustellen.length,
     reihe:m.aufbau?.standard?.reihe?.length??0,dauer:m.aufbau?.standard?.dauer??0}});
 let l=await lage();
-pruefe(l.regel===5,'Die Welt wächst jetzt nach Regel 5');
+pruefe(l.regel===6,'Die Welt wächst jetzt nach Regel 6');
 pruefe(l.reihe>3&&l.fertig<l.soll,`Neues entsteht nacheinander: ${l.reihe} in der Reihe, ${l.fertig} von ${l.soll} stehen schon`);
 pruefe(l.dauer===Math.min(6*3600000,l.reihe*20*60000),`Dauer ${Math.round(l.dauer/60000)} Minuten, höchstens 6 Stunden`);
 if(bilder)await seite.screenshot({path:bilder+'/aufbau-anfang.png'});

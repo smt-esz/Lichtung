@@ -31,7 +31,8 @@ await s.clock.install({time:new Date('2026-07-15T13:30:00+02:00')});
 await s.goto(basis+'?werkstatt#ort');
 await s.evaluate(async()=>{
   const sp=await import('./src/data/speicher.js');const {beispielStand}=await import('./src/data/beispiel.js');
-  await sp.ersetzeStand(beispielStand({tage:90,bis:new Date(2026,6,14)}));
+  const st=beispielStand({tage:90,bis:new Date(2026,6,14)});st.wachstum.altGebiete=50;   // dieselbe Welt wie vor v161, die Zahl der Schatten hängt an ihr
+  await sp.ersetzeStand(st);
 });
 await s.reload();
 await s.waitForSelector('#ort[data-bereit="1"]');

@@ -28,8 +28,8 @@ test('Jedes Bauwerk jeder Welt hat einen Ort, nur bekannte Orte',()=>{
   assert.equal(ORT['Hütte mit Kamin'],'hoehe');assert.equal(ORT['Scheune'],'tal');assert.equal(ORT['Pfahlhaus'],'imwasser');
 });
 
-test('Regeln mit Orten: Standard 4, die anderen Welten 2 (seit Paket 34 auch die aktuellen 5 und 3); die alten bleiben wie sie waren',()=>{
-  assert.equal(AKTUELLE_REGEL.standard,5);
+test('Regeln mit Orten: Standard 4, die anderen Welten 2 (seit Paket 34 auch 5 und 3, seit v161 Standard 6); die alten bleiben wie sie waren',()=>{
+  assert.equal(AKTUELLE_REGEL.standard,6);   // seit v161: neue Landschaften
   assert.equal(AKTUELLE_REGEL.fantasy,3);
   assert.equal(AKTUELLE_REGEL.urzeit,4);   // seit Paket 35: Urzeit mit Herden
   assert.equal(AKTUELLE_REGEL.meer,5);   // seit Paket 29 wie Urzeit, seit Paket 35 mit einer Herde je Gebiet
@@ -103,7 +103,8 @@ test('Kleine Dinge, die ans Wasser gehören, nur in Gebieten mit Wasser',()=>{
 
 test('Alte Welten wachsen weiter: Regel 3 wird die aktuelle, Regel 1 der Meereswelt auch, Start und Einträge bleiben, Format 2',()=>{
   const s=beispielStand({tage:120,saat:5});s.wachstum={...s.wachstum,regelVersion:3};
-  assert.deepEqual(hebeRegelAn(s,'2026-12-09',mulberry32(1)),{regelVersion:AKTUELLE_REGEL.standard,start:s.wachstum.start});
+  /* Seit v161 merkt sich die Welt dabei, wie viele Gebiete schon offen waren: die bleiben ohne neue Landschaften */
+  assert.deepEqual(hebeRegelAn(s,'2026-12-09',mulberry32(1)),{regelVersion:AKTUELLE_REGEL.standard,start:s.wachstum.start,altGebiete:berechneWelt(s,'2026-12-09').gebiete.length});
   const alt=berechneWelt(s,'2026-12-09'),neu=berechneWelt({...s,wachstum:{...s.wachstum,regelVersion:4}},'2026-12-09');
   assert.equal(neu.schritteGesamt,alt.schritteGesamt);assert.equal(neu.gebiete.length>0,true);
   const m={...s,wachstum:{welt:'meer',regelVersion:1,start:s.wachstum.start}};

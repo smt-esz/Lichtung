@@ -103,16 +103,16 @@ test('Tempo: typische Tage schneller als vorher, sehr volle etwas langsamer',()=
   assert.ok(z.neu_voll>=z.alt_voll,JSON.stringify(z));
 });
 
-/* Feste Prüfsummen für Regel 5 und 3. Ändert sich eine, wächst eine Welt anders: bewusst entscheiden und hier eintragen. */
-const SUMMEN={standard:["a6a9a12dba7edfd8","024903424ca42918"],fantasy:["5243ca9f21dbe318","b7e84f05ec6409ad"],urzeit:["96452713cc217ab8","14a79b2c98e695cd"],meer:["75175b4e1e275b5f","55e44e88abd06f3f"],meer4:["a20131dbd2915698","cb6b36ec2ae1f3ae"],urzeit4:["68185a57b06ada97","801cae1024e11ade"],meer5:["ce5621dc39c0984a","28d687742891bf39"]};
+/* Feste Prüfsummen für Regel 6, 5 und 3 (standard: Regel 5, standard6: seit v161 mit neuen Landschaften). Ändert sich eine, wächst eine Welt anders: bewusst entscheiden und hier eintragen. */
+const SUMMEN={standard:["a6a9a12dba7edfd8","024903424ca42918"],standard6:["a51a918e04bd2ba3","750063778bacc69b"],fantasy:["5243ca9f21dbe318","b7e84f05ec6409ad"],urzeit:["96452713cc217ab8","14a79b2c98e695cd"],meer:["75175b4e1e275b5f","55e44e88abd06f3f"],meer4:["a20131dbd2915698","cb6b36ec2ae1f3ae"],urzeit4:["68185a57b06ada97","801cae1024e11ade"],meer5:["ce5621dc39c0984a","28d687742891bf39"]};
 const pruefsumme=w=>createHash('sha256').update(JSON.stringify({g:w.gebiete,f:w.fertig,b:w.baustellen})).digest('hex').slice(0,16);
-test('Regel 5 und 3 wachsen fest (je Welt zwei Beispielwelten über 240 Tage)',()=>{
+test('Regel 6, 5 und 3 wachsen fest (je Welt zwei Beispielwelten über 240 Tage)',()=>{
   const jetzt={};
   for(const welt of WELTEN)jetzt[welt]=[3,11].map(saat=>{const s=beispielStand({tage:240,saat});
-    s.wachstum={...wachstumFuerWelt(s.wachstum,welt),...(welt==='meer'||welt==='urzeit'?{regelVersion:3}:{})};return pruefsumme(berechneWelt(s,'2026-12-09'))});
+    s.wachstum={...wachstumFuerWelt(s.wachstum,welt),...(welt==='standard'?{regelVersion:5}:welt==='meer'||welt==='urzeit'?{regelVersion:3}:{})};return pruefsumme(berechneWelt(s,'2026-12-09'))});
   const mit=(welt,v)=>[3,11].map(saat=>{const s=beispielStand({tage:240,saat});s.wachstum={...wachstumFuerWelt(s.wachstum,welt),...(v?{regelVersion:v}:{})};return pruefsumme(berechneWelt(s,'2026-12-09'))});
   /* Seit Paket 29: Meer Regel 4 (Meer 2) hat eigene Summen. Seit Paket 35: Urzeit 4 und Meer 5 mit Herden */
-  jetzt.meer4=mit('meer',4);
+  jetzt.meer4=mit('meer',4);jetzt.standard6=mit('standard');
   jetzt.urzeit4=mit('urzeit');jetzt.meer5=mit('meer');
   assert.deepEqual(jetzt,SUMMEN);
 });

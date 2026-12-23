@@ -16,9 +16,10 @@ const tagPlus=(t,n)=>{const d=new Date(t+'T12:00:00');d.setDate(d.getDate()+n);r
 const eintrag=(k,n)=>({datum:k,stimmung:2,erledigt:['gitarre','yoga','lesen','radfahren'].slice(0,n),gedanke:'',geaendert:'2027-01-01T08:00:00.000Z'});
 const STARTS=Array.from({length:12},(_,i)=>waehleStart(mulberry32(1000+i)));
 
-test('Neue Welten wachsen nach Regel 5 (Paket 34: Regel 4 mit Quellen, Regel 4 ist Regel 3 mit Orten)',()=>{
-  assert.equal(AKTUELLE_REGEL_VERSION,5);
-  assert.equal(leererStand().wachstum.regelVersion,5);
+test('Neue Welten wachsen nach Regel 6 (v161: Regel 5 mit neuen Landschaften. Paket 34: Regel 5 ist Regel 4 mit Quellen, Regel 4 ist Regel 3 mit Orten)',()=>{
+  assert.equal(AKTUELLE_REGEL_VERSION,6);
+  assert.equal(leererStand().wachstum.regelVersion,6);
+  assert.ok(regel(6).lande&&regel(6).quellen&&!regel(5).lande);
   assert.ok(regel(4).startFrei&&regel(4).orte&&!regel(3).orte);
   assert.ok(regel(5).startFrei&&regel(5).orte&&regel(5).quellen&&!regel(4).quellen);
   assert.equal(PLATZIERUNG,1);assert.equal(PLATZIERUNG_3,1);
@@ -90,15 +91,15 @@ test('hebeRegelAn: Leere Welten beginnen neu an eigener Stelle, Welten mit Eintr
   /* leer nach Regel 2 (z. B. nach dem Onboarding mit einer älteren Version): Regel 3 mit Start */
   const leer2={...leererStand(),wachstum:{regelVersion:2}};
   const n=hebeRegelAn(leer2,'2027-01-01',z);
-  assert.equal(n.regelVersion,5);assert.ok(startTaugt(n.start.x,n.start.y));
+  assert.equal(n.regelVersion,6);assert.ok(startTaugt(n.start.x,n.start.y));
   /* ohne Zufall nur prüfen, nichts ändern */
   assert.equal(hebeRegelAn(leer2,'2027-01-01'),null);
   /* Die aktuelle Regel ohne Start bekommt einen, mit Start bleibt alles */
   assert.ok(hebeRegelAn(leererStand(),'2027-01-01',z).start);
-  assert.equal(hebeRegelAn({...leererStand(),wachstum:{regelVersion:5,start:STARTS[2]}},'2027-01-01',z),null);
+  assert.equal(hebeRegelAn({...leererStand(),wachstum:{regelVersion:6,start:STARTS[2]}},'2027-01-01',z),null);
   /* Seit Paket 25: eine ältere Regel mit Start wird die aktuelle, der Start bleibt (Beta: die Welt ordnet sich neu, Einträge bleiben) */
-  assert.deepEqual(hebeRegelAn({...leererStand(),wachstum:{regelVersion:3,start:STARTS[2]}},'2027-01-01',z),{regelVersion:5,start:STARTS[2]});
-  assert.deepEqual(hebeRegelAn({...leererStand(),wachstum:{regelVersion:4,start:STARTS[2]}},'2027-01-01',z),{regelVersion:5,start:STARTS[2]});
+  assert.deepEqual(hebeRegelAn({...leererStand(),wachstum:{regelVersion:3,start:STARTS[2]}},'2027-01-01',z),{regelVersion:6,start:STARTS[2]});
+  assert.deepEqual(hebeRegelAn({...leererStand(),wachstum:{regelVersion:4,start:STARTS[2]}},'2027-01-01',z),{regelVersion:6,start:STARTS[2]});
   /* mit Einträgen nach Regel 2: bleibt Regel 2 */
   const voll={...leererStand(),wachstum:{regelVersion:2}};voll.eintraege['2026-12-01']=eintrag('2026-12-01',2);
   assert.equal(hebeRegelAn(voll,'2027-01-01',z),null);
@@ -121,7 +122,8 @@ test('Der Start übersteht Sicherung und Einspielen, das Format bleibt 2',()=>{
   /* Gleicher Stand, gleiche Welt. Anderer Start, andere Welt. */
   const anders={...s,wachstum:{regelVersion:3,start:STARTS[3]}};
   assert.notDeepEqual(berechneWelt(anders,'2027-01-10').start,berechneWelt(s,'2027-01-10').start);
-  assert.deepEqual(karteVon(s),{start:s.wachstum.start,felder:false});
+  assert.deepEqual(karteVon(s),{start:s.wachstum.start,felder:false,lande:true,alt:1});
+  assert.deepEqual(karteVon({...s,wachstum:{...s.wachstum,regelVersion:5}}),{start:s.wachstum.start,felder:false});
 });
 
 /* ---------- Platzierung nach Regel 3 ---------- */

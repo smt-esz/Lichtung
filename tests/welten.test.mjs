@@ -20,8 +20,8 @@ test('Fehlt die Welt, gilt die Standardwelt',()=>{
   assert.equal(s.wachstum.welt,undefined);
   assert.equal(weltVon(s),'standard');
   assert.equal(weltVon({}),'standard');
-  assert.equal(regelVon(s.wachstum),REGELN[5]);
-  assert.equal(regelVon(undefined),REGELN[5]);
+  assert.equal(regelVon(s.wachstum),REGELN[6]);
+  assert.equal(regelVon(undefined),REGELN[6]);
   assert.equal(berechneWelt(s,'2026-12-09').welt,'standard');
 });
 
@@ -37,8 +37,8 @@ test('Katalog pro Welt: jede Welt zählt ab 1, unbekannte Welt oder Regel ergibt
   assert.deepEqual(Object.keys(KATALOGE).sort(),['fantasy','meer','standard','urzeit']);
   assert.equal(KATALOGE.standard,REGELN);
   /* Seit Paket 25: Standard nach Regel 4, die anderen Welten nach ihrer Regel 2 (dieselben Dinge, Bauwerke nach ihrem Ort).
-     Seit Paket 34: Standard 5, die anderen 3 (dazu: alles zählt) */
-  assert.equal(AKTUELLE_REGEL.standard,5);
+     Seit Paket 34: Standard 5, die anderen 3 (dazu: alles zählt). Seit v161: Standard 6 (vier neue Landschaften) */
+  assert.equal(AKTUELLE_REGEL.standard,6);
   assert.equal(AKTUELLE_REGEL.fantasy,3);
   assert.equal(AKTUELLE_REGEL.urzeit,4);   // seit Paket 35: Herden öffnen die Gebiete
   assert.equal(AKTUELLE_REGEL.meer,5);   // seit Paket 29: Meer 2 mit kleiner Startinsel, seit Paket 35 mit Herde
@@ -67,7 +67,7 @@ test('Die Standardwelt wächst unverändert (Regel 1, 2 und 3, je drei Beispielw
 const pruefStand=s=>pruefeStand(s);
 
 test('Die Fantasy-Welt wächst aus ihrem eigenen Katalog, auf derselben Karte und nach denselben Regeln',()=>{
-  const s=beispielStand({tage:240,saat:7}), std=berechneWelt(s,'2026-12-09');
+  const s=beispielStand({tage:240,saat:7}), std=berechneWelt({...s,wachstum:{...s.wachstum,regelVersion:5}},'2026-12-09');   // seit v161 hat nur die Standardwelt neue Landschaften (Regel 6)
   const f={...s,wachstum:wachstumFuerWelt(s.wachstum,'fantasy')};
   assert.deepEqual(f.wachstum,{welt:'fantasy',regelVersion:3,start:s.wachstum.start});
   const w=berechneWelt(f,'2026-12-09');
@@ -128,8 +128,8 @@ test('hebeRegelAn: Fantasy ohne Start bekommt einen, die Welt bleibt; mit Start 
 });
 
 test('wachstumFuerWelt: behält den Start, Standard ohne Feld, unbekannte Welt wirft',()=>{
-  assert.deepEqual(wachstumFuerWelt({regelVersion:3,start:{x:3,y:4}},'standard'),{regelVersion:5,start:{x:3,y:4}});
-  assert.deepEqual(wachstumFuerWelt({welt:'fantasy',regelVersion:1},'standard'),{regelVersion:5});
+  assert.deepEqual(wachstumFuerWelt({regelVersion:3,start:{x:3,y:4}},'standard'),{regelVersion:6,start:{x:3,y:4}});
+  assert.deepEqual(wachstumFuerWelt({welt:'fantasy',regelVersion:1},'standard'),{regelVersion:6});
   assert.throws(()=>wachstumFuerWelt({regelVersion:3},'weltraum'));
 });
 

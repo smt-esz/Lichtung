@@ -15,6 +15,13 @@ const FARBE={
   'Kornblumen':['#4a6ad8','#8aa0f0'],'Weizen':['#e0c060','#b08f38'],'Kürbisse':['#e07a2a','#4f8a34'],
   'Strandhafer':['#c8c080','#8a9a5a'],'Strandflieder':['#a08ad0','#d0c0f0'],'Palme':['#3f8a3a','#8a6a3a'],'Seegras':['#3a7a5a','#6ab08a'],
   'Edelweiß':['#f7f9fb','#e0d060'],'Latschenkiefer':['#2f5a3c','#5a7a4a'],'Enzian':['#2a4ad0','#6a8af0'],'Eisblumen':['#cfe6f2','#ffffff'],
+  /* Neue Landschaften (v161) */
+  'Weidenröschen':['#c84a90','#5f8a4c'],'Rentierflechte':['#d4d8c4','#8f9a80'],'Hauswurz':['#6f9a62','#a84a4e'],'Feuerlilie':['#e8622a','#4f7f40'],'Wollgras':['#f4f2ea','#7a8a4a'],'Sonnentau':['#c83e44','#8aa04c'],
+  'Steinpilze':['#8a5430','#efe4cc'],'Hagebutte':['#d8302a','#6a7a3a'],'Ahorn':['#d85a2a','#6e4a2e'],'Brombeeren':['#3a2450','#4a6a34'],'Säulenkaktus':['#4f8a4a','#e8e6c0'],'Feigenkaktus':['#5f9a50','#e04a5a'],'Agave':['#7fa890','#e8c850'],'Dattelpalme':['#3f7a34','#a8501e'],
+  'Islandpferd':['#9a5a32','#e8d4a8'],'Feuersalamander':['#26222a','#f2c030'],'Kolkrabe':['#2c2c3a','#5a5a62'],'Turmfalke':['#b86a38','#8a96a4'],'Heidschnucken':['#b0aaa2','#26221f'],'Kranich':['#a8b0b8','#d8302a'],'Birkhuhn':['#26283c','#e03a34'],'Moorfrosch':['#6a8fd0','#dce8f8'],
+  'Hirsch':['#9a5630','#d8c096'],'Eichhörnchen':['#c8602e','#f4ead6'],'Wildschwein':['#5c4838','#a88478'],'Specht':['#26242c','#d8302a'],'Wüstenfuchs':['#dcb078','#fbf2de'],'Dromedar':['#c89a5e','#b83a2c'],'Gürteltier':['#b0987c','#86705a'],'Wegekuckuck':['#6a5240','#e8dcc4'],
+  'Haus aus schwarzem Stein':['#5e575c','#6f8f3e'],'Schmiede':['#5e575c','#f08a30'],'Vulkanwarte':['#5e575c','#4a8a80'],'Badehaus an der Quelle':['#7a5236','#4fb8bc'],'Moorkate':['#f0ece2','#a89058'],'Heidehof':['#a8583e','#a89058'],'Bohlensteg im Moor':['#a77947','#2f4a4e'],'Schafstall in der Heide':['#7a5236','#a89058'],
+  'Forsthaus':['#a77947','#4f7a5a'],'Hochsitz':['#a77947','#6e5a48'],'Köhlerhütte':['#6a5638','#4c4038'],'Waldschänke':['#d9c9a8','#9a4632'],'Lehmhaus':['#d49a68','#3a8a8c'],'Haus in der Felswand':['#b86c42','#d49a68'],'Windrad am Brunnen':['#8a6040','#e8ecef'],'Handelsposten':['#a8744a','#a83c30'],
   'Reh':['#b56a38','#e3bb90'],'Fuchs':['#d0702a','#f4ecd0'],'Igel':['#6a5040','#b09070'],'Ente':['#5a8a4a','#e0c060'],'Eule':['#8a6a4a','#f2d488'],'Hase':['#a89070','#f0e8d8'],
   'Biber':['#7a5030','#4a3020'],'Fischotter':['#6a4a30','#c0a080'],'Eisvogel':['#2a8ad0','#e07a2a'],'Schwan':['#f7f9fb','#e07a2a'],'Frosch':['#5aa040','#2a5020'],
   'Reiher':['#a0a8b0','#f0f0f0'],'Libellen':['#3ab0d0','#a0e0f0'],'Schafe':['#f0ece0','#3a3430'],'Ziege':['#d8d0c0','#6a5a4a'],'Dachs':['#6a6a6a','#f0f0f0'],

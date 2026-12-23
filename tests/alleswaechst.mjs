@@ -50,7 +50,7 @@ await ohneVorhaben(s);
 for(let q=0;q<60&&!(await lichtet(s));q++)await s.waitForTimeout(50);
 pruefe(await lichtet(s),'nach dem Onboarding wird der Wald gelichtet');
 let {stand,meta}=await lade(s);
-pruefe(stand.wachstum.regelVersion===5&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 5 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
+pruefe(stand.wachstum.regelVersion===6&&Number.isInteger(stand.wachstum.start?.x)&&Number.isInteger(stand.wachstum.start?.y),`neue Welt nach Regel 6 mit eigenem Start (${JSON.stringify(stand.wachstum)})`);
 pruefe(meta.waldGelichtet===true,'Merker waldGelichtet in der Meta');
 await s.waitForTimeout(3300);
 pruefe(!(await lichtet(s)),'nach etwa 3 Sekunden ist die Wiese frei');

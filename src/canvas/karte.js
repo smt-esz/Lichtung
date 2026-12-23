@@ -31,6 +31,7 @@ import {drumherumVon,tageZwischen} from '../growth/drumherum.js';
 import {ausbauStufe} from '../sprites/ausbau.js';
 import {zeichneWege,zeichneSpur} from '../sprites/weg.js';
 import {roden,SCHNEISE,alsText,ausText,neueKronen} from './rodung.js';
+import {landVon,maleLand,moorNebel,leuchteLand} from './landwirkung.js';
 import {ZEICHNER,zeichneTier,tierBild,farbeVon,lichterVon,rauchVon,breiteVon,spriteVon,grafikVon} from '../sprites/zeichner.js';
 import {VON_VORN,KOPF_UNTEN} from '../sprites/haltung.js';
 import {schattenform,glanzform,stempel} from '../sprites/pinsel.js';
@@ -264,7 +265,8 @@ export function erstelleKarte(canvas){
     const glitzern=b.wasser.filter((_,i)=>i%Math.max(1,Math.ceil(b.wasser.length/50))===0).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,3)*6}));
     const gras=b.gras.slice(0,30).map(([x,y],i)=>({x:ox+x,y:oy+y,p:hash(i,g.nr,6)*6}));
     const fluege=b.fluege.map(([x,y],i)=>({x:ox+x,y:oy+y-8,p:hash(i,g.nr,7)*6,s:.6+hash(i,g.nr,8)*.8}));
-    const x={g,boden:b,licht:null,lichtKey:null,rodung,grundRoh:grund,dingeRoh:dingeBild,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege,tippbar,ohne};
+    const land=landVon(g);if(land)lichter.push(...land.lichter);   // v161: Vulkan, Quellen, Heide, Herbstwald
+    const x={g,land,boden:b,licht:null,lichtKey:null,rodung,grundRoh:grund,dingeRoh:dingeBild,kopfRoh:kopfBild(werfer),kopf:null,werfer,bild:null,jzKey:null,schattenKey:null,tiere,lichter,arbeit,rauch,glitzern,gras,fluege,tippbar,ohne};
     jahreszeitAnwenden(x);zusammensetzen(x);
     if(merk)gezeichnet=merk;
     return x;
@@ -340,15 +342,26 @@ export function erstelleKarte(canvas){
     }
   }
 
+  /* v161: Was oben über das Gebiet hinausragt (Türme, das Windrad, gewachsene Häuser), wurde an der Kante abgeschnitten.
+     Es kommt auf einen eigenen Streifen, der nach allen Gebieten gezeichnet wird. SAUM: so viel vom Gebiet gehört dazu, damit Schnee und Farben ohne Naht passen. */
+  const SAUM=24;
+  function kopfBild(werfer){
+    const w=werfer.filter(w=>w.y-w.s.ay<0);if(!w.length)return null;
+    const h=Math.ceil(Math.max(...w.map(w=>w.s.ay-w.y))),cv=document.createElement('canvas');cv.width=GEBIET_B;cv.height=h+SAUM;
+    const c=cv.getContext('2d');c.imageSmoothingEnabled=false;for(const {s,x,y} of werfer)if(y-s.ay<SAUM)c.drawImage(s.bild,Math.round(x)-s.ax,Math.round(y)-s.ay+h);
+    return {bild:cv,ueber:h};
+  }
+
   /* ---------- Jahreszeit und Schatten (Paket 9) ---------- */
   /* Seit 21d: auch die Küste neben den Gebieten (Meerzellen) trägt die Jahreszeit, sonst lag im Winter ein grüner Streifen über dem Schnee */
   function meerJz(m){const key=jahreszeitSchluessel(jz);if(m.jzKey!==key){m.jzKey=key;m.bildJz=jz?faerbeBoden(m.bild,jz,m.gx*GEBIET_B,m.gy*GEBIET_H):m.bild}return m.bildJz}
   function jahreszeitAnwenden(x){
     const key=jahreszeitSchluessel(jz);if(x.jzKey===key)return;
     x.jzKey=key;x.schattenKey=null;
-    if(!jz){x.grund=x.grundRoh;x.dinge=x.dingeRoh;return}
+    if(!jz){x.grund=x.grundRoh;x.dinge=x.dingeRoh;x.kopf=x.kopfRoh?.bild;return}
     const ox=x.g.gx*GEBIET_B,oy=x.g.gy*GEBIET_H;
     x.grund=faerbeBoden(x.grundRoh,jz,ox,oy);x.dinge=faerbeLaub(x.dingeRoh,jz,ox,oy);
+    x.kopf=x.kopfRoh&&faerbeLaub(x.kopfRoh.bild,jz,ox,oy-x.kopfRoh.ueber);
   }
   /* Schatten: jede Form wird an ihrem Fußpunkt geschert, weg von der Sonne. Erst alle in ein Bild, dann einmal blass darüber,
      damit sich Schatten nicht doppelt abdunkeln, wo sie sich überlappen. */
@@ -578,12 +591,13 @@ export function erstelleKarte(canvas){
     if(istMeer2())for(let gy=Math.floor(sicht.y0/GEBIET_H);gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
       for(let gx=Math.floor(sicht.x0/GEBIET_B);gx<=Math.floor(sicht.x1/GEBIET_B);gx++){const a=ahnung(gx,gy);if(a)c.drawImage(a.wellen??=erzeugeWellen(gx,gy),gx*GEBIET_B,gy*GEBIET_H)}
     /* 2. Gebiete (am Rand durchsichtig) und Meer jenseits der Küsten */
-    for(let gy=Math.floor(sicht.y0/GEBIET_H)-1;gy<=Math.floor(sicht.y1/GEBIET_H);gy++)
+    for(let gy=Math.floor(sicht.y0/GEBIET_H)-1;gy<=Math.floor((sicht.y1+120)/GEBIET_H);gy++)   // 120: was von unten hereinragt
       for(let gx=Math.floor(sicht.x0/GEBIET_B)-1;gx<=Math.floor(sicht.x1/GEBIET_B);gx++){
         const nr=zelle.get(`${gx},${gy}`),m=meerZellen.get(`${gx},${gy}`);
         if(nr!=null){const x=gebiete.get(nr);c.drawImage(x.bild,gx*GEBIET_B,gy*GEBIET_H);sichtbar.push(x)}
         else if(m&&!AHNT.has(welt?.welt))c.drawImage(meerJz(m),gx*GEBIET_B,gy*GEBIET_H);   // seit Paket 21: wo eine Ahnung liegt, zeigt sie auch diese Zellen (sonst gerade Kanten)
       }
+    for(const x of sichtbar)if(x.kopf)c.drawImage(x.kopf,x.g.gx*GEBIET_B,x.g.gy*GEBIET_H-x.kopfRoh.ueber);
     const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;
     /* Paket 36: alles, was das Wetter zum Zeichnen braucht */
@@ -650,6 +664,7 @@ export function erstelleKarte(canvas){
         for(const r of x.rauch)for(let i=0;i<6;i++){const a=(z*.18+i/6+r.p)%1,s=2+Math.round(a*3)*2,px=Math.round((r.x+a*14+Math.sin(a*5+r.p)*3)/2)*2,py=Math.round((r.y-a*40)/2)*2;
           const k=s>=6?2:0;c.globalAlpha=(1-a)*.75;c.fillStyle=a<.3?'#8d8a86':a<.6?'#b0adaa':'#d2d0cd';c.fillRect(px-s/2,py-s/2+k,s,s-2*k);if(k)c.fillRect(px-s/2+k,py-s/2,s-2*k,s)}
         c.globalAlpha=1;
+        if(x.land)maleLand(c,x.g,x.land,z,{tau:moorNebel(T),laub:J?.laub??0});
         /* Fallende Blätter im Herbst */
         if(J&&J.laub>.02){const n=Math.round(16*J.laub),nr=x.g.nr;
           for(let i=0;i<n;i++){const s=hash(i,nr,11),t=(z/(7+s*5)+hash(i,nr,12))%1,bx=x.g.gx*GEBIET_B+hash(i,nr,13)*GEBIET_B,by=x.g.gy*GEBIET_H+hash(i,nr,14)*(GEBIET_H-70);
@@ -799,6 +814,7 @@ export function erstelleKarte(canvas){
     const alt=c.globalCompositeOperation;
     /* Glühwürmchen: im Sommer am meisten, in Urzeit und Meer (kein Winter) jede dunkle Nacht ein paar */
     const fly=OHNE_WINTER.has(welt?.welt)?Math.max(T.fly??0,.5*L.lampen):Math.max(T.fly??0,.3*L.lampen*(1-(T.jahreszeit?.winter??0)));
+    for(const x of sichtbar)if(x.land)leuchteLand(c,x.g,x.land,z);
     for(const x of sichtbar){
       const n=Math.round(x.fluege.length*fly);
       c.globalCompositeOperation='lighter';

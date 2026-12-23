@@ -50,7 +50,7 @@ await seite.waitForSelector('#ort[data-bereit]');
 const lichtet=await seite.waitForFunction(()=>window.lichtungKarte?.lichtetGerade?.(),null,{timeout:4000}).then(()=>true,()=>false);
 pruefe(lichtet,'Auf der Karte lichtet sich der Wald, obwohl es Einträge gibt');
 const nachher=await seite.evaluate(async()=>{const m=await import('./src/data/speicher.js');const s=await m.ladeStand();return {w:s.wachstum,n:Object.keys(s.eintraege).length,a:s.aktivitaeten.length,meta:await m.ladeMeta()}});
-pruefe(nachher.w.regelVersion===5&&Number.isInteger(nachher.w.start?.x)&&Number.isInteger(nachher.w.start?.y),'Nachher: Regel 5 mit eigenem Start '+JSON.stringify(nachher.w.start));
+pruefe(nachher.w.regelVersion===6&&Number.isInteger(nachher.w.start?.x)&&Number.isInteger(nachher.w.start?.y),'Nachher: Regel 6 mit eigenem Start '+JSON.stringify(nachher.w.start));
 pruefe(nachher.n===vorher.n&&nachher.a===vorher.a,`Einträge (${nachher.n}) und Ziele (${nachher.a}) sind geblieben`);
 pruefe(nachher.meta.waldGelichtet===true&&nachher.meta.neuBegonnen===false,'Merker zurückgesetzt, das Lichten kommt nur einmal');
 await seite.waitForTimeout(3500);

@@ -18,7 +18,7 @@ export const AUSBAU_MASS=Object.freeze([1,1.08,1.16,1.24]);
 const FEST=new Set(['ueber','teer']);
 const IM_WASSER=new Set(['imwasser','see']);
 /* Halb im Wasser oder flach am Boden: dort gäbe es keinen Platz für Beet und Laterne */
-const OHNE_SCHMUCK=new Set(['Steg','Steg am Fluss','Hafensteg','Pavillon am Wasser','Moorsteg','Steg der Wassergeister','Elfenpavillon','Mondsteg','Elfenhaus am Wasserfall','Mühle mit Runenrad','Seilbrücke',
+const OHNE_SCHMUCK=new Set(['Bohlensteg im Moor','Steg','Steg am Fluss','Hafensteg','Pavillon am Wasser','Moorsteg','Steg der Wassergeister','Elfenpavillon','Mondsteg','Elfenhaus am Wasserfall','Mühle mit Runenrad','Seilbrücke',
   'Felsen der Meerjungfrau','Piratenwrack','Seeschlösschen','Sternwarte am Wasser','Steinsteg','Steinkreis am Wasser','Muschelbank','Felsentor am Meer','Pfahlnest im Sumpf','Dampfquelle',
   'Holzsteg ins Meer','Gezeitenbecken','Hafenmauer','Wellenbrecher','Segelboot am Steg','Bootssteg mit Kahn','Schiffswrack','Dampfbad an der Quelle']);
 

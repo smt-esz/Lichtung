@@ -204,7 +204,7 @@ export function haltung(o,zeichne,h){
 }
 
 /* Tiere, deren zweites Bild schon den Kopf senkt (grasen, picken, gründeln). Die übrigen senken ihn über kopfRunter. */
-export const KOPF_UNTEN=new Set(['Reh','Ziege','Steinbock','Schafe','Ente','Reiher','Storch']);
+export const KOPF_UNTEN=new Set(['Islandpferd','Kranich','Hirsch','Dromedar','Wildschwein','Reh','Ziege','Steinbock','Schafe','Ente','Reiher','Storch']);
 /* Wer seine Flügel schon im Bild hat, bekommt keinen zweiten */
 export const EIGENE_FLUEGEL=new Set(['Libellen','Glühlibellen','Meganeura','Fee','Feenmotten','Greif','Schneegreif']);
 /* Was beim Fliegen zurückbleibt: Ast, Pfahl oder Schilf, auf dem der Vogel sitzt. Schlüssel ist der Name oder die Vorlage (Fantasy). */
@@ -212,8 +212,9 @@ const rgb=f=>{const n=parseInt(f.slice(1),16);return [n>>16,(n>>8)&255,n&255]};
 const holz=f=>{if(!HEX.test(f))return false;const [r,g,b]=rgb(f);return r>=g&&g>=b&&r-b>20&&hell(f)<175};
 const libelle=f=>{if(!HEX.test(f))return true;const [r,,b]=rgb(f);return hell(f)>170||b>r+20};
 export const AST={
+  'Specht':z=>holz(z.f),
   'Eule':z=>z.y>=-3,'Schneeeule':z=>z.y>=-3,'Eisvogel':z=>z.y>=-10,
   'Papagei':z=>z.y>=-9&&holz(z.f),'Libellen':z=>!libelle(z.f)
 };
 /* Tiere, die von vorn zu sehen sind: sie senken den Kopf nicht und legen sich nicht hin */
-export const VON_VORN=new Set(['Eule','Schneeeule','Weise Eule','Waldgeist','Moorgeist','Eisvogel','Papagei','Frosch','Froschkönig','Kröte mit Krone','Qualle','Seestern','Yeti']);
+export const VON_VORN=new Set(['Moorfrosch','Specht','Eule','Schneeeule','Weise Eule','Waldgeist','Moorgeist','Eisvogel','Papagei','Frosch','Froschkönig','Kröte mit Krone','Qualle','Seestern','Yeti']);

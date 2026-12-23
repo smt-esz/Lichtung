@@ -10,8 +10,9 @@ const BODEN={wiese:['#6f9b3d','#5c8833','#88b04c','#4b7329'],sand:['#e2cf9a','#d
   moor:['#4e5e3a','#44532f','#5e6e44','#3a4628'],zauber:['#4f7a46','#446c3e','#628c52','#3a5c36'],
   basalt:['#4e484a','#423c3e','#5e5658','#2e2a2c'],farn:['#5a8a34','#4e7a2e','#6a9a3e','#3e6a28'],sumpf:['#5a6a3a','#4e5e32','#6a7a44','#3e4a2a'],teer:['#8a7a50','#7a6a44','#9a8a5c','#3a3430'],
   lagune:['#5cc0c8','#4aaab4','#7ad4d8','#3a9aa6'],riff:['#3a90b0','#2a7898','#5aa8c4','#226a88'],kelp:['#2e6a7a','#265a6a','#3a7a88','#1e4a58'],kreide:['#e4e0d6','#d4cfc2','#f0ede6','#b8b2a4'],
+  heide:['#7a9048','#8a5a90','#a870b0','#5a6a34'],herbst:['#8a8a3c','#7a7a34','#c8702c','#5c6028'],rotsand:['#c0744a','#b06840','#d08a5a','#8f4a2c'],
   schwarzsand:['#4a464a','#3e3a3e','#5a565a','#2e2a2e']};
-const bodenVon=art=>({kueste:BODEN.sand,insel:BODEN.sand,berge:BODEN.schnee,hexenmoor:BODEN.moor,zauberwald:BODEN.zauber,vulkan:BODEN.basalt,farnwald:BODEN.farn,sumpf:BODEN.sumpf,teergrube:BODEN.teer,lagune:BODEN.lagune,riff:BODEN.riff,kelpwald:BODEN.kelp,kreide:BODEN.kreide,vulkaninsel:BODEN.schwarzsand})[art]??BODEN.wiese;
+const bodenVon=art=>({feuerberg:BODEN.basalt,heide:BODEN.heide,herbstwald:BODEN.herbst,canyon:BODEN.rotsand,kueste:BODEN.sand,insel:BODEN.sand,berge:BODEN.schnee,hexenmoor:BODEN.moor,zauberwald:BODEN.zauber,vulkan:BODEN.basalt,farnwald:BODEN.farn,sumpf:BODEN.sumpf,teergrube:BODEN.teer,lagune:BODEN.lagune,riff:BODEN.riff,kelpwald:BODEN.kelp,kreide:BODEN.kreide,vulkaninsel:BODEN.schwarzsand})[art]??BODEN.wiese;
 const ZELLE={bauwerk:[112,124],pflanze:[48,44],tier:[48,44],ueberraschung:[48,44]};
 const STUFEN={bauwerk:4,pflanze:3,tier:4,ueberraschung:2};
 
@@ -48,6 +49,8 @@ export function zeigeMusterbogen(){
   const gebiet=(art,name,t,bodenArt=art)=>{const h=document.createElement('h3');h.textContent=name;inhalt.append(h);
     for(const [k,titel] of TITEL){const p=document.createElement('p');p.textContent=titel;inhalt.append(p,zeile(k,art,t[k],bodenArt))}};
   for(const [art,name] of ARTEN){const t=themaVon(art);if(t)gebiet(art,name,t)}
+  /* Seit v161: die neuen Landschaften der Standardwelt */
+  for(const [art,name] of [['feuerberg','Vulkan'],['heide','Heide und Moor'],['herbstwald','Herbstwald'],['canyon','Roter Canyon']])gebiet(art,name,REGELN[6].themen[art]);
   /* Seit 11b: die Gebiete der Fantasy-Welt, jedes Thema einmal */
   const F=KATALOGE.fantasy[1],h2=document.createElement('h2');h2.textContent='Fantasy-Welt';inhalt.append(h2);
   for(const g of F.gebiete){const t=F.themen[g.art];if(t)gebiet(g.art,g.name,t)}

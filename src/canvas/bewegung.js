@@ -11,7 +11,7 @@
      Im Abschnitt rastet das Tier erst an seinem Ort und geht dann auf einem gesuchten Weg zum Ort des nächsten Abschnitts.
      Darum steht es nach dem Neuladen an derselben Stelle.
    Alles hier ist ohne DOM, damit es sich in Node prüfen lässt. */
-import {gelaende,KB,KH} from '../growth/weltkarte.js';
+import {gelaende,aktuelleKarte,KB,KH} from '../growth/weltkarte.js';
 import {hash} from './rauschen.js';
 import {sonnenstand} from './sonne.js';
 import {VORLIEBE,SCHWIMMT,WASSERTIER,wasserPlatz} from './plaetze.js';
@@ -20,13 +20,15 @@ import {ABLEITUNG} from '../sprites/fantasyliste.js';
 const KACHEL=32;
 export const BODEN={WIESE:1,WALDRAND:2,FELD:3,WEG:4,SAND:5,UFER:6,FELS:7,SCHNEE:8,FLACH:9,MEER:10,HUEGEL:11,BRUECKE:12};
 const {WIESE,WALDRAND,FELD,WEG,SAND,UFER,FELS,SCHNEE,FLACH,MEER,HUEGEL,BRUECKE}=BODEN;
-const NASS=new Set(['wasser','meer']);
+const NASS=new Set(['wasser','meer']),HEISS=new Set(['vulkan','lava','quelle']);
 
 /* ---------- Bodenklasse einer Kachel ---------- */
 /* Die Mitte der Kachel (drei mal drei Proben) entscheidet über Wasser, so passen auch schmale Bäche */
 function nassMitte(X,Y){let meer=0;for(const a of [.25,.5,.75])for(const b of [.3,.5,.7]){const art=gelaende(X+a,Y+b).art;if(!NASS.has(art))return 0;if(art==='meer')meer++}return meer>4?MEER:FLACH}
 /* k: Kachel aus dem Plan des Gebiets (oder null beim sichtbaren Meer), gesperrt: Haus oder hinter dem Rand */
 export function bodenKlasse(X,Y,k,gesperrt){
+  /* v161: Vulkankegel, Lava und die heißen Quellen betritt niemand */
+  if(aktuelleKarte().lande&&HEISS.has(gelaende(X+.5,Y+.5).merkmal)&&!(k&&k.weg<.6))return 0;
   const n=nassMitte(X,Y);
   if(n){if(k&&k.weg<.6)return BRUECKE;return n}
   if(gesperrt)return 0;
@@ -88,6 +90,9 @@ const ART_VON={
   'Ente':'schwimmt','Schwan':'schwimmt','Biber':'ufer','Fischotter':'ufer','Eisvogel':'flug','Frosch':'ufer','Reiher':'ufer','Libellen':'flug',
   'Schafe':'haus','Ziege':'haus','Hühner':'haus','Kuh':'haus','Feldhase':'feld','Storch':'feld','Murmeltier':'berg','Steinbock':'berg',
   'Robbe':'robbe','Möwen':'seevogel','Krabbe':'strand','Schildkröte':'strand','Pinguine':'robbe',
+  /* Neue Landschaften (v161) */
+  'Islandpferd':'feld','Feuersalamander':'land','Kolkrabe':'flug','Turmfalke':'flug','Heidschnucken':'haus','Kranich':'ufer','Birkhuhn':'land','Moorfrosch':'ufer',
+  'Hirsch':'land','Eichhörnchen':'land','Wildschwein':'land','Specht':'flug','Wüstenfuchs':'land','Dromedar':'feld','Gürteltier':'land','Wegekuckuck':'land',
   /* Fantasy: was im Wasser lebt, obwohl seine Vorlage an Land geht */
   'Leuchtfische':'wasser','Seepferdchen':'wasser','Krake':'wasser','Seeschlange':'wasser','Seedrache':'wasser','Meerjungfrau':'robbe','Nixe':'ufer',
   'Wasserpferd':'ufer','Papagei':'flug','Fee':'flug','Feenmotten':'flug','Glühlibellen':'flug','Rabe':'flug','Weise Eule':'flug','Greif':'flug','Schneegreif':'flug',
@@ -115,7 +120,7 @@ export function artVon(name){
 }
 /* Wann ein Tier wach ist. Fische und Wale sind immer unterwegs. */
 const NACHTAKTIV=new Set(['Eule','Schneeeule','Weise Eule','Fuchs','Glühfuchs','Dachs','Igel','Biber','Fischotter','Baumtroll','Waldgeist','Moorgeist',
-  'Schwarzer Kater','Frostwolf','Schattenwolf','Mondhase','Feenmotten','Glühlibellen','Leuchtfische','Rabe','Arthropleura','Kröte mit Krone']);
+  'Schwarzer Kater','Frostwolf','Schattenwolf','Mondhase','Feenmotten','Glühlibellen','Leuchtfische','Rabe','Arthropleura','Kröte mit Krone','Feuersalamander','Wüstenfuchs','Gürteltier']);
 export function wachVon(name){
   if(NACHTAKTIV.has(name))return 'nacht';
   const a=artVon(name);if((a==='wasser'||a==='tief')&&name!=='Seeotter')return 'immer';
@@ -290,9 +295,9 @@ export function tunVon(R,b,n,[X,Y],f,dauer){
 }
 /* Wie ein Tier vorankommt: geht, hoppelt, fliegt, schwimmt (schlängelt) oder wippt. laenge: Länge des Wegs in Pixeln.
    Stelzvögel fliegen auf langen Wegen. */
-const HOPPELN=new Set(['Hase','Feldhase','Schneehase','Mondhase','Frosch','Beelzebufo','Froschkönig','Kröte mit Krone','Kobold','Murmeltier','Compsognathus']);
+const HOPPELN=new Set(['Eichhörnchen','Moorfrosch','Hase','Feldhase','Schneehase','Mondhase','Frosch','Beelzebufo','Froschkönig','Kröte mit Krone','Kobold','Murmeltier','Compsognathus']);
 const WIPPT=new Set(['Qualle','Fischschwarm','Leuchtfische','Seestern','Seepferdchen','Libellen','Glühlibellen','Feenmotten','Fee','Meganeura']);
-const LANG_FLIEGT=new Set(['Storch','Reiher','Pelikan','Quetzalcoatlus']);
+const LANG_FLIEGT=new Set(['Kranich','Storch','Reiher','Pelikan','Quetzalcoatlus']);
 export function gangVon(name,laenge=0){
   if(WIPPT.has(name))return 'wippt';
   if(HOPPELN.has(name))return 'hoppelt';
@@ -309,6 +314,7 @@ export function gangVon(name,laenge=0){
 const HEIM_ART={land:[WALDRAND],feld:[FELD,WIESE],berg:[FELS,HUEGEL,SCHNEE],ufer:[UFER],strand:[SAND,UFER],robbe:[FELS,SAND],schwimmt:[UFER],
   wasser:['kante',FLACH],tief:[MEER],riese:[FELD,WIESE,WALDRAND],flug:[WALDRAND],seevogel:[FELS,HUEGEL,SAND],haus:[WIESE,FELD]};
 const HEIM_TIER={
+  'Specht':[WALDRAND],'Kolkrabe':[FELS,HUEGEL],'Turmfalke':[FELS,HUEGEL],'Feuersalamander':[FELS,WALDRAND],'Kranich':[UFER],'Moorfrosch':[UFER],
   'Biber':['kante'],'Fischotter':['kante'],'Nixe':['kante'],'Hase':[WIESE,WALDRAND],'Mondhase':[WIESE,WALDRAND],'Murmeltier':[HUEGEL,FELS],
   'Eisvogel':[UFER],'Schneeeule':[SCHNEE,FELS,HUEGEL],'Libellen':[UFER],'Glühlibellen':[UFER],'Meganeura':[UFER],'Papagei':[UFER],'Seepferdchen':['kante'],'Fee':[WIESE],'Feenmotten':[WALDRAND],
   'Greif':[FELS],'Schneegreif':[FELS,SCHNEE],'Pteranodon':[FELS],'Rhamphorhynchus':[UFER,FELS],'Quetzalcoatlus':[FELD,WIESE],'Möwen':[SAND,FELS,UFER],'Pinguine':[SCHNEE,FELS,SAND],'Krabbe':[SAND,UFER],'Schildkröte':[SAND,UFER],

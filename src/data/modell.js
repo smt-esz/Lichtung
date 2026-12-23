@@ -136,7 +136,7 @@ export function pruefeWachstum(w,hatEintraege=false){
     for(const [id,f] of Object.entries(w.frueher)){
       if(!/^[a-z0-9-]{1,40}$/.test(id)||id===(welt??'standard'))throw new Error('Die früheren Welten sind nicht lesbar.');
       if(!f||typeof f!=='object'||!Number.isInteger(f.regelVersion)||f.regelVersion<1)throw new Error('Die früheren Welten sind nicht lesbar.');
-      frueher[id]={regelVersion:f.regelVersion,...(f.start!=null?{start:pruefeStart(f.start)}:{})};
+      frueher[id]={regelVersion:f.regelVersion,...(f.start!=null?{start:pruefeStart(f.start)}:{}),...pruefeAlt(f.altGebiete)};
     }
     if(!Object.keys(frueher).length)frueher=null;
   }
@@ -145,8 +145,14 @@ export function pruefeWachstum(w,hatEintraege=false){
   const mitWelt=r=>{const m=welt?{welt,...r}:r,f=frueher?{...m,frueher}:m;return w.geschenk===true?{...f,geschenk:true}:f};
   /* Freiwillig seit Paket 10d (Regel 3): wo die eigene Welt beginnt, ganze Kacheln. Fehlt es, zieht die App den Start beim nächsten Öffnen.
      Das Sicherungsformat bleibt 2: Ältere Sicherungen haben das Feld nicht und gelten unverändert. */
-  if(w.start!=null)return mitWelt({regelVersion:w.regelVersion,start:pruefeStart(w.start)});
+  if(w.start!=null)return mitWelt({regelVersion:w.regelVersion,start:pruefeStart(w.start),...pruefeAlt(w.altGebiete)});
   return mitWelt({regelVersion:w.regelVersion});
+}
+/* Freiwillig seit v161 (Regel 6 der Standardwelt): wie viele Gebiete ohne die neuen Landschaften bleiben (growth/welt.js) */
+function pruefeAlt(n){
+  if(n==null)return {};
+  if(!Number.isInteger(n)||n<1||n>100000)throw new Error('Die Angaben zum Wachstum sind nicht lesbar.');
+  return n>1?{altGebiete:n}:{};
 }
 function pruefeStart(s){
   const {x,y}=s??{};

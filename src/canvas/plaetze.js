@@ -20,7 +20,7 @@
 import {gruppeVon,brauchtPlatz} from '../growth/drumherum.js';
 import {hash,vn} from './rauschen.js';
 import {mulberry32,fnv1a} from '../growth/zufall.js';
-import {gelaende,rohHoehe,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
+import {gelaende,imKern,rohHoehe,KB,KH,kartenKennung,aktuelleKarte} from '../growth/weltkarte.js';
 import {ABLEITUNG} from '../sprites/fantasyliste.js';
 import {meidetFels,passtOrt,brueckeBei,querBei,fuss,HART} from '../growth/orte.js';
 
@@ -45,6 +45,14 @@ const V={
   feld:['Kornblumen','Weizen','Kürbisse','Mohn','Kuh','Hühner','Feldhase','Storch','Vogelscheuche','Heuballen','Kornkreis','Brotkorb','Bienenstock'],
   fels:['Steinbock','Murmeltier','Ziege','Edelweiß','Enzian','Eishöhle','Steinkreis']
 };
+/* Dinge der neuen Landschaften (v161) */
+const VL={
+  wasser:['Moorfrosch','Kranich','Sonnentau','Wollgras','Dattelpalme'],
+  waldrand:['Steinpilze','Brombeeren','Hagebutte','Hirsch','Eichhörnchen','Wildschwein','Specht','Kastanien','Holzstoß','Pilzkorb','Laubhaufen','Birkhuhn'],
+  feld:['Islandpferd','Weidenröschen','Heidschnucken','Honigkorb','Dromedar','Agave'],
+  fels:['Hauswurz','Rentierflechte','Kolkrabe','Turmfalke','Feuersalamander','Basaltsäulen','Geysir','Achat','Warme Steine','Säulenkaktus','Wegekuckuck','Felsbogen','Wüstenfuchs']
+};
+for(const k in VL)V[k].push(...VL[k]);
 const VORLIEBE_STANDARD=Object.fromEntries(Object.entries(V).flatMap(([k,l])=>l.map(n=>[n,k])));
 /* Seit Paket 11b: Die Dinge der Fantasy-Welt erben Vorliebe und Schwimmen von ihrer Vorlage (sprites/fantasyliste.js).
    Für die Standardwelt ändert sich nichts, es kommen nur neue Namen dazu. */
@@ -147,7 +155,8 @@ function kosten(X,Y){
   if(s.has('feld'))return 400;
   let k=1;
   if(s.has('wasser'))k=9;else if(s.has('wald'))k=5;else if(s.has('fels'))k=6;else if(s.has('ufer'))k=2;
-  if(istMeer2()&&gelaende(X+.5,Y+.5).merkmal==='lava')k+=60;   // Paket 37: nicht über den Lavastrom, wenn es außen herum geht
+  if((istMeer2()||aktuelleKarte().lande)&&gelaende(X+.5,Y+.5).merkmal==='lava')k+=60;   // Paket 37: nicht über den Lavastrom, wenn es außen herum geht
+  if(aktuelleKarte().lande){const m=gelaende(X+.5,Y+.5).merkmal;if(m==='vulkan')k+=16;else if(m==='quelle')k+=14;else if(m==='rotfels')k-=3;else if(s.has('wasser')&&imKern(X,Y))k+=12}   // v161: um den Kegel und die warmen Quellen herum
   k+=stufen(X,Y,s).spanne*STUFE_KOSTEN;   // seit Paket 23: Wege gehen um Felsstufen herum
   return k+hash(X,Y,41)*.7;   // ein wenig Zufall, damit der Weg natürlich schlängelt
 }
@@ -183,18 +192,21 @@ export function mitte(g){
    keinen Weg gibt oder der Umweg viel länger wäre als der Weg darüber, gilt der Weg über den Fels (dort liegt dann die Treppe). */
 const umweg=(ohne,mit)=>ohne<=Math.max(mit*UMWEG_MAL,mit+UMWEG_PLUS);
 const UMWEG_MAL=2,UMWEG_PLUS=8,FELS_SPERRE=1000;   // nicht Infinity: ein Ziel darf selbst im Fels liegen
+/* Was an Fels gesperrt ist. Seit v161 darf ein Weg über den flachen roten Fels im Canyon, nur nicht über dessen Stufen. */
+const felsSperre=(X,Y)=>{const s=artenIn(X,Y);if(!s.has('fels'))return 0;
+  return aktuelleKarte().lande&&gelaende(X+.5,Y+.5).merkmal==='rotfels'&&!stufen(X,Y,s).spanne?0:FELS_SPERRE};
 const lang=p=>{let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l};
 function sucheWeg(a,b){
   const mit=sucheWegMit(a,b,false),ohne=sucheWegMit(a,b,true);
   const w=ohne&&umweg(lang(ohne),lang(mit))?ohne:mit;
-  const preis=w===ohne?(X,Y)=>kosten(X,Y)+(artenIn(X,Y).has('fels')?FELS_SPERRE:0):kosten;
+  const preis=w===ohne?(X,Y)=>kosten(X,Y)+felsSperre(X,Y):kosten;
   return schwung(schlaengle(glaette(w)),preis);
 }
 function sucheWegMit(a,b,ohneFels){
   const x0=Math.min(a.gx,b.gx)*KB,y0=Math.min(a.gy,b.gy)*KH,W=(Math.abs(a.gx-b.gx)+1)*KB,H=(Math.abs(a.gy-b.gy)+1)*KH;
   const K=new Float64Array(W*H),S=new Int8Array(W*H);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const arten=artenIn(x0+x,y0+y);
-    K[y*W+x]=kosten(x0+x,y0+y)+(ohneFels&&arten.has('fels')?FELS_SPERRE:0);S[y*W+x]=stufen(x0+x,y0+y,arten).mitte}
+    K[y*W+x]=kosten(x0+x,y0+y)+(ohneFels?felsSperre(x0+x,y0+y):0);S[y*W+x]=stufen(x0+x,y0+y,arten).mitte}
   const [sx,sy]=mitte(a),[zx,zy]=mitte(b),s=(sy-y0)*W+(sx-x0),z=(zy-y0)*W+(zx-x0);
   const dist=new Float64Array(W*H).fill(Infinity),vor=new Int32Array(W*H).fill(-1);
   const heap=[];const push=(d,i)=>{heap.push([d,i]);let j=heap.length-1;while(j>0){const p=(j-1)>>1;if(kl(heap[p],heap[j]))break;[heap[p],heap[j]]=[heap[j],heap[p]];j=p}};
@@ -344,7 +356,7 @@ export function randAbstand(g,sichtbar){
    Bauplätzen (mit Feld) und den ersten kleinen Plätzen. vor: wie viele Tage der Baum beim Öffnen des Gebiets schon alt ist
    (negativ: er keimt erst später). Wie alt er ist, rechnet boden.js mit dem Alter des Gebiets. */
 const DICHTE={
-  standard:{lichtung:.18,flusslauf:.15,seeufer:.15,huegel:.2,feld:.1,kueste:.1,berge:.17},
+  standard:{lichtung:.18,flusslauf:.15,seeufer:.15,huegel:.2,feld:.1,kueste:.1,berge:.17,feuerberg:.1,heide:.12,herbstwald:.26,canyon:.16},
   fantasy:{zauberwald:.24,hexenmoor:.09,feeninsel:.15,lichtung:.15,huegel:.17,berge:.13},
   urzeit:{farnwald:.24,sumpf:.17,vulkan:0,teergruben:.05},
   meer:{insel:.2,lagune:.15,vulkaninsel:.09,riff:.09,kelpwald:.09,berge:.06}
@@ -358,6 +370,13 @@ function baumArt(welt,gebiet,art,X,Y,z){
     if(G.merkmal==='steppe'||G.merkmal==='wueste'||G.merkmal==='sandstein')return z<.6?'busch':null;return z<.45?'farn':z<.75?'urwald':'busch'}
   if(welt==='fantasy'){if(gebiet==='zauberwald')return z<.8?'zauber':'busch';if(gebiet==='hexenmoor')return 'busch';
     if(gebiet==='berge'||art==='schnee')return 'tanne';return z<.55?'laub':z<.7?'zauber':'busch'}
+  /* Neue Landschaften (v161): nach dem Boden, auf dem der Baum steht, damit am Rand nichts Falsches wächst */
+  if(G.merkmal==='rotsand')return z<.42?'kaktus':z<.7?'duerr':null;
+  if(G.merkmal==='oase')return z<.8?'palme':'busch';
+  if(G.merkmal==='asche')return z<.3?'tanne':z<.5?'duerr':null;
+  if(G.merkmal==='torf')return z<.4?'birke':null;
+  if(G.merkmal==='heide')return z<.6?'birke':z<.8?'busch':'tanne';
+  if(G.merkmal==='herbst')return z<.1?'tanne':z<.4?'herbstrot':z<.7?'herbstorange':'herbstgold';
   if(gebiet==='berge'||art==='schnee'||G.hoehe>.62)return 'tanne';
   if(gebiet==='kueste')return z<.45?'tanne':'busch';
   if(gebiet==='huegel')return z<.5?'laub':z<.75?'tanne':'busch';
@@ -709,7 +728,7 @@ function plane3(g,kacheln,frei,wege,feldNoetig=[false,false,false],geschenk=fals
 /* Kürzester Weg in einem Gebiet von start (Kachel im Gebiet) zur nächsten Kachel aus ziele ("tx,ty").
    kostenBei(tx, ty): Kosten einer Kachel, Infinity heißt gesperrt (nur der Start darf gesperrt sein). Ergebnis: Linie in Kacheln der Welt. */
 function sucheImGebiet(g,start,ziele,kostenBei){
-  const x0=g.gx*KB,y0=g.gy*KH,ohneFels=(tx,ty)=>kostenBei(tx,ty)+(artenIn(x0+tx,y0+ty).has('fels')?FELS_SPERRE:0);
+  const x0=g.gx*KB,y0=g.gy*KH,ohneFels=(tx,ty)=>kostenBei(tx,ty)+felsSperre(x0+tx,y0+ty);
   const mit=sucheImGebietMit(g,start,ziele,kostenBei),ohne=sucheImGebietMit(g,start,ziele,ohneFels);
   const [pfad,preis]=ohne&&(!mit||umweg(lang(ohne),lang(mit)))?[ohne,ohneFels]:[mit,kostenBei];
   if(!pfad){const [zx,zy]=[...ziele][0].split(',').map(Number);return [[x0+start[0]+.5,y0+start[1]+.5],[x0+zx+.5,y0+zy+.5]]}

@@ -16,6 +16,7 @@
 export const GRUPPE=Object.freeze({
   'Scheune':'hof','Kornspeicher':'hof','Bienenhaus':'hof',
   'Hütte mit Kamin':'hang','Schäferhütte':'hang','Berghütte':'hang',
+  'Forsthaus':'hang','Waldschänke':'hang','Moorkate':'hang','Heidehof':'hang','Schafstall in der Heide':'hang',   // v161
   'Steg':'ufer','Steg am Fluss':'ufer','Bootshaus':'ufer','Fischerhütte':'ufer'
 });
 export const gruppeVon=name=>GRUPPE[name]??null;
@@ -31,7 +32,7 @@ const FOLGE={
   fischer:[[0,'boot','wasser'],[35,'holzstapel','spalte0']]
 };
 /* Stege bringen ihr Boot schon mit, die Fischerhütte ihre Netze und ein Fass: dort kommt dazu, was noch fehlt */
-const folgeVon=name=>name==='Bienenhaus'?FOLGE.bienen:name==='Schäferhütte'?FOLGE.schaefer:name==='Fischerhütte'?FOLGE.fischer:FOLGE[gruppeVon(name)]??[];
+const folgeVon=name=>name==='Bienenhaus'?FOLGE.bienen:name==='Schäferhütte'||name==='Schafstall in der Heide'?FOLGE.schaefer:name==='Fischerhütte'?FOLGE.fischer:FOLGE[gruppeVon(name)]??[];
 
 /* Ganze Tage zwischen zwei Tagesschlüsseln (JJJJ-MM-TT), b minus a */
 export function tageZwischen(a,b){

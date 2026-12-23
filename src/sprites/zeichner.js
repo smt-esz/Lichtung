@@ -11,12 +11,15 @@ import {spriteBild,stempel,setzeTrocken} from './pinsel.js';
 import {fantasyGrafiken} from './fantasy.js';
 import {URZEIT} from './urzeit.js';
 import {MEER} from './meer.js';
+import {LAND_BAUWERK} from './landbauten.js';
+import {LAND_NATUR} from './landnatur.js';
 import {querStufe} from './bruecken.js';
 import {ABLEITUNG} from './fantasyliste.js';
 import {massAusbau,maleAusbau,ausbauLicht,baueAus,lichterAusbau,rauchAusbau,platzAusbau} from './ausbau.js';
 import {haltung,fange,male,imWasser,KOPF_UNTEN,EIGENE_FLUEGEL,AST} from './haltung.js';
 
-const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2},pflanze:PFLANZEN_GRAFIK,tier:TIER_GRAFIK,ueberraschung:UEBERRASCHUNG_GRAFIK};
+/* Seit v161 mit den Dingen der neuen Landschaften (Vulkan, Heide, Herbstwald, Canyon) */
+const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2,...LAND_BAUWERK},pflanze:{...PFLANZEN_GRAFIK,...LAND_NATUR.pflanze},tier:{...TIER_GRAFIK,...LAND_NATUR.tier},ueberraschung:{...UEBERRASCHUNG_GRAFIK,...LAND_NATUR.ueberraschung}};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
 const FANTASY=fantasyGrafiken(STANDARD);
 /* Seit Paket 13: Grafiken der Urzeit. Namen sind über alle Welten eindeutig (Test in urzeit.test.mjs), Standard geht vor. */

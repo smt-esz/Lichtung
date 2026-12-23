@@ -2,6 +2,11 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 23. Dezember 2026, v161
+- **Vier neue Landschaften in der Standardwelt:** Vulkan mit Lavastrom und heißen Quellen, Heide mit Moor, Herbstwald und roter Canyon. Jede hat eigene Häuser, Pflanzen, Tiere und Funde. Sie kommen in Gebieten, die neu aufgehen. Was schon offen ist, bleibt, wie es ist.
+- **Vulkan:** meist ruhig, ab und zu fliegen kurz Funken.
+- **Hohe Häuser und Türme** werden am oberen Rand eines Gebiets nicht mehr abgeschnitten.
+
 ## 23. Dezember 2026, v160
 - **Schreibfeld:** Beim Antippen rutscht die App nicht mehr nach oben weg. Überschrift, Feld und "Fertig" stehen zusammen über der Tastatur.
 - **Datum bei eigenen Gedanken:** kurz und mit Jahr, etwa "So. 14.06.26".

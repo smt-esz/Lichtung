@@ -10,7 +10,9 @@ import {misch,heller,dunkler,mauer,kegel,kuppel,quer,flaeche,wuerfel,bauphasenLi
 const DACH={rot:K,schiefer:{roof:'#4a5a6e',roofD:'#36425a',roofL:'#6a7a90'},dunkel:{roof:'#5a4a40',roofD:'#433630',roofL:'#7a6a5a'},
   reet:{roof:'#b8994a',roofD:'#94783a',roofL:'#d4b466',reet:true},gruen:{roof:'#4f7a5a',roofD:'#3a5c44',roofL:'#6a9a74'},blau:{roof:'#3e6a8a',roofD:'#2e5068',roofL:'#5a8aaa'}};
 const WAND={putz:{wall:K.wall,wallD:K.wallD},weiss:{wall:'#f0ece2',wallD:'#d0cabd'},holz:{wall:H.plank2,wallD:H.plankD},dunkelholz:{wall:'#7a5236',wallD:'#5a3a24'},
-  rot:{wall:'#a8442e',wallD:'#7e3020'},stein:{wall:S.l,wallD:S.m},rosa:{wall:'#f2d8c8',wallD:'#d8b0a0'}};
+  rot:{wall:'#a8442e',wallD:'#7e3020'},stein:{wall:S.l,wallD:S.m},rosa:{wall:'#f2d8c8',wallD:'#d8b0a0'},
+  /* v161: Mauern der neuen Landschaften (landbauten.js) */
+  basalt:{wall:'#5e575c',wallD:'#3c363c',mauer:{l:'#7a7278',m:'#5e575c',d:'#3c363c'}},ziegel:{wall:'#a8583e',wallD:'#7a3a2a',mauer:{l:'#be7052',m:'#a8583e',d:'#7a3a2a'}}};
 
 /* ---------- Vorlage Haus ---------- */
 function wand(o,a,licht){
@@ -22,7 +24,7 @@ function wand(o,a,licht){
     o.R(-w,top,2*w,1.5,dunkler(F.wallD,.2));
     if(art==='holz'||art==='dunkelholz')for(let y=top+3;y<-2;y+=2.5){o.R(-w,y,2*w,.5,F.wallD);o.R(-w,y+.5,2*w,.5,heller(F.wall,.15))}
     else if(art==='rot')for(let x=-w+2;x<w;x+=2.5){o.R(x,top+1.5,.5,wh-1.5,F.wallD);o.R(x+.5,top+1.5,.5,wh-1.5,heller(F.wall,.12))}
-    else if(art==='stein'){mauer(o,-w,top,2*w,wh,{l:S.ll,m:S.l,d:S.m},{seed:w});o.R(-w,top,2*w,1.5,dunkler(S.m,.2))}}
+    else if(art==='stein'||F.mauer){mauer(o,-w,top,2*w,wh,F.mauer??{l:S.ll,m:S.l,d:S.m},{seed:w});o.R(-w,top,2*w,1.5,dunkler(F.mauer?.d??S.m,.2))}}
   if(a.fachwerk){balken(o,-w,top,2,wh);balken(o,w-2,top,2,wh);balken(o,-1,top,2,wh)}
   const t=a.tuer??{x:-w+5,w:6,h:9},TF=a.tuerF??K.door;
   balken(o,t.x-.5,-3-t.h,t.w+1,1);o.R(t.x,-2-t.h,t.w,t.h,TF);o.R(t.x,-2-t.h,.5,t.h,heller(TF,.22));o.R(t.x+t.w-.5,-2-t.h,.5,t.h,dunkler(TF,.4));
@@ -30,7 +32,7 @@ function wand(o,a,licht){
   for(const [x,y,fw,fh] of a.fenster??[[w-12,-11,8,6]])fenster(o,x,y,fw,fh,licht);
 }
 function haus(a){
-  const {w,wh,dh}=a,top=-2-wh,D=DACH[a.dach??'rot'],dw=w+3;
+  const {w,wh,dh}=a,top=-2-wh,D=DACH[a.dach]??a.dach??K,dw=w+3;
   const schatten=u=>u.E(1,0,w+4,3.5,SCHATTEN);
   const vorher=(o,u,s,info)=>{a.vorher?.(o,u,s,info);schatten(u)};
   const schnee=(o,winter)=>{if(!winter)return;o.R(-dw,top-dh-2,2*dw,5,SCHNEE);for(let i=0;i<2*dw;i+=3)o.R(-dw+i,top-dh+3,3,(i*7)%5>2?2:1,SCHNEE);o.R(-dw,top-1.5,2*dw,1,SCHNEED)};
@@ -262,4 +264,5 @@ export const BAUWERKE2={
   'Seilbrücke':SEILBRUECKE,
   'Sternwarte':STERNWARTE
 };bauphasenLicht(BAUWERKE2);   // 28: Licht von oben links auch beim Bauen
-
+/* v161: für die Bauwerke der neuen Landschaften (landbauten.js) */
+export {haus,fass};
