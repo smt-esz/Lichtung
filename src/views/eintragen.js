@@ -288,6 +288,7 @@ export function erstelleEintragen(){
      App selbst, ist das nichts. Damit endet die Seite bei "Fertig" direkt über der Tastatur, egal wer schiebt. */
   const tastatur=()=>{const vv=window.visualViewport;return vv?Math.max(0,Math.round(el.getBoundingClientRect().bottom-vv.offsetTop-vv.height)):0};
   const luftOben=()=>parseFloat(getComputedStyle(el).scrollPaddingTop)||12;   // Statusleiste und ihr unscharfer Rand
+  const LUFT_UNTEN=60;   // unter der Zeile mit dem Cursor: der Rand des Felds und gut 40 px bis zur Tastatur
   let spiegel=null;
   function cursorZeile(){
     /* Spiegel mit derselben Schrift und Breite: Text bis zum Cursor, dahinter ein Marker */
@@ -308,7 +309,7 @@ export function erstelleEintragen(){
     el.style.setProperty('--tastatur',tastatur()+'px');
     schreibmodus(true);
     const v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
-    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-20,z=cursorZeile();
+    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-LUFT_UNTEN,z=cursorZeile();
     if(unten-oben<60)return;   // kein sinnvoller Platz, dann lieber nichts tun
     if(z.unten>unten){
       const ziel=oben+(unten-oben)*.35;
@@ -333,7 +334,7 @@ export function erstelleEintragen(){
   function halteFeld(){
     if(document.activeElement!==feld)return;
     const vv=window.visualViewport,v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
-    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-20;
+    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-LUFT_UNTEN;
     if(unten-oben<60)return;
     const z=cursorZeile(),d=Math.min(oben-z.feldOben,unten-z.unten);
     if(d>2)el.scrollTop-=d;
