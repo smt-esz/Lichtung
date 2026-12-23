@@ -13,9 +13,7 @@ export const wochentagKurz=k=>WOCHENTAGE[teile(k).wt].slice(0,2);
 export const tagZahl=k=>`${teile(k).t}.`;
 /* "8. Dezember", mit Jahr, wenn es nicht das Jahr von `bezug` ist */
 export function tagText(k,bezug){const {j,m,t}=teile(k);return `${t}. ${MONATE[m-1]}`+(bezug&&teile(bezug).j!==j?` ${j}`:'')}
-/* "Do. 17. Dezember": mit kurzem Wochentag, überall wo ein eigener Gedanke von früher steht (Nutzer, 2026-12-22) */
-export const tagMitWochentag=(k,bezug)=>`${wochentagKurz(k)}. ${tagText(k,bezug)}`;
-/* "Do. 17.12.", für die Sprechblase auf der Karte, damit der Satz in eine Zeile passt */
-export const tagKnapp=(k,bezug)=>{const {j,m,t}=teile(k);return `${wochentagKurz(k)}. ${t}.${m}.${bezug&&teile(bezug).j!==j?j:''}`};
+/* "So. 14.06.26": überall, wo ein eigener Gedanke von früher steht (Nutzer, 2026-12-23) */
+export const tagKnapp=k=>{const [j,m,t]=k.split('-');return `${wochentagKurz(k)}. ${t}.${m}.${j.slice(2)}`};
 /* "30. November bis 6. Dezember" */
 export function spanneText(von,bis){const a=teile(von),b=teile(bis);return a.m===b.m&&a.j===b.j?`${a.t}. bis ${b.t}. ${MONATE[b.m-1]}`:`${tagText(von)} bis ${tagText(bis)}`}

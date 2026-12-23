@@ -283,7 +283,11 @@ export function erstelleEintragen(){
      Rand, gemessen wird die Zeile mit dem Cursor. Sichtbar ist, was in der Ansicht und über der Tastatur liegt (visualViewport).
      Nachgerückt wird nur, wenn die Zeile verdeckt wäre, dann so, dass sie im oberen Teil steht, aber nie so weit,
      dass das Feld oben herausrutscht (sonst stand am iPhone nur noch "Fertig" da). */
-  const tastatur=()=>{const vv=window.visualViewport;return vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0};
+  /* Seit v160 (Bild vom iPhone, 2026-12-23: Überschrift unter der Statusleiste, große Lücke unter "Fertig"): keine Luft mehr auf Vorrat,
+     iOS schob die Seite genau dort hinein. Unten kommt nur dazu, was die Tastatur von der Ansicht wirklich verdeckt. Schrumpft die
+     App selbst, ist das nichts. Damit endet die Seite bei "Fertig" direkt über der Tastatur, egal wer schiebt. */
+  const tastatur=()=>{const vv=window.visualViewport;return vv?Math.max(0,Math.round(el.getBoundingClientRect().bottom-vv.offsetTop-vv.height)):0};
+  const luftOben=()=>parseFloat(getComputedStyle(el).scrollPaddingTop)||12;   // Statusleiste und ihr unscharfer Rand
   let spiegel=null;
   function cursorZeile(){
     /* Spiegel mit derselben Schrift und Breite: Text bis zum Cursor, dahinter ein Marker */
@@ -295,8 +299,8 @@ export function erstelleEintragen(){
     const m=document.createElement('span');m.textContent='\u200b';spiegel.append(m);
     const r=feld.getBoundingClientRect(), lh=parseFloat(cs.lineHeight)||22;
     const o=Math.min(r.top+m.offsetTop-feld.scrollTop,r.bottom-lh);   // nie unter dem Feld
-    const fr=q('.anlass');   // v131: eine Frage über dem Feld zählt mit, sie soll beim Nachrücken stehen bleiben
-    return {oben:o,unten:o+lh,feldOben:fr&&!fr.hidden?fr.getBoundingClientRect().top:r.top};
+    /* Überschrift und eine Frage über dem Feld zählen mit, sie sollen beim Nachrücken stehen bleiben (v131, v160) */
+    return {oben:o,unten:o+lh,feldOben:q('.gedankekopf').getBoundingClientRect().top};
   }
   function schreibmodus(an){el.classList.toggle('schreibt',an);document.body.classList.toggle('schreibt',an)}
   function sichtbarHalten(){
@@ -304,7 +308,7 @@ export function erstelleEintragen(){
     el.style.setProperty('--tastatur',tastatur()+'px');
     schreibmodus(true);
     const v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
-    const oben=Math.max(v.top,vt)+12,unten=Math.min(v.bottom,vt+vh)-20,z=cursorZeile();
+    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-20,z=cursorZeile();
     if(unten-oben<60)return;   // kein sinnvoller Platz, dann lieber nichts tun
     if(z.unten>unten){
       const ziel=oben+(unten-oben)*.35;
@@ -320,14 +324,16 @@ export function erstelleEintragen(){
     feld.style.height='auto';feld.style.height=feld.scrollHeight+'px';el.scrollTop=st;sichtbarHalten();
     requestAnimationFrame(()=>{el.scrollTop=st;sichtbarHalten();vorher=null});
   };
-  window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(sichtbarHalten));
+  const neuMessen=()=>requestAnimationFrame(()=>{sichtbarHalten();halteFeld()});
+  window.visualViewport?.addEventListener('resize',neuMessen);
+  window.addEventListener('resize',neuMessen);   // schrumpft die App erst nach der Tastatur, zählt der neue Stand
   /* v132 (Video vom iPhone, 2026-12-19): Ab der fünften Zeile lief die Seite in die Luft unter dem Feld davon, bis nur noch
      ein halbes "Fertig" oben stand. Vermutlich schob iOS selbst zum Cursor, zusätzlich zur eigenen Regel. Darum eine Sperre,
      egal wer schiebt: Beim Schreiben rutschen Frage und Feld oben nicht heraus, solange die Zeile mit dem Cursor dabei sichtbar bleibt. */
   function halteFeld(){
     if(document.activeElement!==feld)return;
     const vv=window.visualViewport,v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight;
-    const oben=Math.max(v.top,vt)+12,unten=Math.min(v.bottom,vt+vh)-20;
+    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-20;
     if(unten-oben<60)return;
     const z=cursorZeile(),d=Math.min(oben-z.feldOben,unten-z.unten);
     if(d>2)el.scrollTop-=d;
@@ -336,7 +342,7 @@ export function erstelleEintragen(){
   const halteBald=()=>{if(!halteBild)halteBild=requestAnimationFrame(()=>{halteBild=0;halteFeld()})};
   el.addEventListener('scroll',halteBald,{passive:true});
   window.visualViewport?.addEventListener('scroll',halteBald);
-  feld.addEventListener('focus',()=>setTimeout(sichtbarHalten,350));
+  feld.addEventListener('focus',()=>setTimeout(neuMessen,350));
   /* v133 (Nutzer, 2026-12-19): Wer beim Schreiben eine andere Frage holt (Mischen, ×, Gedankenanstoß), bleibt im Feld, die Tastatur
      bleibt offen. Der Knopf nimmt den Fokus nicht (pointerdown ohne Standard), und zur Sicherheit kommt der Cursor danach zurück. */
   let bleibImFeld=false;

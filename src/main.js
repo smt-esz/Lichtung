@@ -19,6 +19,9 @@ function pruefeHoehe(){
 }
 pruefeHoehe();addEventListener('resize',pruefeHoehe);
 
+/* v160: Der Rahmen der App bleibt stehen, auch wo der Browser overflow:clip nicht kennt (siehe #app in styles/app.css) */
+{const app=document.getElementById('app');app.addEventListener('scroll',()=>{if(app.scrollTop||app.scrollLeft)app.scrollTo(0,0)},{passive:true})}
+
 const ANSICHTEN={ort:erstelleOrt(),eintragen:erstelleEintragen(),rueckblick:erstelleRueckblick()};
 const box=document.getElementById('views');
 for(const [name,a] of Object.entries(ANSICHTEN)){a.el.hidden=true;box.append(a.el)}

@@ -30,7 +30,7 @@ body{background:var(--shell);color:var(--ink);font:16px/1.45 var(--body);positio
    zeigten: iOS zeichnet unterhalb von 762 nichts von der App, dort erscheint nur der Seitenhintergrund (html), und Berührungen
    kommen dort nicht an. Darum bleibt die App, wie sie ist, und die Reiterleiste läuft unten deckend in genau die Farbe
    von --shell aus. Leiste und Streifen sehen so aus wie eine Fläche. */
-#app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+#app{width:100%;max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden;overflow:clip}   /* clip seit v160: .aura ragt über den Rand, mit hidden ließ sich die ganze App beim Antippen des Schreibfelds hochschieben */
 #views{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;z-index:1}
 .aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;background:radial-gradient(38% 30% at 22% 24%,rgba(var(--vio2),.42),transparent 70%),radial-gradient(42% 34% at 82% 46%,rgba(var(--gruen),.40),transparent 70%),radial-gradient(40% 30% at 30% 82%,rgba(var(--vio5),.34),transparent 70%);animation:treiben 46s ease-in-out infinite alternate}
 @keyframes treiben{from{transform:translate3d(-4%,-3%,0) scale(1)}to{transform:translate3d(5%,4%,0) scale(1.12)}}
@@ -765,8 +765,8 @@ button.mzelle:active{background:rgba(var(--perl),.16)}
 .schalter[aria-checked=true] span{transform:translateX(20px);background:var(--acc)}
 @media (prefers-reduced-motion:reduce){.schalter,.schalter span{transition:none}}
 #eintragen{padding-bottom:calc(var(--tabsH) + var(--tastatur,0px));overflow-anchor:none}   /* v128: Luft unter dem Schreibfeld, solange die Tastatur offen ist */
-#eintragen.schreibt .fuss{position:static}   /* v129: beim Schreiben steht Fertig unter dem Feld und deckt nichts zu */
-#eintragen.schreibt{padding-bottom:calc(var(--tastatur,0px) + 40vh)}   /* Luft, damit die Zeile nach oben rücken kann */
+#eintragen.schreibt .fuss{position:static;margin-top:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}   /* v129: beim Schreiben steht Fertig unter dem Feld und deckt nichts zu */
+#eintragen.schreibt{padding-bottom:calc(var(--tastatur,0px) + 8px);scroll-padding-top:calc(env(safe-area-inset-top) + 28px)}   /* v160: keine Luft auf Vorrat, oben Platz für die Statusleiste */
 body.schreibt .tabs{visibility:hidden}   /* v130: am iPhone wanderte die Reiterleiste über die Tastatur und deckte die Zeile zu */
 
 /* v131 (Wunsch des Nutzers): offen, also beim Schreiben oder mit Text, steht der Stift neben der Überschrift und der Knopf

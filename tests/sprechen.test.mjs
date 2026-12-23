@@ -105,7 +105,7 @@ test('Fundstück: ein eigener Gedanke aus einem früheren Eintrag',()=>{
     '2026-12-03':{datum:'2026-12-03',gedanke:'  '},
     '2026-12-09':{datum:'2026-12-09',gedanke:'Von heute, zählt nicht.'}}};
   const f=fundstueck(stand,'2026-12-09');
-  assert.equal(f.eigen,true);assert.equal(f.gedanke,'Heute war der Tee gut.');assert.match(f.text,/Di\. 1\.12\./);
+  assert.equal(f.eigen,true);assert.equal(f.gedanke,'Heute war der Tee gut.');assert.match(f.text,/Di\. 01\.12\.26/);
 });
 
 test('Fundstück: ohne Gedanken ein ruhiger Satz',()=>{

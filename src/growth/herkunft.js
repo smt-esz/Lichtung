@@ -35,4 +35,4 @@ export function zeigtGedanken(id,mal){
   let h=2166136261;for(const c of `${id}|${mal}`){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
   h^=h>>>13;h=Math.imul(h,1274126177);return ((h^h>>>16)>>>0)/4294967296<ANTEIL;
 }
-export const gedankenSatz=(g,heute)=>`Am ${tagKnapp(g.datum,heute)} schriebst du:`;
+export const gedankenSatz=g=>`Am ${tagKnapp(g.datum)} schriebst du:`;

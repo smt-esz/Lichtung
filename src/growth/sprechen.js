@@ -336,7 +336,7 @@ export const datumText=d=>{const [,m,t]=d.split('-').map(Number);return `${t}. $
 export function fundstueck(stand,heute,n=0){
   const gedanken=Object.values(stand?.eintraege??{}).filter(e=>e.datum<heute&&typeof e.gedanke==='string'&&e.gedanke.trim()).sort((a,b)=>a.datum<b.datum?-1:1);
   if(gedanken.length){const e=gedanken[Math.floor(misch(n,zahl(heute),gedanken.length)*gedanken.length)];
-    return {art:'fund',eigen:true,text:`Ein Zettel von dir, vom ${tagKnapp(e.datum,heute)}`,gedanke:e.gedanke.trim()}}
+    return {art:'fund',eigen:true,text:`Ein Zettel von dir, vom ${tagKnapp(e.datum)}`,gedanke:e.gedanke.trim()}}
   return {art:'fund',eigen:false,text:RUHIGE_FUNDE[Math.floor(misch(n,zahl(heute),7)*RUHIGE_FUNDE.length)]};
 }
 

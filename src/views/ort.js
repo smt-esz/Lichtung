@@ -198,7 +198,7 @@ export function erstelleOrt(){
     schild.querySelector('.sh').textContent=herkunftText(her,tagHeute);
     if(['satz','stoisch','zitat','still'].includes(a.art)&&!a.offen&&!a.gedanke){
       const g=gedankeZu(letzte.stand,her),mal=(gedankenMal.get(ding.id)??0)+1;
-      if(g){gedankenMal.set(ding.id,mal);if(zeigtGedanken(ding.id,mal))Object.assign(a,{art:'gedanke',text:gedankenSatz(g,tagHeute),gedanke:g.text,quelle:undefined})}
+      if(g){gedankenMal.set(ding.id,mal);if(zeigtGedanken(ding.id,mal))Object.assign(a,{art:'gedanke',text:gedankenSatz(g),gedanke:g.text,quelle:undefined})}
     }
     schild.classList.toggle('neu',a.art==='entsteht');schild.classList.toggle('zeit',!!zeit);
     schild.hidden=false;
