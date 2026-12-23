@@ -29,7 +29,7 @@ let K={ox:0,oy:0,felder:true,frei:false,merkmale:null,flut:1,lande:false,alt:0},
    merkmale (seit Paket 11a): Name einer Welt mit eigener Schicht über dem Gelände (MERKMALE unten), sonst null. */
 /* flut (seit Paket 29): welche Fassung der Schicht. Meer 1 ist das Meer bis Regel 3 (Inseln überall, viel Land am Start),
    Meer 2 das Meer ab Regel 4 (kleine Startinsel, sonst fast nur Wasser). Die Welt heißt in beiden Fällen 'meer'. */
-/* lande (seit v161): die Standardwelt mit Vulkan, Heide, Herbstwald und Canyon (Regel 6). merkmale bleibt null, es ist weiter die Standardwelt.
+/* lande (seit v161): die Standardwelt mit Vulkan, Heide, Alter Wald und Canyon (Regel 6). merkmale bleibt null, es ist weiter die Standardwelt.
    alt: so viele Gebiete ab dem ersten bleiben ohne die neuen Landschaften, Zeichen für Zeichen wie in Regel 5. */
 export function setzeKarte({start=null,felder=true,merkmale=null,flut=1,lande=false,alt=0}={}){
   const ox=start?.x??0,oy=start?.y??0,frei=!felder;
@@ -347,10 +347,10 @@ const MEER2={
 };
 
 /* ---------- Neue Landschaften der Standardwelt (v161, Nutzer 2026-12-23) ----------
-   Vulkan, Heide mit Moor, Herbstwald und roter Canyon. Sie liegen über dem Gelände der Standardkarte und ändern nie das Meer.
+   Vulkan, Heide mit Moor, Alter Wald und roter Canyon. Sie liegen über dem Gelände der Standardkarte und ändern nie das Meer.
    Was der Nutzer schon freigelegt hat (die ersten alt Gebiete, mindestens das erste), bleibt, wie es ist: dort und in einem
    Streifen von knapp drei Kacheln darum gibt es keine Schicht, danach läuft sie über zwei Kacheln an.
-   Merkmale: vulkan, lava (Kegel), asche (schwarze Erde), quelle (warmes Wasser), heide, torf (Tümpel und Rand), herbst,
+   Merkmale: vulkan, lava (Kegel), asche (schwarze Erde), quelle (warmes Wasser), heide, torf (Tümpel und Rand), altwald,
    rotfels, rotsand, oase. */
 const ALT=new Set(),altNah=new Map(),vulkanMerk=new Map();
 const zellKey=(gx,gy)=>(gx+30000)*65536+gy+30000;
@@ -415,9 +415,9 @@ function landeHoehe(X,Y){
   const l=landeWert(X,Y,w);if(l?.i===2&&l.m>.012){const t=tafel(X,Y);if(t>TAFEL)return .67+Math.min(.26,(t-TAFEL)*1.15)}
   return null;
 }
-/* Heide, Herbstwald und Canyon: Jedes zweite geeignete Gebiet (genug Wiese, Wald, Hügel) ist eins davon. Welches, sagt ein festes Muster,
+/* Heide, Alter Wald und Canyon: Jedes zweite geeignete Gebiet (genug Wiese, Wald, Hügel) ist eins davon. Welches, sagt ein festes Muster,
    in dem direkte Nachbarn nie dieselbe Art haben, sonst lagen in manchen Welten vier Canyons mit denselben Häusern hintereinander.
-   kernVon: 0 Heide, 1 Herbstwald, 2 Canyon, null keins */
+   kernVon: 0 Heide, 1 Alter Wald, 2 Canyon, null keins */
 const kernMerk=new Map(),ANTEIL=.66;
 function kernVon(gx,gy){
   const k=zellKey(gx,gy);let e=kernMerk.get(k);if(e!==undefined)return e;
@@ -487,16 +487,16 @@ const LANDE={
       return {art:g.art==='fels'?'huegel':g.art,hoehe:g.hoehe,merkmal:'heide',kraft};
     }
     if(g.art==='ufer')return g;
-    /* Herbstwald: dichter als sonst, mit Lichtungen dazwischen */
-    if(g.art!=='wald'&&vn(X/4.6+9400,Y/4.6+9400)>.66)return {art:'wald',hoehe:g.hoehe,merkmal:'herbst',kraft};
-    return {art:g.art==='fels'?'huegel':g.art,hoehe:g.hoehe,merkmal:'herbst',kraft};
+    /* Alter Wald: dichter als sonst, mit Lichtungen dazwischen */
+    if(g.art!=='wald'&&vn(X/4.6+9400,Y/4.6+9400)>.66)return {art:'wald',hoehe:g.hoehe,merkmal:'altwald',kraft};
+    return {art:g.art==='fels'?'huegel':g.art,hoehe:g.hoehe,merkmal:'altwald',kraft};
   },
   art(anteil,merkmal){
     if(anteil('meer')>.12)return undefined;
     if(merkmal('vulkan')+merkmal('lava')+merkmal('asche')>.3)return 'feuerberg';
-    const heide=merkmal('heide')+merkmal('torf'),herbst=merkmal('herbst'),rot=merkmal('rotfels')+merkmal('rotsand')+merkmal('oase');
-    const m=Math.max(heide,herbst,rot);if(m<.36)return undefined;
-    return m===rot?'canyon':m===heide?'heide':'herbstwald';
+    const heide=merkmal('heide')+merkmal('torf'),alt=merkmal('altwald'),rot=merkmal('rotfels')+merkmal('rotsand')+merkmal('oase');
+    const m=Math.max(heide,alt,rot);if(m<.36)return undefined;
+    return m===rot?'canyon':m===heide?'heide':'altwald';
   }
 };
 const MERKMALE={fantasy:FANTASY,urzeit:URZEIT,meer:MEER};

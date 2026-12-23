@@ -16,7 +16,10 @@ export const REIHE={
   palme:['#13301a','#1e4422','#2c5e2a','#3f7a34','#5a9a40','#86b85a'],
   nadel:['#0d201d','#15302a','#1f4639','#2b5c47','#3e7658','#5e9a72'],
   zauber:['#120f24','#1a1630','#2c2452','#47407e','#6a5aa8','#9fe6d8'],
-  /* v161: Herbstwald (färbt sich nie um, auch im Winter nicht), Birken der Heide, dürre Büsche und Kakteen im Canyon */
+  /* v161: der Alte Wald. Drei Sorten in Grün, im Herbst wird jede ganz rot, orange oder golden (HERBSTZIEL). Dazu Birken der Heide, dürre Büsche und Kakteen im Canyon */
+  altrot:['#0f2618','#18361f','#25502c','#356c38','#4f8a44','#7aae58'],
+  altorange:['#14280f','#203c18','#315820','#467629','#629438','#8eb84e'],
+  altgold:['#182a10','#273f17','#3a5b1e','#507728','#6c9436','#94b44c'],
   herbstrot:['#33100f','#561a16','#86281c','#b23f26','#d45f34','#ec8c4c'],
   herbstorange:['#3a1a0c','#5e2c10','#944a16','#c46c20','#e08e32','#f2b654'],
   herbstgold:['#3a260c','#604212','#946a1a','#c49428','#e2b83e','#f4da70'],
@@ -116,6 +119,7 @@ export function baum(setz,x,fy,r,art,s=0,{stufe=3,schnee=false,P=null,stamm=true
   if(art==='busch')return laub(setz,x,fy,r,P??REIHE.laub,s,{busch:true,stufe,schnee,stamm});
   if(art==='zauber')return laub(setz,x,fy,r,P??REIHE.zauber,s,{stufe,spitzen:true,stamm});
   if(art==='urwald')return laub(setz,x,fy,r,P??REIHE.urwald,s,{stufe,mehr:1,stamm});
+  if(art==='altrot'||art==='altorange'||art==='altgold')return laub(setz,x,fy,r,P??REIHE[art],s,{stufe,mehr:1,schnee,stamm});
   if(art==='kaktus')return kaktus(setz,x,fy,r,P??REIHE.kaktus,s,{stufe});
   if(art==='duerr')return laub(setz,x,fy,r,P??REIHE.duerr,s,{busch:true,stufe,stamm});
   if(art==='birke')return laub(setz,x,fy,r,P??REIHE.birke,s,{stufe,schnee,stamm,holz:BIRKENHOLZ,schlank:.8});
@@ -124,7 +128,7 @@ export function baum(setz,x,fy,r,art,s=0,{stufe=3,schnee=false,P=null,stamm=true
 
 /* Größe nach Art und Stufe, in Einheiten (Kronenradius, bei Tannen die halbe Breite, bei Palmen die Länge der Wedel) */
 /* In Einheiten (16 pro Kachel). Ein alter Laubbaum ist wie im Stiltest fast eine Kachel im Halbmesser, ein Busch eine halbe Kachel. */
-const GROESSE={laub:[3,6,10,14],urwald:[3.5,7,11.5,16],zauber:[3,6,9.5,13],busch:[2.4,4,5.5,7],tanne:[3,5,7,9.5],palme:[3.5,6,9,11],farn:[3.5,6,8,10],birke:[2.6,5,8,10.5],duerr:[2,3.2,4.4,5.4],kaktus:[2,3,5,6]};
+const GROESSE={laub:[3,6,10,14],urwald:[3.5,7,11.5,16],altrot:[3.2,6.6,11,15.5],altorange:[3.2,6.6,11,15.5],altgold:[3,6.4,10.6,15],zauber:[3,6,9.5,13],busch:[2.4,4,5.5,7],tanne:[3,5,7,9.5],palme:[3.5,6,9,11],farn:[3.5,6,8,10],birke:[2.6,5,8,10.5],duerr:[2,3.2,4.4,5.4],kaktus:[2,3,5,6]};
 export const groesseVon=(art,stufe,s=0)=>(GROESSE[art]??GROESSE.laub)[stufe]*(.88+hash(s,2,97)*.24);
 
 /* Wachsen: eine Stufe etwa einen Monat. tage: wie alt der Baum ist (kann negativ sein, dann steht er noch nicht). */
@@ -134,10 +138,13 @@ export const stufeAusTagen=tage=>tage<0?-1:Math.min(3,Math.floor(tage/STUFE_TAGE
 /* Farben als Zahl (r<<16|g<<8|b), damit der Anstrich der Jahreszeit Laub und Nadeln im Boden sicher erkennt */
 const zahl=h=>parseInt(h.slice(1),16);
 /* Für jahreszeitfarben.js: welche Farben Laub sind (färbt sich im Herbst, wird kahl) und welche Nadeln (bleiben grün, tragen Schnee) */
-export const LAUB_ZAHLEN=new Set([...REIHE.laub,...REIHE.urwald,...REIHE.farn,...REIHE.palme,...REIHE.birke].map(zahl));
-/* v161: die Kronen des Herbstwalds und der Kaktus zählen dazu: sie behalten ihre Farbe und tragen nur Schnee */
-export const NADEL_ZAHLEN=new Set([...REIHE.nadel,...REIHE.herbstrot,...REIHE.herbstorange,...REIHE.herbstgold,...REIHE.kaktus].map(zahl));
+export const LAUB_ZAHLEN=new Set([...REIHE.laub,...REIHE.urwald,...REIHE.farn,...REIHE.palme,...REIHE.birke,...REIHE.altrot,...REIHE.altorange,...REIHE.altgold].map(zahl));
+/* v161: welche Herbstfarbe ein Baum im Alten Wald am Ende hat, je Farbe seiner grünen Krone */
+export const HERBSTZIEL=new Map();
+for(const [von,nach] of [['altrot','herbstrot'],['altorange','herbstorange'],['altgold','herbstgold']])REIHE[von].forEach((c,i)=>{const q=zahl(REIHE[nach][i]);HERBSTZIEL.set(zahl(c),[q>>16,q>>8&255,q&255])});
+/* v161: auch der Kaktus behält seine Farbe und trägt nur Schnee */
+export const NADEL_ZAHLEN=new Set([...REIHE.nadel,...REIHE.kaktus].map(zahl));
 /* Stufe der Helligkeit jeder Baumfarbe (0 dunkel bis 5 hell). Schnee legt sich auf die hellen Stufen, also auf die
    beleuchtete Oberseite jedes Klumpens, so bleibt die Form der Krone im Winter ruhig zu sehen. */
 export const TON=new Map();
-for(const k of ['laub','urwald','farn','palme','nadel','herbstrot','herbstorange','herbstgold','birke','kaktus'])REIHE[k].forEach((c,i)=>TON.set(zahl(c),i));
+for(const k of ['laub','urwald','farn','palme','nadel','altrot','altorange','altgold','birke','kaktus'])REIHE[k].forEach((c,i)=>TON.set(zahl(c),i));

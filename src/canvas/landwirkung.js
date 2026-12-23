@@ -1,7 +1,7 @@
 /* Was sich in den neuen Landschaften der Standardwelt bewegt (v161).
    Vulkan: dünner Rauch über dem Krater, dazu ein leises Glühen. Ab und zu wird er kurz munter (Nutzer: "Standard ruhig, darf ab und an aber
    aktiv sein"): Funken und kleine Brocken fliegen, der Rauch wird dichter. Nach einer halben Minute ist wieder Ruhe. Es passiert nichts weiter.
-   Warme Quellen dampfen. Über Heide und Moor liegt morgens Nebel. Im Herbstwald fallen das ganze Jahr ein paar Blätter.
+   Warme Quellen dampfen. Über Heide und Moor liegt morgens Nebel. Im Alten Wald fallen im Herbst Blätter, mehr als sonst.
    Alles rechnet sich aus der Uhr z (Sekunden), nichts wird gespeichert. */
 import {hash} from './rauschen.js';
 import {gelaende,kraterVon,quellenVon,KB,KH} from '../growth/weltkarte.js';
@@ -17,7 +17,7 @@ export function munter(z,nr){
 export function landVon(g){
   const k=kraterVon(g.gx,g.gy),krater=k?{x:k.x*KACHEL,y:k.y*KACHEL,r:k.r*KACHEL}:null;
   const quellen=quellenVon(g.gx,g.gy).map(q=>({x:q.x*KACHEL,y:q.y*KACHEL,r:q.r*KACHEL}));
-  if(!krater&&g.art!=='heide'&&g.art!=='herbstwald')return null;
+  if(!krater&&g.art!=='heide'&&g.art!=='altwald')return null;
   const lichter=[];
   if(krater){lichter.push({x:krater.x,y:krater.y,r:92,farbe:'255,120,50',flackern:.22});
     let n=0;for(let y=.5;y<KH;y+=1)for(let x=.5;x<KB;x+=.5){if(gelaende(g.gx*KB+x,g.gy*KH+y).merkmal!=='lava')continue;
@@ -38,8 +38,8 @@ export function moorNebel(T){
 function wolke(c,x,y,s){const px=Math.round(x/2)*2,py=Math.round(y/2)*2,h=Math.round(s/2)*2,k=Math.max(2,Math.round(h/8)*2);
   c.fillRect(px-h,py-h+k,2*h,2*h-2*k);c.fillRect(px-h+k,py-h,2*h-2*k,2*h)}
 
-/* Unter dem Licht: Rauch, Dampf, Nebel, Blätter. tau: Morgenfeuchte 0 bis 1 (tageszeit.js), laub: wie viel die Jahreszeit schon fallen lässt */
-export function maleLand(c,g,L,z,{tau=0,laub=0}={}){
+/* Unter dem Licht: Rauch, Dampf, Nebel, Blätter. tau: Morgenfeuchte 0 bis 1 (tageszeit.js), herbst: wie bunt das Laub ist, solange noch welches hängt */
+export function maleLand(c,g,L,z,{tau=0,herbst=0}={}){
   const nr=g.nr,ox=g.gx*KB*KACHEL,oy=g.gy*KH*KACHEL,B=KB*KACHEL,H=KH*KACHEL;
   if(L.krater){const m=munter(z,nr),n=9+Math.round(m*9),{x,y}=L.krater;
     for(let i=0;i<n;i++){const a=(z*(.055+m*.03)+i/n+hash(i,nr,812)*.05)%1,s=5+a*(12+m*10);
@@ -50,7 +50,7 @@ export function maleLand(c,g,L,z,{tau=0,laub=0}={}){
   if(g.art==='heide'){const d=.03+tau*.17;c.fillStyle='#e4e2ea';
     for(let i=0;i<17;i++){const sp=hash(i,nr,815),t=(z/(60+sp*40)+hash(i,nr,816))%1,bx=Math.round((ox+((hash(i,nr,817)+t*.35)%1)*B)/2)*2,by=Math.round((oy+24+hash(i,nr,818)*(H-48))/2)*2,w=44+Math.round(sp*18)*2;
       c.globalAlpha=Math.sin(t*Math.PI)*d;for(const [b,h] of [[1,4],[.84,8],[.62,12],[.4,16],[.2,18]]){const q=Math.round(w*b/2)*2;c.fillRect(bx-q,by-h,2*q,2*h)}}}
-  if(g.art==='herbstwald'){const n=Math.round(9*(1-Math.min(1,laub)));
+  if(g.art==='altwald'&&herbst>.05){const n=Math.round(14*herbst);
     for(let i=0;i<n;i++){const s=hash(i,nr,819),t=(z/(8+s*6)+hash(i,nr,820))%1,px=Math.round(ox+hash(i,nr,821)*B+Math.sin(t*9+s*6)*7+t*14),py=Math.round(oy+hash(i,nr,822)*(H-70)+t*64);
       c.globalAlpha=t<.12?t/.12:t>.85?(1-t)/.15:1;c.fillStyle=['#c8402a','#e09a3a','#e8c048'][i%3];c.fillRect(px,py,2,2);if(Math.sin(t*16+i)>0)c.fillRect(px+2,py+1,1,1)}}
   c.globalAlpha=1;

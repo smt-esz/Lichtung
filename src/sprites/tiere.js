@@ -105,12 +105,12 @@ const TIERE={
 };
 
 /* Deckung für "scheu": Busch, Schilf, Schneewehe oder Dünengras, je nach Gebiet und Tier */
-const DECKSTEIN={feuerberg:['#3c363c','#5e575c','#7a7278'],canyon:['#864628','#b86c42','#d08a5a']},DECKBUSCH={heide:['#5a4a58','#8a5a90','#b070b8','#e0a0e0'],herbstwald:['#7a3418','#b85a24','#dc8a34','#f4b858']};
+const DECKSTEIN={feuerberg:['#3c363c','#5e575c','#7a7278'],canyon:['#864628','#b86c42','#d08a5a']},DECKBUSCH={heide:['#5a4a58','#8a5a90','#b070b8','#e0a0e0']};
 function deckung(o,info,t){
   const g=info.gebietArt;
   if(g==='berge'){o.E(-3,-2.5,6,3.5,SCHNEED);o.E(-3.5,-3.2,5,2.8,SCHNEE);o.P(-5,-5,'#ffffff');return}
   if(g==='kueste'){for(let i=0;i<9;i++)o.L(-7+i,0,-7.5+i+(i%2),-5-(i%3)*1.5,i%2?'#a8a060':'#c8c080',.5);return}
-  /* v161: im Vulkanland und im Canyon ein Stein, in der Heide ein Heidebusch, im Herbstwald ein bunter Strauch */
+  /* v161: im Vulkanland und im Canyon ein Stein, in der Heide ein Heidebusch */
   if(DECKSTEIN[g]){const [a,b,h]=DECKSTEIN[g];o.E(-3.5,-2.6,5.6,3.4,a);o.E(-4,-3.2,4.6,2.6,b);o.E(-5,-4.6,2.4,1,h);o.E(1.4,-1.4,2.2,1.5,a);return}
   if(t.wasser||t.heim==='teich'||t.heim==='damm'){for(let i=0;i<8;i++){o.L(-7+i*1.2,0,-7+i*1.2+(i%2?.5:-.5),-7-(i%3),'#5d8a38',.5);if(i%3===0)o.R(-7.2+i*1.2,-8-(i%3),1,2,'#6e4a2a')}return}
   const [d,m,l,p]=DECKBUSCH[g]??['#2f5a2c','#3f7236','#4f8a40','#6aa444'];

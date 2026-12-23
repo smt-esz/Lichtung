@@ -64,10 +64,10 @@ const BESATZ=[null,
   {rampe:true,kiesel:.14,bueschel:.55,blumen:.06,farben:[[232,206,110],[240,240,220]]},                             // 7 Farn und Urwald
   {rampe:false,kiesel:.55,bueschel:.13,blumen:.16,farben:[[214,84,140],[236,200,96]],trocken:true},                    // 8 Asche am Vulkan (v161)
   {rampe:true,kiesel:.14,bueschel:.4,blumen:.1,farben:[[250,246,236],[240,206,90]]},                                  // 9 Heide
-  {rampe:true,kiesel:.12,bueschel:.4,blumen:0,farben:[[250,246,236]]},                                                // 10 Herbstwald
+  {rampe:true,kiesel:.12,bueschel:.4,blumen:.22,farben:[[250,246,236],[206,196,240]]},                                // 10 Alter Wald
   {rampe:false,kiesel:.4,bueschel:.1,blumen:.06,farben:[[240,190,80],[232,90,70]],trocken:true},                       // 11 roter Sand
   {rampe:true,kiesel:.1,bueschel:.6,blumen:.4,farben:[[240,120,150],[250,226,120],[250,246,236]]}];                    // 12 Oase
-const BESATZ_NACH={zauber:3,steppe:4,insel:5,wueste:6,farn:7,urwald:7,asche:8,heide:9,herbst:10,rotsand:11,oase:12};
+const BESATZ_NACH={zauber:3,steppe:4,insel:5,wueste:6,farn:7,urwald:7,asche:8,heide:9,altwald:10,rotsand:11,oase:12};
 /* Farben der Blüten im Boden, damit jahreszeitfarben.js sie im Winter und in der Winterruhe ausblenden kann */
 export const BLUETEN_IM_BODEN=new Set();
 /* Zweiter Gang über die fertigen Bodenpunkte: Büschel, Blumen in Gruppen und Kiesel. Nur auf Wiese (typ 1), nach Weltpunkten
@@ -116,9 +116,13 @@ const LANDFARBE=Object.fromEntries(Object.entries({
   asche:['#3a3436','#474042','#554d4d','#655c5a'],
   heide:['#6d4470','#8a568c','#a56ca4','#bf86ba','#7b6a48'],
   torf:['#33271d','#43342a','#554334','#6a5540','#7d8a48'],
-  laub:['#a8482a','#c96a30','#dc9a3e','#e6bc56','#8a5a30'],
+  streu:['#3f6632','#527c39','#698f42','#82a44e','#6c5a36'],
   rotsand:['#b4694a','#c67c58','#d59168','#e3a87c','#9c5840']
 }).map(([k,v])=>[k,v.map(hx)]));
+/* Der Boden im Alten Wald: Farbe im Sommer (streu), dazu dieselbe Stelle im Herbst und im Winter (für jahreszeitfarben.js) */
+export const WALDSTREU=new Map();
+{const H=['#a8482a','#c96a30','#dc9a3e','#e6bc56','#8a5a30'].map(hx),W=['#54402c','#65502f','#775f3a','#8a7048','#4a3826'].map(hx);
+  LANDFARBE.streu.forEach((c,i)=>WALDSTREU.set(c[0]<<16|c[1]<<8|c[2],{herbst:H[i],winter:W[i]}))}
 function faerbeMerkmal(col,G,a,n,n2,UX,UY){
   if(G.kraft<1&&bay(UX,UY)*.6+n*.4>G.kraft)return col;   // am Rand einer neuen Landschaft löst sich der Boden gerastert auf
   switch(G.merkmal){
@@ -148,13 +152,13 @@ function faerbeMerkmal(col,G,a,n,n2,UX,UY){
       const h=muster(UX,UY,5,95,.2);if(h&&h.dx===0&&h.dy>-3&&h.dy<=0)return P[4];
       return P[Math.max(0,Math.min(3,Math.floor(t)))];
     }
-    case 'herbst':{
-      if(a==='wald')return mix(col,[86,50,24],.55);
+    case 'altwald':{
+      if(a==='wald')return mix(col,[52,56,30],.5);
       if(a!=='wiese'&&a!=='huegel')return col;
-      /* Laub am Boden: dicht unter den Bäumen und in Mulden, sonst einzelne Blätter */
-      const P=LANDFARBE.laub,d=vn(UX/30+9900,UY/24+9900);
+      /* Moos und Farn: dicht unter den Bäumen und in Mulden, sonst einzelne Flecken. Im Herbst liegt dort Laub (WALDSTREU) */
+      const P=LANDFARBE.streu,d=vn(UX/30+9900,UY/24+9900);
       if(hash(UX>>1,UY,96)<(d-.36)*1.25)return P[Math.floor(hash(UX>>1,UY,97)*4.4)];
-      return mix(col,[158,142,66],.38);
+      return mix(col,[98,128,58],.4);
     }
     case 'rotsand':{
       if(a!=='wiese')return col;
@@ -728,7 +732,7 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte,namen});
   const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}).filter(b=>!vorBauplatz(b,plan.bauplaetze,plan.hof));
   {const setz=(ix,iy,f)=>{if(ix<0||iy<0||ix>=UB||iy>=UH)return;const c3=rgbVon(f),i=(iy*UB+ix)*4;d[i]=c3[0];d[i+1]=c3[1];d[i+2]=c3[2];d[i+3]=255;deck[iy*UB+ix]=255};
-    /* v161: bunte Kronen (Herbstwald, Birken, Palmen) laufen zum Unerforschten hin weich aus. Grüne gehen dort ohne Naht in den Wald über. */
+    /* v161: besondere Kronen (Alter Wald, Birken, Palmen) laufen zum Unerforschten hin weich aus. Grüne gehen dort ohne Naht in den Wald über. */
     const weich=(ix,iy,f)=>{if(ix<0||iy<0||ix>=UB||iy>=UH)return;const j=iy*UB+ix,t=Math.max(0,(bodenAlpha[j]/255-.3)/.7),q=t*t*(3-2*t);if(q>=1){setz(ix,iy,f);return}if(q<=0)return;
       const c3=rgbVon(f),i=j*4,alt=d[i+3]/255,neu=q+alt*(1-q);for(let k=0;k<3;k++)d[i+k]=(c3[k]*q+d[i+k]*alt*(1-q))/neu;d[i+3]=neu*255;deck[j]=Math.max(deck[j],neu*255)};
     for(const b of baeume)baumZeichnen(saum&&BUNT.has(b.art)?weich:setz,b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}
@@ -785,10 +789,10 @@ function glut(m,col){
    fehlt, dort liegt Waldboden. Im Wald stehen meist alte Bäume, am Saum gemischt, auch junge. */
 const rgbMerk=new Map();
 function rgbVon(h){let c=rgbMerk.get(h);if(!c){c=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];rgbMerk.set(h,c)}return c}
-const BUNT=new Set(['herbstrot','herbstorange','herbstgold','birke','palme','duerr']);
+const BUNT=new Set(['altrot','altorange','altgold','birke','palme','duerr']);
 const KRONE_EIGEN={zauber:'zauber',farn:'farn',urwald:'urwald',heide:'birke',oase:'palme'};
-/* Herbstwald (v161): rote, orange und goldene Kronen das ganze Jahr, in Gruppen, dazwischen ein paar Tannen */
-export const herbstKrone=(z,X,Y)=>{if(z<.13)return 'tanne';const v=vn(X/3.4+9960,Y/3.4+9960)*.7+z*.3;return v<.4?'herbstrot':v<.56?'herbstorange':'herbstgold'};
+/* Alter Wald (v161): drei Sorten in Gruppen, dazwischen ein paar Tannen. Im Herbst werden sie rot, orange und golden */
+export const altKrone=(z,X,Y)=>{if(z<.13)return 'tanne';const v=vn(X/1.8+9960,Y/1.8+9960)*.55+z*.45;return v<.45?'altrot':v<.59?'altorange':'altgold'};
 const ZW=12,ZS=13;   // Zellen im Wald und am Saum, in Einheiten
 /* Seit 21f: jede Welt hat ihren Wald. nadel: hier stünde in der Welt von heute eine Tanne (Höhe, Nadelwaldfleck, Waldrand). */
 function waldArt(welt,z,nadel){
@@ -804,14 +808,18 @@ function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}){
   const G_=(ux,uy)=>ux<-RANDU||uy<-RANDU||ux>=UB+RANDU||uy>=UH+RANDU?gelaende(x0+ux/16,y0+uy/16):GE[(uy+RANDU)*EW+ux+RANDU];
   /* Kronen ragen nach oben und zur Seite: auch Bäume knapp unter und neben dem Gebiet zählen, sonst entstünde an der Grenze eine Naht */
   const L=-22,R_=UB+22,O=-6,U=UH+44;
+  /* v161: am Rand zum Unerforschten keine Bäume, deren Krone oder Seite dort gerade abgeschnitten wäre */
+  const zuOben=abstandZu(KB/2,0)<.01,zuLinks=abstandZu(0,KH/2)<.01,zuRechts=abstandZu(KB,KH/2)<.01,zuUnten=abstandZu(KB/2,KH)<.01;
+  const geschnitten=(ux,uy,r,art)=>zuOben&&uy<r*(art==='tanne'?3.1:2.4)||zuLinks&&ux<r*1.2||zuRechts&&ux>UB-r*1.2||zuUnten&&uy>=UH;
   for(let cy=Math.floor((UY0+O)/ZW);cy<=Math.floor((UY0+U)/ZW);cy++)for(let cx=Math.floor((UX0+L)/ZW);cx<=Math.floor((UX0+R_)/ZW);cx++){
     const ux=cx*ZW+Math.floor(hash(cx,cy,301)*ZW)-UX0,uy=cy*ZW+Math.floor(hash(cx,cy,302)*ZW)-UY0,G=G_(ux,uy);
     if(!G||G.art!=='wald'||hash(cx,cy,303)>.92)continue;
     const h=hash(cx,cy,304),vor=h<.1?h*600:h<.3?60+(h-.1)*150:90+h*300,stufe=stufeAusTagen(alterVon(ux,uy)+vor);if(stufe<0)continue;
     const hoch=G.hoehe>.68&&!ohneWinter,eigen=KRONE_EIGEN[G.merkmal];
     const rand=[[14,0],[-14,0],[0,14],[0,-14]].some(([ax,ay])=>{const n=G_(ux+ax,uy+ay);return n&&n.art!=='wald'});
-    const z=hash(cx,cy,305),art=eigen??(G.merkmal==='herbst'?herbstKrone(z,x0+ux/16,y0+uy/16):null)??waldArt(welt,z,hoch||G.hoehe>.6&&z<.6||vn((UX0+ux)/40+40,(UY0+uy)/40)>.66||rand&&z<.35);
-    const s=Math.floor(hash(cx,cy,306)*1e5);out.push({x:ux,y:uy,art,stufe,r:groesseVon(art,stufe,s),s,schnee:hoch&&art==='tanne',stamm:rand})}
+    const z=hash(cx,cy,305),art=eigen??(G.merkmal==='altwald'?altKrone(z,x0+ux/16,y0+uy/16):null)??waldArt(welt,z,hoch||G.hoehe>.6&&z<.6||vn((UX0+ux)/40+40,(UY0+uy)/40)>.66||rand&&z<.35);
+    const s=Math.floor(hash(cx,cy,306)*1e5),r=groesseVon(art,stufe,s);if(geschnitten(ux,uy,r,art))continue;
+    out.push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne',stamm:rand})}
   if(saum)for(let cy=Math.floor((UY0+O)/ZS);cy<=Math.floor((UY0+U)/ZS);cy++)for(let cx=Math.floor((UX0+L)/ZS);cx<=Math.floor((UX0+R_)/ZS);cx++){
     const ux=cx*ZS+Math.floor(hash(cx,cy,311)*ZS)-UX0,uy=cy*ZS+Math.floor(hash(cx,cy,312)*ZS)-UY0,G=G_(ux,uy);
     if(!G||G.art==='wald'||OHNE_KRONE.has(G.art)||hash(cx,cy,313)>.7)continue;
@@ -820,8 +828,10 @@ function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}){
     const h=hash(cx,cy,314),stufe=stufeAusTagen(alterVon(ux,uy)-40+h*300);if(stufe<0)continue;
     const hoch=G.hoehe>.68&&!ohneWinter,z=hash(cx,cy,315),rot=G.merkmal==='rotsand'||G.merkmal==='rotfels';
     if(rot&&z>.45)continue;
-    const art=rot?'duerr':G.merkmal==='herbst'?herbstKrone(z,X,Y):G.merkmal==='heide'&&z<.6?'birke':hoch||z<.35?'tanne':z<.5?'busch':'laub';
-    const s=Math.floor(hash(cx,cy,316)*1e5);out.push({x:ux,y:uy,art,stufe,r:groesseVon(art,stufe,s),s,schnee:hoch&&art==='tanne'})}
+    const art=rot?'duerr':G.merkmal==='altwald'?altKrone(z,X,Y):G.merkmal==='heide'&&z<.6?'birke':hoch||z<.35?'tanne':z<.5?'busch':'laub';
+    const s=Math.floor(hash(cx,cy,316)*1e5),r=groesseVon(art,stufe,s);
+    if(geschnitten(ux,uy,r,art))continue;
+    out.push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne'})}
   return out.sort((a,b)=>a.y-b.y||a.x-b.x);
 }
 

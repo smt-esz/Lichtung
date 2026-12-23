@@ -18,7 +18,7 @@ import {ABLEITUNG} from './fantasyliste.js';
 import {massAusbau,maleAusbau,ausbauLicht,baueAus,lichterAusbau,rauchAusbau,platzAusbau} from './ausbau.js';
 import {haltung,fange,male,imWasser,KOPF_UNTEN,EIGENE_FLUEGEL,AST} from './haltung.js';
 
-/* Seit v161 mit den Dingen der neuen Landschaften (Vulkan, Heide, Herbstwald, Canyon) */
+/* Seit v161 mit den Dingen der neuen Landschaften (Vulkan, Heide, Alter Wald, Canyon) */
 const STANDARD={bauwerk:{...BAUWERKE,...BAUWERKE2,...LAND_BAUWERK},pflanze:{...PFLANZEN_GRAFIK,...LAND_NATUR.pflanze},tier:{...TIER_GRAFIK,...LAND_NATUR.tier},ueberraschung:{...UEBERRASCHUNG_GRAFIK,...LAND_NATUR.ueberraschung}};
 /* Seit Paket 11b: Grafiken der Fantasy-Welt, abgeleitet aus den Standardgrafiken (fantasy.js). Gleiche Namen behalten die Standardgrafik. */
 const FANTASY=fantasyGrafiken(STANDARD);

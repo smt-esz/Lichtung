@@ -48,7 +48,7 @@ const V={
 /* Dinge der neuen Landschaften (v161) */
 const VL={
   wasser:['Moorfrosch','Kranich','Sonnentau','Wollgras','Dattelpalme'],
-  waldrand:['Steinpilze','Brombeeren','Hagebutte','Hirsch','Eichhörnchen','Wildschwein','Specht','Kastanien','Holzstoß','Pilzkorb','Laubhaufen','Birkhuhn'],
+  waldrand:['Steinpilze','Brombeeren','Hagebutte','Hirsch','Eichhörnchen','Wildschwein','Specht','Kastanien','Holzstoß','Pilzkorb','Hohler Baumstamm','Birkhuhn'],
   feld:['Islandpferd','Weidenröschen','Heidschnucken','Honigkorb','Dromedar','Agave'],
   fels:['Hauswurz','Rentierflechte','Kolkrabe','Turmfalke','Feuersalamander','Basaltsäulen','Geysir','Achat','Warme Steine','Säulenkaktus','Wegekuckuck','Felsbogen','Wüstenfuchs']
 };
@@ -356,7 +356,7 @@ export function randAbstand(g,sichtbar){
    Bauplätzen (mit Feld) und den ersten kleinen Plätzen. vor: wie viele Tage der Baum beim Öffnen des Gebiets schon alt ist
    (negativ: er keimt erst später). Wie alt er ist, rechnet boden.js mit dem Alter des Gebiets. */
 const DICHTE={
-  standard:{lichtung:.18,flusslauf:.15,seeufer:.15,huegel:.2,feld:.1,kueste:.1,berge:.17,feuerberg:.1,heide:.12,herbstwald:.26,canyon:.16},
+  standard:{lichtung:.18,flusslauf:.15,seeufer:.15,huegel:.2,feld:.1,kueste:.1,berge:.17,feuerberg:.1,heide:.12,altwald:.28,canyon:.16},
   fantasy:{zauberwald:.24,hexenmoor:.09,feeninsel:.15,lichtung:.15,huegel:.17,berge:.13},
   urzeit:{farnwald:.24,sumpf:.17,vulkan:0,teergruben:.05},
   meer:{insel:.2,lagune:.15,vulkaninsel:.09,riff:.09,kelpwald:.09,berge:.06}
@@ -376,7 +376,7 @@ function baumArt(welt,gebiet,art,X,Y,z){
   if(G.merkmal==='asche')return z<.3?'tanne':z<.5?'duerr':null;
   if(G.merkmal==='torf')return z<.4?'birke':null;
   if(G.merkmal==='heide')return z<.6?'birke':z<.8?'busch':'tanne';
-  if(G.merkmal==='herbst')return z<.1?'tanne':z<.4?'herbstrot':z<.7?'herbstorange':'herbstgold';
+  if(G.merkmal==='altwald')return z<.1?'tanne':z<.4?'altrot':z<.7?'altorange':'altgold';
   if(gebiet==='berge'||art==='schnee'||G.hoehe>.62)return 'tanne';
   if(gebiet==='kueste')return z<.45?'tanne':'busch';
   if(gebiet==='huegel')return z<.5?'laub':z<.75?'tanne':'busch';

@@ -19,7 +19,7 @@ function gruppe(o,n,fn){G.slice(0,n).forEach(([x,y],i)=>fn(x,y,i))}
 /* Seit 21f: Kronen in Schichten wie im Stiltest (sprites/krone.js). krone: vier Töne [Mitte, dunkel, hell, Licht],
    daraus werden sechs: zwei dunklere für Rand und Unterseite. Rückgabe: Mitte der Krone, für Früchte und Zweige darauf. */
 const dunkler=(h,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-t)).toString(16).padStart(2,'0')).join('');
-const sechs=k=>[dunkler(k[1],.5),dunkler(k[1],.22),k[1],k[0],k[2],k[3]??k[2]];
+const sechs=k=>k.length===6?k:[dunkler(k[1],.5),dunkler(k[1],.22),k[1],k[0],k[2],k[3]??k[2]];
 const setzer=o=>(x,y,f)=>o.R(x,y,1,1,f);
 /* 28: Kronen der Pflanzen in halben Einheiten, also doppelt so fein wie der Wald im Boden. krBaum rechnet dann doppelt so groß. */
 const fein=o=>(x,y,f)=>o.R(x/2,y/2,.5,.5,f);

@@ -8,7 +8,7 @@ import {istTrocken} from './pinsel.js';
 import {misch,heller,dunkler,mauer,kegel,kuppel,quer,flaeche,wuerfel,bauphasenLicht} from './neustil.js';
 
 const DACH={rot:K,schiefer:{roof:'#4a5a6e',roofD:'#36425a',roofL:'#6a7a90'},dunkel:{roof:'#5a4a40',roofD:'#433630',roofL:'#7a6a5a'},
-  reet:{roof:'#b8994a',roofD:'#94783a',roofL:'#d4b466',reet:true},gruen:{roof:'#4f7a5a',roofD:'#3a5c44',roofL:'#6a9a74'},blau:{roof:'#3e6a8a',roofD:'#2e5068',roofL:'#5a8aaa'}};
+  reet:{roof:'#b8994a',roofD:'#94783a',roofL:'#d4b466',reet:true},gruen:{roof:'#4a7672',roofD:'#355754',roofL:'#669692'},blau:{roof:'#3e6a8a',roofD:'#2e5068',roofL:'#5a8aaa'}};
 const WAND={putz:{wall:K.wall,wallD:K.wallD},weiss:{wall:'#f0ece2',wallD:'#d0cabd'},holz:{wall:H.plank2,wallD:H.plankD},dunkelholz:{wall:'#7a5236',wallD:'#5a3a24'},
   rot:{wall:'#a8442e',wallD:'#7e3020'},stein:{wall:S.l,wallD:S.m},rosa:{wall:'#f2d8c8',wallD:'#d8b0a0'},
   /* v161: Mauern der neuen Landschaften (landbauten.js) */

@@ -1,4 +1,4 @@
-/* Tests für die neuen Landschaften der Standardwelt (v161): Vulkan, Heide, Herbstwald, Canyon.
+/* Tests für die neuen Landschaften der Standardwelt (v161): Vulkan, Heide, Alter Wald, Canyon.
    Aufruf: node --test tests/landschaften.test.mjs
    Was schon offen war, bleibt Zeichen für Zeichen gleich. Neue Gebiete dürfen neue Landschaften sein. Das Meer ändert sich nie. */
 import {test} from 'node:test';
@@ -14,9 +14,10 @@ import {mulberry32} from '../src/growth/zufall.js';
 import {munter,AUSBRUCH} from '../src/canvas/landwirkung.js';
 import {LAND_BAUWERK} from '../src/sprites/landbauten.js';
 import {grafikVon} from '../src/sprites/zeichner.js';
+import {REIHE,HERBSTZIEL,LAUB_ZAHLEN} from '../src/sprites/krone.js';
 import {LAND_NATUR} from '../src/sprites/landnatur.js';
 
-const NEU=['feuerberg','heide','herbstwald','canyon'],HEUTE='2026-12-09';
+const NEU=['feuerberg','heide','altwald','canyon'],HEUTE='2026-12-09';
 const STARTS=Array.from({length:20},(_,i)=>waehleStart(mulberry32(4000+i)));
 const ohne=start=>({start,felder:false}),mit=(start,alt)=>({start,felder:false,lande:true,alt});
 /* Alles, woraus ein Gebiet gezeichnet wird, auf einem Raster von einer halben Kachel, mit einem Rand von zwei Kacheln */
@@ -82,4 +83,11 @@ test('Jede neue Sache hat eine Grafik, jedes neue Haus einen Ort',()=>{
 test('Der Vulkan ist fast immer ruhig und ab und zu kurz munter',()=>{
   for(const nr of [1,5,9]){let an=0,runden=0,vor=0;for(let z=0;z<AUSBRUCH.alle*10;z++){const m=munter(z,nr);assert.ok(m>=0&&m<=1);if(m>0){an++;if(!vor)runden++}vor=m>0}
     assert.ok(an/(AUSBRUCH.alle*10)<.13,`${an}`);assert.ok(runden>=9&&runden<=11,`${runden}`)}
+});
+
+test('Alter Wald: Kronen grün, jede mit eigenem Herbstziel, keine Farbe doppelt vergeben',()=>{
+  const alle=Object.entries(REIHE).filter(([k])=>!k.startsWith('herbst')).flatMap(([,l])=>l);
+  for(const k of ['altrot','altorange','altgold'])for(const c of REIHE[k]){const n=parseInt(c.slice(1),16),[r,g,b]=[n>>16,n>>8&255,n&255];
+    assert.ok(g>r&&g>b+4,`${k} ${c} ist nicht grün`);assert.equal(alle.filter(x=>x===c).length,1,c);assert.ok(LAUB_ZAHLEN.has(n));
+    const z=HERBSTZIEL.get(n);assert.ok(z&&z[0]>z[2],`${c} hat keine Herbstfarbe`)}
 });

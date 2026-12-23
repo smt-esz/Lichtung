@@ -136,14 +136,14 @@ const REGEL_5=allesZaehlt(REGEL_4);
    lande: die Karte legt sie über das Gelände (LANDE in weltkarte.js), nur in Gebieten, die nach dem Wechsel freigelegt werden.
    Alles andere wie Regel 5. Die neuen Themen stehen am Ende, damit der Ersatz für fehlende Orte (dreiMitOrt) gleich bleibt. */
 const REGEL_6=Object.freeze({...REGEL_5,lande:true,
-  gebiete:[...REGEL_5.gebiete,{art:'feuerberg',name:'Vulkan'},{art:'heide',name:'Heide'},{art:'herbstwald',name:'Herbstwald'},{art:'canyon',name:'Roter Canyon'}],
+  gebiete:[...REGEL_5.gebiete,{art:'feuerberg',name:'Vulkan'},{art:'heide',name:'Heide'},{art:'altwald',name:'Alter Wald'},{art:'canyon',name:'Roter Canyon'}],
   themen:{...REGEL_5.themen,
     feuerberg:thema([['Badehaus an der Quelle',13],['Haus aus schwarzem Stein',12],['Vulkanwarte',13],['Schmiede',12]],
       ['Weidenröschen','Rentierflechte','Hauswurz','Feuerlilie'],['Islandpferd','Feuersalamander','Kolkrabe','Turmfalke'],['Geysir','Basaltsäulen','Achat','Warme Steine']),
     heide:thema([['Moorkate',11],['Heidehof',13],['Bohlensteg im Moor',10],['Schafstall in der Heide',11]],
       ['Heidekraut','Wollgras','Sonnentau','Wacholder','Birke'],['Heidschnucken','Kranich','Birkhuhn','Moorfrosch'],['Findling','Torfstapel','Honigkorb','Wegweiser im Moor']),
-    herbstwald:thema([['Forsthaus',13],['Hochsitz',10],['Köhlerhütte',11],['Waldschänke',12]],
-      ['Steinpilze','Hagebutte','Ahorn','Brombeeren'],['Hirsch','Eichhörnchen','Wildschwein','Specht'],['Kastanien','Laubhaufen','Holzstoß','Pilzkorb']),
+    altwald:thema([['Forsthaus',13],['Hochsitz',10],['Köhlerhütte',11],['Waldschänke',12]],
+      ['Steinpilze','Hagebutte','Ahorn','Brombeeren'],['Hirsch','Eichhörnchen','Wildschwein','Specht'],['Kastanien','Hohler Baumstamm','Holzstoß','Pilzkorb']),
     canyon:thema([['Lehmhaus',12],['Haus in der Felswand',13],['Windrad am Brunnen',11],['Handelsposten',12]],
       ['Säulenkaktus','Feigenkaktus','Agave','Dattelpalme'],['Wüstenfuchs','Dromedar','Gürteltier','Wegekuckuck'],['Felsbogen','Tonkrug','Wagenrad','Lagerfeuer'])
   }

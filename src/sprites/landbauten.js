@@ -1,4 +1,4 @@
-/* Bauwerke der neuen Landschaften in der Standardwelt (v161): Vulkan, Heide und Moor, Herbstwald, Roter Canyon.
+/* Bauwerke der neuen Landschaften in der Standardwelt (v161): Vulkan, Heide und Moor, Alter Wald, Roter Canyon.
    Häuser aus der gemeinsamen Vorlage (haus in bauwerke2.js), alles andere mit werk(): die fertige Zeichnung wächst beim Bauen von unten nach oben,
    im Gerüst. Format wie bauwerke.js, Fußpunkt (0,0) unten in der Mitte, Einheiten zu 2 Pixeln, Licht von oben links. */
 import {HOLZ as H,STEIN as S,HAUS as K,WASSER as Wa,SCHATTEN,LAUB} from './farben.js';
@@ -81,9 +81,9 @@ const SCHAFSTALL=haus({w:15,wh:7,dh:18,art:'dunkelholz',dach:REET,tuer:{x:-5,w:1
     for(let i=0;i<5;i++)o.R(-3+i*1.4,-2.4,1,.5,'#d8bc68')},
   nachher:(o,u,s)=>{if(s===3){for(const x of [18,22])o.R(x,-5,.7,5,H.post);for(const y of [-4.5,-2.5])o.R(17.5,y,5.5,.6,H.plank)}}});
 
-/* ---------- Herbstwald ---------- */
+/* ---------- Alter Wald ---------- */
 const FORSTHAUS=haus({w:13,wh:12,dh:16,art:'holz',dach:'gruen',tuer:{x:-9,w:5.5,h:9},tuerF:'#3a5a3c',fenster:[[2,-11.5,6,5.5]],kamin:7,breite:14,lichter:[[5,-9,9]],
-  fertig:o=>{o.R(-2.2,-22.5,4.5,4.5,'#f0e6d0');o.R(-1.7,-22,3.5,3.5,K.glow);o.R(-.25,-22,.5,3.5,K.frame);o.L(-3.5,-22,0,-26,'#3a5c44',1);o.L(3.5,-22,0,-26,'#2e4c38',1);geweih(o,-6.2,-12.4);
+  fertig:o=>{o.R(-2.2,-22.5,4.5,4.5,'#f0e6d0');o.R(-1.7,-22,3.5,3.5,K.glow);o.R(-.25,-22,.5,3.5,K.frame);o.L(-3.5,-22,0,-26,'#355754',1);o.L(3.5,-22,0,-26,'#2a4745',1);geweih(o,-6.2,-12.4);
     for(const x of [1.2,8.2])o.R(x,-11.5,.8,5.5,'#a83c30')},
   nachher:(o,u,s)=>{if(s===3)holzstoss(o,15,0,4,3)}});
 const HOCHSITZ=werk({breite:8,hoch:34,schatten:9,lichter:[],grund:(o)=>{for(const x of [-6,6]){o.R(x-1,-1.5,2,1.5,S.m);o.R(x-1,-1.5,2,.5,S.l)}},
@@ -92,7 +92,7 @@ const HOCHSITZ=werk({breite:8,hoch:34,schatten:9,lichter:[],grund:(o)=>{for(cons
     o.L(-1.5,0,-1.5,-22,H.post,.7);o.L(1.8,0,1.8,-22,H.postD,.7);for(let y=-2;y>-22;y-=2.2)o.R(-1.5,y,3.7,.7,H.plankL);
     o.R(-8,-23,16,1.5,H.plank);o.R(-8,-23,16,.5,H.plankL);
     for(let x=-7;x<7;x+=2){o.R(x,-29,1.75,6,wuerfel(x+9,2)>.5?H.plank:H.plank2);o.R(x+1.5,-29,.5,6,H.plankD)}o.R(-7,-33,14,4,'#2a1e16');o.R(-7,-33,1,4,H.post);o.R(6,-33,1,4,H.postD);o.R(-.5,-33,1,4,H.post);
-    dach(o,-8.5,-38,17,5,SCHINDEL);if(fertig){for(const [x,y] of [[-7,-37],[-2,-35],[4,-36.5],[6,-34.5]])o.R(x,y,1,.5,'#d8702c');o.R(2.5,-31,2,1.2,'#e3bb90');o.R(2.5,-32,2,1,'#4f6a3a')}}});
+    dach(o,-8.5,-38,17,5,SCHINDEL);if(fertig){for(const [x,y] of [[-7,-37],[-2,-35],[4,-36.5],[6,-34.5]])o.R(x,y,1,.5,'#7f9a4a');o.R(2.5,-31,2,1.2,'#e3bb90');o.R(2.5,-32,2,1,'#4f6a3a')}}});
 const KOEHLERHUETTE=werk({breite:13,hoch:20,lichter:[[-6,-4,6,'255,170,90']],rauch:[9,-14],
   male(o,u,fertig){/* Hütte aus Stangen und Erde, daneben der Meiler */
     for(let y=-20;y<0;y+=.5){const b=(20+y)/20*9+.8;for(let x=-b;x<b;x+=.5){const v=wuerfel(Math.round(x*2),Math.round(y),4),st=Math.abs((x/b*6)%1.5)<.25;o.R(-5.5+x,y,.5,.5,quer(st?'#5a4432':v<.2?'#7d6a44':v>.8?'#54442e':'#6a5638',(x+b)/(2*b)))}}
