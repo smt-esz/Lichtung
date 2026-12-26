@@ -24,7 +24,7 @@ import {erstelleSprecher} from '../growth/sprechen.js';
 import {weltVon} from '../growth/welt.js';
 import {tagesgruss,GRUSS} from '../growth/gruss.js';
 import {schriftDa} from '../ui/schrift.js';
-import {herkunftVon,herkunftText,gedankeZu,zeigtGedanken,gedankenSatz} from '../growth/herkunft.js';
+import {herkunftVon,herkunftText,gedankeZu,istBesonders,zeigtGedanken,gedankenSatz} from '../growth/herkunft.js';
 import {spanneVon} from '../growth/zurueck.js';
 import {erstelleZurueck} from '../ui/zurueckspulen.js';
 import {oeffnePostkarte} from '../ui/postkarte.js';
@@ -206,10 +206,10 @@ export function erstelleOrt(){
     /* Seit Paket 18: in der Urzeit steht darunter, was es war und aus welchem Zeitalter */
     const zeit=a.art!=='entsteht'&&ding.art!=='heim'?zeitalterVon(ding.name):null;
     schild.querySelector('.se').textContent=a.art==='entsteht'?'entsteht noch':zeit??'';
-    /* Seit v158: wann es begonnen hat und fertig wurde. Etwa bei jedem dritten Tipp steht in der Blase der eigene Gedanke von diesem Tag. */
+    /* Seit v158: wann es begonnen hat und fertig wurde. Bei besonderen Dingen (v163) steht etwa bei jedem dritten Tipp in der Blase der eigene Gedanke von diesem Tag. */
     const tagHeute=logischerTag(),her=herkunftVon(letzte.welt,ding.id);
     schild.querySelector('.sh').textContent=herkunftText(her,tagHeute);
-    if(['satz','stoisch','zitat','still'].includes(a.art)&&!a.offen&&!a.gedanke){
+    if(['satz','stoisch','zitat','still'].includes(a.art)&&!a.offen&&!a.gedanke&&istBesonders(ding,letzte.welt?.welt)){
       const g=gedankeZu(letzte.stand,her),mal=(gedankenMal.get(ding.id)??0)+1;
       if(g){gedankenMal.set(ding.id,mal);if(zeigtGedanken(ding.id,mal))Object.assign(a,{art:'gedanke',text:gedankenSatz(g),gedanke:g.text,quelle:undefined})}
     }
@@ -279,7 +279,7 @@ export function erstelleOrt(){
 
   menue.querySelector('[data-postkarte]').addEventListener('click',()=>{
     menueZu();blaseWeg();const tag=logischerTag();
-    karte.nachBild(()=>oeffnePostkarte(el.querySelector('.scene canvas'),`${tagText(tag)} ${tag.slice(0,4)}`,`lichtung-${tag}.png`).catch(f=>console.warn('Postkarte:',f.message)))});
+    karte.nachBild(()=>oeffnePostkarte(el.querySelector('.scene canvas'),`${tagText(tag)} ${tag.slice(0,4)}`,`lichtung-${tag}.png`,()=>karte.ganzesBild()).catch(f=>console.warn('Postkarte:',f.message)))});
 
   /* Ton: gemerkt auf diesem Gerät. Browser erlauben ihn erst nach einer Berührung, darum beginnt er nach dem Öffnen mit dem ersten Tipp. */
   const ton=erstelleTon(),tonKnopf=menue.querySelector('[data-ton]');let tonAn=false,tonUhr=null,sichtbar=false;

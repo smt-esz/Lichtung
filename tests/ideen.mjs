@@ -68,6 +68,14 @@ const fertig=s=>s.waitForFunction(()=>window.lichtungSpule.istFertig());
   pruefe(bild[0]>=900&&bild[1]>bild[0]&&/15\. Juli 2026/.test(bild[2]),`Postkarte ${bild[0]} mal ${bild[1]}, ${bild[2]}`);
   const [dl]=await Promise.all([s.waitForEvent('download'),s.click('.postkarte [data-sichern]')]);
   pruefe(dl.suggestedFilename()==='lichtung-2026-07-15.png','Sichern legt eine Bilddatei ab');
+  const vor=await s.evaluate(()=>JSON.stringify(window.lichtungKarte.info().kamera));
+  await s.click('[data-bild=ganz]');await s.waitForFunction(()=>/ganzen/.test(document.querySelector('.postkarte img').alt));
+  const gz=await s.$eval('.postkarte img',async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight]}),fl=await s.evaluate(()=>window.lichtungKarte.info().flaeche);
+  pruefe(gz[0]>bild[0]&&gz[0]*gz[1]<12e6&&Math.abs(gz[0]/gz[1]-(fl.x1-fl.x0)/(fl.y1-fl.y0))<.25,`Postkarte vom ganzen Gebiet ${gz[0]} mal ${gz[1]}`);
+  pruefe(await s.evaluate(()=>JSON.stringify(window.lichtungKarte.info().kamera))===vor,'die Karte dahinter bleibt, wo sie war');
+  const [dg]=await Promise.all([s.waitForEvent('download'),s.click('.postkarte [data-sichern]')]);
+  pruefe(dg.suggestedFilename()==='lichtung-2026-07-15-ganz.png','auch sie lässt sich sichern');
+  if(process.env.BILDER){await s.screenshot({path:process.env.BILDER+'/pk-fenster.png'});await dg.saveAs(process.env.BILDER+'/pk-ganz.png')}
   await s.keyboard.press('Escape');pruefe(!await s.$('.postkarte'),'Escape schließt die Postkarte');
   /* Ton */
   await s.click('.mehrknopf');pruefe(await s.getAttribute('[data-ton]','aria-checked')==='false'&&!await s.evaluate(()=>window.lichtungTon.istAn()),'Der Ton ist von Haus aus aus');

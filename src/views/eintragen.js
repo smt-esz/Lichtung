@@ -290,6 +290,38 @@ export function erstelleEintragen(){
   const luftOben=()=>parseFloat(getComputedStyle(el).scrollPaddingTop)||12;   // Statusleiste und ihr unscharfer Rand
   const LUFT_UNTEN=60;   // unter der Zeile mit dem Cursor: der Rand des Felds und gut 40 px bis zur Tastatur
   let spiegel=null;
+  /* Seit v163 (Nutzer am iPhone, 2026-12-26: "Das Schreibfeld rutscht nicht nach"): Beim Schreiben wächst das Feld nur so weit, wie
+     Überschrift, Feld und "Fertig" zusammen über die Tastatur passen. Danach steht alles still und der Text läuft im Feld, um den
+     Cursor kümmert sich dort der Browser selbst. Kein Nachrücken der Seite mehr, das am iPhone nicht zuverlässig ankam.
+     deckel: größte Höhe des Felds, null wenn kein sinnvoller Platz ist (quer), dann gilt die Regel mit dem Nachrücken. */
+  const DECKEL_MIN=116;   // drei Zeilen
+  function deckel(){
+    if(document.activeElement!==feld)return null;
+    const vv=window.visualViewport,v=el.getBoundingClientRect(),vt=vv?vv.offsetTop:0,vh=vv?vv.height:innerHeight,f=feld.getBoundingClientRect();
+    const oben=Math.max(v.top,vt)+luftOben(),unten=Math.min(v.bottom,vt+vh)-8;
+    const platz=Math.floor(unten-oben-(f.top-q('.gedankekopf').getBoundingClientRect().top)-(q('.fuss').getBoundingClientRect().bottom-f.bottom));
+    return platz>=DECKEL_MIN?platz:null;
+  }
+  /* Höhe des ganzen Texts, im Spiegel gemessen. Das Feld selbst bleibt dabei unberührt, sonst spränge der Text darin. */
+  function textHoehe(){cursorZeile();spiegel.textContent=feld.value+'\u200b';return spiegel.offsetHeight}
+  /* Nach einer neuen Höhe: die Zeile mit dem Cursor im Feld zeigen */
+  function cursorImFeld(){
+    const z=cursorZeile(),m=spiegel.querySelector('span').offsetTop,lh=z.unten-z.oben;
+    if(m+lh+8>feld.scrollTop+feld.clientHeight)feld.scrollTop=m+lh+20-feld.clientHeight;
+    else if(m<feld.scrollTop+4)feld.scrollTop=Math.max(0,m-20);
+  }
+  let gedeckelt=false;
+  /* Gibt true zurück, wenn der Text mehr Platz braucht, als da ist: dann steht das Feld auf fester Höhe, die Überschrift oben. */
+  function deckle(){
+    if(document.activeElement===feld){el.style.setProperty('--tastatur',tastatur()+'px');schreibmodus(true)}
+    const d=deckel(),voll=d!==null&&textHoehe()>d;
+    if(!voll){if(gedeckelt){gedeckelt=false;feld.classList.remove('gedeckelt');feld.scrollTop=0}return false}
+    if(!gedeckelt||Math.abs(parseFloat(feld.style.height)-d)>1){gedeckelt=true;feld.classList.add('gedeckelt');feld.style.height=d+'px'}
+    cursorImFeld();
+    const z=q('.gedankekopf').getBoundingClientRect().top-Math.max(el.getBoundingClientRect().top,window.visualViewport?.offsetTop??0)-luftOben();
+    if(Math.abs(z)>1)el.scrollTop+=z;
+    return true;
+  }
   function cursorZeile(){
     /* Spiegel mit derselben Schrift und Breite: Text bis zum Cursor, dahinter ein Marker */
     const cs=getComputedStyle(feld);
@@ -321,11 +353,12 @@ export function erstelleEintragen(){
   let vorher=null;
   feld.addEventListener('beforeinput',()=>{if(vorher===null)vorher=el.scrollTop});
   const passeHoehe=()=>{
+    if(deckle()){vorher=null;return}
     const st=vorher??el.scrollTop;
     feld.style.height='auto';feld.style.height=feld.scrollHeight+'px';el.scrollTop=st;sichtbarHalten();
     requestAnimationFrame(()=>{el.scrollTop=st;sichtbarHalten();vorher=null});
   };
-  const neuMessen=()=>requestAnimationFrame(()=>{sichtbarHalten();halteFeld()});
+  const neuMessen=()=>requestAnimationFrame(()=>{if(document.activeElement!==feld)return;if(gedeckelt||deckle())passeHoehe();else{sichtbarHalten();halteFeld()}});
   window.visualViewport?.addEventListener('resize',neuMessen);
   window.addEventListener('resize',neuMessen);   // schrumpft die App erst nach der Tastatur, zählt der neue Stand
   /* v132 (Video vom iPhone, 2026-12-19): Ab der fünften Zeile lief die Seite in die Luft unter dem Feld davon, bis nur noch
@@ -383,7 +416,7 @@ export function erstelleEintragen(){
      landet daneben (v129). Bleibt man darunter, rückt die Seite danach nur so weit, wie sie muss. */
   let luftUhr=null;
   feld.addEventListener('focus',()=>clearTimeout(luftUhr));
-  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');schreibmodus(false);oeffne(!!feld.value.trim(),true)}},600)});
+  feld.addEventListener('blur',()=>{gedankeSichern();clearTimeout(luftUhr);luftUhr=setTimeout(()=>{if(document.activeElement!==feld){el.style.removeProperty('--tastatur');schreibmodus(false);oeffne(!!feld.value.trim(),true);if(gedeckelt)passeHoehe()}},600)});
 
   /* Fertig: alles ist schon gespeichert. Kurzes Lichtzeichen, dann zurück zur Landschaft. */
   async function fertig(){

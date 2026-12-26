@@ -74,7 +74,7 @@ const OHNE_KOPF_ART=new Set(['flug','seevogel','riese','wasser','tief']);
 const schrittVon=name=>{const a=artVon(name);return a==='riese'?6:a==='strand'?2:3};
 
 export function erstelleKarte(canvas){
-  const c=canvas.getContext('2d',{alpha:false});
+  let c=canvas.getContext('2d',{alpha:false});   // für die Postkarte vom ganzen Gebiet kurz eine andere Fläche (ganzesBild)
   const ruhig=matchMedia('(prefers-reduced-motion: reduce)');
   let welt=null,lage=[],offen=1,gebiete=new Map(),wald=null,waldRoh=null,waldMitNebel=null,meerRoh=null,waldKey=null,nebelBild=null,nebelWelt=null,jz=null,jzRoh=null;
   /* Seit Paket 13: Welten ohne Winter (Urzeit, Meer). Die Jahreszeit bleibt, Schnee und fallendes Laub fallen weg. */
@@ -562,15 +562,16 @@ export function erstelleKarte(canvas){
     if(gleitend&&!ruhig.matches)anim={von:{...k},nach:ziel,t0:performance.now(),dauer:420};else{anim=null;k=ziel}bitteZeichnen()}
 
   /* ---------- Zeichnen ---------- */
-  function zeichne(zeit){
+  /* foto (v163): {W,H,s,ox,oy} für eine eigene Fläche, der Bildschirm bleibt dann, wie er ist */
+  function zeichne(zeit,foto=null){
     const t0=performance.now();
-    const {vw,vh,dpr}=groesse();
+    const {vw,vh,dpr}=foto?{vw:foto.W,vh:foto.H,dpr:1}:groesse();
     if(!(k.z>0)||vw<=1||vh<=1)return;                // nicht zu sehen oder noch nicht vermessen (siehe neuVermessen)
-    const q=k.z>=1?Math.floor(k.z):2, W=Math.ceil(vw/q), H=Math.ceil(vh/q), s=k.z/q;
-    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+    const q=foto?1:k.z>=1?Math.floor(k.z):2, W=Math.ceil(vw/q), H=Math.ceil(vh/q), s=foto?foto.s:k.z/q;
+    if(!foto){if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
     const cssW=W*q/dpr+'px',cssH=H*q/dpr+'px';
-    if(canvas.style.width!==cssW){canvas.style.width=cssW;canvas.style.height=cssH}
-    const ox=Math.round(W/2-k.x*s),oy=Math.round(H/2-k.y*s);abbildung={q,s,ox,oy,dpr};
+    if(canvas.style.width!==cssW){canvas.style.width=cssW;canvas.style.height=cssH}}
+    const ox=foto?foto.ox:Math.round(W/2-k.x*s),oy=foto?foto.oy:Math.round(H/2-k.y*s);if(!foto)abbildung={q,s,ox,oy,dpr};
     c.setTransform(1,0,0,1,0,0);c.fillStyle='#0c1912';c.fillRect(0,0,W,H);
     if(!welt)return;
     c.setTransform(s,0,0,s,ox,oy);c.imageSmoothingEnabled=s<1;
@@ -598,7 +599,7 @@ export function erstelleKarte(canvas){
         else if(m&&!AHNT.has(welt?.welt))c.drawImage(meerJz(m),gx*GEBIET_B,gy*GEBIET_H);   // seit Paket 21: wo eine Ahnung liegt, zeigt sie auch diese Zellen (sonst gerade Kanten)
       }
     for(const x of sichtbar)if(x.kopf)c.drawImage(x.kopf,x.g.gx*GEBIET_B,x.g.gy*GEBIET_H-x.kopfRoh.ueber);
-    const T=zustandVon(tod),J=wirk(T.jahreszeit),still=ruhig.matches;sichtNow=sicht;
+    const T=zustandVon(tod),J=wirk(T.jahreszeit),still=!!foto||ruhig.matches;sichtNow=sicht;
     const z=still?2:zeit;
     /* Paket 36: alles, was das Wetter zum Zeichnen braucht */
     const wu=wet?{c,W,H,s,ox,oy,sicht,z,still,T,w:wet,welt:welt?.welt??'standard',px:dpr/q,auf:aufJetzt(s,ox,oy,W,H,still),bogenOrt:bogenOrt()}:null;
@@ -720,7 +721,7 @@ export function erstelleKarte(canvas){
     /* Seit 21c: die Figur, die arbeitet, liegt unter dem Licht (nachts im Dunkeln), Irrlichter und Schein leuchten danach */
     for(const x of sichtbar)for(const a of x.arbeit)if(a.figur)zeichneArbeit(c,a,z,still,a.winter||(J?.schnee??0)>.5);
     /* Licht (seit Paket 21c: Lichtkarte je Gebiet) */
-    zeichneLichtkarten(c,sicht,T,sichtbar,z,still);
+    zeichneLichtkarten(c,sicht,T,sichtbar,z,still,!!foto);
     if(wu)wetterDecke(wu);   // Paket 36: Bedeckung, Nebel, Sandsturm, Loch nach dem Check-in
     leuchtendes(c,T,z,sichtbar,still);
     /* Seit Paket 11b: Irrlichter im unerforschten Wald der Fantasy-Welt, nah am Rand, ab und zu */
@@ -746,6 +747,7 @@ export function erstelleKarte(canvas){
       if(!still)for(let i=0;i<4;i++){const p=(z*.6+i/4)%1,px=a.x+Math.sin(i*2.1+z)*10,py=a.y-p*28;c.globalAlpha=(1-p)*.8;c.fillStyle=i%2?'#fff0c0':'#e4d8fb';c.fillRect(Math.round(px/2)*2,Math.round(py/2)*2,2,2)}
       c.globalAlpha=1;
     }
+    if(foto)return;
     const dauer=performance.now()-t0;mess.bilder.push([t0,dauer]);if(mess.bilder.length>60)mess.bilder.shift();
   }
 
@@ -777,7 +779,7 @@ export function erstelleKarte(canvas){
     mit.sort((a,b)=>(a.lichtZuletzt??0)-(b.lichtZuletzt??0));
     for(const x of mit.slice(0,mit.length-LICHT_BEHALTEN)){if(x.lichtZuletzt===lichtBild)continue;x.licht=null;x.lichtKey=null;if(x.boden){x.boden.fein=null;x.boden.feinF=null}}
   }
-  function zeichneLichtkarten(c,sicht,T,sichtbar,z,still){
+  function zeichneLichtkarten(c,sicht,T,sichtbar,z,still,alleKarten=false){
     const L=weltLicht(T),lk=lichtSchluessel(L);
     if(mittaghell(L))return;
     const alle=[];for(const x of gebiete.values())for(const l of x.lichter)alle.push(l);
@@ -788,7 +790,7 @@ export function erstelleKarte(canvas){
     const f=lichtFlaeche.getContext('2d');
     f.setTransform(1,0,0,1,0,0);f.fillStyle=`rgb(${ak})`;f.fillRect(0,0,W,H);
     f.setTransform(M);f.imageSmoothingEnabled=!!LICHTART.weich;
-    let frei=LICHTART.fein>1?1:2;   // feine Lichtkarten sind teurer, dann eine je Bild
+    let frei=alleKarten?Infinity:LICHTART.fein>1?1:2;   // feine Lichtkarten sind teurer, dann eine je Bild
     for(const x of sichtbar){const {gx,gy}=x.g,ox=gx*GEBIET_B,oy=gy*GEBIET_H,lampen=lampenNah(alle,ox,oy);
       const rand={o:!zelle.has(`${gx},${gy-1}`),u:!zelle.has(`${gx},${gy+1}`),l:!zelle.has(`${gx-1},${gy}`),r:!zelle.has(`${gx+1},${gy}`)};
       const key=lk+'|'+lampenSchluessel(lampen)+'|'+(rand.o?1:0)+(rand.u?1:0)+(rand.l?1:0)+(rand.r?1:0);
@@ -1027,6 +1029,18 @@ export function erstelleKarte(canvas){
     const ziel=bg({x:(ohneRand.x0+ohneRand.x1)/2,y:(ohneRand.y0+ohneRand.y1)/2,z:st.min},vw,vh,st);
     if(ruhig.matches){k=ziel;bitteZeichnen();return}
     anim={von:{...k},nach:ziel,t0:performance.now(),dauer:300};bitteZeichnen()}
+  /* Postkarte vom ganzen Gebiet (v163): alle offenen Gebiete mit einem Saum Nebel, auf einer eigenen Fläche. Ein Kartenpixel ist ein Bildpixel,
+     sehr große Welten werden kleiner (Flächen über etwa 16 Millionen Pixel malt das iPhone nicht, dazu braucht das Licht noch eine gleich große). */
+  const FOTO_MAX=7e6,FOTO_SAUM=70;
+  function ganzesBild(){
+    if(!welt)return null;
+    const r=ohneRand,b=r.x1-r.x0+2*FOTO_SAUM,h=r.y1-r.y0+2*FOTO_SAUM,s=Math.min(1,Math.sqrt(FOTO_MAX/(b*h)));
+    const W=Math.floor(b*s),H=Math.floor(h*s),cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const alt=c,sichtAlt=sichtNow;
+    try{c=cv.getContext('2d',{alpha:false});zeichne(2,{W,H,s,ox:Math.round((FOTO_SAUM-r.x0)*s),oy:Math.round((FOTO_SAUM-r.y0)*s)})}
+    finally{c=alt;sichtNow=sichtAlt;bitteZeichnen()}
+    return cv;
+  }
   /* ---------- Antippen (Paket 12) ---------- */
   /* Ein Tipp auf ein Ding oder Tier: es bewegt sich kurz, und wer zuhört (ort.js), zeigt eine Sprechblase.
      Kamera und Zoom bleiben dabei, wie sie sind. */
@@ -1223,7 +1237,7 @@ export function erstelleKarte(canvas){
     bitteZeichnen()}).observe(canvas.parentElement);
 
   return {
-    setWelt,zumFokus,ueberblick,
+    setWelt,zumFokus,ueberblick,ganzesBild,
     spultZurueck:()=>!!rueck,
     /* Für den Ton (v158): wie viel vom Bild offenes Meer und wie viel See oder Fluss ist, je 0 bis 1. Ein grobes Raster reicht. */
     wasserImBild(){

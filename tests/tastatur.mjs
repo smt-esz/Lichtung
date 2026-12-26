@@ -38,6 +38,16 @@ for(const art of ['schrumpft','darüber','beides']){
   for(let i=0;i<9;i++){await s.keyboard.type('Zeile '+i);if(i<8)await s.keyboard.press('Enter')}
   await s.waitForTimeout(150);const b=await miss();if(process.env.ZEIG)console.log(art,b);if(process.env.BILDER)await s.screenshot({path:`${process.env.BILDER}/tastlang-${art}.png`});
   pruefe(b.unten-12<=390&&b.unten>200,`Tastatur ${art}: nach neun Zeilen ist die Zeile mit dem Cursor frei`);
+  /* v163: langer Gedanke. Das Feld bleibt stehen, der Text läuft darin, die Zeile mit dem Cursor ist zu sehen. */
+  const text=()=>s.evaluate(()=>{const t=document.querySelector('#eintragen textarea');return {hoch:t.clientHeight,ganz:t.scrollHeight,oben:t.scrollTop}});
+  for(let i=0;i<8;i++){await s.keyboard.press('Enter');await s.keyboard.type('Noch eine '+i)}
+  await s.waitForTimeout(150);const d=await miss(),t=await text();if(process.env.ZEIG)console.log(art,d,t);if(process.env.BILDER)await s.screenshot({path:`${process.env.BILDER}/tastvoll-${art}.png`});
+  pruefe(t.ganz>t.hoch+100&&t.ganz-t.hoch-t.oben<24,`Tastatur ${art}: bei siebzehn Zeilen läuft der Text im Feld mit`);
+  pruefe(d.kopf>=20&&d.unten<387&&d.fertig<=407,`Tastatur ${art}: Überschrift, Feld und Fertig bleiben dabei stehen`);
+  await s.evaluate(()=>{document.querySelector('#eintragen textarea').setSelectionRange(0,0)});await s.keyboard.type('A');await s.waitForTimeout(80);
+  pruefe((await text()).oben<8,`Tastatur ${art}: wer oben im Text weiterschreibt, sieht die erste Zeile`);
+  await s.evaluate(()=>document.querySelector('#eintragen textarea').blur());await s.waitForTimeout(1300);
+  const w=await text();pruefe(w.ganz<=w.hoch+1,`Tastatur ${art}: nach dem Schreiben steht der ganze Gedanke da`);
   await s.close();
 }
 

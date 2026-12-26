@@ -1,7 +1,7 @@
 /* v158: Herkunft, Zurückspulen, Ton und Ausbau, die reinen Rechnungen */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {herkunftVon,herkunftText,gedankeZu,zeigtGedanken} from '../src/growth/herkunft.js';
+import {herkunftVon,herkunftText,gedankeZu,zeigtGedanken,istBesonders,BESONDERS} from '../src/growth/herkunft.js';
 import {spanneVon,tagBei,schritte,BILDER} from '../src/growth/zurueck.js';
 import {berechneWelt,wachstumFuerWelt} from '../src/growth/welt.js';
 import {beispielStand} from '../src/data/beispiel.js';
@@ -38,6 +38,13 @@ test('Gedanke: vom Tag der Fertigstellung, sonst vom Beginn, und nur manchmal',(
   assert.equal(f('2026-07-02','2026-07-06'),null);
   let n=0;for(let i=0;i<2000;i++)if(zeigtGedanken('ding-'+(i%40),i))n++;
   assert.ok(n>560&&n<880,String(n));
+});
+test('Gedanke nur bei Besonderem: Funde immer, sonst nur, was in der Liste steht, und jeden Namen gibt es (v163)',async()=>{
+  const {KATALOGE}=await import('../src/growth/katalog.js');
+  assert.ok(istBesonders({art:'ueberraschung',name:'Pilzring'}));assert.ok(istBesonders({art:'bauwerk',name:'Leuchtturm'}));
+  assert.ok(!istBesonders({art:'bauwerk',name:'Hütte mit Kamin'}));assert.ok(!istBesonders({art:'pflanze',name:'Farn'}));assert.ok(!istBesonders({art:'heim',name:'Yeti'}));
+  assert.ok(!istBesonders({art:'bauwerk',name:'Burg'},'standard'));assert.ok(istBesonders({art:'bauwerk',name:'Burg'},'fantasy'));assert.ok(!istBesonders(null));
+  for(const w in KATALOGE){const alles=JSON.stringify(KATALOGE[w]);for(const n of BESONDERS[w])assert.ok(alles.includes(`"${n}"`),`${w}: ${n}`)}
 });
 test('Zurückspulen: vom ersten Tag bis heute, höchstens BILDER Schritte, der letzte ist heute',()=>{
   const sp=spanneVon(stand,heute);

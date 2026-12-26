@@ -2,6 +2,11 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 26. Dezember 2026, v163
+- **Schreibfeld:** Bei langen Gedanken läuft der Text im Feld mit. Überschrift, Feld und "Fertig" bleiben über der Tastatur stehen.
+- **Gedanke von damals:** kommt nur noch bei Funden, seltenen Tieren und großen Bauten.
+- **Postkarte:** auf Wunsch vom ganzen Gebiet.
+
 ## 26. Dezember 2026, v162
 - **Ans Sichern erinnern:** Höchstens einmal im Monat fragt die Karte, ob du deine Welt sichern magst. Ein Tipp führt direkt ins Fach Sichern. Wer gerade gesichert hat, sieht nichts.
 

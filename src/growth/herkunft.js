@@ -29,6 +29,15 @@ export function gedankeZu(stand,h){
   for(const tag of [h.fertigAm,h.begonnenAm]){const t=tag&&stand?.eintraege?.[tag]?.gedanke;if(typeof t==='string'&&t.trim())return {datum:tag,text:t.trim()}}
   return null;
 }
+/* Seit v163 (Nutzer, 2026-12-26): Der Gedanke kommt nur noch bei Besonderem. Das sind alle Funde, dazu seltene Tiere und große Bauten.
+   Gewöhnliche Häuser, Stege, Pflanzen und Tiere sagen weiter ihre Sprüche. tests/ideen.test.mjs prüft, dass es jeden Namen gibt. */
+export const BESONDERS=Object.freeze({
+  standard:['Laternenturm','Windmühle','Aussichtsturm','Kapelle','Leuchtturm','Sternwarte','Vulkanwarte','Haus in der Felswand','Yeti','Schwan','Eisvogel','Schneeeule','Hirsch','Kranich','Feuersalamander'],
+  fantasy:['Feenturm','Baumschloss','Elfentor','Seeschlösschen','Nachtpalast','Burg','Drachenreiter-Festung','Zauberturm','Drachenhort','Leuchtturm der Magier','Muschelpalast','Eispalast','Sternwarte der Magier','Einhorn','Drache','Greif','Seedrache','Eisdrache','Schneegreif','Meerjungfrau','Weise Eule'],
+  urzeit:['Steinkreis der Urzeit','Wand mit Felsbildern','Riesenknochen-Bogen','Felsentor am Meer','Vulkankegel','Tyrannosaurus','Argentinosaurus','Quetzalcoatlus','Plesiosaurus'],
+  meer:['Muschelturm','Schiffswrack','Wrack im Riff','Korallenbogen','Leuchtturm auf der Klippe','Kapelle am Meer','Feuerschiff','Wal','Buckelwal','Walhai','Schwertwal','Mantarochen','Seekuh']
+});
+export const istBesonders=(ding,welt='standard')=>ding?.art==='ueberraschung'||((ding?.art==='bauwerk'||ding?.art==='tier')&&!!BESONDERS[welt]?.includes(ding.name));
 /* Etwa jeder dritte Tipp auf ein Ding mit Gedanken zeigt ihn. Fest nach Ding und Zahl der Tipps, damit es sich nicht häuft. */
 const ANTEIL=.36;
 export function zeigtGedanken(id,mal){

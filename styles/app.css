@@ -232,6 +232,7 @@ html:not(.gestartet) .aura{opacity:0}
 #eintragen .feld{position:relative}
 #eintragen .feld .stift{position:absolute;z-index:2;left:16px;top:calc(50% - 10px);color:var(--acc);pointer-events:none}
 #eintragen .feld textarea{display:block;min-height:64px;overflow:hidden;padding:20px calc(var(--innenB,128px) + 18px) 20px 46px}   /* v114: Platz rechts so breit wie der Knopf Gedankenanstoß */
+#eintragen .feld textarea.gedeckelt{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}   /* v163: langer Gedanke läuft im Feld */
 #eintragen .feld.mitfrage textarea{padding-right:16px}
 #eintragen .feld textarea::placeholder{color:var(--mute);opacity:.75;font-style:italic}
 /* v118 (Wunsch des Nutzers): "Schreib hier los" steht immer in einer Zeile, etwas kleiner, genau in der Mitte der Höhe */
@@ -813,11 +814,15 @@ body.schreibt .tabs{visibility:hidden}   /* v130: am iPhone wanderte die Reiterl
 /* Postkarte */
 .postkarte{position:fixed;inset:0;z-index:56;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(var(--schwarz),.88)}
 .postkarte .pkinnen{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(420px,100%);max-height:100%}
-.postkarte img{display:block;min-height:0;max-width:100%;max-height:calc(100dvh - 170px);border-radius:4px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.postkarte img{display:block;min-height:0;max-width:100%;max-height:calc(100dvh - 240px);border-radius:4px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
 .postkarte .pkstatus{margin:0;font-size:14px;color:var(--ink);text-align:center}
 .postkarte .pkstatus:empty{display:none}
 .postkarte .pkknoepfe{display:flex;gap:10px;width:100%}
 .postkarte .pkknoepfe button{flex:1;width:auto;min-height:50px;padding:0 10px;font-size:15px}
+.postkarte .pkwahl{display:flex;gap:4px;padding:4px;border-radius:26px;background:rgba(var(--schwarz),.5);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.16)}
+.postkarte .pkwahl button{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:none;color:var(--mute);font:600 15px var(--body);cursor:pointer}
+.postkarte .pkwahl button[aria-pressed=true]{background:rgba(var(--perl),.2);color:var(--ink)}
+.postkarte img.wartet{opacity:.35}
 .postkarte .leise{background:rgba(var(--schwarz),.4)}
 /* Viele Vorhaben */
 .chips.dicht{grid-template-columns:repeat(3,minmax(0,1fr))}
