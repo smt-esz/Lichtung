@@ -20,9 +20,12 @@
      Ist sie beantwortet (beantwortet:true), abgehakt oder ausgeblendet, bleibt die Karte bis morgen still. zZz zählt nicht
      als Antwort, dieselbe Erinnerung kommt wieder. "Heute nicht" bei einer Erinnerung lässt sie RUHE_TAGE ruhen
      (erinnerungRuht {id: Tag, ab dem sie wieder kommt}). Ist der Wochenwert (proWoche) von Montag bis heute erreicht,
-     wird etwas nicht mehr vorgeschlagen. kartenFragenAus:true stellt alle Fragen ab (Schalter im Fach Vorhaben). */
+     wird etwas nicht mehr vorgeschlagen. kartenFragenAus:true stellt alle Fragen ab (Schalter im Fach Vorhaben).
+   - Seit v162 (Paket 38): Einmal im Monat geht der Hinweis aufs Sichern vor (sicherungFaellig, id 'sichern'). Er kommt, wenn die
+     letzte Sicherung SICHERN_TAGE her ist und seitdem etwas eingetragen wurde, ohne jede Sicherung ab SICHERN_AB Tagen mit Eintrag.
+     Sobald er dasteht, ruht er SICHERN_TAGE (sicherungRuht: Tag, ab dem er wieder darf), egal, was man antwortet. */
 import {zahlAus} from './zufall.js';
-import {naechsterTag,tagPlus} from './tag.js';
+import {logischerTag,naechsterTag,tagPlus} from './tag.js';
 import {wochenStart} from './rueckblick.js';
 import {planFrage} from './tagesplan.js';
 
@@ -36,6 +39,9 @@ export const MERKER_FRAGE='frageHeute';
 export const MERKER_RUHT='erinnerungRuht';
 export const MERKER_STILL='kartenFragenAus';
 export const RUHE_TAGE=3;
+export const MERKER_SICHERN='sicherungRuht';
+export const SICHERN_TAGE=30;
+export const SICHERN_AB=7;
 const idsAmTag=(m,tag)=>m?.tag===tag&&Array.isArray(m.ids)?m.ids:[];
 
 export const istErinnerung=a=>a?.bereich==='nicht-vergessen';
@@ -84,17 +90,34 @@ export function wocheErreicht(stand,tag){
   return r;
 }
 
-/* Die eine Frage des Tages auf der Karte: {plan:true}, eine Erinnerung oder Aktivität, oder null.
+/* Lohnt sich eine Sicherung? Zählt nur, was seit der letzten eingetragen oder geändert wurde. ruhe:false lässt den Merker
+   sicherungRuht weg (für den Tag, an dem der Hinweis schon dasteht). */
+export function sicherungFaellig(stand,tag,meta={},{ruhe=true}={}){
+  const bis=meta?.[MERKER_SICHERN],z=meta?.zuletztExportiert;
+  if(ruhe&&typeof bis==='string'&&tag<bis)return false;
+  if(z&&tag<tagPlus(logischerTag(new Date(z)),SICHERN_TAGE))return false;
+  const neu=Object.values(stand?.eintraege??{}).filter(e=>(e.erledigt?.length||e.stimmung!=null||e.gedanke?.trim())&&(!z||e.geaendert>z)).length;
+  return neu>=(z?1:SICHERN_AB);
+}
+/* Meta, sobald der Hinweis dasteht: einen Monat Ruhe */
+export const merkerSichern=tag=>({[MERKER_SICHERN]:tagPlus(tag,SICHERN_TAGE)});
+export const sichernSatz=meta=>meta?.zuletztExportiert?'Magst du deine Welt mal wieder sichern?':'Magst du deine Welt einmal sichern?';
+/* Kennung einer Frage im Merker frageHeute */
+export const frageId=a=>a.sichern?'sichern':a.plan?'plan':a.id;
+
+/* Die eine Frage des Tages auf der Karte: {sichern:true}, {plan:true}, eine Erinnerung oder Aktivität, oder null.
    Hat die Karte heute schon gefragt, kommt nur dieselbe Frage wieder, solange sie offen ist. */
 export function frageDesTages(stand,tag,meta={},jetzt=Date.now()){
   if(meta?.[MERKER_STILL])return null;
   const f=meta?.[MERKER_FRAGE];
   if(f?.tag===tag){
     if(f.beantwortet)return null;
+    if(f.id==='sichern')return sicherungFaellig(stand,tag,meta,{ruhe:false})?{sichern:true}:null;
     if(f.id==='plan')return planFrage(stand,tag,meta)?{plan:true}:null;
     const a=tagesvorschlag(stand,tag,meta,jetzt);
     return a?.id===f.id?a:null;
   }
+  if(sicherungFaellig(stand,tag,meta))return {sichern:true};
   if(planFrage(stand,tag,meta))return {plan:true};
   return tagesvorschlag(stand,tag,meta,jetzt);
 }

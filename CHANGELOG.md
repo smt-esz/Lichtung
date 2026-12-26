@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 26. Dezember 2026, v162
+- **Ans Sichern erinnern:** Höchstens einmal im Monat fragt die Karte, ob du deine Welt sichern magst. Ein Tipp führt direkt ins Fach Sichern. Wer gerade gesichert hat, sieht nichts.
+
 ## 23. Dezember 2026, v161
 - **Vier neue Landschaften in der Standardwelt:** Vulkan mit Lavastrom und heißen Quellen, Heide mit Moor, Alter Wald und roter Canyon. Jede hat eigene Häuser, Pflanzen, Tiere und Funde. Sie kommen in Gebieten, die neu aufgehen. Was schon offen ist, bleibt, wie es ist.
 - **Vulkan:** meist ruhig, ab und zu fliegen kurz Funken.

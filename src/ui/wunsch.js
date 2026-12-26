@@ -8,3 +8,8 @@ export const nimmWunsch=()=>{const t=tag;tag=null;return t};
 let planen=false;
 export const wuenschePlanen=()=>{planen=true};
 export const nimmPlanen=()=>{const p=planen;planen=false;return p};
+
+/* Seit Paket 38: Der Hinweis aufs Sichern auf der Karte sagt dem Rückblick, dass er das Fach Sichern gleich öffnet. */
+let sichern=false;
+export const wuenscheSichern=()=>{sichern=true};
+export const nimmSichern=()=>{const s=sichern;sichern=false;return s};

@@ -1,7 +1,7 @@
 /* Logik-Tests für Paket 8: Tagesvorschlag. Aufruf: node --test tests/vorschlag.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER,merkerVorschlagHeute,merkerErinnerungWeg,erinnerungSatz,frageDesTages,merkerFrage,merkerFrageBeantwortet,merkerErinnerungSpaeter,wocheErreicht,MERKER_STILL} from '../src/growth/vorschlag.js';
+import {tagesvorschlag,merkerFuerHeuteNicht,vorschlagSatz,SAETZE,MERKER,merkerVorschlagHeute,merkerErinnerungWeg,erinnerungSatz,frageDesTages,frageId,sicherungFaellig,merkerSichern,merkerFrage,merkerFrageBeantwortet,merkerErinnerungSpaeter,wocheErreicht,MERKER_STILL} from '../src/growth/vorschlag.js';
 import {merkerPlanFrage} from '../src/growth/tagesplan.js';
 import {leererStand,neuerEintrag} from '../src/data/modell.js';
 import {logischerTag,tagPlus} from '../src/growth/tag.js';
@@ -261,15 +261,44 @@ test('Schalter: Fragen auf der Karte aus heißt keine Frage, auch nicht am Morge
 test('60 Tage mit Antworten: nie mehr als eine Frage am Tag',()=>{
   const s=beispielStand({tage:60,bis:new Date(2026,11,8)});
   s.aktivitaeten.push({id:'blumen',name:'Blumen gießen',bereich:'nicht-vergessen',aktiv:true});
-  let t=tagPlus('2026-12-08',-59),meta={};
+  let t=tagPlus('2026-12-08',-59),meta={},hinweise=0;
   for(let i=0;i<60;i++){
     const f=frageDesTages(s,t,meta);
     if(f){
-      const fid=f.plan?'plan':f.id;meta={...meta,...merkerFrage(t,fid)};
+      const fid=frageId(f);meta={...meta,...merkerFrage(t,fid),...(f.sichern?merkerSichern(t):{})};
+      if(f.sichern)hinweise++;
       if(i%2)meta={...meta,...merkerErinnerungWeg(t,fid,meta)};
       meta={...meta,...merkerFrageBeantwortet(t,fid)};
       assert.equal(frageDesTages(s,t,meta),null,t+': nach der Antwort eine zweite Frage');
     }
     t=tagPlus(t,1);
   }
+  assert.equal(hinweise,2,'in 60 Tagen zweimal der Hinweis aufs Sichern');
+});
+
+/* Paket 38: Ans Sichern erinnern */
+const tage=(n,von,geaendert)=>{const s=mit({});for(let i=0;i<n;i++){const t=tagPlus(von,i);s.eintraege[t]={...neuerEintrag(t),erledigt:['yoga'],...(geaendert?{geaendert}:{})}}return s};
+test('Sichern: ohne Sicherung erst ab sieben Tagen mit Eintrag, leere Tage zählen nicht',()=>{
+  assert.equal(sicherungFaellig(mit({}),'2026-12-08',{}),false);
+  const s=tage(6,'2026-12-01');s.eintraege['2026-12-07']=neuerEintrag('2026-12-07');
+  assert.equal(sicherungFaellig(s,'2026-12-08',{}),false);
+  assert.deepEqual(frageDesTages(tage(7,'2026-12-01'),'2026-12-08',{}),{sichern:true});
+});
+test('Sichern: nach einer Sicherung 30 Tage still, danach nur, wenn etwas dazugekommen ist',()=>{
+  const z=new Date(2026,10,8,12).toISOString(),meta={zuletztExportiert:z};
+  const neu=tage(3,'2026-11-20',new Date(2026,10,22,20).toISOString()),alt=tage(9,'2026-10-20',new Date(2026,9,30,20).toISOString());
+  assert.equal(sicherungFaellig(neu,'2026-12-07',meta),false);
+  assert.equal(sicherungFaellig(neu,'2026-12-08',meta),true);
+  assert.equal(sicherungFaellig(alt,'2026-12-08',meta),false,'nichts Neues');
+});
+test('Sichern: steht er da, bleibt er den Tag über, dann ist einen Monat Ruhe, auch ohne Antwort',()=>{
+  const s=tage(9,'2026-12-01'),t='2026-12-10',meta={...merkerFrage(t,'sichern'),...merkerSichern(t)};
+  assert.deepEqual(frageDesTages(s,t,meta),{sichern:true});
+  assert.equal(frageDesTages(s,t,{...meta,...merkerFrageBeantwortet(t,'sichern')}),null);
+  assert.equal(frageDesTages(s,t,{...meta,zuletztExportiert:new Date(2026,11,10,12).toISOString()}),null,'heute gesichert');
+  for(let i=1;i<30;i++)assert.ok(!frageDesTages(s,tagPlus(t,i),meta)?.sichern,`Tag ${i}`);
+  assert.deepEqual(frageDesTages(s,tagPlus(t,30),meta),{sichern:true});
+});
+test('Sichern: der Schalter Fragen auf der Karte stellt auch diesen Hinweis ab',()=>{
+  assert.equal(frageDesTages(tage(9,'2026-12-01'),'2026-12-10',{[MERKER_STILL]:true}),null);
 });

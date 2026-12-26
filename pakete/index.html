@@ -75,11 +75,12 @@ summary{cursor:pointer;font:600 20px/1.2 Georgia,serif;min-height:44px;display:f
 </main>
 <script>{
 /* Stand: alle Einträge hier pflegt jede Sitzung am Paketende mit, Quelle ist PLAN.md. */
-const STAND='Stand 23. Dezember 2026, App v161 mit vier neuen Landschaften in main, als Nächstes 38 Ans Sichern erinnern';
+const STAND='Stand 26. Dezember 2026, App v162 mit dem Hinweis aufs Sichern im Arbeitsstand, v161 in main, als Nächstes 32 die 1.0 einfrieren';
 const BANK=[
- {titel:'38 Ans Sichern erinnern',worum:'Ein ruhiger Hinweis auf der Karte, höchstens einmal im Monat, wenn seit der letzten Sicherung etwas dazugekommen ist. Führt direkt ins Fach Sichern.',tags:['vor der 1.0','klein'],modell:'Sonnet 5.5'}
+ {titel:'32 Die 1.0 einfrieren',worum:'Sichern, Einspielen und Update am iPhone einmal ganz durch, Prüfliste leer, Regel für bestehende Welten festhalten. Vorher benutzt die zweite Person die App eine Woche.',tags:['1.0'],modell:'Opus 5.5'}
 ];
 const IPHONE=[
+ {titel:'Hinweis aufs Sichern (v162)',punkte:['Hast du 30 Tage nicht gesichert oder noch nie, fragt die Karte einmal danach. Führt der Knopf ins Fach Sichern, und klappt es dort?']},
  {titel:'Neue Landschaften (v161)',punkte:['Vulkan, Heide, Alter Wald und Canyon ansehen. In deiner Welt kommen sie erst mit neuen Gebieten.','Heide am Morgen: liegt Nebel über dem Moor? Vulkan bei Nacht: glüht er schön, und ruckelt nichts?']},
  {titel:'Ideen vom Dezember (v158)',punkte:['Karte: Häuser ansehen, die schon länger stehen. Liegt ein Balkon vor einem Fenster, sag mir den Namen.','Drei Punkte neben Heute: Zurückspulen, Postkarte und Ton ausprobieren. Sichern der Postkarte geht erst in der echten App.','Ton mit Stummschalter (ohne klingt er gut, hast du bestätigt).','Häuser am Fels: steht noch eins darauf?','Schreibfeld antippen: stehen Überschrift, Feld und Fertig zusammen über der Tastatur?']},
  {titel:'Onboarding, Steg und Felsen (31)',punkte:['Eine zweite Person richtet die App ohne Hilfe ein.','Meer: Stege gehen gerade seitlich ans Ufer. In den Bergen gehen Wege um Felsen herum.']},
@@ -104,8 +105,9 @@ const DICH=[
  {text:'Die Fragesätze beim Tagesvorschlag, du wolltest nochmal drüber sprechen.'},
  {text:'Die Symbolliste zum Prüfen durch eine andere KI.'}
 ];
-const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 38 Ans Sichern erinnern (31 Onboarding, 37 Meerwelt, 36 Wetter, 35 Herden, 29 Meer, 27 Berge, 28 Grafikstil mit Glanz und 23 Bewegung sind fertig), dann 32 einfrieren. 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
+const EINS=[{text:'Die 1.0 ist für dich und eine Person im Haushalt. Reihenfolge: jetzt 32 einfrieren (38 Ans Sichern erinnern, 31 Onboarding, 37 Meerwelt, 36 Wetter, 35 Herden, 29 Meer, 27 Berge, 28 Grafikstil mit Glanz und 23 Bewegung sind fertig). 33 ruhiger Start, 30 Vorhaben des Tages, 34 Alles zählt, 26 Drumherum wächst und Erinnerungen ruhiger sind gebaut. Verschönerung danach.'}];
 const ERLEDIGT=[
+ ['v162','38 Ans Sichern erinnern: höchstens einmal im Monat ein Hinweis auf der Karte, führt direkt ins Fach Sichern'],
  ['v161','Vier neue Landschaften in der Standardwelt: Vulkan, Heide mit Moor, Alter Wald und roter Canyon, jede mit eigenen Häusern, Pflanzen, Tieren und Funden'],
  ['v160','Schreibfeld rutscht beim Antippen nicht mehr weg, Datum bei eigenen Gedanken kurz und mit Jahr'],
  ['v159','Häuser stehen neben dem Fels statt darauf, eigene Gedanken mit kurzem Wochentag, Herkunft kleiner'],

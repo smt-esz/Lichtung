@@ -177,6 +177,38 @@ await seite.waitForFunction(async()=>(await (await import('./src/data/speicher.j
 await neuLaden();
 pruefe(await ort.isVisible(),'Wieder an: dieselbe Frage ist wieder da');
 
+/* Paket 38: der Hinweis aufs Sichern */
+const metaLesen=()=>seite.evaluate(async()=>(await import('./src/data/speicher.js')).ladeMeta());
+await seite.evaluate(async()=>{
+  const m=await import('./src/data/modell.js'),s=await import('./src/data/speicher.js');
+  for(let t=6;t<13;t++){const d=`2026-12-${String(t).padStart(2,'0')}`;await s.speichereEintrag({...m.neuerEintrag(d),erledigt:['yoga']})}
+});
+await seite.clock.setSystemTime(new Date(2026,11,14,10,0));
+await neuLaden();
+pruefe(/sichern\?$/.test(await seite.textContent('#ort .vsatz')),'Nach einer Woche mit Einträgen und ohne Sicherung fragt die Karte ans Sichern');
+{const v=await ort.boundingBox(),k=await seite.locator('#ort .vknoepfe').boundingBox();pruefe(k.x+k.width<=v.x+v.width+.5&&v.x+v.width<=390,'Satz und Knöpfe passen in die Fläche')}
+if(process.env.BILDER){await seite.waitForTimeout(2500);await seite.screenshot({path:process.env.BILDER+'/sichern-karte.png'})};
+await seite.click('#ort [data-sichern]');
+await seite.waitForFunction(()=>location.hash==='#rueckblick'&&document.querySelector('.fach-sichern').open);
+await seite.waitForTimeout(400);
+{const b=await seite.locator('#rueckblick [data-tun=export]').boundingBox();pruefe(b&&b.y>0&&b.y+b.height<844,'Sichern führt ins offene Fach, der Knopf Sicherung erstellen ist zu sehen')}
+if(process.env.BILDER)await seite.screenshot({path:process.env.BILDER+'/sichern-fach.png'});
+await neuLaden();
+pruefe(await ort.isHidden(),'Danach ist die Karte für heute still');
+pruefe((await metaLesen()).sicherungRuht==='2027-01-13','Der Hinweis ruht einen Monat');
+await seite.clock.setSystemTime(new Date(2027,0,13,10,0));
+await neuLaden();
+pruefe(/sichern\?$/.test(await seite.textContent('#ort .vsatz')),'Nach einem Monat ohne Sicherung kommt er wieder');
+await seite.click('#ort [data-jetzt-nicht]');
+await seite.waitForFunction(()=>document.querySelector('#ort .vorschlag').hidden);
+await seite.waitForTimeout(200);
+await neuLaden();
+pruefe(await ort.isHidden(),'Jetzt nicht: weg, und keine zweite Frage');
+await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.setzeMeta({sicherungRuht:null,zuletztExportiert:new Date(2027,0,13,11).toISOString()})});
+await seite.clock.setSystemTime(new Date(2027,0,20,10,0));
+await neuLaden();
+pruefe(!/sichern/.test(await seite.textContent('#ort .vsatz'))||await ort.isHidden(),'Nach einer Sicherung kommt er nicht');
+
 /* Ohne Ziele (Später): kein Vorschlag, nur der Hinweis */
 await seite.evaluate(async()=>{const s=await import('./src/data/speicher.js');await s.speichereAktivitaeten([])});
 await neuLaden();

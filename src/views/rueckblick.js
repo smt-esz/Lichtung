@@ -21,7 +21,7 @@ import {logischerTag,tagPlus} from '../growth/tag.js';
 import {wochenStart,woche,fruehesterWochenStart} from '../growth/rueckblick.js';
 import {gedankenBlasen,monatsRaster,fruehesterMonat,monatPlus,monatVon,sucheText,erinnerungsKarte} from '../growth/rueckschau.js';
 import {stimmungen,stimmungsZeichen} from '../ui/mond.js';
-import {wuensche} from '../ui/wunsch.js';
+import {wuensche,nimmSichern} from '../ui/wunsch.js';
 import {symbol} from '../ui/symbole.js';
 import {zahlAus} from '../growth/zufall.js';
 import {spanneText,wochentagKurz,wochentagLang,tagZahl,tagText,tagKnapp} from '../ui/datum.js';
@@ -104,7 +104,7 @@ export function erstelleRueckblick(){
   });
   /* Seit v136 (Erinnerungen ruhiger): ein Schalter stellt alle Fragen auf der Karte ab. Gilt für dieses Gerät (Meta). */
   const fragen=document.createElement('div');fragen.className='fragenschalter';
-  fragen.innerHTML=`<div class="plantext"><span class="planname" id="fragenname">Fragen auf der Karte</span><p>Erinnerungen, ein Vorschlag oder morgens die Frage nach dem Vorhaben. Höchstens eine am Tag.</p></div>
+  fragen.innerHTML=`<div class="plantext"><span class="planname" id="fragenname">Fragen auf der Karte</span><p>Erinnerungen, ein Vorschlag oder morgens die Frage nach dem Vorhaben, einmal im Monat der Hinweis aufs Sichern. Höchstens eine Frage am Tag.</p></div>
     <button type="button" class="schalter" role="switch" aria-checked="true" aria-labelledby="fragenname"><span aria-hidden="true"></span></button>`;
   const fragenKnopf=fragen.querySelector('.schalter');
   const zeigeFragen=m=>fragenKnopf.setAttribute('aria-checked',String(!m?.[MERKER_STILL]));
@@ -337,7 +337,11 @@ export function erstelleRueckblick(){
 
   return {
     el,
-    zeigen(){if(!stand)q('h2').textContent='Diese Woche';sichern.auffrischen();aktListe.auffrischen();lade()},
+    zeigen(){if(!stand)q('h2').textContent='Diese Woche';sichern.auffrischen();aktListe.auffrischen();
+      const fertig=lade();
+      /* Paket 38: vom Hinweis auf der Karte direkt ins Fach Sichern, sobald die Seite ihre Höhe hat */
+      if(nimmSichern()){const f=q('.fach-sichern');f.open=true;fertig.then(()=>requestAnimationFrame(()=>{f.scrollIntoView({block:'start'});f.querySelector('summary').focus({preventScroll:true})}))}
+    },
     verbergen(){sichereGedanke();verborgenSeit=Date.now()}
   };
 }

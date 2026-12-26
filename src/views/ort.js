@@ -8,7 +8,7 @@ import {jetzt,stelleUhr,uhrGestellt,zeitraffer,breitengrad,setzeBreitengrad,beiA
 import {himmelsZeichen} from '../sprites/himmel.js';
 import {ladeStand,ladeMeta,setzeMeta,speichereWachstum,aendereTagesplan} from '../data/speicher.js';
 import {merkerPlanFrage,mitGeplant,PLANFRAGE_SATZ} from '../growth/tagesplan.js';
-import {wuenschePlanen} from '../ui/wunsch.js';
+import {wuenschePlanen,wuenscheSichern} from '../ui/wunsch.js';
 import {berechneWelt,hebeRegelAn} from '../growth/welt.js';
 import {aufbau,schluessel} from '../growth/aufbau.js';
 import {oeffneOnboarding} from './onboarding.js';
@@ -17,7 +17,7 @@ import {waehleStart} from '../growth/weltkarte.js';
 
 /* Echter Zufall für den Startpunkt der eigenen Welt (einmal pro Person, danach gespeichert) */
 const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
-import {frageDesTages,merkerFrage,merkerFrageBeantwortet,MERKER_FRAGE,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE,merkerErinnerungSpaeter,merkerErinnerungJa,naechstesSpaeter} from '../growth/vorschlag.js';
+import {frageDesTages,frageId,merkerSichern,sichernSatz,merkerFrage,merkerFrageBeantwortet,MERKER_FRAGE,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE,merkerErinnerungSpaeter,merkerErinnerungJa,naechstesSpaeter} from '../growth/vorschlag.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
 import {erstelleSprecher} from '../growth/sprechen.js';
@@ -52,6 +52,7 @@ export function erstelleOrt(){
   /* Knöpfe des Vorschlags. Bei einer Aktivität zwei Wörter (Ja, Heute nicht). Bei einer Erinnerung seit v114 (Wunsch des Nutzers)
      drei Zeichen wie beim Schreibanlass: X heute nicht, zZz später (ruht eine Weile), Haken ja, mach ich (hakt nicht ab). */
   const ICON={
+    sichern:'<svg class="symbol" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 15.5V19h14v-3.5"/></svg>',
     nicht:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
     spaeter:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14.5h5l-5 5h5M10 8h6l-6 6h6M17 3h4l-4 4h4"/></svg>',
     ja:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
@@ -78,7 +79,9 @@ export function erstelleOrt(){
     try{
       /* Paket 30: die Frage am Morgen. Beide Antworten beantworten sie für heute, "Vormerken" führt gleich in Eintragen. */
       /* Seit v136: höchstens eine Frage am Tag. Jede Antwort außer zZz beantwortet sie, dann bleibt die Karte bis morgen still. */
-      if(!('schlummern' in t.dataset))await setzeMeta(merkerFrageBeantwortet(tag,a.plan?'plan':a.id));
+      if(!('schlummern' in t.dataset))await setzeMeta(merkerFrageBeantwortet(tag,frageId(a)));
+      /* Paket 38: der Hinweis aufs Sichern führt gleich ins Fach. Die Ruhe von einem Monat läuft schon, seit er dasteht. */
+      if(a.sichern){if('sichern' in t.dataset){wuenscheSichern();location.hash='#rueckblick'}return}
       if(a.plan){
         await setzeMeta(merkerPlanFrage(tag));
         if('planen' in t.dataset){wuenschePlanen();location.hash='#eintragen'}
@@ -106,7 +109,17 @@ export function erstelleOrt(){
     const tag=logischerTag();
     /* Seit v136 die eine Frage des Tages: zuerst die Frage am Morgen (Paket 30), sonst eine Erinnerung, sonst eine Aktivität */
     const a=frageDesTages(stand,tag,meta);
-    if(a&&meta?.[MERKER_FRAGE]?.tag!==tag)setzeMeta(merkerFrage(tag,a.plan?'plan':a.id)).catch(f=>console.warn('Vorschlag:',f.message));
+    if(a&&meta?.[MERKER_FRAGE]?.tag!==tag)setzeMeta({...merkerFrage(tag,frageId(a)),...(a.sichern?merkerSichern(tag):{})}).catch(f=>console.warn('Vorschlag:',f.message));
+    if(a?.sichern){
+      vorschlagEl.hidden=false;vorgeschlagen=a;clearTimeout(wecker);
+      vorschlagEl.classList.remove('merkend');
+      knopfFeld.innerHTML='<button type="button" class="ja" data-sichern>Sichern</button><button type="button" class="leise" data-jetzt-nicht>Jetzt nicht</button>';
+      el.querySelector('.vsym').innerHTML=ICON.sichern;
+      const satzEl=el.querySelector('.vsatz');satzEl.textContent=sichernSatz(meta);
+      for(const k of ['zeilen','min','oder','oderMin'])delete satzEl.dataset[k];
+      passeSpaeter();
+      return;
+    }
     /* Paket 30: Mit dem Modus Vorhaben des Tages kommt zuerst einmal am Tag die Frage, was man sich vornimmt */
     if(a?.plan){
       vorschlagEl.hidden=false;vorgeschlagen={plan:true};clearTimeout(wecker);
