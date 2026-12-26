@@ -36,7 +36,7 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
   - "Lichtung Arbeitsstand", https://claude.ai/artifact/7SvAZgn49gNcSNCjXAwgYG (Slug `343530b3-5b36-4c50-a56a-aee37f824751`). Aus Dateien veröffentlichen, nur geänderte Dateien und `sw.js`. Die `index.html` dort ist die des Repositorys plus `data-werkstatt` am `<html>` und das `claude:search`-Meta. Keine Paketberichte und keine Links darauf in der App. Vorher und Nachher zeige ich im Chat.
   - "Lichtung Übergabe", https://claude.ai/artifact/L6DA3aeQjHgxPj2QNiR5ft (Slug `9a97d841-c5d2-406c-ae12-e7ef8883a30f`). Die neue `UEBERGABE.md` nur dorthin, mit Knopf zum Kopieren, nie als Codeblock in den Chat.
   - "Lichtung Pakete", https://claude.ai/artifact/HrG8JikmPZmm8tbamq2Fij (Slug `8872fc28-71b1-48a1-841e-43ac6782b254`, Quelle `pakete/index.html`). Am Paketende mitpflegen, jede neue Idee dort und hier eintragen. Ich wähle dort das nächste Paket.
-  - "Lichtung iPhone-Prüfliste", https://claude.ai/artifact/JUZ4RUUt3M8LKRUJ7K7MUt (Slug `8d843231-a71b-4bce-990f-4cec7f018cb1`, Quelle nur im Artefakt, Punkte in `GRUPPEN`). Am Paketende auf den neuen Stand bringen. Abgehakte Punkte behalten ihre Kennung, sonst gehen die Haken verloren.
+  - "Lichtung iPhone-Prüfliste", https://claude.ai/artifact/JUZ4RUUt3M8LKRUJ7K7MUt (Slug `8d843231-a71b-4bce-990f-4cec7f018cb1`, Quelle nur im Artefakt, Punkte in `GRUPPEN`). Seit 2026-12-26 auf Wunsch des Nutzers kurz: höchstens etwa zwölf Punkte. Am Paketende Neues in einen passenden Punkt einbauen, keine Gruppe je Version. Punkte behalten ihre Kennung, sonst gehen die Haken verloren. Einzelheiten zu jedem Paket stehen hier unter Offen.
 - **Abschluss eines Pakets:** Stand und Pakete hier aktualisieren, Entscheidungen kurz unter "Wie die App gebaut ist" eintragen, eine Zeile in `CHANGELOG.md`, `UEBERGABE.md` neu schreiben (Teil A wortgleich, Teil B nächstes Paket, Teil C diese Datei).
 
 ## Stand
@@ -93,6 +93,10 @@ Persönliche PWA fürs iPhone. Was ich tue, lässt eine Pixel-Landschaft von sch
 | 24 | Umzug als Vorgang | Statt Aufdecken eine kurze Baustelle von ein paar Stunden, bevor die neue Welt steht. Dabei die Bildrate direkt nach dem Umzug (2 Bilder pro Sekunde, vermutlich weil alle Böden und Lichtkarten auf einmal gebaut werden) | Opus 5.5 | der Umzug sich wie ein Vorgang anfühlt und nicht ruckelt |
 
 ## Offen
+- **Notizen des Nutzers aus der Prüfliste (2026-12-26), noch nicht gebaut:**
+  - Schreibfeld in der Home-App: Bei langen Gedanken rutscht es nicht nach, man muss selbst scrollen.
+  - Der Gedanke von damals soll nur noch bei besonderen Dingen auf der Karte kommen, bei einem gewöhnlichen Haus nicht.
+  - Postkarte: klappt, zeigt aber nur den gezoomten Ausschnitt. Auch das ganze Gebiet soll sich sichern lassen.
 - **Hinweis aufs Sichern am iPhone** (v162): kommt er, führt er ins Fach, klappt das Sichern danach? Nur in Chromium getestet.
 - **Ideen vom Dezember am iPhone** (v158): gewachsene Häuser in allen Welten, Zurückspulen (Tempo je Schritt, in Chromium im Container meist 0,2 bis 0,4 s, einzelne über 1 s), Postkarte sichern (im Arbeitsstand-Artefakt sperrt der Rahmen Teilen und Herunterladen, das geht erst in der echten App), Ton bei Stummschalter, elf Vorhaben. Ton selbst ist bestätigt (2026-12-22).
 - **Onboarding, Steg und Felsen am iPhone** (v156): zweite Person richtet die App allein ein. Stege im Meer und Wege in Bergen ansehen. Nur in Chromium getestet.
