@@ -97,6 +97,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 [data-welt="urzeit"] #ort .schild::after{display:none}
 @media (prefers-reduced-motion: reduce){#ort .schild.da{animation:none;opacity:1}}
 /* Nebel oben und unten, leiser als vorher, damit das Glas etwas zum Durchscheinen hat */
+#ort .scene canvas.blende{pointer-events:none;will-change:opacity}   /* v164: voriges Bild beim Zurückspulen */
 #ort .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(var(--grund),.55) 0,rgba(var(--grund),0) 22%,rgba(var(--grund),0) 70%,rgba(var(--grund),.5) 100%)}
 #ort .top,#ort .ortbody{pointer-events:none}
 /* Paket 33, ruhiger Start: Karte und alles darüber erscheinen zusammen, sobald das erste Bild steht (ort.js), die Aura erst danach */

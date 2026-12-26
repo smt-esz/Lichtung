@@ -262,16 +262,18 @@ export function erstelleOrt(){
 
   /* Zurückspulen: die Karte zeigt die Welt eines früheren Tages, mittags und bei klarem Himmel. Gespeichert wird dabei nichts. */
   const spule=erstelleZurueck(el.querySelector('.zurueckspulen'),{
+    /* v164: erst bauen, dann einblenden. Das Datum wechselt mit dem Bild. */
     zeige(tag){
       const heute=logischerTag(),w=tag>=heute?letzte.welt:berechneWelt(letzte.stand,tag),[j,m,t]=tag.split('-').map(Number);
       const z=lichtZustand(new Date(j,m-1,t,12),breitengrad());
-      el.querySelector('.txt').textContent=tagText(tag)+' '+j;
       karte.setWetter({art:'klar',wolken:0,regen:0,schnee:0,nebel:0,gewitter:0,nachRegen:0,wind:0,sand:0,sternschnuppen:0,tag:0});
-      karte.setWelt({...w,heute:tag},{rueck:true,tod:z});
+      karte.setWelt({...w,heute:tag},{rueck:true,tod:z,halten:true});
+      spulText=tagText(tag)+' '+j;
     },
+    blende(ms){el.querySelector('.txt').textContent=spulText;return karte.ueberblende(ms)},
     schliesse(){el.classList.remove('spult');letzteWelt='';bleibt=true;letztesZeichen='';aktualisieren();welt()}
   });
-  let bleibt=false;
+  let bleibt=false,spulText='';
   menue.querySelector('[data-spulen]').addEventListener('click',async()=>{
     menueZu();const sp=letzte.stand&&spanneVon(letzte.stand,logischerTag());if(!sp)return;
     blaseWeg();el.classList.add('spult');el.querySelector('.slot').replaceChildren(himmelsZeichen('tag',0));

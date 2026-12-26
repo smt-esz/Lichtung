@@ -15,6 +15,7 @@
    und wird per CSS mit image-rendering: pixelated hochskaliert. Das spart auf dem iPhone viel Arbeit.
    Animation höchstens 30 Bilder pro Sekunde, bei reduzierter Bewegung gar keine (die Karte steht still). */
 import {flaeche,GEBIET_B,GEBIET_H,RAND,KACHEL} from './lage.js';
+import {erstelleBlende} from './blende.js';
 import {zoomStufen,rasten,begrenze,zoomUm} from './kamera.js';
 import {erzeugeBoden,erzeugeWald,waldNebel,erzeugeMeer,erzeugeWellen,erzeugeNebel,erzeugeWolke,erzeugeAhnung,AHNUNG_RAND,wegZwischen,landTeile,wegTeile,bootStellen} from './boden.js';
 import {stelleDinge,FELD_AN,feldVon,VORLIEBE} from './plaetze.js';
@@ -85,6 +86,9 @@ export function erstelleKarte(canvas){
   const meerZellen=new Map();   // sichtbares Meer neben offenen Gebieten: "gx,gy" -> Bild
   const bodenMerk=new Map();
   /* Zurückspulen (v158): Mittag des gezeigten Tages in ms, sonst 0. rueckBoden: Böden, die nur dafür gemalt wurden, rueckMerk: Gebiete vom letzten Schritt */
+  /* v164: angehalten: die Welt des nächsten Schritts ist gebaut, gezeigt wird sie erst mit ueberblende() */
+  const blende=erstelleBlende(canvas);let angehalten=false;
+  const freigeben=()=>{angehalten=false;blende.weg()};
   let rueck=0,rueckBoden=[],rueckMerk=new Map();
   let tod='tag',k={x:GEBIET_B/2,y:GEBIET_H/2,z:2},st={min:1,max:6,nah:3},grenze=flaeche([{gx:0,gy:0}],1,RAND),ohneRand=flaeche([{gx:0,gy:0}],1,0);
   let sichtNow=null,loch=null,nebelFlaeche=null,wolken=null,wolkenTon=null,raster=null;
@@ -452,8 +456,8 @@ export function erstelleKarte(canvas){
   /* Zurückspulen (v158), rueck: die Karte zeigt die Welt eines früheren Tages. Kamera, Grenze und Zoom bleiben, wie sie sind, nichts wird gemerkt
      und nichts gerodet, und Gebiete, an denen sich seit dem letzten Schritt nichts geändert hat, werden wiederverwendet.
      tod: das Licht dieses Tages, gleich beim Bauen, sonst würde alles zweimal eingefärbt. bleibt: Kamera nicht zur Baustelle bewegen. */
-  function setWelt(w,{rueck:zurueck=false,tod:licht=null,bleibt=false}={}){
-    const war=rueck;rueck=zurueck?tagMs(w.heute):0;
+  function setWelt(w,{rueck:zurueck=false,tod:licht=null,bleibt=false,halten=false}={}){
+    const war=rueck;if(halten)angehalten=true;else freigeben();rueck=zurueck?tagMs(w.heute):0;
     if(licht)tod={...licht,jahreszeit:jzRoh};   // die Jahreszeit bleibt die von heute: alles umzufärben dauert auf jeder Stufe länger als der Rest zusammen
     if(war&&!rueck){for(const s of rueckBoden)bodenMerk.delete(s);rueckBoden=[];rueckMerk=new Map()}
     if(rueck){lichten=null;roden_=null;aufriss=null}
@@ -550,7 +554,7 @@ export function erstelleKarte(canvas){
   /* Spiel oben und unten für die Leisten über der Karte (Datum, Hinweise, Knopf Heute, Reiter) */
   const FREI={o:.3,u:.25};
   const bg=(kk,vw,vh,stufen)=>begrenze(kk,vw,vh,grenze,stufen,FREI);
-  function neuVermessen(){if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=bg({...k,z:rasten(k.z,st)},vw,vh,st)}
+  function neuVermessen(){freigeben();if(!zuSehen()){spaeterVermessen=true;return}const {vw,vh,dpr}=groesse();st=zoomStufen(vw,vh,ohneRand,dpr);k=bg({...k,z:rasten(k.z,st)},vw,vh,st)}
 
   /* Start dort, wo heute gearbeitet wird, sonst beim Bauwerk im aktuellen Gebiet, sonst in der Mitte des aktuellen Gebiets */
   function fokus(){
@@ -1008,6 +1012,7 @@ export function erstelleKarte(canvas){
     raf=0;
     const bewegt=anim||schwung||anfassen||bitte;
     if(laeuft&&!ruhig.matches&&!bewegt&&jetzt-letztesBild<BILDABSTAND-2){raf=requestAnimationFrame(bild);return}
+    if(angehalten){if(laeuft)raf=requestAnimationFrame(bild);return}
     bitte=false;schritt(jetzt);letztesBild=jetzt;zeichne(jetzt/1000);
     if(welt&&nachBildWarte.length){const w=nachBildWarte;nachBildWarte=[];for(const f of w)f()}
     beiJedemBild?.();
@@ -1016,6 +1021,12 @@ export function erstelleKarte(canvas){
   }
   function bitteZeichnen(){bitte=true;if(!raf)raf=requestAnimationFrame(bild)}
   /* Seit Paket 33 (ruhiger Start): wer warten will, bis ein Bild mit Welt auf der Fläche steht (ort.js blendet dann ein) */
+  /* Zeigt die angehaltene Welt, das vorige Bild verblasst darüber in ms. Bei reduzierter Bewegung wechselt es gleich. */
+  function ueberblende(ms){
+    if(ruhig.matches||!(ms>0)||!laeuft){freigeben();bitteZeichnen();return new Promise(r=>setTimeout(r,ruhig.matches?ms:0))}   // das Tempo bleibt gleich
+    blende.nimm();angehalten=false;zeichne(performance.now()/1000);bitteZeichnen();
+    return blende.los(ms);
+  }
   let nachBildWarte=[],beiJedemBild=null;
 
   function rastenZu(z,px,py){
@@ -1216,10 +1227,10 @@ export function erstelleKarte(canvas){
     c.globalAlpha=1}
   let tempo={vx:0,vy:0,t:0};
   verbindeGesten(canvas.parentElement,{
-    verschiebe(dx,dy){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;beiBewegung?.();
+    verschiebe(dx,dy){freigeben();const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;beiBewegung?.();
       k=bg({x:k.x-dx*dpr/k.z,y:k.y-dy*dpr/k.z,z:k.z},vw,vh,{...st,min:st.min*.85});
       const t=performance.now(),d=Math.max(8,t-tempo.t);tempo={vx:dx*dpr/d,vy:dy*dpr/d,t};bitteZeichnen()},
-    zoome(f,x,y){const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;fokusPunkt=[x*dpr,y*dpr];beiBewegung?.();
+    zoome(f,x,y){freigeben();const {vw,vh,dpr}=groesse();anim=null;schwung=null;anfassen=true;fokusPunkt=[x*dpr,y*dpr];beiBewegung?.();
       const nz=Math.min(st.max*1.15,Math.max(st.min*.85,k.z*f));
       k=bg(zoomUm(k,nz,x*dpr,y*dpr,vw,vh),vw,vh,{...st,min:st.min*.85});tempo={vx:0,vy:0,t:0};bitteZeichnen()},
     ende(){anfassen=false;const z=rasten(k.z,st);
@@ -1227,7 +1238,7 @@ export function erstelleKarte(canvas){
       else if(!ruhig.matches&&performance.now()-tempo.t<60&&Math.hypot(tempo.vx,tempo.vy)>.3)schwung={vx:tempo.vx,vy:tempo.vy};
       else{const {vw,vh}=groesse();k=bg(k,vw,vh,st);bitteZeichnen()}
       fokusPunkt=null},
-    doppeltipp(x,y){const {dpr}=groesse();anfassen=false;
+    doppeltipp(x,y){freigeben();const {dpr}=groesse();anfassen=false;
       /* Nah: zum Überblick. Im Überblick (oder irgendwo anders): zurück dorthin, wo gerade gebaut wird */
       beiBewegung?.();if(k.z>=st.nah&&st.min<st.nah)ueberblick();else zumFokus(true)},
     tipp(x,y){if(lichten){lichten=null;bitteZeichnen();return}tippe(x,y)}   // ein Tipp während des Lichtens springt ans Ende
@@ -1237,7 +1248,8 @@ export function erstelleKarte(canvas){
     bitteZeichnen()}).observe(canvas.parentElement);
 
   return {
-    setWelt,zumFokus,ueberblick,ganzesBild,
+    setWelt,zumFokus,ueberblick,ganzesBild,ueberblende,
+    blendet:()=>blende.laeuft(),
     spultZurueck:()=>!!rueck,
     /* Für den Ton (v158): wie viel vom Bild offenes Meer und wie viel See oder Fluss ist, je 0 bis 1. Ein grobes Raster reicht. */
     wasserImBild(){

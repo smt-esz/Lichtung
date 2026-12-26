@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {herkunftVon,herkunftText,gedankeZu,zeigtGedanken,istBesonders,BESONDERS} from '../src/growth/herkunft.js';
-import {spanneVon,tagBei,schritte,BILDER} from '../src/growth/zurueck.js';
+import {spanneVon,tagBei,schritte,uebergang,BILDER} from '../src/growth/zurueck.js';
 import {berechneWelt,wachstumFuerWelt} from '../src/growth/welt.js';
 import {beispielStand} from '../src/data/beispiel.js';
 import {pegelVon} from '../src/ui/ton.js';
@@ -53,6 +53,7 @@ test('Zurückspulen: vom ersten Tag bis heute, höchstens BILDER Schritte, der l
   assert.deepEqual(schritte({...sp,tage:3}),[1,2,3]);assert.deepEqual(schritte(sp,sp.tage),[]);
   assert.equal(spanneVon({eintraege:{}},heute),null);
   assert.equal(berechneWelt(stand,sp.von).schritteGesamt,0);
+  assert.equal(uebergang(BILDER),650);assert.equal(uebergang(5),1100);
   let vor=-1;for(const i of s){const n=berechneWelt(stand,tagBei(sp,i)).fertig.length;assert.ok(n>=vor);vor=n}
 });
 test('Ton: Pegel folgen Wetter, Wasser, Nacht und Jahreszeit',()=>{

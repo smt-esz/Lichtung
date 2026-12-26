@@ -10,7 +10,9 @@ export function spanneVon(stand,heute){
 }
 export const tagBei=(sp,i)=>tagPlus(sp.von,Math.max(0,Math.min(sp.tage,Math.round(i))));
 /* Abspielen: höchstens so viele Bilder, gleichmäßig über die Zeit, immer mit dem ersten und dem letzten Tag */
-export const BILDER=40;
+export const BILDER=48;   // seit v164, vorher 40
+/* So lange dauert der Übergang von einem Bild zum nächsten in ms: die ganze Fahrt etwa eine halbe Minute, kurze Welten kürzer */
+export const uebergang=n=>Math.max(650,Math.min(1100,Math.round(30000/Math.max(1,n))));
 export function schritte(sp,ab=0,bilder=BILDER){
   const rest=sp.tage-ab,n=Math.max(1,Math.min(rest,Math.ceil(bilder*rest/Math.max(1,sp.tage))));
   if(rest<=0)return [];

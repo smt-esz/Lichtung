@@ -16,8 +16,8 @@ let fehler=0;
 const pruefe=(ok,text)=>{console.log((ok?'ok   ':'FEHL ')+text);if(!ok)fehler++};
 const browser=await chromium.launch();
 
-async function welt(name,{tage=420,saat=19,vorhaben=0}={}){
-  const k=await browser.newContext({viewport:{width:390,height:780},deviceScaleFactor:2,serviceWorkers:'block',reducedMotion:'reduce',acceptDownloads:true});
+async function welt(name,{tage=420,saat=19,vorhaben=0,bewegt=false}={}){
+  const k=await browser.newContext({viewport:{width:390,height:780},deviceScaleFactor:2,serviceWorkers:'block',reducedMotion:bewegt?'no-preference':'reduce',acceptDownloads:true});
   await k.addInitScript(()=>{localStorage.setItem('lichtung-ohne-onboarding','1');localStorage.setItem('lichtung-werkstatt','1')});
   const s=await k.newPage();s.setDefaultTimeout(20000);
   s.on('pageerror',e=>{console.log('Seitenfehler:',e.message);fehler++});
@@ -34,6 +34,21 @@ async function welt(name,{tage=420,saat=19,vorhaben=0}={}){
   return {k,s};
 }
 const fertig=s=>s.waitForFunction(()=>window.lichtungSpule.istFertig());
+{
+  /* v164: beim Zurückspulen geht ein Bild ins nächste über, langsamer als vorher */
+  const {k,s}=await welt('standard',{tage:200,bewegt:true});
+  await s.click('.mehrknopf');await s.click('[data-spulen]');await fertig(s);await s.waitForTimeout(500);
+  const m=await s.evaluate(()=>new Promise(r=>{const txt=document.querySelector('#ort .date .txt'),t0=performance.now();let vor='',n=0,mit=0,alle=0;document.querySelector('[data-spielen]').click();
+    const f=()=>{const t=performance.now()-t0;if(t>1500){alle++;if(document.querySelector('.scene canvas.blende'))mit++;if(txt.textContent!==vor){n++;vor=txt.textContent}}t<6500?requestAnimationFrame(f):r({n,mit,alle})};f()}));
+  pruefe(m.mit>m.alle*.8&&m.n>=3&&m.n<=9,`Abspielen: die Bilder gehen ineinander über (${m.mit} von ${m.alle} Bildern im Übergang, ${m.n} Schritte in fünf Sekunden)`);
+  await s.click('[data-spielen]');await fertig(s);await s.waitForFunction(()=>!window.lichtungKarte.blendet());
+  const h=await s.evaluate(()=>+document.querySelector('.zurueckspulen input').value);await s.waitForTimeout(400);
+  pruefe(h>0&&h===await s.evaluate(()=>+document.querySelector('.zurueckspulen input').value),`Anhalten bleibt stehen (Tag ${h})`);
+  await s.click('[data-spielen]');await s.waitForTimeout(900);await s.click('.zurueckspulen [data-spule-zu]');await s.waitForFunction(()=>!window.lichtungKarte.spultZurueck());await s.waitForTimeout(300);
+  pruefe(!await s.evaluate(()=>window.lichtungKarte.blendet())&&await s.isVisible('#ort .primary')&&/Juli/.test(await s.textContent('#ort .date .txt')),'Fertig mitten im Abspielen: wieder heute, nichts liegt mehr über der Karte');
+  const b0=await s.evaluate(()=>window.lichtungKarte.info().leinwand[0]);pruefe(b0>0,'die Karte zeichnet weiter');
+  await k.close();
+}
 {
   const {k,s}=await welt('standard');
   /* Ausbau */
@@ -55,7 +70,7 @@ const fertig=s=>s.waitForFunction(()=>window.lichtungSpule.istFertig());
   pruefe(dinge[0][1]===1&&dinge[4][1]>dinge[1][1]&&dinge.every((d,i)=>!i||d[1]>=dinge[i-1][1]),`Die Welt wächst: ${dinge.map(d=>d[1]).join(', ')} Gebiete (${zeit.join(', ')} ms je Schritt)`);
   pruefe(dinge[0][3]===0&&dinge[4][3]>0,'Am Anfang ist nichts ausgebaut, am Ende schon');
   pruefe(/2025$/.test(dinge[0][2]),`Oben steht der gezeigte Tag: ${dinge[0][2]}`);
-  await s.click('[data-spielen]');await s.waitForTimeout(1500);
+  await s.click('[data-spielen]');await s.waitForTimeout(2500);
   const lauf=await s.evaluate(()=>+document.querySelector('.zurueckspulen input').value);
   await s.click('[data-spielen]');await fertig(s);pruefe(lauf>0,`Abspielen läuft (Tag ${lauf})`);
   await s.click('.zurueckspulen [data-spule-zu]');await s.waitForFunction(()=>!window.lichtungKarte.spultZurueck());await s.waitForTimeout(200);
