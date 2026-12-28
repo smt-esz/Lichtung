@@ -70,7 +70,7 @@ export function roden(gc,boden,streifen,saat=0){
   /* Bäume, die stehen bleiben und in die frei gewordene Fläche ragen, darüber neu (nur dort, in ihrer Reihenfolge) */
   if(maske.nach){const c=document.createElement('canvas');c.width=UB;c.height=UH;c.getContext('2d').putImageData(maske.nach,0,0);
     const g2=gc.imageSmoothingEnabled;gc.imageSmoothingEnabled=false;gc.drawImage(c,0,0,GEBIET_B,GEBIET_H);gc.imageSmoothingEnabled=g2;delete maske.nach}
-  return {maske,anzahl,kronen:kc,gefallen:fall.gefallen,angeschnitten:fall.angeschnitten};
+  return {maske,anzahl,kronen:kc,faellt:fall.faellt,gefallen:fall.gefallen,angeschnitten:fall.angeschnitten};
 }
 
 /* Pixel eines Baums in Einheiten: [Einheit, r, g, b], am Boden gemerkt */
@@ -99,7 +99,7 @@ function ganzeBaeume(boden,ma,maske){
   /* Zur Probe (Test): ein stehender Baum mit einem Pixel in der Schneise wäre angeschnitten */
   let angeschnitten=0;baeume.forEach((b,i)=>{if(faellt[i]||!boden.daten.baumPixel.has(i))return;const p=boden.daten.baumPixel.get(i);
     for(let k=0;k<p.length;k+=4)if(ma[p[k]*4+3]>128){angeschnitten++;break}});
-  return {dazu,gefallen:faellt.reduce((a,x)=>a+x,0),angeschnitten}}
+  return {dazu,faellt,gefallen:faellt.reduce((a,x)=>a+x,0),angeschnitten}}
 
 /* Gemerkte Rodung als kurzer Text: Lauflängen der Maske, abwechselnd frei und gerodet, in Basis 36 */
 export const alsText=maske=>{const r=[];let v=0,n=0;for(const b of maske){if(b===v)n++;else{r.push(n.toString(36));v=b;n=1}}r.push(n.toString(36));return r.join('.')};

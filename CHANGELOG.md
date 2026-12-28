@@ -2,6 +2,12 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 28. Dezember 2026, v166
+- **Meer:** Bäume am Rand einer Insel sind ganz zu sehen.
+- **Unerforschtes in der Standardwelt:** Seen und Flüsse laufen dort weiter, der Wald liegt nur noch auf dem Land.
+- **Herden:** Tiere entstehen einzeln. Gibt es mehrere gleiche in der Nähe, ziehen sie zusammen.
+- **Vulkan:** Häuser stehen nicht mehr auf der Lava und halten Abstand zum Kegel, wo Platz ist. Auf der Lava bleibt kein Schnee liegen.
+
 ## 28. Dezember 2026, v165
 - **Vorhaben umbenennen:** Auf den Namen tippen, dann lassen sich Name und Symbol ändern. Alle Einträge bleiben erhalten. Geht auch beim Einrichten.
 

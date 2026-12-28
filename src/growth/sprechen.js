@@ -426,3 +426,7 @@ export function erstelleSprecher(welt='standard',{stand=null,heute='',saat=Math.
     }
   };
 }
+
+/* v166: auf dem Schild steht die Einzahl, denn jedes gewachsene Tier ist eins. Die Namen im Katalog bleiben, daran hängt die Welt. */
+const EINZAHL={'Schafe':'Schaf','Hühner':'Huhn','Pinguine':'Pinguin','Heidschnucken':'Heidschnucke'};
+export const schildName=name=>EINZAHL[name]??name;

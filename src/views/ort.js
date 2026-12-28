@@ -20,7 +20,7 @@ const zufallDesGeraets=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967
 import {frageDesTages,frageId,merkerSichern,sichernSatz,merkerFrage,merkerFrageBeantwortet,MERKER_FRAGE,vorschlagSatz,merkerFuerHeuteNicht,jaWort,istErinnerung,erinnerungSatz,merkerErinnerungWeg,merkerVorschlagHeute,merkerVorschlagJa,MERKER_HEUTE,merkerErinnerungSpaeter,merkerErinnerungJa,naechstesSpaeter} from '../growth/vorschlag.js';
 import {symbol} from '../ui/symbole.js';
 import {passeSpaeter} from '../ui/passeein.js';
-import {erstelleSprecher} from '../growth/sprechen.js';
+import {erstelleSprecher,schildName} from '../growth/sprechen.js';
 import {weltVon} from '../growth/welt.js';
 import {tagesgruss,GRUSS} from '../growth/gruss.js';
 import {schriftDa} from '../ui/schrift.js';
@@ -202,7 +202,7 @@ export function erstelleOrt(){
     const szene=el.querySelector('.scene'),rand=szene.getBoundingClientRect().top;
     const oberkante=Math.max(...[...el.querySelectorAll('.top,.messung,.zeitfach')].map(e=>e.getBoundingClientRect().bottom-rand))+8;
     /* Schild unter dem Ding */
-    schild.querySelector('.sn').textContent=ding.name;
+    schild.querySelector('.sn').textContent=schildName(ding.name);
     /* Seit Paket 18: in der Urzeit steht darunter, was es war und aus welchem Zeitalter */
     const zeit=a.art!=='entsteht'&&ding.art!=='heim'?zeitalterVon(ding.name):null;
     schild.querySelector('.se').textContent=a.art==='entsteht'?'entsteht noch':zeit??'';

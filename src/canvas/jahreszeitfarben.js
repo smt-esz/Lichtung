@@ -65,6 +65,7 @@ export function faerbeBoden(quelle,jz,ox=0,oy=0){
       /* Seit Paket 27: im Winter reicht der Schnee am Berg weiter hinunter, auf die hellen, flachen Stellen des Felses */
       if(decke&&FELS_OBEN.has(r+','+g+','+b)){const n=hash(ux,uy,41),v=vn(ux*.09+5,uy*.09)*.85+n*.15;
         if(v<decke*.85){const s=SCHNEE[n<.25?1:0];d[i]=s[0];d[i+1]=s[1];d[i+2]=s[2]}continue}
+      if(r===246&&g===140&&b===48)continue;   // v166: glühende Lava ist kein Acker, darauf bleibt kein Schnee liegen
       const gw=gruen(r,g,b),ack=acker(r,g,b);if(!gw&&!ack)continue;
       const n=hash(ux,uy,41),L=lum(r,g,b);
       let R=r,G=g,B=b;

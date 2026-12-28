@@ -104,7 +104,7 @@ const T={
   'Feuersalamander':[{spur:'schleif',heim:'fels',fig:salamander},,1],
   'Kolkrabe':[{spur:'vogel',heim:'nest',fig:(o,b)=>N.stelle(o,b?RABE2:RABE,RABE_P,.5)}],
   'Turmfalke':[{spur:'vogel',heim:'fels',schatten:3,fig:(o,b)=>N.stelle(o,b?FALKE.map((z,i)=>i<3?'.'+z.slice(0,-1):z):FALKE,FALKE_P)}],
-  'Heidschnucken':[{spur:'huf',heim:'stall',schatten:8,fig:(o,b)=>{N.schafeNeu(o,b,{W:'#b0aaa2',w:'#8f8a84',K:'#26221f',E:'#e8e0d0'});const h=(x,y)=>{o.R(x,y,1.5,.5,'#c8b088');o.R(x+1.2,y+.5,.5,1,'#a08860')};h(-5.2,b?-4:-6);h(.4,b?-6.4:-4.4)}}],
+  'Heidschnucken':[{spur:'huf',heim:'stall',schatten:8,fig:(o,b)=>{N.schafeNeu(o,b,{W:'#b0aaa2',w:'#8f8a84',K:'#26221f',E:'#e8e0d0'});const h=(x,y)=>{o.R(x,y,1.5,.5,'#c8b088');o.R(x+1.2,y+.5,.5,1,'#a08860')};h(-3.7,b?-4:-6)}}],
   'Kranich':[{spur:'vogel',heim:'nest',fig:(o,b)=>{N.stelzNeu(o,b,{bein:'#4a4a50',base:'#a8b0b8',fluegel:'#7e8892',hals:'#e8ecee',schnabel:'#8a8a70',schopf:'#d8302a'});o.E(6.6,-9,1.6,2.4,'#5a626c');o.L(7,-8,8,-5.6,'#4a525c',.7)}}],
   'Birkhuhn':[{spur:'vogel',heim:'nest',fig:(o,b)=>N.stelle(o,b?BIRKHUHN.map((z,i)=>i<2?'.':i<4?'.'+BIRKHUHN[i-2].slice(0,6)+z.slice(7):z):BIRKHUHN,BIRK_P)}],
   /* Moorfrösche werden im Frühling für ein paar Tage blau. Der hier ist es immer. */

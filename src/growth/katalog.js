@@ -9,7 +9,7 @@ export const AKTUELLE_REGEL_VERSION=6;
 
 const BAU_STUFEN=['Grund','Wände','Dach','fertig'];
 const PFLANZEN_STUFEN=['Keim','jung','blüht'];
-const TIER_STUFEN=['Spuren','Unterschlupf','scheu','bleibt'];
+export const TIER_STUFEN=['Spuren','Unterschlupf','scheu','bleibt'];
 const UEBERRASCHUNG_STUFEN=['Hinweis','da'];
 
 const REGEL_1=Object.freeze({

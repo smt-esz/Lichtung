@@ -125,6 +125,25 @@ const bilder=await r.evaluate(()=>window.__bilder);
 pruefe(bilder===0,`bei reduzierter Bewegung wird ohne Berührung nichts neu gezeichnet (${bilder} Zeichenaufrufe in 1,5 s)`);
 pruefe(r.meldungen.length===0,'keine Fehler in der Konsole (ruhige Karte)'+(r.meldungen.length?': '+r.meldungen.join(' | '):''));
 
+/* v166: Im Meer sind Bäume an der Küste ganz zu sehen, und in der Standardwelt liegt über Wasser im Unerforschten kein Wald */
+const v166=await r.evaluate(async()=>{
+  const W=await import('./src/growth/welt.js'),K=await import('./src/growth/weltkarte.js'),B=await import('./src/canvas/boden.js'),KR=await import('./src/sprites/krone.js');
+  let baeume=0,weg=0;
+  for(const [x,y] of [[-2011,-2055],[3002,-2541],[388,-1351],[2274,1886],[2963,2509]]){
+    W.berechneWelt({eintraege:{},wachstum:W.wachstumFuerWelt({start:{x,y}},'meer')},'2026-12-28');
+    const g=K.lageDerWelt(1)[0],d=B.erzeugeBoden({...g,nr:0},{sichtbar:(a,b)=>a===g.gx&&b===g.gy}),D=d.bild.getContext('2d').getImageData(0,0,d.bild.width,d.bild.height);
+    for(const b of d.waldbaeume){baeume++;KR.baum((px,py)=>{if(py<0)return;if(px<0||px*2>=D.width||py*2>=D.height||D.data[(py*2*D.width+px*2)*4+3]<200)weg++},b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}}
+  W.berechneWelt({eintraege:{},wachstum:W.wachstumFuerWelt({start:{x:1757,y:-1192}},'standard')},'2026-12-28');
+  let nass=0,frei=0,land=0,zu=0;const N=4,R=B.AHNUNG_RAND;
+  for(const g of K.lageDerWelt(9)){const a=B.erzeugeWasserAhnung(g.gx,g.gy);if(!a)continue;const c=a.bild??a,D=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    const kern=(x,y,art)=>[[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8]].every(([p,q])=>{const G=K.gelaende(g.gx*K.KB+x+p,g.gy*K.KH+y+q);return art?G.art==='wasser'&&G.merkmal!=='quelle':G.art!=='wasser'});
+    for(let y=0;y<K.KH*N;y++)for(let x=0;x<K.KB*N;x++){const al=D[((y+R)*c.width+x+R)*4+3];
+      if(kern((x+.5)/N,(y+.5)/N,true)){nass++;if(al>200)frei++}else if(kern((x+.5)/N,(y+.5)/N,false)){land++;if(al>90)zu++}}}
+  return {baeume,weg,nass,frei,land,zu};
+});
+pruefe(v166.baeume>0&&v166.weg===0,`im Meer ist kein Baum an der Küste angeschnitten (${v166.baeume} Bäume, ${v166.weg} fehlende Punkte)`);
+pruefe(v166.nass>50&&v166.frei>v166.nass*.95&&v166.zu<v166.land*.02,`im Unerforschten der Standardwelt liegt Wasser frei, Land bleibt Wald (${JSON.stringify(v166)})`);
+
 await browser.close();server.close();
 console.log(fehler?`${fehler} Prüfung(en) fehlgeschlagen`:'alle Prüfungen ok');
 process.exit(fehler?1:0);

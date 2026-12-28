@@ -505,8 +505,17 @@ function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke
     felsMerk.set(s,n);return n};
   const meidet=i=>namen?.[i]?meidetFels(namen[i]):orte[i]!=='fels'&&orte[i]!=='ueber';
   /* Beste Stelle aus einer Liste: die erste ohne Fels. Nur wenn es keine gibt (streng: dann gar keine), die mit dem wenigsten. */
-  const suche=(i,liste,passt,streng)=>{if(!meidet(i))return liste.find(passt);
-    let best;for(const k of liste){if(!passt(k))continue;const n=felsUnter(k);if(!n)return k;if(!streng&&(!best||n<felsUnter(best)))best=k}return best};
+  /* v166 (Nutzer, 2026-12-28: "Ein Haus direkt am Vulkan??"): kein Haus auf oder dicht an der Lava, und neben dem Kegel bleibt gut eine Kachel
+     Luft. Nur die Vulkanwarte darf an den Hang. Ein harter Ort (Badehaus an der Quelle) weicht lieber vom Wasser als auf die Lava. */
+  const glutMerk=new Map();
+  const glutNah=b=>{const s=b[0]+','+b[1];let n=glutMerk.get(s);if(n)return n;n=[0,0];
+    for(let y=-2.4;y<=1.95;y+=.29)for(let x=-1.7;x<=2.7;x+=.29){const m=gelaende(x0+b[0]+x,y0+b[1]+y).merkmal;if(m==='lava')n[0]++;else if(m==='vulkan')n[1]++}
+    glutMerk.set(s,n);return n};
+  const vulkanHier=aktuelleKarte().lande&&g.art==='feuerberg';
+  const kosten=(i,k)=>{const [lava,kegel]=glutNah(k);return lava*50+(meidet(i)?felsUnter(k):0)+(vulkanHier&&namen?.[i]!=='Vulkanwarte'?kegel:0)};
+  const suche=(i,liste,passt,streng,not=false)=>{   // not: letzter Ausweg, auch an der Lava
+    let best,wert=Infinity;for(const k of liste){if(!passt(k))continue;const n=kosten(i,k);if(!n)return k;
+      if(!streng&&n<wert&&(not||!glutNah(k)[0])){best=k;wert=n}}return best};
   const hoehe=b=>gelaende(...fuss(x0+b[0],y0+b[1])).hoehe;
   const naeheZu=(b,pruef)=>{let m=9;for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const tx=b[0]+x,ty=b[1]+y;
     if(pruef(artenIn(x0+tx,y0+ty),tx,ty))m=Math.min(m,Math.hypot(x,y))}return m};
@@ -557,7 +566,7 @@ function platzNachOrt(g,kacheln,orte,feldNoetig,kandHaus,kandFeld,kandNot,luecke
     for(const i of hartI)if(!bauplaetze[i])weich.push(i);   // sehr selten: Wege nehmen alle Stellen, dann wie vor Paket 25
   }
   for(const i of [...fehlt.filter(i=>!HART.has(orte[i])&&!bauplaetze[i]),...weich]){
-    const wahl=(feldNoetig[i]?suche(i,kandFeld,passt):null)??suche(i,kandHaus,passt)??suche(i,kandNot,passt);
+    const wahl=(feldNoetig[i]?suche(i,kandFeld,passt):null)??suche(i,kandHaus,passt)??suche(i,kandNot,passt)??suche(i,kandHaus,passt,false,true)??suche(i,kandNot,passt,false,true);
     const ex=HART.has(orte[i])?{ort:orte[i],ohneOrt:true}:{ort:orte[i]};
     bauplaetze[i]=wahl?[wahl[0],wahl[1],wahl[2],ex]:[[5,6,0],[8,10,0],[12,5,0],[10,8,0]][i].concat([ex])}
   return bauplaetze;

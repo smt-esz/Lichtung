@@ -183,13 +183,13 @@ const punkt=(X,Y,saat)=>({x:(X+.5+(hash(X,Y,saat+81)-.5)*.5)*KACHEL,y:(Y+.6+(has
 
 /* Bahn eines Tiers. heim: Platz des Unterschlupfs in Kartenpixeln der Welt. Gibt null zurück, wenn das Tier nirgends rasten kann
    (dann bleibt es wie bisher an seinem Platz stehen). */
-export function bahnFuer(R,name,heim,saat,breit=null){
+export function bahnFuer(R,name,heim,saat,breit=null,n=1){   // n: wie viele zusammen ziehen
   const k=`${name}|${Math.round(heim.x)}|${Math.round(heim.y)}|${saat}`;if(R.merk.has(k))return R.merk.get(k);
   const art=ARTEN[artVon(name)],geht=new Set(art.geht),rast=new Set(art.rast),mag=new Set(art.mag);
   /* Zuhause: die nächste Kachel, auf der das Tier rasten kann und von der aus es gehen darf */
   const HX=Math.floor(heim.x/KACHEL),HY=Math.floor(heim.y/KACHEL);
   let haus=null,beste=Infinity;
-  const radius=radiusVon(name,3,saat,breit);
+  const radius=radiusVon(name,breit,n);
   /* Seit Paket 37: nicht genau dort, wo schon ein anderes Tier wohnt. Eng heißt bis zu acht Kacheln Umweg. */
   for(const [X,Y,c] of R.kacheln){if(!rast.has(c))continue;let d=Math.hypot(X-HX,Y-HY);if(d>=beste)continue;
     let luft=1;for(const o of R.tiere??[])luft=Math.min(luft,luftZu(X,Y,radius,o.haus[0],o.haus[1],o.radius));
@@ -212,12 +212,12 @@ export function bahnFuer(R,name,heim,saat,breit=null){
 /* ---------- Platz zueinander (Paket 37, Nutzer: "viele Tiere immer wieder auf einem Haufen") ---------- */
 /* Wie viel Platz ein Tier oder eine Herde braucht: halbe Breite in Kacheln */
 const GROSS=new Set(['tief','riese']);
-export function radiusVon(name,stufe,saat,breit=null){if(breit){const n=herdeGroesse(name,stufe,saat);return Math.max(.7,breit/KACHEL*[.55,.55,1.1,1.6,1.7][n])}
-  const n=herdeGroesse(name,stufe,saat),g=GROSS.has(artVon(name));return n>1?(g?2.9:1.7)+.3*(n-2):g?1.7:.85}
+export function radiusVon(name,breit=null,n=1){if(breit)return Math.max(.7,breit/KACHEL*[.55,.55,1.1,1.6,1.7][Math.min(4,n)]);
+  const g=GROSS.has(artVon(name));return n>1?(g?2.9:1.7)+.3*(n-2):g?1.7:.85}
 /* 1: genug Platz zwischen zwei Tieren, 0: am selben Fleck. Nach oben und unten reicht weniger, die Bilder sind flacher als breit. */
 export const luftZu=(x,y,r,x2,y2,r2)=>Math.min(1,Math.hypot((x-x2)/(r+r2),(y-y2)/((r+r2)*.62)));
 /* Ein scheues Tier (Stufe 2) steht an seinem Platz (Kartenpixel der Welt) */
-export function festesTier(R,name,p,stufe,saat,breit=null){R.fest?.push([p.x/KACHEL-.5,p.y/KACHEL-.6,radiusVon(name,stufe,saat,breit)])}
+export function festesTier(R,name,p,breit=null,n=1){R.fest?.push([p.x/KACHEL-.5,p.y/KACHEL-.6,radiusVon(name,breit,n)])}
 /* Ort eines Abschnitts: [X, Y] in Kacheln. Ein Tier würfelt mehrmals und nimmt den ersten Ort, an dem genug Platz ist zu allen, die vor
    ihm dran sind (nr kleiner, derselbe Abschnitt), sonst den mit der meisten Luft. Hängt nur an Uhr und Reihenfolge: nach dem Neuladen gleich. */
 const VERSUCHE=14;
@@ -365,16 +365,28 @@ export const IM_WASSER=new Set(['Seerosen','Rohrkolben','Floß','Ruderboot','Neb
 export const uferPlatz=(plan,p,name,belegt=[])=>heimPlatz(plan,p,name,belegt,IM_WASSER.has(name)?['kante',UFER]:[UFER,'kante']);
 
 /* ---------- Herden (Paket 35) ---------- */
-/* Tiere, die in kleinen Gruppen leben: wie viele es sind, kleinste und größte Zahl. Schafe und Hühner sind schon im Bild eine Gruppe,
-   bei ihnen sind es zwei Gruppen. Bei Triceratops und Stegosaurus ist umstritten, ob sie in Herden lebten. */
-export const HERDE={Kuh:[2,3],Schafe:[2,2],Ziege:[2,3],Reh:[2,3],Steinbock:[2,3],Hühner:[2,2],
+/* Tiere, die in kleinen Gruppen leben. Seit v166 (Nutzer, 2026-12-28) entsteht jedes einzeln. Gibt es mehrere von einer Art, ziehen sie
+   zusammen (herdenBilden). Die Zahlen, kleinste und größte, gelten nur noch für die Herden, die in Urzeit und Meer wie ein Bauwerk
+   über zehn Schritte entstehen (herde: true): dort kommt eins nach dem anderen dazu (herdeWaechst). Bei Triceratops und Stegosaurus ist umstritten, ob sie in Herden lebten. */
+export const HERDE={Kuh:[2,3],Schafe:[2,3],Heidschnucken:[2,3],Pinguine:[2,3],Ziege:[2,3],Reh:[2,3],Steinbock:[2,3],Hühner:[2,3],
   Einhorn:[2,3],Elfenhirsch:[2,3],Goldschaf:[2,2],Wasserpferd:[2,3],Frostwolf:[2,3],Schattenwolf:[2,3],
   Parasaurolophus:[3,4],Triceratops:[2,3],Brachiosaurus:[2,3],Argentinosaurus:[2,2],Lessemsaurus:[2,3],Stegosaurus:[2,2],
   Delfin:[3,4],Schwertwal:[2,3],Seehund:[2,3]};
-/* Wie viele Tiere die Herde jetzt hat: wer scheu ist (Stufe 2), zeigt sich zu zweit, wer bleibt, mit der ganzen Herde */
-export function herdeGroesse(name,stufe,saat){
-  const h=HERDE[name];if(!h||stufe<2)return 1;
-  return stufe===2?2:h[0]+Math.floor(hash(saat,7,95)*(h[1]-h[0]+1));
+/* Wie viele Tiere eine fertige Herde (herde: true) hat, fest aus dem Tier */
+export function herdeGroesse(name,saat){const h=HERDE[name];return h?h[0]+Math.floor(hash(saat,7,95)*(h[1]-h[0]+1)):1}
+/* Eine Herde, die noch entsteht: erst eins allein, dann eins nach dem anderen, vollzählig erst, wenn sie fertig ist.
+   anteil: wie weit der Abschnitt "scheu" ist, 0 bis unter 1 */
+export const herdeWaechst=(name,saat,anteil)=>{const n=herdeGroesse(name,saat);return Math.max(1,Math.min(n-1,1+Math.floor(anteil*(n-1))))};
+/* Wer mit wem zieht. liste: [{name, gx, gy, n}] in fester Reihenfolge, die ältesten zuerst, nur Tiere, die bleiben. n: wie viele es schon
+   selbst sind. Ein Tier schließt sich dem ersten derselben Art an, das im selben Gebiet oder nebenan wohnt und noch Platz hat.
+   Ergebnis: je Tier null (führt oder ist allein) oder {vorn: Stelle in der Liste, k: Platz in der Reihe}. */
+export const HERDE_MAX=4;
+export function herdenBilden(liste){
+  const koepfe=[];
+  return liste.map((a,i)=>{if(!HERDE[a.name])return null;
+    const v=koepfe.find(v=>v.name===a.name&&v.n+a.n<=HERDE_MAX&&a.n===1&&Math.abs(v.gx-a.gx)<=1&&Math.abs(v.gy-a.gy)<=1);
+    if(v){v.n++;return {vorn:v.i,k:v.n-1}}
+    koepfe.push({...a,i});return null});
 }
 /* Wohin ein Tier der Herde neben das führende rückt (Pixel): abwechselnd links und rechts, mal davor, mal dahinter. Seit Paket 37 nimmt
    es den ersten Platz auf erlaubtem Boden, an dem weder das führende noch ein früheres Tier der Herde steht. Reicht der Boden nicht

@@ -731,16 +731,17 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   /* Seit Paket 33: der Plan (Bauplätze) vor den Bäumen, damit kein Baum aus Wald oder Saum vor einem Bauwerk steht, das ihn verdeckt */
   const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte,namen});
   const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}).filter(b=>!vorBauplatz(b,plan.bauplaetze,plan.hof));
-  {const setz=(ix,iy,f)=>{if(ix<0||iy<0||ix>=UB||iy>=UH)return;const c3=rgbVon(f),i=(iy*UB+ix)*4;d[i]=c3[0];d[i+1]=c3[1];d[i+2]=c3[2];d[i+3]=255;deck[iy*UB+ix]=255};
+  const krone=meer2?new Uint8Array(UB*UH):null,obenZu=meer2&&!sichtbar(g.gx,g.gy-1);let jetzt=null;
+  {const setz=(ix,iy,f)=>{if(obenZu&&iy<0&&ix>=0&&ix<UB)(jetzt.oben??=[]).push([ix,iy,f]);if(ix<0||iy<0||ix>=UB||iy>=UH)return;const c3=rgbVon(f),i=(iy*UB+ix)*4;d[i]=c3[0];d[i+1]=c3[1];d[i+2]=c3[2];d[i+3]=255;deck[iy*UB+ix]=255;if(krone)krone[iy*UB+ix]=1};
     /* v161: besondere Kronen (Alter Wald, Birken, Palmen) laufen zum Unerforschten hin weich aus. Grüne gehen dort ohne Naht in den Wald über. */
     const weich=(ix,iy,f)=>{if(ix<0||iy<0||ix>=UB||iy>=UH)return;const j=iy*UB+ix,t=Math.max(0,(bodenAlpha[j]/255-.3)/.7),q=t*t*(3-2*t);if(q>=1){setz(ix,iy,f);return}if(q<=0)return;
       const c3=rgbVon(f),i=j*4,alt=d[i+3]/255,neu=q+alt*(1-q);for(let k=0;k<3;k++)d[i+k]=(c3[k]*q+d[i+k]*alt*(1-q))/neu;d[i+3]=neu*255;deck[j]=Math.max(deck[j],neu*255)};
-    for(const b of baeume)baumZeichnen(saum&&BUNT.has(b.art)?weich:setz,b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}
+    for(const b of baeume){jetzt=b;baumZeichnen(saum&&BUNT.has(b.art)?weich:setz,b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true})}}
   c.putImageData(img,0,0);cF.putImageData(imgF,0,0);
   /* Seit Paket 21: wo unter dem Nebel kein Wald liegt (Urzeit, Fantasy, Meer), blenden auch die Baumkronen zum Unerforschten hin aus.
      Sonst endete ein Waldstück im Gebiet gerade abgeschnitten an der Gebietsgrenze. */
   if(!saum){const m=document.createElement('canvas');m.width=UB;m.height=UH;const mc=m.getContext('2d'),mi=mc.createImageData(UB,UH);
-    for(let i=3;i<d.length;i+=4){const t=Math.max(0,(bodenAlpha[i>>2]/255-.45)/.55);mi.data[i]=Math.round(255*t*t)}   /* früher und schneller als der Boden, sonst bleibt ein dunkler Schatten */mc.putImageData(mi,0,0);
+    for(let i=3;i<d.length;i+=4){const t=Math.max(0,(bodenAlpha[i>>2]/255-.45)/.55);mi.data[i]=krone?.[i>>2]?255:Math.round(255*t*t)}   /* früher und schneller als der Boden, sonst bleibt ein dunkler Schatten */mc.putImageData(mi,0,0);
     c.globalCompositeOperation='destination-in';c.drawImage(m,0,0);c.globalCompositeOperation='source-over'}
   vernebeln(c,nebel);
   const bild=alsBild(cv),frei=alsBild(cvF);
@@ -810,7 +811,11 @@ function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}){
   const L=-22,R_=UB+22,O=-6,U=UH+44;
   /* v161: am Rand zum Unerforschten keine Bäume, deren Krone oder Seite dort gerade abgeschnitten wäre */
   const zuOben=abstandZu(KB/2,0)<.01,zuLinks=abstandZu(0,KH/2)<.01,zuRechts=abstandZu(KB,KH/2)<.01,zuUnten=abstandZu(KB/2,KH)<.01;
-  const geschnitten=(ux,uy,r,art)=>zuOben&&uy<r*(art==='tanne'?3.1:2.4)||zuLinks&&ux<r*1.2||zuRechts&&ux>UB-r*1.2||zuUnten&&uy>=UH;
+  /* v166 (Bild des Nutzers): im Meer endet jede Insel in ihrem Gebiet, ihre Bäume ragen darum ganz über Küste und Gebietskante (b.oben, karte.js
+     zeichnet das über die Kante). Nur was seitlich wirklich angeschnitten wäre, fehlt: dafür wird der Baum einmal zur Probe gezeichnet. */
+  const meer2=istMeer2(),ragt=b=>{if(!zuLinks&&!zuRechts)return false;let x0=1e9,x1=-1e9;baumZeichnen(x=>{if(x<x0)x0=x;if(x>x1)x1=x},b.x,b.y,b.r,b.art,b.s,{stufe:b.stufe,schnee:b.schnee,stamm:b.stamm??true});
+    return zuLinks&&x0<0||zuRechts&&x1>=UB};
+  const geschnitten=(ux,uy,r,art)=>meer2?zuUnten&&uy>=UH||zuOben&&uy<0:zuOben&&uy<r*(art==='tanne'?3.1:2.4)||zuLinks&&ux<r*1.2||zuRechts&&ux>UB-r*1.2||zuUnten&&uy>=UH;
   for(let cy=Math.floor((UY0+O)/ZW);cy<=Math.floor((UY0+U)/ZW);cy++)for(let cx=Math.floor((UX0+L)/ZW);cx<=Math.floor((UX0+R_)/ZW);cx++){
     const ux=cx*ZW+Math.floor(hash(cx,cy,301)*ZW)-UX0,uy=cy*ZW+Math.floor(hash(cx,cy,302)*ZW)-UY0,G=G_(ux,uy);
     if(!G||G.art!=='wald'||hash(cx,cy,303)>.92)continue;
@@ -832,7 +837,7 @@ function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}){
     const s=Math.floor(hash(cx,cy,316)*1e5),r=groesseVon(art,stufe,s);
     if(geschnitten(ux,uy,r,art))continue;
     out.push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne'})}
-  return out.sort((a,b)=>a.y-b.y||a.x-b.x);
+  return (meer2?out.filter(b=>!ragt(b)):out).sort((a,b)=>a.y-b.y||a.x-b.x);
 }
 
 /* Nebel über das fertige Bild legen (nebel: Deckkraft je Einheit) */
@@ -933,6 +938,22 @@ export function erzeugeAhnung(gx,gy,welt='urzeit'){
     d[o]=A[i];d[o+1]=A[i+1];d[o+2]=A[i+2];d[o+3]=Math.round(A[i+3]*255)}
   c.putImageData(img,0,0);
   return cv;   // klein (72 x 60 und der Rand), die Karte zeichnet es weich auf Gebietsgröße
+}
+
+/* v166 (Bild des Nutzers): In der Standardwelt ist das Unerforschte Wald, auf Seen und Flüssen standen darum Bäume. Jetzt zeigt sich dort das Wasser,
+   so wie im Meer: grob abgetastet, weich, flach hell und tief dunkel. Alles andere bleibt durchsichtig, darunter liegt der Wald.
+   Ergebnis wie erzeugeAhnung (klein, mit AHNUNG_RAND), oder null, wenn in der Zelle kein Wasser liegt. */
+export function erzeugeWasserAhnung(gx,gy){
+  const N=4,w=KB*N+2*AHNUNG_RAND,h=KH*N+2*AHNUNG_RAND,M=1+AHNUNG_RAND,W=KB*N+2*M,H=KH*N+2*M,F=new Float32Array(W*H*4),R=WASSER_REIHE.wasser;let etwas=false;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const G=gelaende(gx*KB+(x-M+.5)/N,gy*KH+(y-M+.5)/N);if(G.art!=='wasser'||G.merkmal==='quelle')continue;   // warme Quellen eines noch verborgenen Vulkans verraten sich nicht
+    const t=Math.min(4.999,Math.max(0,(G.tiefe??.5)*5.4)),k=Math.floor(t),f=G.merkmal==='sumpf'?[70,92,70]:G.merkmal==='moor'?[60,78,74]:mix(R[k],R[k+1],t-k),i=(y*W+x)*4;
+    F[i]=f[0]*.92;F[i+1]=f[1]*.92;F[i+2]=f[2]*.92;F[i+3]=1;etwas=true}
+  if(!etwas)return null;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d'),img=c.createImageData(w,h),d=img.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let r=0,g=0,b=0,a=0;
+    for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++){const i=((y+dy)*W+x+dx)*4;if(F[i+3]){r+=F[i];g+=F[i+1];b+=F[i+2];a++}}
+    if(!a)continue;const o=(y*w+x)*4;d[o]=r/a;d[o+1]=g/a;d[o+2]=b/a;d[o+3]=Math.round(a/9*255)}
+  c.putImageData(img,0,0);return cv;
 }
 
 /* Seit Paket 14: In der Meereswelt liegt unter der ganzen Karte offenes Meer statt Wald. Nahtlos kachelbar,

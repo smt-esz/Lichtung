@@ -290,13 +290,14 @@ export const vogelFliegt=(o,x,y,c)=>stelle(o,VOGEL_FLIEGT,{F:c.fluegel,H:c.base}
 const PINGUIN=['..KKK...','.KEKKK..','YYKKKK..','.KWWKKK.','KKWWWKKK','KWWWWWKK','KWWWWWKK','KWWWWWKK','KWWWWWKK','.KWWWWK.','.KWWWK..','..WWW...','.YY.YY..'];
 const PINGUIN_FLUEGEL=PINGUIN.map((z,i)=>i>=4&&i<=6?'K'+z+'K':'.'+z+'.');
 const PING_PAL={K:'#2a2c34',W:'#f7f9fb',Y:'#e0a030',E:'#f7f9fb'};
-export function pinguineNeu(o,b){stelle(o,b?PINGUIN_FLUEGEL:PINGUIN,PING_PAL,-2.5);stelle(o,b?PINGUIN:PINGUIN_FLUEGEL,PING_PAL,2.5)}
+/* Seit v166 je Bild ein einzelnes Tier (Pinguin, Huhn, Schaf). Mehrere, die gewachsen sind, ziehen als Herde (karte.js). */
+export function pinguineNeu(o,b){stelle(o,b?PINGUIN_FLUEGEL:PINGUIN,PING_PAL,0)}
 
 /* Hühner */
 const HUHN=['..R.....','.RRR....','.HEHH...','YHHHH..T','.LHHH.TT','..HHHHHT','..HHFFHH','..HHHFFH','...HHHH.','....Y.Y.','...YY.YY'];
 const HUHN_PICKT=['.......T','......TT','..HHHHHT','.RHHFFHH','RHEHHFFH','YHHHHHH.','.L.HHH..','....Y.Y.','...YY.YY'];
 export function huehnerNeu(o,b){
-  for(const [x,f,k] of [[-3,'#f0e8d8',b],[3,'#b06a3a',!b]])stelle(o,k?HUHN_PICKT:HUHN,{H:f,F:f==='#f0e8d8'?'#d8ccb4':'#8a4a28',T:f==='#f0e8d8'?'#e0d6c2':'#5a3420',R:'#d8382c',L:'#d8382c',Y:'#e0a030',E:'#1a1410'},x);
+  for(const [x,f,k] of [[0,'#f0e8d8',b]])stelle(o,k?HUHN_PICKT:HUHN,{H:f,F:f==='#f0e8d8'?'#d8ccb4':'#8a4a28',T:f==='#f0e8d8'?'#e0d6c2':'#5a3420',R:'#d8382c',L:'#d8382c',Y:'#e0a030',E:'#1a1410'},x);
 }
 
 /* Schafe */
@@ -315,7 +316,7 @@ const SCHAF=[
 '.....K.K...K.K...'];
 const SCHAF_GRAST=verschiebe(SCHAF,0,3,4);
 const SCHAF_PAL={W:'#f0ece0',w:'#dcd6c6',K:'#3a3430',E:'#e8e0d0'};
-export function schafeNeu(o,b,pal=SCHAF_PAL){stelle(o,!b?SCHAF_GRAST:SCHAF,pal,4,-.5);stelle(o,b?SCHAF_GRAST:SCHAF,pal,-1.5,.5)}
+export function schafeNeu(o,b,pal=SCHAF_PAL){stelle(o,b?SCHAF_GRAST:SCHAF,pal,0,.5)}
 
 /* Kuh: Körper und Kopf getrennt, damit sie grasen kann */
 const KUH_L=[

@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import {leererStand,pruefeWachstum} from '../src/data/modell.js';
 import {sicherungAlsText,leseSicherung} from '../src/data/format.js';
 import {beispielStand} from '../src/data/beispiel.js';
-import {berechneWelt,hebeRegelAn,karteVon,umzug} from '../src/growth/welt.js';
+import {berechneWelt,bauwerkeImGebiet,hebeRegelAn,karteVon,umzug,wachstumFuerWelt} from '../src/growth/welt.js';
 import {regel} from '../src/growth/katalog.js';
-import {ORT} from '../src/growth/orte.js';
+import {ORT,ortVon} from '../src/growth/orte.js';
+import {planeGebiet} from '../src/canvas/plaetze.js';
 import {setzeKarte,waehleStart,lageDerWelt,gelaende,rohHoehe,kraterVon,quellenVon,KB,KH} from '../src/growth/weltkarte.js';
 import {mulberry32} from '../src/growth/zufall.js';
 import {munter,AUSBRUCH} from '../src/canvas/landwirkung.js';
@@ -90,4 +91,17 @@ test('Alter Wald: Kronen grün, jede mit eigenem Herbstziel, keine Farbe doppelt
   for(const k of ['altrot','altorange','altgold'])for(const c of REIHE[k]){const n=parseInt(c.slice(1),16),[r,g,b]=[n>>16,n>>8&255,n&255];
     assert.ok(g>r&&g>b+4,`${k} ${c} ist nicht grün`);assert.equal(alle.filter(x=>x===c).length,1,c);assert.ok(LAUB_ZAHLEN.has(n));
     const z=HERBSTZIEL.get(n);assert.ok(z&&z[0]>z[2],`${c} hat keine Herbstfarbe`)}
+});
+
+test('Am Vulkan steht kein Bauwerk auf der Lava, auch nicht in der Urzeit (v166)',()=>{
+  for(const welt of ['standard','urzeit']){let n=0;
+    for(const start of STARTS.slice(0,14)){const st={eintraege:{},wachstum:wachstumFuerWelt({start},welt)};berechneWelt(st,HEUTE);
+      const L=lageDerWelt(14),offen=new Set(L.map(g=>g.gx+','+g.gy));
+      for(const g of L){if(g.art!=='feuerberg'&&g.art!=='vulkan')continue;
+        const namen=bauwerkeImGebiet(st.wachstum.regelVersion,g.nr,welt);
+        const plan=planeGebiet(g,{sichtbar:(x,y)=>offen.has(x+','+y),wege:[],regel3:true,feldNoetig:namen.map(()=>false),orte:namen.map(ortVon),namen});
+        plan.bauplaetze.forEach(([tx,ty],i)=>{n++;
+          for(let y=-2;y<=1.6;y+=.2)for(let x=-1;x<=2;x+=.2)
+            assert.notEqual(gelaende(g.gx*KB+tx+x,g.gy*KH+ty+y).merkmal,'lava',`${namen[i]} auf Lava (${welt}, Start ${start.x},${start.y}, Gebiet ${g.nr})`)})}}
+    assert.ok(n>=20,`${welt}: ${n} Bauwerke geprüft`)}
 });

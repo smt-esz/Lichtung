@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {beispielStand} from '../src/data/beispiel.js';
 import {berechneWelt,wachstumFuerWelt,hebeRegelAn} from '../src/growth/welt.js';
 import {regel,AKTUELLE_REGEL} from '../src/growth/katalog.js';
-import {HERDE,herdeGroesse,herdeVersatz,ARTEN,artVon} from '../src/canvas/bewegung.js';
+import {HERDE,herdeGroesse,herdeWaechst,herdenBilden,herdeVersatz,ARTEN,artVon} from '../src/canvas/bewegung.js';
 
 const weltVon=(welt,saat=3,tage=300)=>{const s=beispielStand({tage,saat});s.wachstum=wachstumFuerWelt(s.wachstum,welt);return berechneWelt(s,'2026-12-09')};
 const gebiet=(w,nr)=>w.fertig.filter(d=>d.gebiet===nr&&d.platz==='bauwerk');
@@ -43,15 +43,25 @@ test('Eine alte Urzeit (Regel 3) und ein altes Meer (Regel 4) gehen auf die neue
     assert.equal(h.regelVersion,neu);assert.deepEqual(h.start,s.wachstum.start);assert.equal(h.welt,welt)}
 });
 
-test('Herdengröße: allein unter Stufe 2, zu zweit scheu, als ganze Herde fest aus dem Tier',()=>{
-  assert.equal(herdeGroesse('Fuchs',3,1),1);
-  assert.equal(herdeGroesse('Kuh',1,1),1);
-  assert.equal(herdeGroesse('Kuh',2,1),2);
+test('Herdengröße: fest aus dem Tier. Eine Herde, die noch entsteht, beginnt mit einem und wird erst mit dem letzten Schritt voll',()=>{
+  assert.equal(herdeGroesse('Fuchs',1),1);
   for(const [name,[a,b]] of Object.entries(HERDE)){
     assert.ok(ARTEN[artVon(name)],`${name} hat eine Art`);
-    for(let saat=0;saat<40;saat++){const n=herdeGroesse(name,3,saat);assert.ok(n>=a&&n<=b&&n>=2&&n<=4,`${name}: ${n}`)}
-    assert.equal(herdeGroesse(name,3,17),herdeGroesse(name,3,17))}
+    for(let saat=0;saat<40;saat++){const n=herdeGroesse(name,saat);assert.ok(n>=a&&n<=b&&n>=2&&n<=4,`${name}: ${n}`);
+      assert.equal(herdeWaechst(name,saat,0),1);let vor=1;
+      for(let t=0;t<1;t+=.05){const m=herdeWaechst(name,saat,t);assert.ok(m-vor<=1&&m>=vor&&m<n,`${name}: ${vor} zu ${m} von ${n}`);vor=m}}
+    assert.equal(herdeGroesse(name,17),herdeGroesse(name,17))}
   for(const name of ['Tyrannosaurus','Ankylosaurus','Compsognathus'])assert.ok(!HERDE[name],`${name} lebt allein`);
+});
+
+test('v166: ein Schaf ist ein Schaf, mehrere in der Nähe ziehen zusammen, höchstens vier',()=>{
+  const S=(gx,n=1,name='Schafe')=>({name,gx,gy:0,n});
+  assert.deepEqual(herdenBilden([S(0)]),[null]);
+  assert.deepEqual(herdenBilden([S(0),S(0),S(1)]),[null,{vorn:0,k:1},{vorn:0,k:2}]);
+  assert.deepEqual(herdenBilden([S(0),S(2)]),[null,null],'zu weit weg');
+  assert.deepEqual(herdenBilden([S(0),S(0,1,'Kuh'),S(0,1,'Fuchs'),S(0,1,'Fuchs')]),[null,null,null,null]);
+  assert.deepEqual(herdenBilden(Array.from({length:6},()=>S(0))).map(x=>x?.vorn??'vorn'),['vorn',0,0,0,'vorn',4]);
+  assert.deepEqual(herdenBilden([S(0,3),S(0),S(0)]),[null,{vorn:0,k:3},null],'eine fertige Herde nimmt nur auf, wer noch Platz hat');
 });
 
 test('Ein Herdentier rückt nur auf Boden, den es betreten darf',()=>{
