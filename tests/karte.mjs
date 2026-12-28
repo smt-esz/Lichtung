@@ -144,6 +144,18 @@ const v166=await r.evaluate(async()=>{
 pruefe(v166.baeume>0&&v166.weg===0,`im Meer ist kein Baum an der Küste angeschnitten (${v166.baeume} Bäume, ${v166.weg} fehlende Punkte)`);
 pruefe(v166.nass>50&&v166.frei>v166.nass*.95&&v166.zu<v166.land*.02,`im Unerforschten der Standardwelt liegt Wasser frei, Land bleibt Wald (${JSON.stringify(v166)})`);
 
+/* v167: Nichts steht auf einer Baumkrone oder über dem Unerforschten, in keiner Welt. Eine Seite nach der anderen, die Welt wird dort neu geladen. */
+for(const [welt,start] of [['standard',{x:1769,y:-1027}],['fantasy',{x:1769,y:-1027}],['urzeit',{x:1002,y:1580}],['meer',{x:3002,y:-2541}]]){
+  const s=await neueSeite();
+  await s.evaluate(async([welt,start])=>{const {beispielStand}=await import('./src/data/beispiel.js'),W=await import('./src/growth/welt.js');const st=beispielStand({tage:200,saat:11,bis:new Date(2026,11,7)});
+    st.wachstum=W.wachstumFuerWelt({start},welt);await (await import('./src/data/speicher.js')).ersetzeStand(st)},[welt,start]);
+  await s.reload();await s.waitForSelector('#ort[data-bereit]');await s.waitForFunction(()=>window.lichtungKarte?.standorte().length>40);
+  const l=(await s.evaluate(()=>window.lichtungKarte.standorte())).filter(o=>o.art!=='einzelbaum'),schlecht=l.filter(o=>o.frei<(o.art==='laeuft'||o.art==='bauwerk'?.5:.75));
+  pruefe(l.length>40&&!schlecht.length,`${welt}: nichts steht auf Baumkronen oder über dem Unerforschten (${l.length} geprüft${schlecht.length?', schlecht: '+schlecht.map(o=>`${o.name} ${o.frei.toFixed(2)}`).join(', '):''})`);
+  pruefe(!s.meldungen.length,`${welt}: keine Fehler in der Konsole`+(s.meldungen.length?': '+s.meldungen.join(' | '):''));
+  await s.context().close();
+}
+
 await browser.close();server.close();
 console.log(fehler?`${fehler} Prüfung(en) fehlgeschlagen`:'alle Prüfungen ok');
 process.exit(fehler?1:0);

@@ -727,10 +727,19 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   uferKante(d,dF,typ,{GE,nass,bisLand,bisWasser,EW,R:RANDU,ox:g.gx*UB,oy:g.gy*UH,welt,wege,x0,y0});
   dichterBoden(d,dF,typ,g.gx,g.gy);
   /* Seit 21f: Wald und Waldsaum aus Bäumen in Schichten (sprites/krone.js), mit Alter nach dem Alter des Gebiets */
-  const bodenAlpha=new Uint8Array(UB*UH);for(let k=0;k<UB*UH;k++)bodenAlpha[k]=d[k*4+3];
   /* Seit Paket 33: der Plan (Bauplätze) vor den Bäumen, damit kein Baum aus Wald oder Saum vor einem Bauwerk steht, das ihn verdeckt */
   const plan=planeGebiet(g,{sichtbar,wege,regel3,feldNoetig,geschenk,orte,namen});
-  const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}).filter(b=>!vorBauplatz(b,plan.bauplaetze,plan.hof));
+  if(regel3)bodenUnterBauten(plan,abstandZu,(k,a)=>{const i=k*4+3;if(a<=d[i])return;if(deck[k]&&GE[(((k/UB)|0)+RANDU)*EW+k%UB+RANDU].art!=='wald')deck[k]=Math.round((255-a)*randDeck);d[i]=dF[i]=a});
+  const bodenAlpha=new Uint8Array(UB*UH);for(let k=0;k<UB*UH;k++)bodenAlpha[k]=d[k*4+3];
+  const kuenftig=[],steht=b=>!vorBauplatz(b,plan.bauplaetze,plan.hof);
+  const baeume=waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu,kuenftig}).filter(steht);
+  /* v167 (Bild des Nutzers: ein Steintisch auf einer Baumkrone): wo man stehen kann. 1: fester Boden, der nicht schon ins Unerforschte ausläuft
+     (Wasser zählt immer, es fließt dort weiter), 2: darüber liegt eine Krone, oder es ist dichter Wald (auf Wegen ist beides gerodet). Bäume zählen voll gewachsen, auch die, die noch keimen:
+     so rückt später nichts, nur weil ein Baum größer wird. */
+  const stand=new Uint8Array(UB*UH),FEST=saum||meer2?165:222;   // Urzeit und Fantasy blenden den Rand unten noch einmal und schneller aus
+  for(let k=0;k<UB*UH;k++){const e=(((k/UB)|0)+RANDU)*EW+k%UB+RANDU;stand[k]=(nass[e]===1||bodenAlpha[k]>=FEST?1:0)|(GE[e].art==='wald'?2:0)}
+  for(const b of [...baeume,...kuenftig.filter(steht)]){const r=groesseVon(b.art,3,b.s);
+    baumZeichnen((ix,iy)=>{if(ix>=0&&iy>=0&&ix<UB&&iy<UH)stand[iy*UB+ix]|=2},b.x,b.y,r,b.art,b.s,{stufe:3,stamm:b.stamm??true})}
   const krone=meer2?new Uint8Array(UB*UH):null,obenZu=meer2&&!sichtbar(g.gx,g.gy-1);let jetzt=null;
   {const setz=(ix,iy,f)=>{if(obenZu&&iy<0&&ix>=0&&ix<UB)(jetzt.oben??=[]).push([ix,iy,f]);if(ix<0||iy<0||ix>=UB||iy>=UH)return;const c3=rgbVon(f),i=(iy*UB+ix)*4;d[i]=c3[0];d[i+1]=c3[1];d[i+2]=c3[2];d[i+3]=255;deck[iy*UB+ix]=255;if(krone)krone[iy*UB+ix]=1};
     /* v161: besondere Kronen (Alter Wald, Birken, Palmen) laufen zum Unerforschten hin weich aus. Grüne gehen dort ohne Naht in den Wald über. */
@@ -750,7 +759,19 @@ export function erzeugeBoden(g,{sichtbar,wege=[],regel3=false,feldNoetig,geschen
   /* Seit Paket 23: wo Felswände stehen (Tiefe unter der Kante, 1 bis WAND), je Einheit im Gebiet. Daran zeichnet weg.js Treppen. */
   let wand=null;
   if(B){for(let uy=0;uy<UH;uy++)for(let ux=0;ux<UB;ux++){const v=B.wand[(uy+RANDU)*EW+ux+RANDU];if(v>0&&GE[(uy+RANDU)*EW+ux+RANDU].art!=='wasser'){wand??=new Int8Array(UB*UH);wand[uy*UB+ux]=v}}}
-  return {bild,frei,plan,wasser,gras,fluege,deck,emit,waldbaeume:baeume,wand};
+  return {bild,frei,plan,wasser,gras,fluege,deck,emit,waldbaeume:baeume,wand,stand};
+}
+
+/* v167: Am Rand zum Unerforschten läuft der Boden weich aus, Häuser standen dort manchmal halb über den Wipfeln. Unter jedem Bauplatz, seinem Feld
+   und seinem Hof ist der Boden darum fest und läuft erst daneben aus. setz(k, alpha): Deckkraft einer Einheit, nur nach oben. */
+function bodenUnterBauten(plan,abstandZu,setz){
+  const R=[];
+  for(const b of plan.bauplaetze){if(!b)continue;const [tx,ty]=b,v=b[3]?.v??0;R.push([tx-1+v,ty-1,tx+2+v,ty+1.7]);if(b[2]){const f=feldVon(b);R.push([f.x0,f.y0,f.x0+f.b,f.y0+f.h])}}
+  for(const h of plan.hof??[]){if(!h)continue;for(const [x,y] of h.spalten)R.push([x,y-1,x+1,y+1.2]);for(const [x,y] of h.aussen??[])R.push([x,y,x+1,y+1])}
+  const W=1.3;
+  for(const [x0,y0,x1,y1] of R)for(let uy=Math.max(0,Math.floor((y0-W)*16));uy<Math.min(UH,(y1+W)*16);uy++)for(let ux=Math.max(0,Math.floor((x0-W)*16));ux<Math.min(UB,(x1+W)*16);ux++){
+    const X=ux/16,Y=uy/16,q=Math.hypot(Math.max(x0-X,0,X-x1),Math.max(y0-Y,0,Y-y1))+(vn(X*1.3+7,Y*1.3)-.5)*.4,t=Math.max(0,Math.min(1,1-(q-.15)/.95,abstandZu(X,Y)*1.6));
+    if(t>0)setz(uy*UB+ux,Math.round(255*t*t*(3-2*t)))}
 }
 
 /* Seit Paket 33 (Bild nach v121: ein Haus verdeckte eine Baumkrone, die vor ihm stand). Bäume aus Wald und Saum liegen im Bodenbild,
@@ -802,7 +823,7 @@ function waldArt(welt,z,nadel){
   if(welt==='fantasy')return nadel&&z<.4?'tanne':z<.3?'zauber':'laub';
   return nadel?'tanne':'laub';
 }
-function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}){
+function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu,kuenftig=[]}){   // kuenftig: was erst noch keimt
   const welt=aktuelleKarte().merkmale;
   const UX0=g.gx*UB,UY0=g.gy*UH,out=[],x0=g.gx*KB,y0=g.gy*KH;
   const alterVon=(ux,uy)=>alterBei(g.gx+Math.floor(ux/UB),g.gy+Math.floor(uy/UH));
@@ -819,24 +840,24 @@ function waldBaeume(g,{GE,EW,RANDU,alterBei,saum,ohneWinter,abstandZu}){
   for(let cy=Math.floor((UY0+O)/ZW);cy<=Math.floor((UY0+U)/ZW);cy++)for(let cx=Math.floor((UX0+L)/ZW);cx<=Math.floor((UX0+R_)/ZW);cx++){
     const ux=cx*ZW+Math.floor(hash(cx,cy,301)*ZW)-UX0,uy=cy*ZW+Math.floor(hash(cx,cy,302)*ZW)-UY0,G=G_(ux,uy);
     if(!G||G.art!=='wald'||hash(cx,cy,303)>.92)continue;
-    const h=hash(cx,cy,304),vor=h<.1?h*600:h<.3?60+(h-.1)*150:90+h*300,stufe=stufeAusTagen(alterVon(ux,uy)+vor);if(stufe<0)continue;
+    const h=hash(cx,cy,304),vor=h<.1?h*600:h<.3?60+(h-.1)*150:90+h*300,stufe=stufeAusTagen(alterVon(ux,uy)+vor);
     const hoch=G.hoehe>.68&&!ohneWinter,eigen=KRONE_EIGEN[G.merkmal];
     const rand=[[14,0],[-14,0],[0,14],[0,-14]].some(([ax,ay])=>{const n=G_(ux+ax,uy+ay);return n&&n.art!=='wald'});
     const z=hash(cx,cy,305),art=eigen??(G.merkmal==='altwald'?altKrone(z,x0+ux/16,y0+uy/16):null)??waldArt(welt,z,hoch||G.hoehe>.6&&z<.6||vn((UX0+ux)/40+40,(UY0+uy)/40)>.66||rand&&z<.35);
-    const s=Math.floor(hash(cx,cy,306)*1e5),r=groesseVon(art,stufe,s);if(geschnitten(ux,uy,r,art))continue;
-    out.push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne',stamm:rand})}
+    const s=Math.floor(hash(cx,cy,306)*1e5),r=groesseVon(art,Math.max(0,stufe),s);if(geschnitten(ux,uy,r,art))continue;
+    (stufe<0?kuenftig:out).push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne',stamm:rand})}
   if(saum)for(let cy=Math.floor((UY0+O)/ZS);cy<=Math.floor((UY0+U)/ZS);cy++)for(let cx=Math.floor((UX0+L)/ZS);cx<=Math.floor((UX0+R_)/ZS);cx++){
     const ux=cx*ZS+Math.floor(hash(cx,cy,311)*ZS)-UX0,uy=cy*ZS+Math.floor(hash(cx,cy,312)*ZS)-UY0,G=G_(ux,uy);
     if(!G||G.art==='wald'||OHNE_KRONE.has(G.art)||hash(cx,cy,313)>.7)continue;
     const tx=ux/16,ty=uy/16,X=x0+tx,Y=y0+ty,rd=abstandZu(tx,ty),sw=.8+1.6*vn(X*.35,Y*.35);
     if(rd<sw||rd>=sw+.9)continue;
-    const h=hash(cx,cy,314),stufe=stufeAusTagen(alterVon(ux,uy)-40+h*300);if(stufe<0)continue;
+    const h=hash(cx,cy,314),stufe=stufeAusTagen(alterVon(ux,uy)-40+h*300);
     const hoch=G.hoehe>.68&&!ohneWinter,z=hash(cx,cy,315),rot=G.merkmal==='rotsand'||G.merkmal==='rotfels';
     if(rot&&z>.45)continue;
     const art=rot?'duerr':G.merkmal==='altwald'?altKrone(z,X,Y):G.merkmal==='heide'&&z<.6?'birke':hoch||z<.35?'tanne':z<.5?'busch':'laub';
-    const s=Math.floor(hash(cx,cy,316)*1e5),r=groesseVon(art,stufe,s);
+    const s=Math.floor(hash(cx,cy,316)*1e5),r=groesseVon(art,Math.max(0,stufe),s);
     if(geschnitten(ux,uy,r,art))continue;
-    out.push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne'})}
+    (stufe<0?kuenftig:out).push({x:ux,y:uy,art,stufe,r,s,schnee:hoch&&art==='tanne'})}
   return (meer2?out.filter(b=>!ragt(b)):out).sort((a,b)=>a.y-b.y||a.x-b.x);
 }
 

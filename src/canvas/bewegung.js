@@ -45,7 +45,14 @@ export function bodenKlasse(X,Y,k,gesperrt){
 }
 
 /* ---------- Raster der offenen Karte ---------- */
-/* teile: [{g, plan}] für offene Gebiete, [{g, meer:true}] für sichtbares Meer daneben.
+/* v167: stand (aus boden.js) sagt, wo fester Boden ohne Krone ist. Tiere werden über den Boden gezeichnet, also auch über jede Krone darin:
+   sie gehen und rasten nur, wo Füße Platz haben. Auf Wegen zählt nur der Boden, dort ist gerodet. */
+const PROBE_X=[.1,.5,.9],PROBE_Y=[.35,.6,.9],EB=KB*16;
+function betretbar(stand,plan,tx,ty,weg){
+  let gut=0;for(const a of PROBE_X)for(const b of PROBE_Y){const v=stand[Math.floor((ty+b)*16)*EB+Math.floor((tx+a)*16)];if(weg?v&1:v===1)gut++}
+  return gut>=8&&(weg||!(plan.baeume??[]).some(b=>b.tx===tx&&ty===b.ty||Math.abs(b.tx-tx)<=1&&ty<b.ty&&ty>=b.ty-2));   // auch nicht hinter einem Baum der Lichtung
+}
+/* teile: [{g, plan, stand?}] für offene Gebiete, [{g, meer:true}] für sichtbares Meer daneben.
    Ergebnis: {klasse(X,Y), kacheln: [[X,Y,klasse], ...]} in Kacheln der Weltkarte. */
 const schl=(X,Y)=>(X+40000)*80000+(Y+40000);
 export function baueRaster(teile){
@@ -56,7 +63,8 @@ export function baueRaster(teile){
       if(t.meer){const n=nassMitte(X,Y);c=n===MEER?MEER:0}
       else if(t.plan.unterHaus(tx,ty))c=0;                       // unter einem Haus, auch einem Pfahlhaus im Wasser
       else if(t.plan.baumBei?.(tx,ty))c=0;                       // seit 21f: Stamm eines Baums auf der Lichtung
-      else{const k=t.plan.kacheln[ty*KB+tx];c=bodenKlasse(X,Y,k,k.rand<0);if(k.rand<0&&c!==MEER)c=0}
+      else{const k=t.plan.kacheln[ty*KB+tx];c=bodenKlasse(X,Y,k,k.rand<0);if(k.rand<0&&c!==MEER)c=0;
+        if(c&&t.stand&&!betretbar(t.stand,t.plan,tx,ty,c===WEG||c===BRUECKE))c=0}
       if(c)m.set(schl(X,Y),c)}}
   const kacheln=[];for(const [s,c] of m){const X=Math.floor(s/80000)-40000,Y=s%80000-40000;kacheln.push([X,Y,c])}
   kacheln.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);

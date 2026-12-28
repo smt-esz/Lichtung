@@ -2,6 +2,10 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 28. Dezember 2026, v167
+- **Waldrand:** Dinge, Verstecke und Tiere stehen nicht mehr auf Baumkronen oder über dem Unerforschten. Häuser am Rand haben rundum festen Boden. Gilt in allen Welten.
+- **Tempo:** Die Karte läuft wieder so flüssig wie vor v166.
+
 ## 28. Dezember 2026, v166
 - **Meer:** Bäume am Rand einer Insel sind ganz zu sehen.
 - **Unerforschtes in der Standardwelt:** Seen und Flüsse laufen dort weiter, der Wald liegt nur noch auf dem Land.
