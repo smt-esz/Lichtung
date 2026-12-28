@@ -130,6 +130,10 @@ const durchStory=async s=>{await s.waitForSelector('.onboarding[data-schritt]');
   await s.screenshot({path:(process.env.TMPDIR||'/tmp')+'/onboarding-ziele.png'});
 
   /* Eines entfernen, dann weiter */
+  /* v165: Umbenennen auch hier, Tipp auf den Namen */
+  const altName=await s.textContent('.zielzeile:nth-child(4) .text');
+  await s.click('.zielzeile:nth-child(4) .mitte');await s.fill('.swnamensfeld','Balkon gießen');await s.click('.swzu');await s.waitForSelector('.swnamensfeld',{state:'detached'});
+  pruefe(altName!=='Balkon gießen'&&await s.textContent('.zielzeile:nth-child(4) .text')==='Balkon gießen'&&await s.locator('.zielzeile').count()===4,'Umbenennen geht auch im Onboarding');
   await s.click('.zielzeile:nth-child(4) .entfernen');
   pruefe(await s.locator('.zielzeile').count()===3,'Entfernen nimmt ein Ziel aus der Liste');
   await s.click('[data-weiter]');

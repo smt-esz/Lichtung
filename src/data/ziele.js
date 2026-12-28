@@ -94,3 +94,15 @@ export function fuegeZielHinzu(aktivitaeten,ziel){
     .map(a=>({name:a.name,bereich:a.bereich,...(a.proWoche!=null?{proWoche:a.proWoche}:{}),...(a.symbol!=null?{symbol:a.symbol}:{})}));
   return wendeZieleAn(aktivitaeten,[...aktive,ziel]);
 }
+
+/* Umbenennen (v165, Nutzer 2026-12-28). Die id bleibt, darum behalten alle Einträge ihr Vorhaben. liste: [{name, aktiv?}], selbst: das Vorhaben,
+   um das es geht. Gibt null zurück, wenn der Name geht, sonst einen Satz für die Oberfläche. Doppelte Namen gehen nicht:
+   beim Hinzufügen und Einspielen entscheidet der Name, welches Vorhaben gemeint ist. */
+export const NAME_MAX=60;
+export function namensFehler(liste,selbst,name){
+  const n=String(name??'').replace(/\s+/g,' ').trim();
+  if(!n)return 'Ohne Namen geht es nicht.';
+  if(n.length>NAME_MAX)return `Höchstens ${NAME_MAX} Zeichen.`;
+  const doppelt=liste.find(a=>a!==selbst&&a.name.trim().toLowerCase()===n.toLowerCase());
+  return !doppelt?null:doppelt.aktiv===false?'So heißt schon ein ausgeblendetes Vorhaben.':'So heißt schon ein anderes Vorhaben.';
+}

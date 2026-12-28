@@ -170,6 +170,34 @@ pruefe(/^gitarre: Gitarre/m.test(text)&&text.split('\n').length>140,'Schlüssell
 await seite.reload();
 await seite.waitForSelector('#rueckblick .raster .punkt');
 pruefe(true,'Nach dem Neuladen keine Konsolenfehler');
+/* v165: Umbenennen. Die id bleibt, alle Einträge bleiben am Vorhaben. */
+{
+  await seite.goto(basis+'#rueckblick');
+  await seite.evaluate(async()=>{const {testStand}=await import('./tests/testdaten-rueckblick.mjs');await (await import('./src/data/speicher.js')).ersetzeStand(testStand())});
+  await seite.reload();await seite.waitForSelector('#rueckblick .raster .punkt');
+  const hol=()=>seite.evaluate(async()=>{const s=await (await import('./src/data/speicher.js')).ladeStand();return {a:s.aktivitaeten,e:JSON.stringify(s.eintraege)}});
+  const auf=async()=>{if(!await seite.isVisible('#rueckblick .aktliste .aktzeile'))await seite.click('#rueckblick .fach-ziele summary');await seite.click('#rueckblick .aktzeile[data-id="yoga"]');await seite.waitForSelector('.swnamensfeld')};
+  const vor=await hol();
+  await auf();if(bild('umbenennen'))await seite.screenshot(bild('umbenennen'));
+  pruefe(await seite.inputValue('.swnamensfeld')==='Yoga','Umbenennen: der Name steht im Fenster');
+  await seite.fill('.swnamensfeld','lesen');await seite.click('.swzu');
+  pruefe(await seite.isVisible('.swnamenshinweis.fehler')&&/anderes Vorhaben/.test(await seite.textContent('.swnamenshinweis')),'Umbenennen: doppelter Name geht nicht, das Fenster bleibt offen');
+  if(bild('umbenennen2'))await seite.screenshot(bild('umbenennen2'));
+  await seite.fill('.swnamensfeld','Schwimmen');await seite.click('.swzu');pruefe(/ausgeblendetes/.test(await seite.textContent('.swnamenshinweis')),'auch nicht der eines ausgeblendeten');
+  await seite.fill('.swnamensfeld','  ');await seite.click('.swzu');pruefe(await seite.isVisible('.swnamenshinweis.fehler'),'leer geht auch nicht');
+  await seite.keyboard.press('Escape');await seite.waitForSelector('.symbolwahl',{state:'detached'});
+  pruefe(JSON.stringify(await hol())===JSON.stringify(vor),'Escape ändert nichts');
+  await auf();await seite.fill('.swnamensfeld','Laufen im Park');await seite.press('.swnamensfeld','Enter');await seite.waitForSelector('.symbolwahl',{state:'detached'});
+  await seite.waitForFunction(()=>[...document.querySelectorAll('#rueckblick .aktzeile .text')].some(x=>x.textContent==='Laufen im Park'));
+  const nach=await hol(),y=nach.a.find(a=>a.id==='yoga'),y0=vor.a.find(a=>a.id==='yoga');
+  pruefe(y.name==='Laufen im Park'&&y.symbol===y0.symbol&&y.proWoche===y0.proWoche&&nach.a.length===vor.a.length&&nach.e===vor.e,'Umbenannt: Kennung, Symbol, Wochenzahl und alle Einträge bleiben');
+  await seite.waitForFunction(()=>document.querySelector('#rueckblick .raster').innerHTML.includes('Laufen im Park'));pruefe(true,'Der Rückblick zeigt den neuen Namen');
+  await auf();await seite.fill('.swnamensfeld','Klavier spielen');await seite.click('.swvorschlag .swzelle[data-k="klavier"]');await seite.waitForSelector('.symbolwahl',{state:'detached'});
+  await seite.waitForFunction(()=>[...document.querySelectorAll('#rueckblick .aktzeile .text')].some(x=>x.textContent==='Klavier spielen'));
+  const z=(await hol()).a.find(a=>a.id==='yoga');pruefe(z.name==='Klavier spielen'&&z.symbol==='klavier','Name und Symbol in einem Zug, die Vorschläge folgen dem neuen Namen');
+  await seite.evaluate(()=>{location.hash='#eintragen'});await seite.waitForSelector('#eintragen .chip[data-id="yoga"]');
+  await seite.waitForFunction(()=>document.querySelector('#eintragen .chip[data-id="yoga"]').getAttribute('aria-label')==='Klavier spielen');pruefe(true,'Heute zeigt den neuen Namen');
+}
 await browser.close();server.close();
 console.log(fehler?`${fehler} Fehler`:'alles grün');
 process.exit(fehler?1:0);

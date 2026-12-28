@@ -2,6 +2,9 @@
 
 Was in der Lichtung steckt, zusammengefasst nach Abschnitten und nicht nach einzelnen Commits. Neueste oben. Die Versionsgrenzen zwischen den Tagen sind ungefähr, weil zwei Chats parallel gezählt haben. Die Nummern sind die Pakete aus `PLAN.md`, die Versionen die `VERSION` in `sw.js`. Einzelheiten und Gründe stehen in `docs/archiv/PLAN-bis-v121.md`.
 
+## 28. Dezember 2026, v165
+- **Vorhaben umbenennen:** Auf den Namen tippen, dann lassen sich Name und Symbol ändern. Alle Einträge bleiben erhalten. Geht auch beim Einrichten.
+
 ## 26. Dezember 2026, v164
 - **Zurückspulen:** läuft langsamer, und ein Bild geht weich ins nächste über.
 

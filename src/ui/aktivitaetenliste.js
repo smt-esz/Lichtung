@@ -1,7 +1,8 @@
-/* "Aktivitäten und Symbole": ruhige Liste im Fach unten im Rückblick. Antippen öffnet das Auswahlfenster, die Wahl wird sofort gespeichert.
+/* "Aktivitäten und Symbole": ruhige Liste im Fach unten im Rückblick. Antippen öffnet das Fenster für Name und Symbol, die Wahl wird sofort gespeichert.
    Ausgeblendete Aktivitäten stehen darunter und behalten ihr Symbol. Dazu der Knopf, der alle Symbolschlüssel zum Kopieren ausgibt. */
 import {passeSpaeter} from './passeein.js';
 import {ladeStand,speichereAktivitaeten} from '../data/speicher.js';
+import {namensFehler} from '../data/ziele.js';
 import {symbol,symbolVon,KEIN_SYMBOL} from './symbole.js';
 import {waehleSymbol} from './symbolwahl.js';
 import {schluesselText} from './symbolliste.js';
@@ -16,7 +17,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const el=el_('section','aktliste');el.setAttribute('aria-label','Aktivitäten und Symbole');
   el.innerHTML=`<div class="akttitel"><h3>Aktivitäten und Symbole</h3><button type="button" class="plus" data-neu aria-label="Vorhaben hinzufügen"><span aria-hidden="true">+</span></button></div>
     <div class="aktleer" hidden><p>Noch keine Vorhaben. Mit dem Plus legst du eins an, oder du richtest gleich mehrere ein.</p><button type="button" class="leise" data-einrichten>Vorhaben einrichten</button></div>
-    <p class="akthinweis">Auf den Namen tippen für ein anderes Symbol. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
+    <p class="akthinweis">Auf den Namen tippen, um Namen oder Symbol zu ändern. Rechts: wie oft pro Woche, freiwillig, nur im Rückblick sichtbar.</p>
     <ul class="aktzeilen"></ul>
     <p class="ausgeblendet-titel" hidden>Ausgeblendet</p>
     <ul class="aktzeilen aus" hidden></ul>
@@ -29,7 +30,7 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
   const zeile=a=>{
     const li=el_('li');
     const b=el_('button','aktzeile');b.type='button';b.dataset.id=a.id;
-    b.setAttribute('aria-label',`${a.name}, Symbol ändern`);
+    b.setAttribute('aria-label',`${a.name}, Name und Symbol ändern`);
     b.append(symbol(a.id,a.name,a.symbol),el_('span','text passe',a.name));
     /* Wochenzahl: freiwillig, wirkt nur auf die Anzeige im Rückblick ("2 von 3") */
     const w=el_('label','wochenziel');
@@ -77,9 +78,9 @@ export function erstelleAktivitaetenListe({beiAenderung=null}={}){
     }
     const b=e.target.closest('.aktzeile');if(!b)return;
     const a=stand.aktivitaeten.find(x=>x.id===b.dataset.id);if(!a)return;
-    const wahl=await waehleSymbol(a.name,symbolVon(a));
-    if(wahl===undefined)return;
-    const neu=stand.aktivitaeten.map(x=>x.id!==a.id?x:wahl===null?{...x,symbol:KEIN_SYMBOL}:{...x,symbol:wahl});
+    const erg=await waehleSymbol(a.name,symbolVon(a),{pruefeName:n=>namensFehler(stand.aktivitaeten,stand.aktivitaeten.find(x=>x.id===a.id),n)});
+    if(!erg||(erg.symbol===undefined&&erg.name===a.name))return;
+    const neu=stand.aktivitaeten.map(x=>x.id!==a.id?x:{...x,name:erg.name,...(erg.symbol===undefined?{}:{symbol:erg.symbol??KEIN_SYMBOL})});
     await speichereAktivitaeten(neu);
     melde('');
     await auffrischen();

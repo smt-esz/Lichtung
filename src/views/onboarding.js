@@ -12,6 +12,7 @@ import {istWerkstatt} from '../data/testhaken.js';
 import {wendeZieleAn} from '../data/ziele.js';
 import {idAusName} from '../data/modell.js';
 import {brauchtOnboarding,brauchtMerker,hatEintraege} from '../data/erststart.js';
+import {namensFehler} from '../data/ziele.js';
 import {symbol,KEIN_SYMBOL} from '../ui/symbole.js';
 import {waehleSymbol} from '../ui/symbolwahl.js';
 import {erstelleZieleingabe} from '../ui/zieleingabe.js';
@@ -221,16 +222,17 @@ export function oeffneOnboarding({wurzel=document.getElementById('app')||documen
         if(!z.ziele.length){const li=el_('li','leer','Noch nichts drin.');liste.append(li)}
         z.ziele.forEach((ziel,i)=>{
           const li=el_('li','zielzeile');
-          const sb=el_('button','zielsymbol');sb.type='button';sb.setAttribute('aria-label',`${ziel.name}, Symbol ändern`);
+          const sb=el_('button','zielsymbol');sb.type='button';sb.setAttribute('aria-label',`${ziel.name}, Name und Symbol ändern`);
           sb.append(symbol(idAusName(ziel.name),ziel.name,ziel.symbol));
-          sb.addEventListener('click',async()=>{
-            const w=await waehleSymbol(ziel.name,ziel.symbol&&ziel.symbol!==KEIN_SYMBOL?ziel.symbol:null);
-            if(w===undefined)return;
-            z.ziele[i]={...ziel,symbol:w===null?KEIN_SYMBOL:w};zeichneListe();
-          });
+          const aendere=async()=>{
+            const w=await waehleSymbol(ziel.name,ziel.symbol&&ziel.symbol!==KEIN_SYMBOL?ziel.symbol:null,{pruefeName:n=>namensFehler(z.ziele,ziel,n)});
+            if(!w)return;
+            z.ziele[i]={...ziel,name:w.name,...(w.symbol===undefined?{}:{symbol:w.symbol??KEIN_SYMBOL})};zeichneListe();
+          };
+          sb.addEventListener('click',aendere);
           const text=el_('span','text',ziel.name);
           const zusatz=[ziel.proWoche?`${ziel.proWoche} pro Woche`:'',ziel.bereich==='nicht-vergessen'?'nicht vergessen':''].filter(Boolean).join(', ');
-          const mitte=el_('span','mitte');mitte.append(text);if(zusatz)mitte.append(el_('span','zusatz',zusatz));
+          const mitte=el_('span','mitte');mitte.append(text);mitte.addEventListener('click',aendere);if(zusatz)mitte.append(el_('span','zusatz',zusatz));
           const weg=el_('button','entfernen','×');weg.type='button';weg.setAttribute('aria-label',`${ziel.name} entfernen`);
           weg.addEventListener('click',()=>{z.ziele.splice(i,1);zeichneListe();neuZeichnen()});
           li.append(sb,mitte,weg);liste.append(li);

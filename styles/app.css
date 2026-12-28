@@ -361,6 +361,13 @@ div.zelle{cursor:default}
 .swklein{color:var(--mute);font-size:13px}
 .swname{font:600 22px/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .swzu{flex:none}
+label.swtitel{flex:1;gap:4px}   /* v165: Name zum Ändern */
+.swnamensfeld{width:100%;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:var(--ink);font:600 20px/1.2 var(--display);box-shadow:inset 0 0 0 1px rgba(var(--nebel),.2)}
+.swnamensfeld:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.swkopf:has(.swnamensfeld){align-items:flex-end}
+.swnamenshinweis{margin:-4px 0 0;color:var(--mute);font-size:14px}
+.swnamenshinweis[hidden]{display:none}
+.swnamenshinweis.fehler{color:var(--ink)}
 .swgruppe h4{margin:0 0 6px;color:var(--mute);font:600 13px/1.3 var(--body);letter-spacing:.02em}
 .swraster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .swzelle{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:72px;padding:10px 4px 6px;border:0;border-radius:14px;color:var(--ink);background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(var(--nebel),.12);-webkit-tap-highlight-color:transparent;font:13px/1.2 var(--body)}
